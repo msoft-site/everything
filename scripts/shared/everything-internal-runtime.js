@@ -1447,8 +1447,8 @@
           background: rgba(125, 125, 125, 0.12) !important;
         }
         .everything-header-item {
-          height: 30px !important;
-          padding: 0 10px !important;
+          height: 28px !important;
+          padding: 0 8px !important;
           border-radius: 6px !important;
           font-size: 12px !important;
           font-weight: 500 !important;
@@ -1460,6 +1460,7 @@
           max-width: max-content !important;
           justify-self: start !important;
           white-space: nowrap !important;
+          flex-shrink: 0 !important;
         }
         .everything-header-item:hover {
           opacity: 1 !important;
@@ -1548,12 +1549,12 @@
       }
     }
 
-    // CAD 特殊处理：置于 tb-left 内部，避免撑破 3 栏 CSS Grid titlebar 导致整个顶栏拉伸变形
-    if (typeof location !== 'undefined' && location.pathname.includes('/cad')) {
+    // CAD 与建筑设计 (Building Design) 特殊处理：置于 tb-left 内部，高度 28px 紧凑对齐，避免撑破 3 栏 CSS Grid titlebar
+    if (typeof location !== 'undefined' && (location.pathname.includes('/cad') || location.pathname.includes('/building-design'))) {
       const tbLeft = document.querySelector('.tb-left, .titlebar .tb-left');
       if (tbLeft) {
         const link = createBackLink('everything-header-item', '应用中心');
-        link.style.cssText = 'height: 28px !important; padding: 0 8px !important; margin-right: 6px !important;';
+        link.style.cssText = 'height: 28px !important; padding: 0 8px !important; margin-right: 6px !important; width: auto !important; max-width: max-content !important; flex-shrink: 0 !important;';
         tbLeft.prepend(link);
         return;
       }
