@@ -1456,6 +1456,10 @@
           opacity: 0.9 !important;
           border: 1px solid rgba(125, 125, 125, 0.25) !important;
           background: rgba(125, 125, 125, 0.08) !important;
+          width: auto !important;
+          max-width: max-content !important;
+          justify-self: start !important;
+          white-space: nowrap !important;
         }
         .everything-header-item:hover {
           opacity: 1 !important;
@@ -1544,6 +1548,17 @@
       }
     }
 
+    // CAD 特殊处理：置于 tb-left 内部，避免撑破 3 栏 CSS Grid titlebar 导致整个顶栏拉伸变形
+    if (typeof location !== 'undefined' && location.pathname.includes('/cad')) {
+      const tbLeft = document.querySelector('.tb-left, .titlebar .tb-left');
+      if (tbLeft) {
+        const link = createBackLink('everything-header-item', '应用中心');
+        link.style.cssText = 'height: 28px !important; padding: 0 8px !important; margin-right: 6px !important;';
+        tbLeft.prepend(link);
+        return;
+      }
+    }
+
     // 尝试寻找原生容器:
     // A: 菜单栏 (Menubar)
     const menubar = document.querySelector('.menubar, .menubar-root, .menu-bar, [role="menubar"], .topbar-menu, .ed-menubar');
@@ -1572,8 +1587,8 @@
     // C: 顶部栏 (Topbar / Header / Navbar)
     const header = document.querySelector('header, nav.navbar, .navbar, .topbar, .appbar, .header, .titlebar, .page-head, .home-header, .app-header, [role="banner"]');
     if (header) {
-      const headerTarget = header.querySelector('.topbar-left, .header__brand, .header__nav, .brand, .header-actions, .actions') || header;
-      headerTarget.prepend(createBackLink('everything-header-item', '返回应用中心'));
+      const headerTarget = header.querySelector('.tb-left, .topbar-left, .header__brand, .header__nav, .brand, .header-actions, .actions') || header;
+      headerTarget.prepend(createBackLink('everything-header-item', '应用中心'));
       return;
     }
 
