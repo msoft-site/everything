@@ -7,10 +7,16 @@ dicts = {}
 for f in sorted(glob.glob(os.path.join(root, '*.json'))):
     d = json.load(open(f, encoding='utf-8'))
     for k, v in list(d.items()):
-        for suf in ('...', '…', ':', '：'):
+        for suf in ('...', '…', ':', '：', '.', '。', '!', '！', '?', '？', ',', '，'):
             if k.endswith(suf):
                 base = k[:-len(suf)].rstrip()
-                d.setdefault(base, v[:-1].rstrip() if v.endswith(('…', ':', '：')) else v)
+                if base:
+                    v_base = v
+                    for vsuf in ('...', '…', ':', '：', '.', '。', '!', '！', '?', '？', ',', '，'):
+                        if v_base.endswith(vsuf):
+                            v_base = v_base[:-len(vsuf)].rstrip()
+                            break
+                    d.setdefault(base, v_base)
     dicts[os.path.basename(f)[:-5]] = d
 pat = open(os.path.join(root, 'patterns.js'), encoding='utf-8').read()
 block = "/* EXTRA_DICT_BEGIN */\n  const EXTRA_DICTS = " + json.dumps(dicts, ensure_ascii=False, separators=(',', ':')) + ";\n  const APP_ID = (typeof location !== 'undefined' && (location.pathname.match(/\\/app\\/([^/]+)/) || [])[1]) || '';\n  if (EXTRA_DICTS[APP_ID]) Object.assign(UI_DICTIONARY, EXTRA_DICTS[APP_ID]);\n  " + pat.strip().replace('\n', '\n  ') + "\n  /* EXTRA_DICT_END */"

@@ -1,4 +1,58 @@
 const EXTRA_PATTERNS = [
+  // Typographic smart quotes normalization
+  (s, t) => {
+    if (s.includes('’') || s.includes('‘') || s.includes('“') || s.includes('”')) {
+      const normalized = s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
+      return t(normalized);
+    }
+    return null;
+  },
+  // Greetings: "Good morning, Administrator" -> "早上好，Administrator"
+  (s) => {
+    const m = s.match(/^(Good morning|Good afternoon|Good evening|Good night)(?:,\s*(.+))?$/i);
+    if (!m) return null;
+    const g = { 'good morning': '早上好', 'good afternoon': '下午好', 'good evening': '晚上好', 'good night': '晚安' }[m[1].toLowerCase()];
+    return m[2] ? (g + '，' + m[2]) : g;
+  },
+  // Dates: "Monday, November 30" -> "星期一，11月30日"
+  (s) => {
+    const m = s.match(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s*(January|February|March|April|May|June|July|August|September|October|November|December)\s*(\d{1,2})$/i);
+    if (!m) return null;
+    const wMap = { monday: '星期一', tuesday: '星期二', wednesday: '星期三', thursday: '星期四', friday: '星期五', saturday: '星期六', sunday: '星期日' };
+    const mNums = { january: '1', february: '2', march: '3', april: '4', may: '5', june: '6', july: '7', august: '8', september: '9', october: '10', november: '11', december: '12' };
+    return wMap[m[1].toLowerCase()] + '，' + mNums[m[2].toLowerCase()] + '月' + m[3] + '日';
+  },
+  // As of time: "As of 7:35 AM" -> "截至 7:35 AM"
+  (s) => {
+    const m = s.match(/^As of\s+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)$/i);
+    if (!m) return null;
+    return '截至 ' + m[1];
+  },
+  // Step X of Y: "Step 1 of 2" -> "第 1 步 / 共 2 步"
+  (s) => {
+    const m = s.match(/^Step\s+(\d+)\s+of\s+(\d+)$/i);
+    if (!m) return null;
+    return '第 ' + m[1] + ' 步 / 共 ' + m[2] + ' 步';
+  },
+  // X of Y: "0 of 5" -> "0 / 5"
+  (s) => {
+    const m = s.match(/^(\d+)\s+of\s+(\d+)$/i);
+    if (!m) return null;
+    return m[1] + ' / ' + m[2];
+  },
+  // Multi-sentence / paragraph splitting translation
+  (s, t) => {
+    if (!s.includes('. ') && !s.includes('.\n')) return null;
+    const parts = s.split(/(?<=\.)\s+/);
+    if (parts.length <= 1) return null;
+    let anyTrans = false;
+    const transParts = parts.map(p => {
+      const tr = t(p.trim());
+      if (tr) { anyTrans = true; return tr; }
+      return p;
+    });
+    return anyTrans ? transParts.join(' ') : null;
+  },
   // Checkmarks: "✓RGB Color" -> "✓ RGB 颜色"
   (s, t) => { const m = s.match(/^[✓✔]\s*(.+)$/); if (!m) return null; const b = t(m[1].trim()); return b ? '✓ ' + b : null; },
   // Trailing shortcut without space: "Black & White…Ctrl+Alt+Shift+B" -> "黑白… Ctrl+Alt+Shift+B"

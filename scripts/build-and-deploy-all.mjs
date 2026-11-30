@@ -28,14 +28,6 @@ if (fs.existsSync(envPath)) {
 }
 
 
-const BACK_BUTTON_HTML = `
-<!-- Everything Floating Back Button (Top Right) -->
-<a href="/" id="everything-back-home" style="position:fixed;top:10px;right:16px;z-index:999999;background:rgba(15,23,42,0.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#38bdf8;border:1px solid rgba(56,189,248,0.3);border-radius:9999px;padding:4px 12px;font-size:12px;font-weight:500;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Segoe UI',sans-serif;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,0.25);display:inline-flex;align-items:center;gap:5px;transition:all 0.2s;line-height:1.4;" onmouseover="this.style.background='#1e293b';this.style.color='#7dd3fc';this.style.borderColor='#38bdf8';this.style.transform='scale(1.04)'" onmouseout="this.style.background='rgba(15,23,42,0.85)';this.style.color='#38bdf8';this.style.borderColor='rgba(56,189,248,0.3)';this.style.transform='none'">
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-  <span>返回软件中心</span>
-</a>
-`;
-
 const runtimePath = path.join(ROOT_DIR, 'scripts/shared/everything-internal-runtime.js');
 const RUNTIME_CODE = fs.readFileSync(runtimePath, 'utf8');
 
@@ -57,7 +49,10 @@ function prepareHtml(html, currentApp = '') {
   html = html.replace(/<script id="everything-internal-runtime-inline">[\s\S]*?<\/script>/gi, '');
   html = html.replace(/<script\s+src=["']\/assets\/everything-internal-runtime\.js["']><\/script>/gi, '');
 
-  // 4. Rewrite absolute root asset links to app subpath if currentApp is provided
+  // 4. Remove any floating back button from HTML
+  html = html.replace(/<a\b[^>]*id="everything-back-home"[\s\S]*?<\/a>/gi, '');
+
+  // 5. Rewrite absolute root asset links to app subpath if currentApp is provided
   if (currentApp) {
     html = html.replace(/(src|href)=["']\/icon(-[0-9]+|\.png|\.svg)/gi, `$1="/app/${currentApp}/icon$2`);
     html = html.replace(/(src|href)=["']\/app-icon(\.png|\.svg)?/gi, `$1="/app/${currentApp}/app-icon$2`);
@@ -66,17 +61,12 @@ function prepareHtml(html, currentApp = '') {
     html = html.replace(/(src|href)=["']\/favicon(\.ico|-|\.png)/gi, `$1="/app/${currentApp}/favicon$2`);
   }
 
-  // 5. Inject runtime code inline at the very top of <head>
+  // 6. Inject runtime code inline at the very top of <head>
   const inlineTag = `<script id="everything-internal-runtime-inline">\n${RUNTIME_CODE}\n</script>`;
   if (html.includes('<head>')) {
     html = html.replace('<head>', `<head>\n  ${inlineTag}`);
   } else {
     html = `${inlineTag}\n${html}`;
-  }
-
-  // 6. Inject back button if not present
-  if (!html.includes('everything-back-home')) {
-    html = html.replace('</body>', `${BACK_BUTTON_HTML}</body>`);
   }
 
   return html;
