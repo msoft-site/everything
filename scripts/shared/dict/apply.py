@@ -6,6 +6,8 @@ rt = os.path.join(root, '..', 'everything-internal-runtime.js')
 dicts = {}
 for f in sorted(glob.glob(os.path.join(root, '*.json'))):
     d = json.load(open(f, encoding='utf-8'))
+    if not isinstance(d, dict):
+        continue
     for k, v in list(d.items()):
         for suf in ('...', '…', ':', '：', '.', '。', '!', '！', '?', '？', ',', '，'):
             if k.endswith(suf):

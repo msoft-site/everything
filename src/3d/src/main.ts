@@ -56,7 +56,7 @@ registerEditor({
   id: 'VIEW_3D',
   label: '3D 视口',
   icon: 'view3d',
-  group: '通用',
+  group: 'General',
   create: (area, state) => {
     const v = new View3D(area, state);
     setLastView3D(v);

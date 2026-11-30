@@ -159,9 +159,14 @@ function shortcutFor(item: MenuItem): string {
 }
 
 function itemLabel(item: MenuItem) {
-  if (item.label) return item.label;
-  if (item.op) return operators.get(item.op)?.label ?? item.op;
-  return '';
+  let l = '';
+  if (item.label) l = item.label;
+  else if (item.op) l = operators.get(item.op)?.label ?? item.op;
+  if (!l) return '';
+  if (typeof (window as any).__t === 'function') {
+    return (window as any).__t(l);
+  }
+  return l;
 }
 
 /** Accelerator letters of a menu's entries (see menuaccel.ts). */
@@ -171,7 +176,7 @@ function accelOf(items: MenuItem[]): (number | undefined)[] {
 
 /** A label with its accelerator letter underlined. */
 function accelLabel(label: string, at: number | undefined): Child {
-  if (at === undefined || !label[at]) return label;
+  if (at === undefined || !label[at] || /[\u4e00-\u9fa5]/.test(label)) return label;
   return [label.slice(0, at), h('u', { class: 'mi-accel' }, label[at]), label.slice(at + 1)];
 }
 
@@ -184,9 +189,12 @@ function isDisabled(item: MenuItem) {
 /** Tooltip text of a menu entry: its name, what it does, its shortcut and its scripting call. */
 function itemTip(item: MenuItem, desc?: string): string | null {
   const lines = [itemLabel(item)];
-  if (desc) lines.push(desc);
+  if (desc) {
+    const transDesc = typeof (window as any).__t === 'function' ? (window as any).__t(desc) : desc;
+    lines.push(transDesc);
+  }
   const sc = shortcutFor(item);
-  if (sc) lines.push(`Shortcut: ${sc}`);
+  if (sc) lines.push(`快捷键: ${sc}`);
   if (item.op && !item.action) lines.push(`Python: bpy.ops.${item.op}()`);
   return lines.length > 1 ? lines.join('\n') : null;
 }
@@ -274,7 +282,7 @@ function renderMenu(m: OpenMenu) {
           },
         },
         h('span', { class: 'mi-icon' }, icon('search')),
-        h('span', { class: 'mi-label' }, 'Search…'),
+        h('span', { class: 'mi-label' }, '搜索…'),
       );
     const disabled = isDisabled(item);
     const desc = item.description ?? (item.op ? operators.get(item.op)?.description : undefined);

@@ -1,4 +1,68 @@
 const EXTRA_PATTERNS = [
+  // Round 10 Added: Relative time patterns (X minutes ago, X hours ago, etc.)
+  (s) => {
+    const m = s.match(/^(\d+)\s+(seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s+ago$/i);
+    if (!m) return null;
+    const n = m[1];
+    const u = m[2].toLowerCase();
+    const uMap = {
+      second: '秒前', seconds: '秒前', minute: '分钟前', minutes: '分钟前',
+      hour: '小时前', hours: '小时前', day: '天前', days: '天前',
+      week: '周前', weeks: '周前', month: '个月前', months: '个月前',
+      year: '年前', years: '年前'
+    };
+    return n + ' ' + (uMap[u] || u);
+  },
+  // Round 10 Added: In X time patterns (in X minutes, in X hours, etc.)
+  (s) => {
+    const m = s.match(/^in\s+(\d+)\s+(seconds?|minutes?|hours?|days?|weeks?|months?|years?)$/i);
+    if (!m) return null;
+    const n = m[1];
+    const u = m[2].toLowerCase();
+    const uMap = {
+      second: '秒后', seconds: '秒后', minute: '分钟后', minutes: '分钟后',
+      hour: '小时后', hours: '小时后', day: '天后', days: '天后',
+      week: '周后', weeks: '周后', month: '个月后', months: '个月后',
+      year: '年后', years: '年后'
+    };
+    return n + ' ' + (uMap[u] || u);
+  },
+  // Round 10 Added: Selection counts (X of Y selected, X selected)
+  (s) => {
+    const m = s.match(/^(\d+)\s+of\s+(\d+)\s+selected$/i);
+    if (m) return '已选择 ' + m[1] + ' / ' + m[2] + ' 项';
+    const m2 = s.match(/^(\d+)\s+selected$/i);
+    if (m2) return '已选择 ' + m2[1] + ' 项';
+    return null;
+  },
+  // Round 10 Added: "Showing X-Y of Z items"
+  (s) => {
+    const m = s.match(/^Showing\s+(\d+)(?:-(\d+))?\s+of\s+(\d+)(?:\s+items?)?$/i);
+    if (!m) return null;
+    return m[2] ? ('显示第 ' + m[1] + '-' + m[2] + ' 项 / 共 ' + m[3] + ' 项') : ('显示第 ' + m[1] + ' 项 / 共 ' + m[3] + ' 项');
+  },
+  // Round 10 Added: "Page X of Y"
+  (s) => {
+    const m = s.match(/^Page\s+(\d+)\s+of\s+(\d+)$/i);
+    if (!m) return null;
+    return '第 ' + m[1] + ' 页 / 共 ' + m[2] + ' 页';
+  },
+  // Round 10 Added: Action + Item pattern: "Delete <name>", "Edit <name>", etc.
+  (s, t) => {
+    const m = s.match(/^(Delete|Edit|Copy|Duplicate|Rename|Remove|Add|Create|View|Download|Upload|Share|Open|Close)\s+(.+)$/i);
+    if (!m) return null;
+    const act = m[1].toLowerCase();
+    const rest = m[2];
+    const actMap = {
+      delete: '删除', edit: '编辑', copy: '复制', duplicate: '创建副本', rename: '重命名',
+      remove: '移除', add: '添加', create: '创建', view: '查看', download: '下载',
+      upload: '上传', share: '分享', open: '打开', close: '关闭'
+    };
+    const translatedRest = t(rest);
+    if (!translatedRest) return null;
+    return (actMap[act] || act) + ' ' + translatedRest;
+  },
+
   // Typographic smart quotes normalization
   (s, t) => {
     if (s.includes('’') || s.includes('‘') || s.includes('“') || s.includes('”')) {
