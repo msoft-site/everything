@@ -1557,6 +1557,17 @@
       }
     }
 
+    // Calendar 与 Email 特殊处理：置于左侧栏底部，避免压在“创建”或“写邮件”等主操作按钮上方
+    if (typeof location !== 'undefined' && (location.pathname.includes('/calendar') || location.pathname.includes('/email'))) {
+      const sidebar = document.querySelector('aside.sidebar, nav.sidebar, .sidebar');
+      if (sidebar) {
+        const link = createBackLink('everything-sidebar-item', '返回应用中心');
+        link.style.cssText = 'margin-top: auto !important; margin-bottom: 8px !important;';
+        sidebar.appendChild(link);
+        return;
+      }
+    }
+
     // 尝试寻找原生容器:
     // A: 菜单栏 (Menubar)
     const menubar = document.querySelector('.menubar, .menubar-root, .menu-bar, [role="menubar"], .topbar-menu, .ed-menubar');
