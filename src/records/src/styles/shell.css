@@ -1,5 +1,9 @@
 .app-host {
   height: 100%;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .grow {
@@ -14,6 +18,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
+  flex-shrink: 0;
 }
 
 .account-btn:hover .avatar {
@@ -25,6 +30,10 @@
 .home {
   display: flex;
   height: 100%;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
+  box-sizing: border-box;
   background: var(--bg-app);
 }
 
@@ -85,6 +94,8 @@
 .home-main {
   flex: 1;
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -98,6 +109,10 @@
   padding: 0 24px;
   border-bottom: 1px solid var(--border);
   background: var(--bg);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .home-menu-btn {
@@ -519,6 +534,10 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
+  box-sizing: border-box;
   background: var(--bg);
   --base-color: var(--accent);
   --base-tint: var(--bg-subtle);
@@ -533,6 +552,10 @@
   padding: 0 12px 0 8px;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .home-btn {
@@ -544,6 +567,7 @@
   border: none;
   background: transparent;
   padding: 0;
+  flex-shrink: 0;
 }
 
 .home-btn:hover {
@@ -566,6 +590,7 @@
   font-weight: 650;
   font-size: var(--fs-lg);
   min-width: 0;
+  flex-shrink: 1;
 }
 
 .base-title-btn:hover {
@@ -576,13 +601,14 @@
   width: 28px;
   height: 28px;
   border-radius: 7px;
+  flex-shrink: 0;
 }
 
 .base-title-btn .base-title-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 40vw;
+  max-width: 30vw;
 }
 
 .save-status {
@@ -593,6 +619,8 @@
   font-size: var(--fs-sm);
   white-space: nowrap;
   padding: 0 6px;
+  min-width: 0;
+  flex-shrink: 2;
 }
 
 .save-status.error {
@@ -607,6 +635,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
+  flex-shrink: 0;
 }
 
 /* Table tabs */
@@ -619,6 +648,10 @@
   border-bottom: 1px solid var(--border);
   padding: 0 8px;
   gap: 2px;
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .table-tabs {
@@ -720,6 +753,10 @@
   padding: 0 8px;
   border-bottom: 1px solid var(--border);
   background: var(--bg);
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .view-switch {
@@ -823,12 +860,16 @@
   gap: 2px;
   margin-left: auto;
   flex: none;
+  flex-shrink: 0;
 }
 
 /* Body: sidebar and the view */
 .base-body {
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  max-width: 100vw;
+  overflow: hidden;
   display: flex;
   position: relative;
 }
@@ -1105,6 +1146,12 @@
 
 /* ---------------------------------------------------------- responsive */
 
+@media (max-width: 1080px) {
+  .save-status .save-text {
+    display: none;
+  }
+}
+
 @media (max-width: 900px) {
   .tool-btn .tool-label {
     display: none;
@@ -1112,6 +1159,15 @@
 
   .tool-btn {
     padding: 0 7px;
+  }
+}
+
+@media (max-width: 860px) {
+  .topbar .hide-phone {
+    display: none;
+  }
+  .base-title-btn .base-title-text {
+    max-width: 25vw;
   }
 }
 
@@ -1276,6 +1332,9 @@
 .base-main {
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  max-width: 100vw;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }

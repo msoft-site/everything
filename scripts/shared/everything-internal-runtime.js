@@ -1503,6 +1503,20 @@
       return a;
     }
 
+    // Records 特殊处理：如果是 records 应用
+    if (typeof location !== 'undefined' && location.pathname.includes('/records')) {
+      const homeNav = document.querySelector('aside.home-nav, nav.home-nav');
+      if (homeNav) {
+        homeNav.prepend(createBackLink('everything-sidebar-item', '返回应用中心'));
+        return;
+      }
+      const topbar = document.querySelector('header.topbar');
+      if (topbar) {
+        topbar.prepend(createBackLink('everything-header-item', '应用中心'));
+        return;
+      }
+    }
+
     // 尝试寻找原生容器:
     // A: 菜单栏 (Menubar)
     const menubar = document.querySelector('.menubar, .menubar-root, .menu-bar, [role="menubar"], .topbar-menu, .ed-menubar');
@@ -1511,8 +1525,8 @@
       return;
     }
 
-    // B: 侧边栏导航 (Sidebar / Rail / Side)
-    const sidebar = document.querySelector('aside.sidebar, .sidebar, .sidebar-nav, .rail, nav[aria-label*="导"], nav.rail, aside.home-side, .home-side, .side-nav, [class*="sidebar"], [class*="side-nav"]');
+    // B: 侧边栏导航 (Sidebar / Rail / Side) - 排除可折叠/局部的 view-sidebar
+    const sidebar = document.querySelector('aside.sidebar, .sidebar, .sidebar-nav, .rail, nav[aria-label*="导"], nav.rail, aside.home-side, .home-side, .side-nav, [class*="sidebar"]:not(.view-sidebar), [class*="side-nav"]');
     if (sidebar) {
       const navTarget = sidebar.querySelector('nav, .home-nav, .sidebar-nav, .nav-list, .side-brand') || sidebar;
       navTarget.prepend(createBackLink('everything-sidebar-item', '返回应用中心'));
@@ -1528,7 +1542,8 @@
     }
 
     // D: 引导卡片/全屏兜底条带 (如 onboarding / start-card)
-    const card = document.querySelector('.start-card, .onboarding, .welcome-card, main, #app > :first-child');
+    // 严格禁止注入到 .skip-link, a, button, input, svg 等非卡片元素
+    const card = document.querySelector('.start-card, .onboarding, .welcome-card, .onboarding-card, .intro-card');
     if (card) {
       const bar = document.createElement('div');
       bar.style.cssText = 'display:flex;align-items:center;padding:10px 16px;margin-bottom:12px;width:100%;box-sizing:border-box;border-bottom:1px solid rgba(125,125,125,0.15);';
