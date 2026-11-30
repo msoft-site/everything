@@ -1517,6 +1517,33 @@
       }
     }
 
+    // Video Studio 特殊处理：编辑页置于菜单栏，首页置于侧栏品牌区下方避免撑坏排版
+    if (typeof location !== 'undefined' && location.pathname.includes('/video-studio')) {
+      const menubar = document.querySelector('.menubar, .menubar-root, .menu-bar, [role="menubar"]');
+      if (menubar) {
+        menubar.prepend(createBackLink('everything-menubar-item', '应用中心'));
+        return;
+      }
+      const sideBrand = document.querySelector('.home-side .side-brand, aside.home-side .side-brand');
+      if (sideBrand && sideBrand.parentNode) {
+        const link = createBackLink('everything-sidebar-item', '返回应用中心');
+        link.style.cssText = 'margin: 0 8px 12px 8px !important;';
+        sideBrand.parentNode.insertBefore(link, sideBrand.nextSibling);
+        return;
+      }
+    }
+
+    // Teamchat 特殊处理：置于顶栏，避免窄版 rail 图标栏文字竖排溢出
+    if (typeof location !== 'undefined' && location.pathname.includes('/teamchat')) {
+      const topbar = document.querySelector('header.topbar');
+      if (topbar) {
+        const link = createBackLink('everything-header-item', '应用中心');
+        link.style.cssText = 'margin-left: 10px !important; margin-right: 12px !important;';
+        topbar.prepend(link);
+        return;
+      }
+    }
+
     // 尝试寻找原生容器:
     // A: 菜单栏 (Menubar)
     const menubar = document.querySelector('.menubar, .menubar-root, .menu-bar, [role="menubar"], .topbar-menu, .ed-menubar');
@@ -1525,18 +1552,27 @@
       return;
     }
 
-    // B: 侧边栏导航 (Sidebar / Rail / Side) - 排除可折叠/局部的 view-sidebar
-    const sidebar = document.querySelector('aside.sidebar, .sidebar, .sidebar-nav, .rail, nav[aria-label*="导"], nav.rail, aside.home-side, .home-side, .side-nav, [class*="sidebar"]:not(.view-sidebar), [class*="side-nav"]');
+    // B: 侧边栏导航 (Sidebar / Side) - 排除可折叠/局部的 view-sidebar 与窄版 rail
+    const sidebar = document.querySelector('aside.sidebar, .sidebar, .sidebar-nav, nav[aria-label*="导"], aside.home-side, .home-side, .side-nav, [class*="sidebar"]:not(.view-sidebar), [class*="side-nav"]');
     if (sidebar) {
-      const navTarget = sidebar.querySelector('nav, .home-nav, .sidebar-nav, .nav-list, .side-brand') || sidebar;
-      navTarget.prepend(createBackLink('everything-sidebar-item', '返回应用中心'));
+      const sideBrand = sidebar.querySelector('.side-brand');
+      const navTarget = sidebar.querySelector('nav, .home-nav, .sidebar-nav, .nav-list');
+      if (navTarget) {
+        navTarget.prepend(createBackLink('everything-sidebar-item', '返回应用中心'));
+        return;
+      }
+      if (sideBrand && sideBrand.parentNode === sidebar) {
+        sidebar.insertBefore(createBackLink('everything-sidebar-item', '返回应用中心'), sideBrand.nextSibling);
+        return;
+      }
+      sidebar.prepend(createBackLink('everything-sidebar-item', '返回应用中心'));
       return;
     }
 
     // C: 顶部栏 (Topbar / Header / Navbar)
     const header = document.querySelector('header, nav.navbar, .navbar, .topbar, .appbar, .header, .titlebar, .page-head, .home-header, .app-header, [role="banner"]');
     if (header) {
-      const headerTarget = header.querySelector('.topbar-left, .header__brand, .header__nav, .brand, .side-brand, .header-actions, .actions') || header;
+      const headerTarget = header.querySelector('.topbar-left, .header__brand, .header__nav, .brand, .header-actions, .actions') || header;
       headerTarget.prepend(createBackLink('everything-header-item', '返回应用中心'));
       return;
     }

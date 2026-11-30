@@ -47,6 +47,11 @@
   padding: 2px 8px 16px;
   font-weight: 700;
   font-size: 15px;
+  white-space: nowrap;
+}
+
+.side-brand .brand-name {
+  white-space: nowrap;
 }
 
 .home-nav {
