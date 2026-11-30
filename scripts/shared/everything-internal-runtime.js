@@ -1538,15 +1538,12 @@
       }
     }
 
-    // Teamchat 特殊处理：置于顶栏，避免窄版 rail 图标栏文字竖排溢出
+    // Teamchat 特殊处理：已由 rail.js 原生渲染至 rail-items 导航列表及工作区菜单中，无需二次注入并清理可能残留的顶栏元素
     if (typeof location !== 'undefined' && location.pathname.includes('/teamchat')) {
       const topbar = document.querySelector('header.topbar');
-      if (topbar) {
-        const link = createBackLink('everything-header-item', '应用中心');
-        link.style.cssText = 'margin-left: 10px !important; margin-right: 12px !important;';
-        topbar.prepend(link);
-        return;
-      }
+      const topbarBack = topbar ? topbar.querySelector('.everything-native-back-nav') : null;
+      if (topbarBack) topbarBack.remove();
+      return;
     }
 
     // CAD 与建筑设计 (Building Design) 特殊处理：置于 tb-left 内部，高度 28px 紧凑对齐，避免撑破 3 栏 CSS Grid titlebar

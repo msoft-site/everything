@@ -181,7 +181,17 @@ export function renderRail(container) {
     const active = container.contains(document.activeElement) ? document.activeElement : null;
     const stem = (n) => (n.getAttribute('aria-label') || n.textContent || '').split(',')[0];
     const was = active ? { stem: stem(active), index: [...container.querySelectorAll('button')].indexOf(active) } : null;
-    container.replaceChildren(mark, el('div.rail-items', {}, ...items), el('span.rail-spacer'), plus, theme, meBtn);
+    const appCenterItem = el('a.rail-item.everything-native-back-nav', {
+      href: '/',
+      title: '返回应用中心',
+      'aria-label': '返回应用中心',
+    },
+    el('span.rail-icon', {
+      html: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>'
+    }),
+    el('span.rail-label', {}, '应用中心'));
+
+    container.replaceChildren(mark, el('div.rail-items', {}, appCenterItem, ...items), el('span.rail-spacer'), plus, theme, meBtn);
     container.hidden = !ws;
     if (was && !active.isConnected) {
       const buttons = [...container.querySelectorAll('button')];
