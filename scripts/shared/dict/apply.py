@@ -3,6 +3,8 @@
 import json, glob, os, re
 root = os.path.dirname(os.path.abspath(__file__))
 rt = os.path.join(root, '..', 'everything-internal-runtime.js')
+from collections import Counter
+
 dicts = {}
 for f in sorted(glob.glob(os.path.join(root, '*.json'))):
     d = json.load(open(f, encoding='utf-8'))
@@ -20,8 +22,36 @@ for f in sorted(glob.glob(os.path.join(root, '*.json'))):
                             break
                     d.setdefault(base, v_base)
     dicts[os.path.basename(f)[:-5]] = d
+
+pair_counts = Counter()
+for app_dict in dicts.values():
+    for k, v in app_dict.items():
+        pair_counts[(k, v)] += 1
+
+shared_dict = {}
+for k_v, cnt in pair_counts.items():
+    if cnt >= 2:
+        k, v = k_v
+        if k not in shared_dict or cnt > pair_counts[(k, shared_dict[k])]:
+            shared_dict[k] = v
+
+app_only_dicts = {}
+for app, app_dict in dicts.items():
+    diff = {k: v for k, v in app_dict.items() if shared_dict.get(k) != v}
+    if diff:
+        app_only_dicts[app] = diff
+
 pat = open(os.path.join(root, 'patterns.js'), encoding='utf-8').read()
-block = "/* EXTRA_DICT_BEGIN */\n  const EXTRA_DICTS = " + json.dumps(dicts, ensure_ascii=False, separators=(',', ':')) + ";\n  const APP_ID = (typeof location !== 'undefined' && (location.pathname.match(/\\/app\\/([^/]+)/) || [])[1]) || '';\n  if (EXTRA_DICTS[APP_ID]) Object.assign(UI_DICTIONARY, EXTRA_DICTS[APP_ID]);\n  " + pat.strip().replace('\n', '\n  ') + "\n  /* EXTRA_DICT_END */"
+block = (
+    "/* EXTRA_DICT_BEGIN */\n"
+    "  const SHARED_EXTRA_DICT = " + json.dumps(shared_dict, ensure_ascii=False, separators=(',', ':')) + ";\n"
+    "  const EXTRA_DICTS = " + json.dumps(app_only_dicts, ensure_ascii=False, separators=(',', ':')) + ";\n"
+    "  Object.assign(UI_DICTIONARY, SHARED_EXTRA_DICT);\n"
+    "  const APP_ID = (typeof location !== 'undefined' && (location.pathname.match(/\\/app\\/([^/]+)/) || [])[1]) || '';\n"
+    "  if (EXTRA_DICTS[APP_ID]) Object.assign(UI_DICTIONARY, EXTRA_DICTS[APP_ID]);\n"
+    "  " + pat.strip().replace('\n', '\n  ') + "\n"
+    "  /* EXTRA_DICT_END */"
+)
 s = open(rt, encoding='utf-8').read()
 s2 = re.sub(r'/\* EXTRA_DICT_BEGIN \*/.*?/\* EXTRA_DICT_END \*/', lambda m: block, s, flags=re.S)
 open(rt, 'w', encoding='utf-8').write(s2)
