@@ -4,6 +4,25 @@ import { openModal, confirmDialog } from './modal.js';
 import { toast } from './toast.js';
 import { store, LIST_ICON_CHOICES } from '../lib/store.js';
 
+const ICON_LABELS = {
+  list: '列表',
+  user: '个人',
+  briefcase: '工作',
+  house: '家居',
+  heart: '喜爱',
+  'shopping-cart': '购物',
+  'book-open': '阅读',
+  plane: '旅行',
+  star: '收藏',
+  users: '协作',
+  target: '目标',
+  dumbbell: '健身',
+  gift: '礼物',
+  utensils: '餐饮',
+  'graduation-cap': '学习',
+  'paw-print': '宠物',
+};
+
 /** Create/edit a list: name, color slot, icon. Delete lives here too. */
 export function openListForm({ list = null, onSaved = null } = {}) {
   const editing = !!list;
@@ -14,10 +33,10 @@ export function openListForm({ list = null, onSaved = null } = {}) {
   };
 
   const nameError = el('p.field-error', { id: 'lf-name-error', hidden: true, html: icon('alert', 14, 2.4) },
-    el('span', {}, 'A list needs a name'));
+    el('span', {}, '请输入清单名称'));
 
   const nameInput = el('input.input', {
-    value: draft.name, placeholder: 'List name', maxlength: 80, 'aria-label': 'List name',
+    value: draft.name, placeholder: '清单名称', maxlength: 80, 'aria-label': '清单名称',
     'aria-describedby': 'lf-name-error',
     oninput: (e) => {
       draft.name = e.target.value;
@@ -27,31 +46,31 @@ export function openListForm({ list = null, onSaved = null } = {}) {
     onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); save(); } },
   });
 
-  const swatches = el('div.swatch-grid', { role: 'group', 'aria-label': 'List color' });
+  const swatches = el('div.swatch-grid', { role: 'group', 'aria-label': '清单颜色' });
   function renderSwatches() {
     clear(swatches);
     for (let s = 1; s <= 8; s++) {
       swatches.append(el('button.swatch', {
-        type: 'button', 'aria-pressed': String(draft.slot === s), 'aria-label': `Color ${s}`,
+        type: 'button', 'aria-pressed': String(draft.slot === s), 'aria-label': `颜色 ${s}`,
         onclick: () => { draft.slot = s; renderSwatches(); },
       }, el('span.dot', { style: { background: `var(--slot-${s})` } })));
     }
   }
   renderSwatches();
 
-  const icons = el('div.icon-grid', { role: 'group', 'aria-label': 'List icon' });
+  const icons = el('div.icon-grid', { role: 'group', 'aria-label': '清单图标' });
   function renderIcons() {
     clear(icons);
     icons.append(...LIST_ICON_CHOICES.map((name) =>
       el('button.icon-choice', {
-        type: 'button', 'aria-pressed': String(draft.icon === name), 'aria-label': `Icon ${name}`,
+        type: 'button', 'aria-pressed': String(draft.icon === name), 'aria-label': `图标：${ICON_LABELS[name] || name}`,
         html: icon(name, 18),
         onclick: () => { draft.icon = name; renderIcons(); },
       })));
   }
   renderIcons();
 
-  const saveBtn = el('button.btn.btn-primary', { onclick: save }, editing ? 'Save' : 'Create list');
+  const saveBtn = el('button.btn.btn-primary', { onclick: save }, editing ? '保存' : '创建清单');
 
   // Enter in the name input calls save() directly, so disabling the
   // button alone doesn't stop key auto-repeat from creating the list twice.
@@ -79,7 +98,7 @@ export function openListForm({ list = null, onSaved = null } = {}) {
       if (!err?.quota) {
         saving = false;
         saveBtn.disabled = false;
-        toast('Could not save. Check your connection', { icon: 'wifiOff' });
+        toast('无法保存，请检查网络连接', { icon: 'wifiOff' });
         return;
       }
       modal.close();
@@ -92,34 +111,34 @@ export function openListForm({ list = null, onSaved = null } = {}) {
 
   const body = el('div', {},
     el('div.field', {}, nameInput, nameError),
-    el('div.field', {}, el('span.field-label', {}, 'Color'), swatches),
-    el('div.field', {}, el('span.field-label', {}, 'Icon'), icons),
+    el('div.field', {}, el('span.field-label', {}, '颜色'), swatches),
+    el('div.field', {}, el('span.field-label', {}, '图标'), icons),
     el('div.row', { style: { marginTop: '18px', justifyContent: 'space-between' } },
       editing ? el('button.icon-btn', {
-        html: icon('trash', 18), 'aria-label': 'Delete list',
+        html: icon('trash', 18), 'aria-label': '删除清单',
         style: { color: 'var(--danger)' },
         onclick: async () => {
           const n = store.tasks.filter((t) => t.listId === list.id).length;
           const ok = await confirmDialog({
-            title: `Delete "${list.name}"?`,
+            title: `删除“${list.name}”？`,
             message: n
-              ? `The list and its ${n} task${n === 1 ? '' : 's'} will be removed. This cannot be undone.`
-              : 'The empty list will be removed.',
+              ? `该清单及其中的 ${n} 项任务将被永久删除，此操作无法撤销。`
+              : '将删除此空清单。',
           });
           if (!ok) return;
           await store.deleteList(list.id);
           modal.close();
           location.hash = '#/lists';
-          toast('List deleted', { icon: 'trash' });
+          toast('清单已删除', { icon: 'trash' });
         },
       }) : el('span'),
       el('div.row', {},
-        el('button.btn.btn-ghost', { onclick: () => modal.close() }, 'Cancel'),
+        el('button.btn.btn-ghost', { onclick: () => modal.close() }, '取消'),
         saveBtn
       )
     )
   );
 
-  const modal = openModal({ title: editing ? 'Edit list' : 'New list', content: body });
+  const modal = openModal({ title: editing ? '编辑清单' : '新建清单', content: body });
   return modal;
 }

@@ -20,7 +20,7 @@ export function authView({ onSignedIn }) {
 
   return el('div.auth-view', {},
     el('img.auth-logo', { src: iconUrl, width: 88, height: 88, alt: '待办清单' }),
-    el('h1.auth-title', {}, '待办事项 (Tasks)'),
+    el('h1.auth-title', {}, '待办事项'),
     el('p.auth-sub', {}, '高效轻量的个人与团队待办清单，完全运行在您的本地私有环境。'),
     el('div.auth-features', {},
       feature('repeat', '周期性重复任务与智能提醒，让日程井井有条'),

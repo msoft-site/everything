@@ -11,8 +11,8 @@ import { buildICS } from '../lib/ics.js';
 let viewYear = null;
 let viewMonth = null;
 
-const DOW_MON = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const DOW_SUN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DOW_MON = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+const DOW_SUN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
 export function calendarView() {
   const today = todayISO();
@@ -57,19 +57,19 @@ export function calendarView() {
           open.length ? taskCard(open, { showList: true }) : null,
           done.length ? el('div', { style: { marginTop: '10px' } }, taskCard(done, { showList: true })) : null
         )
-        : el('p.small.muted', { style: { textAlign: 'center', padding: '10px 0 18px' } }, 'Nothing due this day'),
+        : el('p.small.muted', { style: { textAlign: 'center', padding: '10px 0 18px' } }, '当天暂无待办事项'),
       el('button.btn.btn-primary.btn-block', {
         style: { marginTop: '14px' },
         html: icon('plus', 15, 2.4),
         onclick: () => { modal.close(); openTaskForm({ due: day }); },
-      }, ' Add task for this day')
+      }, ' 为当天添加任务')
     );
     const modal = openModal({ title: fmtDay(day), content: body });
   }
 
   function downloadICS() {
     const dated = store.tasks.filter((t) => t.due && !t.done);
-    const ics = buildICS(dated, { calName: 'Tasks', listNameOf: (t) => store.listById(t.listId)?.name || null });
+    const ics = buildICS(dated, { calName: '待办事项', listNameOf: (t) => store.listById(t.listId)?.name || null });
     const blob = new Blob([ics], { type: 'text/calendar' });
     const a = el('a', { href: URL.createObjectURL(blob), download: 'tasks.ics' });
     document.body.append(a);
@@ -81,17 +81,17 @@ export function calendarView() {
   root = el('div', {},
     el('header.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Calendar'),
-        el('p.view-sub', {}, 'Everything with a due date')
+        el('h1.view-title', {}, '日历'),
+        el('p.view-sub', {}, '查看所有设有截止日期的任务')
       ),
       el('div.view-actions', {},
         el('button.icon-btn', {
-          html: icon('fileDown', 18), 'aria-label': 'Download .ics calendar file',
-          title: 'Download .ics for your calendar app',
+          html: icon('fileDown', 18), 'aria-label': '下载 .ics 日历文件',
+          title: '下载 .ics 文件以导入到日历应用',
           onclick: downloadICS,
         }),
         el('div.cal-nav', {},
-          el('button.icon-btn', { html: icon('chevL', 19), 'aria-label': 'Previous month', onclick: () => shift(-1) }),
+          el('button.icon-btn', { html: icon('chevL', 19), 'aria-label': '上个月', onclick: () => shift(-1) }),
           el('button.btn.btn-ghost', {
             style: { padding: '7px 10px' },
             onclick: () => {
@@ -99,8 +99,8 @@ export function calendarView() {
               viewMonth = Number(today.slice(5, 7));
               rerender();
             },
-          }, 'Today'),
-          el('button.icon-btn', { html: icon('chevR', 19), 'aria-label': 'Next month', onclick: () => shift(1) })
+          }, '今天'),
+          el('button.icon-btn', { html: icon('chevR', 19), 'aria-label': '下个月', onclick: () => shift(1) })
         )
       )
     ),
@@ -115,14 +115,14 @@ export function calendarView() {
           const tasks = byDay.get(day) || [];
           const openCount = tasks.filter((t) => !t.done).length;
           return el('button.cal-cell' + (inMonth ? '' : '.dim') + (day === today ? '.is-today' : ''), {
-            'aria-label': `${fmtDay(day)}, ${openCount} open task${openCount === 1 ? '' : 's'}`,
+            'aria-label': `${fmtDay(day)}，${openCount} 项未完成任务`,
             onclick: () => openDay(day),
           },
             el('span.cal-daynum', {}, String(Number(day.slice(8, 10)))),
             tasks.slice(0, 3).map((t) => el('span.cal-pill' + (t.done ? '.done' : ''), {
               style: { borderLeftColor: `var(--slot-${store.listById(t.listId)?.slot || 1})` },
             }, t.title)),
-            tasks.length > 3 ? el('span.cal-more', {}, `+${tasks.length - 3} more`) : null,
+            tasks.length > 3 ? el('span.cal-more', {}, `还有 ${tasks.length - 3} 项`) : null,
             tasks.length ? el('span.cal-dots', { 'aria-hidden': 'true' },
               tasks.slice(0, 4).map(() => el('i'))) : null
           );

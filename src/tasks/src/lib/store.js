@@ -86,10 +86,10 @@ const REFRESH_MIN_MS = 5000;
 const DISCOVER_MIN_MS = 30000;
 
 export const PRIORITIES = [
-  { value: 3, label: 'High', class: 'p3' },
-  { value: 2, label: 'Medium', class: 'p2' },
-  { value: 1, label: 'Low', class: 'p1' },
-  { value: 0, label: 'None', class: 'p0' },
+  { value: 3, label: '高', class: 'p3' },
+  { value: 2, label: '中', class: 'p2' },
+  { value: 1, label: '低', class: 'p1' },
+  { value: 0, label: '无', class: 'p0' },
 ];
 
 export function priorityInfo(value) {
@@ -106,7 +106,7 @@ export function normalizeList(raw, order = 0) {
   const now = Date.now();
   return {
     id: raw.id || uid(),
-    name: String(raw.name || 'Untitled').slice(0, 80),
+    name: String(raw.name || '未命名清单').slice(0, 80),
     icon: LIST_ICON_CHOICES.includes(raw.icon) ? raw.icon : 'list',
     // Whole slots only: this styles var(--slot-N) lookups, and a fractional
     // slot from an import would resolve to no color at all.
@@ -233,7 +233,7 @@ function isQuotaError(err) {
  * the difference; the message is safe to show as-is.
  */
 function quotaError(cause) {
-  const err = new Error('Saved on this device. Your local storage is full');
+  const err = new Error('已保存在此设备，您的本地存储空间已满');
   err.quota = true;
   err.cause = cause;
   return err;
@@ -395,8 +395,8 @@ export class Store extends EventTarget {
     if (this.lists.length === 0 && !this.settings.onboarded) {
       // First run: a friendly default so the very first task has a home.
       this.lists = [
-        normalizeList({ name: 'Personal', icon: 'user', slot: 1 }, 0),
-        normalizeList({ name: 'Work', icon: 'briefcase', slot: 5 }, 1),
+        normalizeList({ name: '个人', icon: 'user', slot: 1 }, 0),
+        normalizeList({ name: '工作', icon: 'briefcase', slot: 5 }, 1),
       ];
       await this.#save('lists');
     }
@@ -969,10 +969,10 @@ export class Store extends EventTarget {
     // fall back to the first list, and an empty account gets a default one.
     if (!listId || !this.listById(listId)) {
       listId = this.lists[0]?.id
-        || (await this.addList({ name: 'Personal', icon: 'user', slot: 1 })).id;
+        || (await this.addList({ name: '个人', icon: 'user', slot: 1 })).id;
     }
     const task = normalizeTask({ ...data, id: uid(), listId }, listId);
-    if (!task.title.trim()) throw new Error('A task needs a title');
+    if (!task.title.trim()) throw new Error('请输入任务标题');
     this.tasks.push(task);
     await this.#save('items');
     return task;
@@ -1264,7 +1264,7 @@ export class Store extends EventTarget {
    */
   async enableShare(listId) {
     const list = this.listById(listId);
-    if (!list) throw new Error('No such list');
+    if (!list) throw new Error('清单不存在');
     const gen = this.#shareGen.get(listId) || 0;
     await this.#writeShareFile(list);
     let url;
@@ -1453,7 +1453,7 @@ export class Store extends EventTarget {
   async #collabIdentity() {
     if (!this.user) this.user = await this.cloud.auth.getUser();
     const name = this.user?.username;
-    if (!name) throw new Error('Sign in to share lists');
+    if (!name) throw new Error('请先登录后再共享清单');
     return { id: name, name };
   }
 
@@ -1474,7 +1474,7 @@ export class Store extends EventTarget {
    */
   async enableCollab(listId) {
     const list = this.listById(listId);
-    if (!list) throw new Error('No such list');
+    if (!list) throw new Error('清单不存在');
     if (list.collab) {
       return list.collab.mode === 'kv' ? { mode: 'kv' } : { invite: inviteLink(list.collab.manifestUrl) };
     }
@@ -1508,7 +1508,7 @@ export class Store extends EventTarget {
       throw err;
     }
     if (!granted) {
-      const err = new Error('Tasks needs your permission to share lists');
+      const err = new Error('待办事项需要您的授权才能共享清单');
       err.code = 'consent_denied';
       throw err;
     }
@@ -1538,10 +1538,10 @@ export class Store extends EventTarget {
   async inviteMember(listId, username) {
     const list = this.listById(listId);
     const c = list?.collab;
-    if (c?.mode !== 'kv' || c.role !== 'owner') throw new Error('Only the owner can invite people');
+    if (c?.mode !== 'kv' || c.role !== 'owner') throw new Error('仅清单创建者可以邀请成员');
     const name = String(username || '').trim().replace(/^@/, '');
-    if (!name) throw new Error('Enter a Local username');
-    if (name.toLowerCase() === c.memberId.toLowerCase()) throw new Error('That is your own account');
+    if (!name) throw new Error('请输入本地用户名');
+    if (name.toLowerCase() === c.memberId.toLowerCase()) throw new Error('不能邀请您自己的账号');
     const share = (label) => this.cloud.kv.share({ prefix: c.prefix, recipient: name, access: 'write', label });
     let res;
     try {
@@ -1576,7 +1576,7 @@ export class Store extends EventTarget {
   async #fallBackToLinks(list) {
     this.#kvOff = true;
     const live = await this.#kvShares(list.collab.prefix).catch(() => []);
-    if (live.length) throw new Error('Inviting by username is turned off right now');
+    if (live.length) throw new Error('当前暂不支持按用户名邀请');
     const released = this.#releaseCollab(list);
     list.collab = null;
     const { invite } = await this.#enableLinkCollab(list);
@@ -1635,10 +1635,10 @@ export class Store extends EventTarget {
    */
   async joinCollab(manifestUrl) {
     const res = await fetch(manifestUrl, { cache: 'no-store' });
-    if (!res.ok) throw new Error('This invite is no longer available');
+    if (!res.ok) throw new Error('该邀请链接已失效');
     const manifest = parseManifest(await res.text());
     const me = await this.#collabIdentity();
-    if (manifest.owner.id === me.id) throw new Error('This is your own list');
+    if (manifest.owner.id === me.id) throw new Error('这是您自己的清单');
 
     // A manifest is just a file at a URL anyone can send, and its listId is
     // whatever it claims. Adopting an existing local list on that word
@@ -1647,15 +1647,15 @@ export class Store extends EventTarget {
     // and merges the attacker's deletions back in. An existing list may
     // therefore only be (re)joined by the same group that ran it before.
     let list = this.listById(manifest.listId);
-    if (list?.collab?.mode === 'kv') throw new Error('This invite does not match the list you already have');
+    if (list?.collab?.mode === 'kv') throw new Error('该邀请与您现有的清单不匹配');
     if (list) {
       const knownOwner = list.collab
         ? (list.collab.role === 'owner' ? list.collab.memberId : list.collab.ownerName)
         : list.pastCollab?.ownerId;
       if (!knownOwner || knownOwner !== manifest.owner.id) {
-        throw new Error('This invite does not match the list you already have');
+        throw new Error('该邀请与您现有的清单不匹配');
       }
-      if (list.collab?.role === 'owner') throw new Error('This is your own list');
+      if (list.collab?.role === 'owner') throw new Error('这是您自己的清单');
     }
 
     if (!list) {
@@ -1724,7 +1724,7 @@ export class Store extends EventTarget {
   /** Owner: current membership — the live shares of the prefix, or the manifest. */
   async collabMembers(listId) {
     const list = this.listById(listId);
-    if (list?.collab?.role !== 'owner') throw new Error('Only the owner can manage members');
+    if (list?.collab?.role !== 'owner') throw new Error('仅清单创建者可以管理成员');
     if (list.collab.mode === 'kv') {
       const shares = await this.#kvShares(list.collab.prefix);
       return {
@@ -1739,8 +1739,8 @@ export class Store extends EventTarget {
   /** Owner (links): approve a member from their confirmation link. */
   async approveMember(listId, member) {
     const list = this.listById(listId);
-    if (list?.collab?.role !== 'owner' || list.collab.mode === 'kv') throw new Error('Only the owner can approve members');
-    if (member.id === list.collab.memberId) throw new Error('You are already the owner');
+    if (list?.collab?.role !== 'owner' || list.collab.mode === 'kv') throw new Error('仅清单创建者可以审批成员');
+    if (member.id === list.collab.memberId) throw new Error('您已经是该清单的创建者');
     const members = await this.#withManifest(list, async (manifest) => {
       const next = manifest.members.filter((m) => m.id !== member.id);
       next.push({ ...member, addedAt: Date.now() });
@@ -1757,7 +1757,7 @@ export class Store extends EventTarget {
    */
   async removeMember(listId, memberId) {
     const list = this.listById(listId);
-    if (list?.collab?.role !== 'owner') throw new Error('Only the owner can remove members');
+    if (list?.collab?.role !== 'owner') throw new Error('仅清单创建者可以移除成员');
     if (list.collab.mode === 'kv') {
       for (const s of await this.#kvShares(list.collab.prefix)) {
         if (s.holder === memberId) await this.cloud.kv.unshare(s.handle);
@@ -1906,7 +1906,7 @@ export class Store extends EventTarget {
     const detached = () => this.listById(list.id) !== list || list.collab !== c;
     const handleGone = async (err) => {
       if (owner || err?.code !== 'kv_handle_not_found' || detached()) return false;
-      await this.#endCollab(list, 'The list is no longer shared with you');
+      await this.#endCollab(list, '该清单已不再与您共享');
       return true;
     };
 
@@ -2071,7 +2071,7 @@ export class Store extends EventTarget {
       } else {
         const order = this.lists.reduce((m, l) => Math.max(m, l.order + 1), 0);
         const list = normalizeList({
-          id, name: meta?.name || s.label || 'Shared list', icon: meta?.icon, slot: meta?.slot, collab,
+          id, name: meta?.name || s.label || '共享清单', icon: meta?.icon, slot: meta?.slot, collab,
         }, order);
         this.lists.push(list);
         added.push(list);
@@ -2186,7 +2186,7 @@ export class Store extends EventTarget {
     } catch (err) {
       // The owner stopped sharing: keep the tasks as a private copy.
       if (!detached() && list.collab.role === 'member' && err?.gone) {
-        await this.#endCollab(list, 'The owner stopped sharing');
+        await this.#endCollab(list, '创建者已停止共享');
       }
       return;
     }
@@ -2219,7 +2219,7 @@ export class Store extends EventTarget {
         await this.#save('lists');
       } else if (!inManifest && list.collab.approved) {
         // Approved before, gone now: revoked.
-        await this.#endCollab(list, 'Your access was removed');
+        await this.#endCollab(list, '您的访问权限已被移除');
         return;
       }
     }
@@ -2304,7 +2304,7 @@ export class Store extends EventTarget {
   buildCalendar() {
     const dated = this.tasks.filter((t) => t.due && !t.done);
     return buildICS(dated, {
-      calName: 'Tasks',
+      calName: '待办事项',
       listNameOf: (t) => this.listById(t.listId)?.name || null,
     });
   }
@@ -2379,7 +2379,7 @@ export class Store extends EventTarget {
     const isExport = data?.kind === 'tasks.export';
     const legacyShape = !data?.kind && (Array.isArray(data?.lists)
       || Array.isArray(data?.tasks) || Array.isArray(data?.items?.tasks));
-    if (!isExport && !legacyShape) throw new Error('Not a Tasks export');
+    if (!isExport && !legacyShape) throw new Error('不是有效的待办事项导出文件');
     // Imports replace the dataset: share snapshots of lists that are not in
     // the incoming data would otherwise stay published forever.
     const incoming = new Set((data.lists || []).map((l) => l.id));

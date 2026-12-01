@@ -90,10 +90,10 @@ export function monthGrid(year, month1, startMonday = true) {
   return out;
 }
 
-const WEEKDAY_FMT = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-const DAY_FMT = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-const DAY_YEAR_FMT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-const MONTH_FMT = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
+const WEEKDAY_FMT = new Intl.DateTimeFormat('zh-CN', { weekday: 'short' });
+const DAY_FMT = new Intl.DateTimeFormat('zh-CN', { weekday: 'short', month: 'short', day: 'numeric' });
+const DAY_YEAR_FMT = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', year: 'numeric' });
+const MONTH_FMT = new Intl.DateTimeFormat('zh-CN', { month: 'long', year: 'numeric' });
 
 export function fmtDay(iso, { today = todayISO() } = {}) {
   const d = parseISO(iso);
@@ -108,25 +108,25 @@ export function fmtWeekday(iso) {
   return WEEKDAY_FMT.format(parseISO(iso));
 }
 
-/** 'HH:MM' → locale time like '2:30 PM'. */
+/** 'HH:MM' → locale time like '14:30'. */
 export function fmtTime(hhmm) {
   if (!hhmm) return '';
   const [h, m] = hhmm.split(':').map(Number);
-  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+  return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
     .format(new Date(2000, 0, 1, h, m));
 }
 
 /**
  * Human phrase for a due date, relative to today:
- * 'Today', 'Tomorrow', 'Yesterday', weekday inside a week, date beyond.
+ * '今天', '明天', '昨天', weekday inside a week, date beyond.
  */
 export function relativeDue(iso, today = todayISO()) {
   const diff = diffDays(today, iso);
-  if (diff === 0) return 'Today';
-  if (diff === 1) return 'Tomorrow';
-  if (diff === -1) return 'Yesterday';
+  if (diff === 0) return '今天';
+  if (diff === 1) return '明天';
+  if (diff === -1) return '昨天';
   if (diff > 1 && diff < 7) return fmtWeekday(iso);
-  if (diff < -1 && diff > -7) return `${WEEKDAY_FMT.format(parseISO(iso))}, ${-diff} days ago`;
+  if (diff < -1 && diff > -7) return `${WEEKDAY_FMT.format(parseISO(iso))}（${-diff} 天前）`;
   return fmtDay(iso, { today });
 }
 

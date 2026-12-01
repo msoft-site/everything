@@ -15,11 +15,11 @@ export function sharedView() {
   const url = parseShareHash(location.hash);
 
   if (!url) {
-    root.append(errorState('This share link is incomplete', 'Ask the list owner to send the link again.'));
+    root.append(errorState('共享链接不完整', '请联系清单创建者重新发送链接。'));
     return root;
   }
 
-  root.append(el('div.empty', { style: { paddingTop: '80px' } }, el('div.spinner', { style: { margin: '0 auto' }, role: 'status', 'aria-label': 'Loading shared list' })));
+  root.append(el('div.empty', { style: { paddingTop: '80px' } }, el('div.spinner', { style: { margin: '0 auto' }, role: 'status', 'aria-label': '正在加载共享清单' })));
   load();
   return root;
 
@@ -32,8 +32,8 @@ export function sharedView() {
     } catch (err) {
       console.error(err);
       clear(root);
-      root.append(errorState('Could not open this shared list',
-        'The link may have expired, or sharing was turned off. Ask the owner for a fresh link.'));
+      root.append(errorState('无法打开此共享清单',
+        '链接可能已过期，或创建者已关闭共享。请向对方索取新链接。'));
       return;
     }
     try {
@@ -43,8 +43,8 @@ export function sharedView() {
       // would otherwise leave a silently blank page.
       console.error(err);
       clear(root);
-      root.append(errorState('Could not display this shared list',
-        'The snapshot could not be shown. Ask the owner for a fresh link.'));
+      root.append(errorState('无法显示此共享清单',
+        '清单快照内容无法正常展示，请向创建者索取新链接。'));
     }
   }
 
@@ -68,27 +68,27 @@ export function sharedView() {
         el('div.grow', {},
           el('h1.view-title', {}, data.name),
           el('p.shared-byline', {},
-            data.owner ? `Shared by ${data.owner}` : 'Shared list',
-            data.updatedAt ? ` · updated ${fmtDay(todayISO(new Date(data.updatedAt)))}` : '')
+            data.owner ? `由 ${data.owner} 共享` : '共享清单',
+            data.updatedAt ? ` · 更新于 ${fmtDay(todayISO(new Date(data.updatedAt)))}` : '')
         )
       ),
       el('div.shared-banner', {},
         el('span', { html: icon('eye', 15, 2.2), style: { display: 'inline-flex', flexShrink: 0 } }),
-        el('span.grow', {}, 'You are viewing a live, read-only copy. Reload to see the latest changes.')
+        el('span.grow', {}, '您正在查看实时只读副本，刷新页面即可获取最新变更。')
       ),
       open.length
         ? el('div', { style: { marginTop: '16px' } }, taskCard(open, { readonly: true }))
         : el('div.card', { style: { marginTop: '16px' } }, el('div.empty', {},
           el('div.empty-icon', { html: icon('checkBig', 26) }),
-          el('h3', {}, 'All done'),
-          el('p', {}, 'No open tasks in this list right now.')
+          el('h3', {}, '全部完成'),
+          el('p', {}, '该清单目前没有待办任务。')
         )),
       done.length ? el('div', {},
-        el('div.section-label', {}, '已完成', el('span.count', {}, plural(done.length, 'task'))),
+        el('div.section-label', {}, '已完成', el('span.count', {}, `${done.length} 项`)),
         taskCard(done, { readonly: true })
       ) : null,
       el('p.small.muted', { style: { margin: '26px 2px', textAlign: 'center' } },
-        'Powered by Tasks on Puter')
+        '由待办事项提供支持')
     );
   }
 

@@ -34,14 +34,14 @@ function copyRow(link, label) {
   return el('div.row', { style: { width: '100%', marginTop: '14px' } },
     input,
     el('button.icon-btn', {
-      html: icon('copy', 17), 'aria-label': `Copy ${label}`,
+      html: icon('copy', 17), 'aria-label': `复制${label}`,
       onclick: async () => {
         try {
           await navigator.clipboard.writeText(link);
-          toast('Link copied');
+          toast('链接已复制');
         } catch {
           input.select();
-          toast('Press Ctrl+C to copy', { icon: 'copy' });
+          toast('请按 Ctrl+C 复制', { icon: 'copy' });
         }
       },
     })
@@ -66,13 +66,13 @@ export function joinView({ navigate }) {
   if (!url) {
     root.append(stateCard({
       iconName: 'link',
-      title: 'This invite link is incomplete',
-      message: 'Ask the list owner to send the invite again.',
+      title: '邀请链接不完整',
+      message: '请联系清单创建者重新发送邀请链接。',
     }));
     return root;
   }
 
-  root.append(card(el('div.spinner', { role: 'status', 'aria-label': 'Loading invite' })));
+  root.append(card(el('div.spinner', { role: 'status', 'aria-label': '正在加载邀请信息' })));
   load();
   return root;
 
@@ -87,8 +87,8 @@ export function joinView({ navigate }) {
       clear(root);
       root.append(stateCard({
         iconName: 'link',
-        title: 'This invite is no longer available',
-        message: 'The owner may have stopped sharing, or the link expired. Ask for a fresh invite.',
+        title: '该邀请链接已失效',
+        message: '创建者可能已停止共享，或链接已过期。请向对方索取新的邀请链接。',
       }));
       return;
     }
@@ -117,14 +117,14 @@ export function joinView({ navigate }) {
       clear(root);
       root.append(card(
         el('div.empty-icon', { html: icon('checkBig', 26), style: { background: 'var(--accent-wash)', color: 'var(--accent)' } }),
-        el('h3', {}, `You're already in "${existing.name}"`),
+        el('h3', {}, `您已加入“${existing.name}”`),
         el('p', {}, existing.collab.approved
-          ? 'Your edits sync with everyone in the list.'
-          : 'Waiting for the owner to approve you. You can send them your confirmation link again from the list’s share sheet.'),
+          ? '您的修改会与清单中的所有成员实时同步。'
+          : '正在等待创建者审批通过。您可以从该清单的共享设置中重新发送确认链接给对方。'),
         el('button.btn.btn-primary', {
           style: { marginTop: '16px' },
           onclick: () => navigate(`#/list/${existing.id}`),
-        }, 'Open the list')
+        }, '打开清单')
       ));
       return;
     }
@@ -148,12 +148,12 @@ export function joinView({ navigate }) {
         } catch (err) {
           console.error(err);
           joinBtn.disabled = false;
-          toast(err.message || 'Could not join. Check your connection', { icon: 'wifiOff' });
+          toast(err.message || '无法加入，请检查网络连接', { icon: 'wifiOff' });
         } finally {
           if (joinInFlight?.promise === pending) joinInFlight = null;
         }
       },
-    }, 'Join this list');
+    }, '加入此清单');
 
     clear(root);
     root.append(card(
@@ -166,11 +166,11 @@ export function joinView({ navigate }) {
         },
       }),
       el('h3', { style: { fontSize: '19px' } }, manifest.name),
-      el('p', {}, `${manifest.owner.name} invited you to add and edit tasks together.`),
+      el('p', {}, `${manifest.owner.name} 邀请您一起添加和编辑此清单中的任务。`),
       el('p.small.muted', { style: { marginTop: '10px' } },
-        'Joining gives you a confirmation link to send back. Once the owner opens it, your edits sync with everyone.'),
+        '加入后会生成一个确认链接供您发回给对方。对方打开审批后，您的修改就会与大家同步。'),
       joinBtn,
-      el('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: () => navigate('#/') }, 'Not now')
+      el('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: () => navigate('#/') }, '暂不加入')
     ));
   }
 
@@ -178,13 +178,13 @@ export function joinView({ navigate }) {
     clear(root);
     root.append(card(
       el('div.empty-icon', { html: icon('checkBig', 26), style: { background: 'var(--accent-wash)', color: 'var(--accent)' } }),
-      el('h3', {}, `You joined "${list.name}"`),
-      el('p', {}, `One step left: send this confirmation link back to ${manifest.owner.name}. The same chat you got the invite in works, and when they open it your edits start syncing.`),
-      copyRow(confirmUrl, 'confirmation link'),
+      el('h3', {}, `已加入“${list.name}”`),
+      el('p', {}, `还差最后一步：将下方的确认链接发回给 ${manifest.owner.name}（通过刚才收到邀请的聊天即可）。对方打开审批后，您的修改就会开始同步。`),
+      copyRow(confirmUrl, '确认链接'),
       el('button.btn.btn-primary.btn-block', {
         style: { marginTop: '16px' },
         onclick: () => navigate(`#/list/${list.id}`),
-      }, 'Open the list')
+      }, '打开清单')
     ));
   }
 }
@@ -196,8 +196,8 @@ export function approveView({ navigate }) {
   if (!payload) {
     root.append(stateCard({
       iconName: 'link',
-      title: 'This confirmation link is incomplete',
-      message: 'Ask the person joining to send their link again.',
+      title: '确认链接不完整',
+      message: '请让申请加入的成员重新发送确认链接。',
     }));
     return root;
   }
@@ -206,8 +206,8 @@ export function approveView({ navigate }) {
   if (!list || list.collab?.role !== 'owner') {
     root.append(stateCard({
       iconName: 'users',
-      title: 'Nothing to approve here',
-      message: 'This link approves a member of a shared list, and only the list’s owner can open it. Make sure you are signed in to the right account.',
+      title: '无可审批的内容',
+      message: '此链接用于审批共享清单的协作成员，仅清单创建者可以打开。请确认您已登录正确的账号。',
     }));
     return root;
   }
@@ -221,28 +221,28 @@ export function approveView({ navigate }) {
       } catch (err) {
         console.error(err);
         approveBtn.disabled = false;
-        toast(err.message || 'Could not approve. Check your connection', { icon: 'wifiOff' });
+        toast(err.message || '审批失败，请检查网络连接', { icon: 'wifiOff' });
         return;
       }
       clear(root);
       root.append(card(
         el('div.empty-icon', { html: icon('checkBig', 26), style: { background: 'var(--accent-wash)', color: 'var(--accent)' } }),
-        el('h3', {}, `${payload.member.name} can now edit`),
-        el('p', {}, `Their changes to "${list.name}" sync with everyone in the list.`),
+        el('h3', {}, `${payload.member.name} 现在可以编辑了`),
+        el('p', {}, `对方对“${list.name}”的更改将与清单中的所有成员同步。`),
         el('button.btn.btn-primary', {
           style: { marginTop: '16px' },
           onclick: () => navigate(`#/list/${list.id}`),
-        }, 'Open the list')
+        }, '打开清单')
       ));
     },
-  }, 'Allow editing');
+  }, '允许编辑');
 
   root.append(card(
     el('div.empty-icon', { html: icon('users', 26), style: { background: 'var(--accent-wash)', color: 'var(--accent)' } }),
-    el('h3', {}, `Let ${payload.member.name} edit "${list.name}"?`),
-    el('p', {}, 'They will see every task in this list and can add, edit, and complete tasks. You can remove them at any time from the share sheet.'),
+    el('h3', {}, `允许 ${payload.member.name} 编辑“${list.name}”吗？`),
+    el('p', {}, '对方将看到此清单中的所有任务，并可添加、编辑和完成任务。您可以随时在共享面板中移除成员。'),
     approveBtn,
-    el('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: () => navigate(`#/list/${list.id}`) }, 'Not now')
+    el('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: () => navigate(`#/list/${list.id}`) }, '暂不处理')
   ));
   return root;
 }

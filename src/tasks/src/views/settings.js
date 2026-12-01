@@ -12,16 +12,16 @@ export function settingsView() {
   const root = el('div', {},
     el('header.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Settings'),
-        el('p.view-sub', {}, store.user ? `Signed in as ${store.user.username}` : 'Preferences and data')
+        el('h1.view-title', {}, '设置'),
+        el('p.view-sub', {}, store.user ? `当前登录：${store.user.username}` : '偏好设置与数据管理')
       )
     )
   );
 
   /* ---------- appearance ---------- */
 
-  const themeSeg = el('div.segment', { role: 'group', 'aria-label': 'Theme' },
-    ...[['system', 'System', 'monitor'], ['light', 'Light', 'sun'], ['dark', 'Dark', 'moon']].map(([value, label, ic]) =>
+  const themeSeg = el('div.segment', { role: 'group', 'aria-label': '外观主题' },
+    ...[['system', '跟随系统', 'monitor'], ['light', '浅色', 'sun'], ['dark', '深色', 'moon']].map(([value, label, ic]) =>
       el('button', {
         'aria-pressed': String((store.settings.theme || 'system') === value),
         html: icon(ic, 14, 2.2),
@@ -35,19 +35,19 @@ export function settingsView() {
   );
 
   root.append(
-    el('div.section-label', {}, 'Appearance'),
+    el('div.section-label', {}, '外观'),
     el('div.card', {},
       el('div.setting-row', {},
         el('span.s-icon', { html: icon('monitor', 19) }),
         el('div.grow', {},
-          el('div.s-label', {}, 'Theme'),
-          el('div.s-sub', {}, 'System follows your device')
+          el('div.s-label', {}, '主题模式'),
+          el('div.s-sub', {}, '“跟随系统”会自动适配您的设备外观')
         )
       ),
       el('div', { style: { padding: '0 16px 14px' } }, themeSeg),
       settingSwitch({
-        icon: 'calendar', label: 'Week starts on Monday',
-        sub: 'Affects the calendar, repeat picker, and quick-add dates',
+        icon: 'calendar', label: '每周从周一开始',
+        sub: '将应用于日历视图、重复星期选择器与快速添加解析',
         checked: store.settings.startMonday !== false,
         onChange: (on) => store.updateSettings({ startMonday: on }),
       })
@@ -57,20 +57,20 @@ export function settingsView() {
   /* ---------- reminders ---------- */
 
   root.append(
-    el('div.section-label', {}, 'Reminders'),
+    el('div.section-label', {}, '提醒'),
     el('div.card', {},
       settingSwitch({
-        icon: 'bell', label: 'Due-date reminders',
+        icon: 'bell', label: '到期提醒通知',
         sub: remindersSupported()
-          ? 'A daily summary when the app opens, plus per-task reminders while Tasks is open'
-          : 'Notifications are not supported in this browser',
+          ? '打开应用时推送每日汇总，并在应用开启期间按时提醒单个任务'
+          : '当前浏览器不支持系统通知',
         checked: !!store.settings.reminders,
         disabled: !remindersSupported(),
         onChange: async (on) => {
           if (on) {
             const ok = await requestReminderPermission();
             if (!ok) {
-              toast('Notifications are blocked by the browser', { icon: 'bell' });
+              toast('浏览器已拦截通知权限', { icon: 'bell' });
               return false;
             }
           }
@@ -85,7 +85,7 @@ export function settingsView() {
 
   const feed = store.settings.calFeed;
   root.append(
-    el('div.section-label', {}, 'Calendar integration'),
+    el('div.section-label', {}, '日历集成'),
     el('div.card', {},
       el('button.setting-row', {
         onclick: async (e) => {
@@ -94,50 +94,50 @@ export function settingsView() {
           try {
             if (feed) {
               await store.disableCalendarFeed();
-              toast('Calendar feed turned off');
+              toast('已关闭日历订阅');
             } else {
               await store.enableCalendarFeed();
-              toast('Calendar feed created', { icon: 'calendarFeed' });
+              toast('已生成日历订阅地址', { icon: 'calendarFeed' });
             }
           } catch (err) {
             console.error(err);
             // A full cloud has already applied the change locally (and
             // queued it): say so instead of blaming the connection.
             if (err.quota) toast(err.message, { icon: 'cloud', duration: 5000 });
-            else toast('Could not update the feed. Check your connection', { icon: 'wifiOff' });
+            else toast('无法更新日历订阅，请检查网络连接', { icon: 'wifiOff' });
             rowBtn.disabled = false;
           }
         },
       },
         el('span.s-icon', { html: icon('calendarFeed', 19) }),
         el('div.grow', {},
-          el('div.s-label', {}, 'Calendar feed'),
+          el('div.s-label', {}, '日历订阅源'),
           el('div.s-sub', {}, feed
-            ? 'On. Your calendar app refreshes from this URL'
-            : 'A live .ics URL your calendar app can subscribe to')
+            ? '已开启，您的日历应用会通过此链接自动同步更新'
+            : '生成实时更新的 .ics 链接，供日历应用订阅')
         ),
-        el('span.s-end', {}, feed ? 'On' : 'Off')
+        el('span.s-end', {}, feed ? '已开启' : '已关闭')
       ),
       feed && el('div', { style: { padding: '0 16px 14px' } },
         el('div.row', {},
           el('input.input', {
-            value: feed.url, readonly: true, 'aria-label': 'Calendar feed URL',
+            value: feed.url, readonly: true, 'aria-label': '日历订阅链接',
             onclick: (ev) => ev.target.select(),
           }),
           el('button.icon-btn', {
-            html: icon('copy', 17), 'aria-label': 'Copy feed URL',
+            html: icon('copy', 17), 'aria-label': '复制订阅链接',
             onclick: async () => {
               try {
                 await navigator.clipboard.writeText(feed.url);
-                toast('Feed URL copied');
+                toast('订阅链接已复制');
               } catch {
-                toast('Select the URL and copy it manually', { icon: 'copy' });
+                toast('请选中链接后手动复制', { icon: 'copy' });
               }
             },
           })
         ),
         el('p.small.muted', { style: { margin: '8px 2px 0' } },
-          'In Google or Apple Calendar choose "Subscribe by URL" and paste this address.')
+          '在日历应用中选择“通过 URL 订阅”并粘贴此地址即可。')
       )
     )
   );
@@ -145,21 +145,21 @@ export function settingsView() {
   /* ---------- data ---------- */
 
   root.append(
-    el('div.section-label', {}, 'Your data'),
+    el('div.section-label', {}, '数据管理'),
     el('div.card', {},
       el('button.setting-row', { onclick: exportJSON },
         el('span.s-icon', { html: icon('fileDown', 19) }),
         el('div.grow', {},
-          el('div.s-label', {}, 'Export'),
-          el('div.s-sub', {}, 'Download everything as a JSON file')
+          el('div.s-label', {}, '导出数据'),
+          el('div.s-sub', {}, '将所有清单与任务下载为 JSON 备份文件')
         ),
         el('span.s-end', { html: icon('chevR', 17) })
       ),
       el('button.setting-row', { onclick: importJSON },
         el('span.s-icon', { html: icon('fileUp', 19) }),
         el('div.grow', {},
-          el('div.s-label', {}, 'Import'),
-          el('div.s-sub', {}, 'Restore from a Tasks export (replaces current data)')
+          el('div.s-label', {}, '导入数据'),
+          el('div.s-sub', {}, '从待办事项备份文件恢复（将覆盖当前数据）')
         ),
         el('span.s-end', { html: icon('chevR', 17) })
       )
@@ -173,14 +173,14 @@ export function settingsView() {
   const showLogout = typeof puter !== 'undefined' && puter.env !== 'app';
   if (showLogout) {
     root.append(
-      el('div.section-label', {}, 'Account'),
+      el('div.section-label', {}, '账号'),
       el('div.card', {},
         el('button.setting-row', {
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Sign out?',
-              message: 'Your data stays in your local account and reappears when you sign back in.',
-              confirmLabel: 'Sign out',
+              title: '退出登录？',
+              message: '您的数据会安全保留在本地账号中，重新登录后即可恢复显示。',
+              confirmLabel: '退出登录',
               danger: false,
             });
             if (!ok) return;
@@ -191,7 +191,7 @@ export function settingsView() {
         },
           el('span.s-icon', { html: icon('logout', 19) }),
           el('div.grow', {},
-            el('div.s-label', {}, 'Sign out'),
+            el('div.s-label', {}, '退出登录'),
             el('div.s-sub', {}, store.user ? store.user.username : '')
           )
         )
@@ -200,7 +200,7 @@ export function settingsView() {
   }
 
   root.append(el('p.small.muted', { style: { margin: '22px 2px', textAlign: 'center' } },
-    'Tasks stores everything in your own local storage. Free, no ads.'));
+    '待办事项会将所有数据安全保存在您的本地存储中，免费且无广告。'));
 
   return root;
 
@@ -253,7 +253,7 @@ export function settingsView() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast('Export downloaded', { icon: 'fileDown' });
+    toast('备份文件已下载', { icon: 'fileDown' });
   }
 
   function importJSON() {
@@ -265,23 +265,23 @@ export function settingsView() {
       try {
         data = JSON.parse(await file.text());
       } catch {
-        toast('That file is not valid JSON', { icon: 'x' });
+        toast('该文件不是有效的 JSON 格式', { icon: 'x' });
         return;
       }
       const ok = await confirmDialog({
-        title: 'Import and replace?',
-        message: 'Everything currently in Tasks is replaced by the contents of this file.',
-        confirmLabel: 'Import',
+        title: '导入并覆盖当前数据？',
+        message: '此文件中的内容将完全替换您当前的全部清单与任务。',
+        confirmLabel: '确认导入',
       });
       if (!ok) return;
       try {
         await store.importAll(data);
-        toast('Import complete');
+        toast('导入完成');
       } catch (err) {
         console.error(err);
         // A full cloud is not a failed import: the data is already in place
         // locally, with the writes queued. Say that, don't cry "failed".
-        toast(err.message || 'Import failed', { icon: err.quota ? 'cloud' : 'x' });
+        toast(err.message || '导入失败', { icon: err.quota ? 'cloud' : 'x' });
       }
     });
     document.body.append(input);

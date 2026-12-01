@@ -62,13 +62,13 @@ export function buildManifest(list, owner, members, { updatedAt = Date.now() } =
 
 export function parseManifest(json) {
   const data = typeof json === 'string' ? JSON.parse(json) : json;
-  if (!data || data.kind !== MANIFEST_KIND) throw new Error('Not a shared-list invite');
-  if (Number(data.v) > COLLAB_VERSION) throw new Error('This invite needs a newer app version');
+  if (!data || data.kind !== MANIFEST_KIND) throw new Error('不是有效的共享清单邀请');
+  if (Number(data.v) > COLLAB_VERSION) throw new Error('该邀请需要更新版本的应用');
   const owner = cleanMember(data.owner);
-  if (!data.listId || !owner) throw new Error('Malformed invite');
+  if (!data.listId || !owner) throw new Error('邀请数据格式有误');
   return {
     listId: String(data.listId),
-    name: String(data.name || 'Shared list').slice(0, 80),
+    name: String(data.name || '共享清单').slice(0, 80),
     icon: String(data.icon || 'list'),
     // Clamp to the real slot range: this styles var(--slot-N) lookups.
     slot: Math.min(8, Math.max(1, Math.floor(Number(data.slot)) || 1)),
@@ -102,9 +102,9 @@ export function buildReplica(list, tasks, deleted, member, { updatedAt = Date.no
 
 export function parseReplica(json, listId) {
   const data = typeof json === 'string' ? JSON.parse(json) : json;
-  if (!data || data.kind !== REPLICA_KIND) throw new Error('Not a list replica');
-  if (Number(data.v) > COLLAB_VERSION) throw new Error('Replica needs a newer app version');
-  if (listId && data.listId !== listId) throw new Error('Replica is for a different list');
+  if (!data || data.kind !== REPLICA_KIND) throw new Error('不是有效的清单副本');
+  if (Number(data.v) > COLLAB_VERSION) throw new Error('清单副本需要更新版本的应用');
+  if (listId && data.listId !== listId) throw new Error('该副本不属于当前清单');
   return {
     listId: String(data.listId),
     member: data.member || null,
@@ -188,7 +188,7 @@ export function buildMeta(list, owner) {
 export function parseMeta(raw) {
   if (!raw || typeof raw !== 'object' || raw.kind !== META_KIND) return null;
   return {
-    name: String(raw.name || 'Shared list').slice(0, 80),
+    name: String(raw.name || '共享清单').slice(0, 80),
     icon: String(raw.icon || 'list'),
     slot: Math.min(8, Math.max(1, Math.floor(Number(raw.slot)) || 1)),
     owner: raw.owner ? String(raw.owner).slice(0, 80) : null,
@@ -229,16 +229,16 @@ export function shareLabel(name) {
 }
 
 /** What to tell the owner when an invite fails. */
-export function shareErrorMessage(err, username = 'that user') {
+export function shareErrorMessage(err, username = '该用户') {
   switch (err?.code) {
-    case 'subject_does_not_exist': return `No Local user is named "${username}"`;
-    case 'invalid_recipient': return 'Enter a Local username, not an email address';
-    case 'recipient_not_accepting_shares': return `${username} is not accepting shared lists`;
-    case 'account_is_not_verified': return 'Confirm your email address on Puter to share lists';
-    case 'events_kv_handle_requires_account': return 'Save your local account to share lists';
-    case 'events_kv_handle_limit_reached': return 'You have reached the limit of people you can share with';
-    case 'events_kv_handle_not_delegated': return 'Tasks needs your permission to share lists';
-    case 'too_many_requests': return 'Too many invites at once. Try again in a moment';
-    default: return 'Could not invite. Check your connection';
+    case 'subject_does_not_exist': return `未找到名为“${username}”的本地用户`;
+    case 'invalid_recipient': return '请输入本地用户名，而非电子邮箱地址';
+    case 'recipient_not_accepting_shares': return `${username} 当前不接收共享清单`;
+    case 'account_is_not_verified': return '请先验证您的账号邮箱后再共享清单';
+    case 'events_kv_handle_requires_account': return '请先保存本地账号后再共享清单';
+    case 'events_kv_handle_limit_reached': return '共享成员人数已达上限';
+    case 'events_kv_handle_not_delegated': return '待办事项需要您的授权才能共享清单';
+    case 'too_many_requests': return '邀请请求过于频繁，请稍后再试';
+    default: return '无法发送邀请，请检查网络连接';
   }
 }

@@ -22,8 +22,8 @@ export function quickAddBar({ listId = null, defaultDue = null } = {}) {
   // chip the user explicitly dismissed must not come back with it.
   const input = el('input.input', {
     id: 'quick-add-input',
-    placeholder: 'Add a task… try “pay rent tomorrow 9am !high”',
-    'aria-label': 'Add a task',
+    placeholder: '快速添加任务… 试试“交房租 明天 9:00 !高”',
+    'aria-label': '快速添加任务',
     maxlength: 300,
     oninput: renderChips,
     onkeydown: (e) => {
@@ -42,8 +42,8 @@ export function quickAddBar({ listId = null, defaultDue = null } = {}) {
   const announcer = el('span.visually-hidden', { role: 'status' });
   let lastAnnounced = '';
   const moreBtn = el('button.icon-btn', {
-    html: icon('pencil', 16), 'aria-label': 'More options',
-    title: 'Open in the full form',
+    html: icon('pencil', 16), 'aria-label': '更多选项',
+    title: '在完整表单中打开',
     onclick: () => {
       const d = current();
       openTaskForm({
@@ -80,8 +80,8 @@ export function quickAddBar({ listId = null, defaultDue = null } = {}) {
     }
     if (t.type === 'time') return null; // folded into the due chip
     if (t.type === 'repeat') return describeRule(d.repeat);
-    if (t.type === 'priority') return `${t.label} priority`;
-    if (t.type === 'list') return `List: ${t.label}`;
+    if (t.type === 'priority') return `${t.label}优先级`;
+    if (t.type === 'list') return `清单：${t.label}`;
     return t.label;
   }
 
@@ -114,7 +114,7 @@ export function quickAddBar({ listId = null, defaultDue = null } = {}) {
         label,
         el('button.chip-x', {
           type: 'button', html: icon('x', 11, 3),
-          'aria-label': `Remove ${label} and keep "${text}" as text`,
+          'aria-label': `移除${label}并将“${text}”保留为文本`,
           onclick: () => {
             for (const k of keys) ignore.add(k);
             renderChips();
@@ -154,7 +154,7 @@ export function quickAddBar({ listId = null, defaultDue = null } = {}) {
       if (err?.quota) {
         toast(err.message, { icon: 'cloud', duration: 5000 });
       } else {
-        toast('Could not save. Check your connection', { icon: 'wifiOff' });
+        toast('无法保存，请检查网络连接', { icon: 'wifiOff' });
         // Nothing was saved; give the typed text back unless the user has
         // already started the next task in the meantime.
         const cur = document.getElementById('quick-add-input') || input;

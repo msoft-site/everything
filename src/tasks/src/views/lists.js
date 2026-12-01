@@ -16,14 +16,14 @@ export function listsView({ navigate }) {
   const root = el('div', {},
     el('header.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Lists'),
-        el('p.view-sub', {}, 'Personal and shared')
+        el('h1.view-title', {}, '清单'),
+        el('p.view-sub', {}, '个人与共享清单')
       ),
       el('div.view-actions', {},
         el('button.btn.btn-primary', {
           html: icon('plus', 15, 2.4),
           onclick: () => openListForm({ onSaved: (l) => l && navigate(`#/list/${l.id}`) }),
-        }, ' New list')
+        }, ' 新建清单')
       )
     )
   );
@@ -31,8 +31,8 @@ export function listsView({ navigate }) {
   if (!store.lists.length) {
     root.append(el('div.card', {}, el('div.empty', {},
       el('div.empty-icon', { html: icon('grid', 26) }),
-      el('h3', {}, 'No lists yet'),
-      el('p', {}, 'Lists keep home, work, and projects apart. Create your first one.')
+      el('h3', {}, '暂无清单'),
+      el('p', {}, '使用清单分类管理家庭、工作与各类项目，立即创建第一个清单吧。')
     )));
     return root;
   }
@@ -48,14 +48,14 @@ export function listsView({ navigate }) {
       ? { prevId: seq[j - 1]?.id || null, nextId: seq[j].id }
       : { prevId: seq[j].id, nextId: seq[j + 1]?.id || null };
     await store.reorderList(list.id, args);
-    toast(dir < 0 ? 'Moved up' : 'Moved down', { duration: 1200 });
+    toast(dir < 0 ? '已上移' : '已下移', { duration: 1200 });
   }
 
   const listActions = (l) => {
     const i = store.lists.findIndex((x) => x.id === l.id);
     return [
-      { icon: 'chevUp', label: 'Move up', disabled: i <= 0, onClick: () => moveListBy(l, -1) },
-      { icon: 'chevDown', label: 'Move down', disabled: i === store.lists.length - 1, onClick: () => moveListBy(l, 1) },
+      { icon: 'chevUp', label: '上移', disabled: i <= 0, onClick: () => moveListBy(l, -1) },
+      { icon: 'chevDown', label: '下移', disabled: i === store.lists.length - 1, onClick: () => moveListBy(l, 1) },
     ];
   };
 
@@ -63,22 +63,22 @@ export function listsView({ navigate }) {
     store.lists.map((l) => {
       const open = store.tasks.filter((t) => t.listId === l.id && !t.done).length;
       return el('div.list-card', { dataset: { listId: l.id } },
-        el('button.l-open', { 'aria-label': `Open list: ${l.name}`, onclick: () => navigate(`#/list/${l.id}`) },
+        el('button.l-open', { 'aria-label': `打开清单：${l.name}`, onclick: () => navigate(`#/list/${l.id}`) },
           el('span.l-icon', {
             html: icon(l.icon, 19),
             style: { background: `color-mix(in srgb, var(--slot-${l.slot}) 14%, transparent)`, color: `var(--slot-${l.slot})` },
           }),
           el('div.grow', {},
             el('div.l-name', {}, l.name,
-              l.collab ? el('span.shared-mark', { html: icon('users', 13, 2.2), title: 'Shared: everyone can edit' })
-                : l.shared ? el('span.shared-mark', { html: icon('eye', 13, 2.2), title: 'Shared as a view-only link' }) : null),
-            el('div.l-sub', {}, open ? plural(open, 'open task') : 'All done')
+              l.collab ? el('span.shared-mark', { html: icon('users', 13, 2.2), title: '共享清单：所有成员均可编辑' })
+                : l.shared ? el('span.shared-mark', { html: icon('eye', 13, 2.2), title: '已通过只读链接共享' }) : null),
+            el('div.l-sub', {}, open ? `${open} 项待办` : '全部完成')
           ),
           el('span.l-count', {}, String(open || ''))
         ),
         el('button.icon-btn.row-menu', {
           html: icon('more', 17),
-          'aria-label': `Actions for ${l.name}`,
+          'aria-label': `“${l.name}”的更多操作`,
           'aria-haspopup': 'dialog',
           onclick: (e) => {
             e.stopPropagation();
@@ -101,7 +101,7 @@ export function listsView({ navigate }) {
   const tags = store.allTags();
   if (tags.length) {
     root.append(
-      el('div.section-label', {}, 'Tags'),
+      el('div.section-label', {}, '标签'),
       el('div.tag-cloud', {},
         tags.map(({ tag, open }) => el('button.tag-chip.big', {
           onclick: () => navigate(`#/tag/${encodeURIComponent(tag)}`),
@@ -121,9 +121,9 @@ export function listDetailView(listId, { navigate }) {
   if (!list) {
     return el('div.card', { style: { marginTop: '24px' } }, el('div.empty', {},
       el('div.empty-icon', { html: icon('grid', 26) }),
-      el('h3', {}, 'List not found'),
-      el('p', {}, 'It may have been deleted.'),
-      el('button.btn.btn-ghost', { style: { marginTop: '14px' }, onclick: () => navigate('#/lists') }, 'All lists')
+      el('h3', {}, '未找到清单'),
+      el('p', {}, '该清单可能已被删除。'),
+      el('button.btn.btn-ghost', { style: { marginTop: '14px' }, onclick: () => navigate('#/lists') }, '查看全部清单')
     ));
   }
 
@@ -141,7 +141,7 @@ export function listDetailView(listId, { navigate }) {
       ? { prevId: seq[j - 1]?.id || null, nextId: seq[j].id }
       : { prevId: seq[j].id, nextId: seq[j + 1]?.id || null };
     await store.reorderTask(task.id, args);
-    toast(dir < 0 ? 'Moved up' : 'Moved down', { duration: 1200 });
+    toast(dir < 0 ? '已上移' : '已下移', { duration: 1200 });
   }
 
   const rowActions = (task) => {
@@ -149,14 +149,14 @@ export function listDetailView(listId, { navigate }) {
     const i = seq.findIndex((t) => t.id === task.id);
     if (i < 0) return null; // completed rows have no ordering
     return [
-      { icon: 'chevUp', label: 'Move up', disabled: i === 0, onClick: () => moveBy(task, -1) },
-      { icon: 'chevDown', label: 'Move down', disabled: i === seq.length - 1, onClick: () => moveBy(task, 1) },
+      { icon: 'chevUp', label: '上移', disabled: i === 0, onClick: () => moveBy(task, -1) },
+      { icon: 'chevDown', label: '下移', disabled: i === seq.length - 1, onClick: () => moveBy(task, 1) },
     ];
   };
 
   const root = el('div', {},
     el('header.view-head', {},
-      el('button.icon-btn', { html: icon('chevL', 20), 'aria-label': 'Back to lists', onclick: () => navigate('#/lists') }),
+      el('button.icon-btn', { html: icon('chevL', 20), 'aria-label': '返回清单列表', onclick: () => navigate('#/lists') }),
       el('span.l-icon', {
         html: icon(list.icon, 19), 'aria-hidden': 'true',
         style: {
@@ -166,28 +166,28 @@ export function listDetailView(listId, { navigate }) {
       el('div.grow', { style: { minWidth: 0 } },
         el('h1.view-title', {}, list.name),
         el('p.view-sub', {},
-          list.collab?.role === 'member' ? `Shared by ${list.collab.ownerName || 'the owner'}`
-            : list.collab ? 'Shared: everyone can edit'
-              : list.shared ? 'Shared as a live link'
-                : plural(open.length, 'open task'))
+          list.collab?.role === 'member' ? `由 ${list.collab.ownerName || '创建者'} 共享`
+            : list.collab ? '共享清单：所有成员均可编辑'
+              : list.shared ? '已通过实时只读链接共享'
+                : `${open.length} 项待办任务`)
       ),
       el('div.view-actions', {},
         el('button.icon-btn', {
           html: icon('share', 18),
-          'aria-label': list.shared || list.collab ? 'Sharing options' : 'Share list',
+          'aria-label': list.shared || list.collab ? '共享设置' : '共享清单',
           style: list.shared || list.collab ? { color: 'var(--accent)' } : null,
           onclick: () => openShareSheet(list),
         }),
         // Members don't own the list's name/color — the owner's manifest
         // would overwrite any local edit on the next sync.
         list.collab?.role !== 'member' && el('button.icon-btn', {
-          html: icon('pencil', 18), 'aria-label': 'Edit list',
+          html: icon('pencil', 18), 'aria-label': '编辑清单',
           onclick: () => openListForm({ list }),
         }),
         el('button.btn.btn-primary', {
           html: icon('plus', 15, 2.4),
           onclick: () => openTaskForm({ listId: list.id }),
-        }, ' Add')
+        }, ' 添加')
       )
     )
   );
@@ -208,14 +208,14 @@ export function listDetailView(listId, { navigate }) {
   } else {
     root.append(el('div.card', {}, el('div.empty', {},
       el('div.empty-icon', { html: icon('checkBig', 26) }),
-      el('h3', {}, done.length ? 'All done' : 'Nothing here yet'),
-      el('p', {}, done.length ? 'Every task in this list is complete.' : 'Add the first task to this list.')
+      el('h3', {}, done.length ? '全部完成' : '暂无任务'),
+      el('p', {}, done.length ? '此清单中的所有任务均已完成。' : '为这个清单添加第一条任务吧。')
     )));
   }
 
   if (done.length) {
     root.append(
-      el('div.section-label', {}, '已完成', el('span.count', {}, plural(done.length, 'task'))),
+      el('div.section-label', {}, '已完成', el('span.count', {}, `${done.length} 项`)),
       taskCard(done)
     );
   }

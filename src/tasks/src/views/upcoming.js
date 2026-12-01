@@ -14,14 +14,14 @@ export function upcomingView() {
   const root = el('div', {},
     el('header.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Upcoming'),
-        el('p.view-sub', {}, 'The next seven days, then everything later')
+        el('h1.view-title', {}, '即将到来'),
+        el('p.view-sub', {}, '未来七天及之后的日程安排')
       ),
       el('div.view-actions', {},
         el('button.btn.btn-primary', {
           html: icon('plus', 15, 2.4),
           onclick: () => openTaskForm({}),
-        }, ' New task')
+        }, ' 新建任务')
       )
     )
   );
@@ -29,7 +29,7 @@ export function upcomingView() {
   const overdue = open.filter((t) => t.due && t.due < today);
   if (overdue.length) {
     root.append(
-      el('div.section-label.danger', {}, 'Overdue'),
+      el('div.section-label.danger', {}, '已逾期'),
       taskCard(overdue, { showList: true })
     );
   }
@@ -52,7 +52,7 @@ export function upcomingView() {
   const later = open.filter((t) => t.due && t.due >= horizon);
   if (later.length) {
     root.append(
-      el('div.section-label', {}, 'Later'),
+      el('div.section-label', {}, '更晚'),
       taskCard(later, { showList: true })
     );
   }
@@ -60,7 +60,7 @@ export function upcomingView() {
   const someday = open.filter((t) => !t.due);
   if (someday.length) {
     root.append(
-      el('div.section-label', {}, 'Someday', el('span.count', {}, 'no date')),
+      el('div.section-label', {}, '将来某天', el('span.count', {}, '无截止日期')),
       taskCard(someday, { showList: true })
     );
   }
@@ -68,8 +68,8 @@ export function upcomingView() {
   if (!any && !later.length && !someday.length && !overdue.length) {
     root.append(el('div.card', { style: { marginTop: '16px' } }, el('div.empty', {},
       el('div.empty-icon', { html: icon('calendarClock', 26) }),
-      el('h3', {}, 'Nothing scheduled'),
-      el('p', {}, 'Tasks with due dates appear here, grouped by day.')
+      el('h3', {}, '暂无已安排的任务'),
+      el('p', {}, '设有截止日期的任务将按天分组显示在这里。')
     )));
   }
 

@@ -38,10 +38,10 @@ function registerServiceWorker() {
       if (userAsked || hadController) location.reload();
     });
     const promptUpdate = (worker) => {
-      toast('A new version is ready', {
+      toast('新版本已准备就绪', {
         icon: 'sparkle',
         duration: 10000,
-        action: { label: 'Reload', onClick: () => { userAsked = true; worker.postMessage('skip-waiting'); } },
+        action: { label: '立即刷新', onClick: () => { userAsked = true; worker.postMessage('skip-waiting'); } },
       });
     };
     // An update that finished installing during an earlier visit sits in
@@ -64,7 +64,7 @@ function registerServiceWorker() {
  * a reload to get the real SDK.
  */
 function installOfflineShim() {
-  const offline = async () => { throw new Error('Offline: Local storage not ready'); };
+  const offline = async () => { throw new Error('当前处于离线状态：本地存储服务未就绪'); };
   window.puter = {
     env: 'web',
     offlineShim: true,
@@ -74,10 +74,10 @@ function installOfflineShim() {
   };
   store.cloud = window.puter;
   window.addEventListener('online', () => {
-    toast('Back online', {
+    toast('网络已恢复连接', {
       icon: 'cloud',
       duration: 10000,
-      action: { label: 'Reload to sync', onClick: () => location.reload() },
+      action: { label: '刷新并同步', onClick: () => location.reload() },
     });
   });
 }
@@ -87,13 +87,13 @@ function showError(title, message, onRetry) {
     el('div.empty-icon', { html: icon('wifiOff', 30) }),
     el('h1.auth-title', { style: { fontSize: '22px' } }, title),
     el('p.auth-sub', {}, message),
-    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, 'Try again')
+    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, '重试')
   ));
 }
 
 /** Shared-link viewers read a public snapshot; no sign-in, no store. */
 function mountSharedViewer() {
-  document.title = 'Shared list · Tasks';
+  document.title = '共享清单 · 待办事项';
   appRoot.replaceChildren(
     el('main.main', { id: 'main' },
       el('div.content', { style: { maxWidth: '640px' } }, sharedView())
@@ -113,7 +113,7 @@ async function start() {
     let hasMirror = false;
     try { hasMirror = !!localStorage.getItem('tasks:mirror:v1'); } catch {}
     if (!hasMirror) {
-      showError('Could not reach storage service', 'Local storage engine failed to load. Please reload.', () => location.reload());
+      showError('无法连接存储服务', '本地存储引擎加载失败，请刷新页面重试。', () => location.reload());
       return;
     }
     installOfflineShim();
@@ -139,9 +139,9 @@ async function boot() {
   } catch (err) {
     console.error(err);
     if (!navigator.onLine) {
-      showError('You are offline', 'This device has no local copy of your tasks yet. Connect once and they will be available offline from then on.', () => location.reload());
+      showError('当前处于离线状态', '此设备尚未缓存您的待办数据。请先联网打开一次，之后即可随时离线使用。', () => location.reload());
     } else {
-      showError('Could not load your tasks', 'Something went wrong talking to local storage.', () => location.reload());
+      showError('无法加载待办事项', '连接本地存储时发生异常，请重试。', () => location.reload());
     }
     return;
   }
@@ -226,8 +226,8 @@ function setupOfflineBanner() {
     if (!state) return;
     banner = el('div.offline-banner', { role: 'status', html: icon('wifiOff', 15, 2) },
       state === 'offline'
-        ? ' Offline. Changes are saved here and sync when you are back'
-        : ' Changes are saved here but have not reached your cloud yet');
+        ? ' 当前离线：更改已保存在本机，恢复网络后将自动同步'
+        : ' 更改已保存在本机，尚未同步到云端');
     document.body.append(banner);
   };
 

@@ -63,7 +63,7 @@ export function mountShell(appRoot) {
     )
   );
 
-  const tabbar = el('nav.tabbar', { 'aria-label': 'Main' });
+  const tabbar = el('nav.tabbar', { 'aria-label': '主导航' });
   const fab = el('button.fab', {
     html: icon('plus', 24, 2.4), 'aria-label': '新建任务',
     onclick: () => openTaskForm({}),
@@ -97,7 +97,7 @@ export function mountShell(appRoot) {
         onclick: async () => {
           const ok = await confirmDialog({
             title: '重新开始？',
-            message: 'All sample data is removed and you start with a clean slate.',
+            message: '所有示例数据将被清除，您将从空白清单重新开始。',
             confirmLabel: '清除示例数据',
           });
           if (!ok) return;
@@ -105,7 +105,7 @@ export function mountShell(appRoot) {
             await store.wipeAll();
           } catch (err) {
             console.error(err);
-            toast('Could not wipe. Check your connection', { icon: 'wifiOff' });
+            toast('无法清除数据，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           location.hash = '#/';
@@ -125,23 +125,23 @@ export function mountShell(appRoot) {
   function routeFor(hash) {
     const clean = (hash || '#/').split('?')[0];
     if (clean.startsWith('#/list/')) {
-      return { hash: clean, label: 'List', view: (nav) => listDetailView(clean.slice('#/list/'.length), nav) };
+      return { hash: clean, label: '清单', view: (nav) => listDetailView(clean.slice('#/list/'.length), nav) };
     }
     if (clean.startsWith('#/shared')) {
-      return { hash: clean, label: 'Shared list', view: sharedView, bare: true };
+      return { hash: clean, label: '共享清单', view: sharedView, bare: true };
     }
     if (clean.startsWith('#/tag/')) {
       let tag = clean.slice('#/tag/'.length);
       // A mangled link ('#/tag/%zz') must not throw out of the router and
       // blank the whole app; the raw segment just shows an empty tag view.
       try { tag = decodeURIComponent(tag); } catch { /* keep raw */ }
-      return { hash: clean, label: 'Tag', view: (nav) => tagView(tag, nav) };
+      return { hash: clean, label: '标签', view: (nav) => tagView(tag, nav) };
     }
     if (clean.startsWith('#/join')) {
-      return { hash: clean, label: 'Join list', view: joinView };
+      return { hash: clean, label: '加入清单', view: joinView };
     }
     if (clean.startsWith('#/approve')) {
-      return { hash: clean, label: 'Approve member', view: approveView };
+      return { hash: clean, label: '审批成员', view: approveView };
     }
     return ROUTES.find((r) => r.hash === clean) || ROUTES[0];
   }
@@ -162,9 +162,9 @@ export function mountShell(appRoot) {
       ));
     }
     sidebarNav.append(el('div.nav-section', {},
-      el('span', {}, 'My lists'),
+      el('span', {}, '我的清单'),
       el('button.icon-btn', {
-        html: icon('plus', 15, 2.4), 'aria-label': 'New list',
+        html: icon('plus', 15, 2.4), 'aria-label': '新建清单',
         style: { width: '26px', height: '26px' },
         onclick: () => openListForm({}),
       })
@@ -179,8 +179,8 @@ export function mountShell(appRoot) {
         el('span.nav-dot', { style: { background: `var(--slot-${l.slot})` } }),
         el('span.grow', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
           l.name,
-          l.collab ? el('span.shared-mark', { html: icon('users', 12, 2.2), title: 'Shared: everyone can edit', style: { marginLeft: '6px' } })
-            : l.shared ? el('span.shared-mark', { html: icon('eye', 12, 2.2), title: 'Shared as a view-only link', style: { marginLeft: '6px' } }) : null
+          l.collab ? el('span.shared-mark', { html: icon('users', 12, 2.2), title: '共享清单：所有成员均可编辑', style: { marginLeft: '6px' } })
+            : l.shared ? el('span.shared-mark', { html: icon('eye', 12, 2.2), title: '已通过只读链接共享', style: { marginLeft: '6px' } }) : null
         ),
         open ? el('span.count', {}, String(open)) : null
       ));
@@ -200,7 +200,7 @@ export function mountShell(appRoot) {
       onclick: openMoreSheet,
     }, el('span', {}, '更多')));
 
-    document.title = n > 0 ? `(${n}) Tasks` : '待办事项';
+    document.title = n > 0 ? `(${n}) 待办事项` : '待办事项';
   }
 
   function openMoreSheet() {
@@ -219,7 +219,7 @@ export function mountShell(appRoot) {
     );
     body.append(el('button.setting-row', { onclick: () => { modal.close(); openSearch(); } },
       el('span.s-icon', { html: icon('search', 19) }),
-      el('div', {}, el('div.s-label', {}, 'Search'), el('div.s-sub', {}, 'Find any task by name or notes')),
+      el('div', {}, el('div.s-label', {}, '搜索'), el('div.s-sub', {}, '按名称或备注查找任意任务')),
       el('span.s-end', { html: icon('chevR', 17) })
     ));
     const modal = openModal({ title: '更多', content: body });
@@ -300,16 +300,16 @@ export function mountShell(appRoot) {
     if (document.visibilityState !== 'visible') return;
     if (Date.now() - lastRemoteToast < 30000) return;
     lastRemoteToast = Date.now();
-    toast('Updated with the latest changes', { icon: 'cloud' });
+    toast('已同步最新更改', { icon: 'cloud' });
   });
 
   store.addEventListener('collab-joined', (e) => {
     const { name, owner } = e.detail;
-    toast(owner ? `${owner} shared "${name}" with you` : `"${name}" was shared with you`, { icon: 'users', duration: 6000 });
+    toast(owner ? `${owner} 与您共享了“${name}”` : `“${name}”已与您共享`, { icon: 'users', duration: 6000 });
   });
 
   store.addEventListener('collab-ended', (e) => {
-    toast(`"${e.detail.name}" is no longer shared. You keep your copy`, { icon: 'users', duration: 6000 });
+    toast(`“${e.detail.name}”已停止共享，您的副本已保留`, { icon: 'users', duration: 6000 });
   });
 
   /* ---------- search ---------- */
@@ -317,7 +317,7 @@ export function mountShell(appRoot) {
   function openSearch() {
     const results = el('div');
     const input = el('input.input', {
-      placeholder: 'Search tasks… (#tag filters by tag)', 'aria-label': 'Search tasks',
+      placeholder: '搜索任务…（输入 #标签 按标签筛选）', 'aria-label': '搜索任务',
       oninput: () => renderResults(input.value),
     });
     const body = el('div', {},
@@ -339,13 +339,13 @@ export function mountShell(appRoot) {
         .slice(0, 30);
       if (!matches.length) {
         results.append(el('p.small.muted', { style: { textAlign: 'center', padding: '18px 0' } },
-          'Nothing found'));
+          '未找到匹配的任务'));
         return;
       }
       results.append(el('div.card', {}, matches.map((t) => taskRow(t, { showList: true }))));
     }
 
-    openModal({ title: 'Search', content: body });
+    openModal({ title: '搜索', content: body });
     input.focus();
   }
 

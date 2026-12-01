@@ -19,10 +19,10 @@ export function quickRescheduleActions(task, {
   startMonday = store.settings.startMonday !== false,
 } = {}) {
   const options = [
-    { label: 'Due today', date: today },
-    { label: 'Tomorrow', date: addDays(today, 1) },
-    { label: 'This weekend', date: weekendOf(today) },
-    { label: 'Next week', date: nextWeekday(today, startMonday ? 1 : 0) },
+    { label: '今天到期', date: today },
+    { label: '明天', date: addDays(today, 1) },
+    { label: '本周末', date: weekendOf(today) },
+    { label: '下周', date: nextWeekday(today, startMonday ? 1 : 0) },
   ].filter((o, i, all) =>
     // Skip the task's current date, and days already offered under an
     // earlier label (Fri: "Tomorrow" and "This weekend" are both Saturday).
@@ -39,24 +39,24 @@ export function quickRescheduleActions(task, {
   if (task.repeat && task.due) {
     actions.push({
       icon: 'skip',
-      label: 'Skip this occurrence',
-      sub: 'Move to the next repeat without completing',
+      label: '跳过本次循环',
+      sub: '直接移至下一次循环，不记录完成',
       onClick: async () => {
         const next = await store.skipOccurrence(task.id);
-        if (next) toast(`Skipped. Next: ${relativeDue(next)}`, { icon: 'repeat' });
+        if (next) toast(`已跳过，下次到期：${relativeDue(next)}`, { icon: 'repeat' });
       },
     });
   }
   actions.push({
     icon: 'calendar',
-    label: 'Pick a date…',
-    sub: 'Any day, in the edit form',
+    label: '选择日期…',
+    sub: '在编辑表单中指定任意日期',
     onClick: () => openTaskForm({ task }),
   });
   if (task.due) {
     actions.push({
       icon: 'x',
-      label: 'Remove due date',
+      label: '清除截止日期',
       onClick: () => reschedule(task, null),
     });
   }
@@ -66,13 +66,10 @@ export function quickRescheduleActions(task, {
 async function reschedule(task, due) {
   const undo = await store.rescheduleTasks([task.id], due);
   if (!undo.length) return;
-  // Relative words read as words ("due tomorrow"); weekday and month
-  // abbreviations keep their capitals ("Due Fri").
   const rel = due ? relativeDue(due) : '';
-  const when = rel === 'Today' || rel === 'Tomorrow' ? rel.toLowerCase() : rel;
-  toast(due ? `Due ${when}` : 'Due date removed', {
+  toast(due ? `截止日期已设为${rel}` : '已清除截止日期', {
     icon: 'calendarClock',
-    action: { label: 'Undo', onClick: () => store.restoreDues(undo) },
+    action: { label: '撤销', onClick: () => store.restoreDues(undo) },
   });
 }
 
@@ -80,8 +77,8 @@ async function reschedule(task, due) {
 export async function moveOverdueToToday(tasks) {
   const undo = await store.rescheduleTasks(tasks.map((t) => t.id), todayISO());
   if (!undo.length) return;
-  toast(`${undo.length} task${undo.length === 1 ? '' : 's'} moved to today`, {
+  toast(`已将 ${undo.length} 项任务移至今天`, {
     icon: 'calendarClock',
-    action: { label: 'Undo', onClick: () => store.restoreDues(undo) },
+    action: { label: '撤销', onClick: () => store.restoreDues(undo) },
   });
 }

@@ -12,10 +12,10 @@ export function tagView(tag, { navigate }) {
 
   const root = el('div', {},
     el('header.view-head', {},
-      el('button.icon-btn', { html: icon('chevL', 20), 'aria-label': 'Back to lists', onclick: () => navigate('#/lists') }),
+      el('button.icon-btn', { html: icon('chevL', 20), 'aria-label': '返回清单列表', onclick: () => navigate('#/lists') }),
       el('div.grow', { style: { minWidth: 0 } },
         el('h1.view-title', {}, `#${tag}`),
-        el('p.view-sub', {}, `${plural(open.length, 'open task')} across your lists`)
+        el('p.view-sub', {}, `全部清单中共有 ${open.length} 项待办任务`)
       )
     )
   );
@@ -25,16 +25,16 @@ export function tagView(tag, { navigate }) {
   } else {
     root.append(el('div.card', {}, el('div.empty', {},
       el('div.empty-icon', { html: icon('search', 26) }),
-      el('h3', {}, done.length ? 'All done' : 'Nothing carries this tag'),
+      el('h3', {}, done.length ? '全部完成' : '暂无带有此标签的任务'),
       el('p', {}, done.length
-        ? 'Every task with this tag is complete.'
-        : 'Add tags to tasks in the edit form, or type #' + tag + ' in the quick-add bar.')
+        ? '带有此标签的所有任务均已完成。'
+        : `可在编辑任务时添加标签，或在快速添加栏中输入 #${tag}。`)
     )));
   }
 
   if (done.length) {
     root.append(
-      el('div.section-label', {}, '已完成', el('span.count', {}, plural(done.length, 'task'))),
+      el('div.section-label', {}, '已完成', el('span.count', {}, `${done.length} 项`)),
       taskCard(done, { showList: true })
     );
   }

@@ -21,18 +21,18 @@ const LS_LAST_CHECK = 'tasks:lastReminderCheck';
 export const DEFAULT_REMIND_TIME = '09:00';
 
 export const REMINDER_OFFSETS = [
-  { value: 0, label: 'At due time' },
-  { value: 10, label: '10 minutes before' },
-  { value: 60, label: '1 hour before' },
-  { value: 1440, label: '1 day before' },
+  { value: 0, label: '截止时提醒' },
+  { value: 10, label: '提前 10 分钟' },
+  { value: 60, label: '提前 1 小时' },
+  { value: 1440, label: '提前 1 天' },
 ];
 
 export function describeReminder(minutes) {
   const preset = REMINDER_OFFSETS.find((o) => o.value === minutes);
   if (preset) return preset.label;
-  if (minutes % 1440 === 0) return `${minutes / 1440} days before`;
-  if (minutes % 60 === 0) return `${minutes / 60} hours before`;
-  return `${minutes} minutes before`;
+  if (minutes % 1440 === 0) return `提前 ${minutes / 1440} 天`;
+  if (minutes % 60 === 0) return `提前 ${minutes / 60} 小时`;
+  return `提前 ${minutes} 分钟`;
 }
 
 /** Epoch ms when a task's reminder fires, or null when it has none. */
@@ -95,11 +95,11 @@ export async function maybeNotifyDue(store, { today = todayISO() } = {}) {
   if (!overdue.length && !dueToday.length) return null;
 
   const parts = [];
-  if (dueToday.length) parts.push(`${dueToday.length} due today`);
-  if (overdue.length) parts.push(`${overdue.length} overdue`);
+  if (dueToday.length) parts.push(`${dueToday.length} 项今天到期`);
+  if (overdue.length) parts.push(`${overdue.length} 项已逾期`);
   const first = (dueToday[0] || overdue[0]).title;
 
-  if (!await show('Tasks', `${parts.join(', ')}. Starting with "${first}"`, { tag: 'tasks-due-summary' })) {
+  if (!await show('待办事项', `${parts.join('，')}。首项任务：“${first}”`, { tag: 'tasks-due-summary' })) {
     return null;
   }
   try { localStorage.setItem(LS_KEY, today); } catch {}
@@ -174,17 +174,17 @@ export async function catchUpMissedReminders(store, { now = Date.now() } = {}) {
   // Claim the reminders only once something was actually shown — a failed
   // notification must not silently consume them.
   const shown = missed.length === 1
-    ? await notifyTask(missed[0].task, { prefix: 'Missed reminder' })
-    : await show('Tasks', `${missed.length} reminders while you were away. First: "${missed[0].task.title}"`,
+    ? await notifyTask(missed[0].task, { prefix: '错过的提醒' })
+    : await show('待办事项', `您离开期间错过了 ${missed.length} 条提醒。首条：“${missed[0].task.title}”`,
       { tag: 'tasks-missed-reminders' });
   if (!shown) return null;
   markFired(missed.map((m) => firedKey(m.task, m.fireAt)), { now });
   return { missed: missed.length };
 }
 
-function notifyTask(task, { prefix = 'Reminder' } = {}) {
-  const when = task.dueTime ? ` · due ${fmtTime(task.dueTime)}` : '';
-  return show(`${prefix}: ${task.title}`, `${describeReminder(task.reminder)}${when}`, {
+function notifyTask(task, { prefix = '提醒' } = {}) {
+  const when = task.dueTime ? ` · 截止 ${fmtTime(task.dueTime)}` : '';
+  return show(`${prefix}：${task.title}`, `${describeReminder(task.reminder)}${when}`, {
     tag: `tasks-reminder-${task.id}`,
     onclick: () => window.dispatchEvent(new CustomEvent('tasks:open-task', { detail: { id: task.id } })),
   });

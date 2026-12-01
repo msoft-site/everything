@@ -31,7 +31,7 @@ export function taskRow(task, { showList = false, readonly = false, actions = nu
   const check = el(`button.task-check${task.priority ? '.' + pr.class : ''}`, {
     role: 'checkbox',
     'aria-checked': String(!!task.done),
-    'aria-label': `${task.done ? 'Reopen' : 'Complete'}: ${task.title}`,
+    'aria-label': `${task.done ? '重新打开' : '完成'}：${task.title}`,
     html: icon('check', 13, 3.5),
     disabled: readonly,
     onclick: async (e) => {
@@ -53,15 +53,15 @@ export function taskRow(task, { showList = false, readonly = false, actions = nu
         // Undo removes the logged occurrence and rolls the task back —
         // a mis-tap here is otherwise harder to reverse than on a plain
         // task (the roll-forward has already moved the due date).
-        toast(`Done. Next: ${relativeDue(res.next)}`, {
+        toast(`已完成，下次到期：${relativeDue(res.next)}`, {
           icon: 'repeat',
-          action: { label: 'Undo', onClick: () => store.uncompleteTask(res.undoId) },
+          action: { label: '撤销', onClick: () => store.uncompleteTask(res.undoId) },
         });
       } else {
         reflect(true);
-        toast('Completed', {
+        toast('已完成', {
           icon: 'checkBig',
-          action: { label: 'Undo', onClick: () => store.uncompleteTask(task.id) },
+          action: { label: '撤销', onClick: () => store.uncompleteTask(task.id) },
         });
       }
     },
@@ -76,8 +76,8 @@ export function taskRow(task, { showList = false, readonly = false, actions = nu
   if (Number.isFinite(task.reminder) && !task.done) {
     meta.push(el('span.m', {
       html: icon('bell', 12, 2.2),
-      title: `Reminder: ${describeReminder(task.reminder)}`,
-      'aria-label': `Reminder ${describeReminder(task.reminder)}`,
+      title: `提醒：${describeReminder(task.reminder)}`,
+      'aria-label': `提醒：${describeReminder(task.reminder)}`,
     }));
   }
   if (task.repeat) {
@@ -88,7 +88,7 @@ export function taskRow(task, { showList = false, readonly = false, actions = nu
     meta.push(el('span.m', { html: icon('listChecks', 12, 2.2) }, ` ${doneSubs}/${task.subtasks.length}`));
   }
   if (task.notes) {
-    meta.push(el('span.m', { html: icon('notes', 12, 2.2), 'aria-label': 'Has notes' }));
+    meta.push(el('span.m', { html: icon('notes', 12, 2.2), 'aria-label': '包含备注' }));
   }
   if (list) {
     meta.push(el('span.m.list-tag', {},
@@ -107,7 +107,7 @@ export function taskRow(task, { showList = false, readonly = false, actions = nu
     task.tags.map((tag) => !tagLinks
       ? el('span.tag-chip', {}, `#${tag}`)
       : el('button.tag-chip', {
-        'aria-label': `Show tasks tagged ${tag}`,
+        'aria-label': `查看带有 #${tag} 标签的任务`,
         onclick: (e) => {
           e.stopPropagation();
           location.hash = `#/tag/${encodeURIComponent(tag)}`;
@@ -121,12 +121,12 @@ export function taskRow(task, { showList = false, readonly = false, actions = nu
       // Read-only rows (shared viewer, archives) render static content, not
       // a button that does nothing.
       el(readonly ? 'div.task-main' : 'button.task-main', {
-        'aria-label': readonly ? null : `Open task: ${task.title}`,
+        'aria-label': readonly ? null : `打开任务：${task.title}`,
         onclick: readonly ? null : () => openTaskForm({ task }),
       },
         el('div.row', { style: { gap: '6px', alignItems: 'baseline' } },
           task.priority > 0 && el('span.priority-flag.' + pr.class, {
-            html: icon('flag', 12, 2.6), title: `${pr.label} priority`, 'aria-label': `${pr.label} priority`,
+            html: icon('flag', 12, 2.6), title: `${pr.label}优先级`, 'aria-label': `${pr.label}优先级`,
           }),
           el('span.task-title', {}, task.title)
         ),
@@ -136,7 +136,7 @@ export function taskRow(task, { showList = false, readonly = false, actions = nu
     ),
     rowActions?.length ? el('button.icon-btn.row-menu', {
       html: icon('more', 17),
-      'aria-label': `Actions for ${task.title}`,
+      'aria-label': `“${task.title}”的更多操作`,
       'aria-haspopup': 'dialog',
       onclick: (e) => {
         e.stopPropagation();
@@ -146,7 +146,7 @@ export function taskRow(task, { showList = false, readonly = false, actions = nu
     hasSubs && el('button.icon-btn', {
       html: icon(expanded.has(task.id) ? 'chevUp' : 'chevDown', 17),
       'aria-expanded': String(expanded.has(task.id)),
-      'aria-label': `${expanded.has(task.id) ? 'Hide' : 'Show'} ${task.subtasks.length} subtasks`,
+      'aria-label': `${expanded.has(task.id) ? '收起' : '展开'} ${task.subtasks.length} 项子任务`,
       onclick: (e) => {
         e.stopPropagation();
         if (expanded.has(task.id)) expanded.delete(task.id);
@@ -168,7 +168,7 @@ export function taskRow(task, { showList = false, readonly = false, actions = nu
 
   // The line itself is the checkbox; the visual circle is decoration.
   // (A checkbox role nested inside a button is invalid ARIA.)
-  const strip = el('div.subtask-strip', { role: 'group', 'aria-label': `Subtasks of ${task.title}` },
+  const strip = el('div.subtask-strip', { role: 'group', 'aria-label': `“${task.title}”的子任务` },
     task.subtasks.map((s) => el('button.subtask-line' + (s.done ? '.done' : ''), {
       role: 'checkbox',
       'aria-checked': String(!!s.done),

@@ -35,7 +35,10 @@ const MONTHS = {
 };
 const MONTH_ALT = Object.keys(MONTHS).sort((a, b) => b.length - a.length).join('|');
 
-const PRIORITY = { high: 3, medium: 2, med: 2, low: 1, p1: 3, p2: 2, p3: 1, 1: 3, 2: 2, 3: 1 };
+const PRIORITY = {
+  high: 3, medium: 2, med: 2, low: 1, p1: 3, p2: 2, p3: 1, 1: 3, 2: 2, 3: 1,
+  高: 3, 中: 2, 低: 1,
+};
 
 /* Every matcher's full match is blanked out of the working string; a
    trailing boundary keeps "mon" from eating into "monica". */
@@ -96,7 +99,7 @@ export function parseQuickAdd(text, { lists = [], today = todayISO(), ignore = n
       ? [1, 2, 3, 4, 5]
       : m[2].toLowerCase().split(/\s*,\s*/).map((w) => WD[w]);
     out.repeat = normalizeRule({ freq: 'weekly', interval: 1, weekdays: days, mode: 'due' });
-    return 'repeats';
+    return '重复';
   }) || grab(new RegExp(String.raw`(^|\s)every\s+(?:(\d+)\s+)?(day|week|month|year)s?(?:\s+on\s+((?:${WD_ALT})(?:\s*,\s*(?:${WD_ALT}))*))?${B}`, 'i'), 'repeat', (m) => {
     const rule = { freq: `${m[3].toLowerCase()}ly`, interval: Number(m[2]) || 1, mode: 'due' };
     if (rule.freq === 'dayly') rule.freq = 'daily';
@@ -105,11 +108,15 @@ export function parseQuickAdd(text, { lists = [], today = todayISO(), ignore = n
       rule.weekdays = m[4].toLowerCase().split(/\s*,\s*/).map((w) => WD[w]);
     }
     out.repeat = normalizeRule(rule);
-    return 'repeats';
+    return '重复';
   }) || grab(new RegExp(String.raw`(^|\s)(daily|weekly|monthly|yearly|annually)${B}`, 'i'), 'repeat', (m) => {
     const freq = { daily: 'daily', weekly: 'weekly', monthly: 'monthly', yearly: 'yearly', annually: 'yearly' }[m[2].toLowerCase()];
     out.repeat = normalizeRule({ freq, interval: 1, mode: 'due' });
-    return 'repeats';
+    return '重复';
+  }) || grab(new RegExp(String.raw`(^|\s)(每天|每日|每周|每月|每年)${B}`), 'repeat', (m) => {
+    const freq = { 每天: 'daily', 每日: 'daily', 每周: 'weekly', 每月: 'monthly', 每年: 'yearly' }[m[2]];
+    out.repeat = normalizeRule({ freq, interval: 1, mode: 'due' });
+    return '重复';
   });
 
   /* --- dates --- */
@@ -138,9 +145,9 @@ export function parseQuickAdd(text, { lists = [], today = todayISO(), ignore = n
       out.due = monthDayISO(MONTHS[m[3].toLowerCase()], Number(m[2]), m[4] ? Number(m[4]) : null, today);
       return out.due;
     })
-    || grab(new RegExp(String.raw`(^|\s)(today|tod|tonight)${B}`, 'i'), 'due', () => { out.due = today; return 'today'; })
-    || grab(new RegExp(String.raw`(^|\s)(tomorrow|tmrw|tmr|tom)${B}`, 'i'), 'due', () => { out.due = addDays(today, 1); return 'tomorrow'; })
-    || grab(new RegExp(String.raw`(^|\s)next\s+week${B}`, 'i'), 'due', () => { out.due = nextWeekday(today, startMonday ? 1 : 0); return 'next week'; })
+    || grab(new RegExp(String.raw`(^|\s)(today|tod|tonight|今天|今晚)${B}`, 'i'), 'due', () => { out.due = today; return '今天'; })
+    || grab(new RegExp(String.raw`(^|\s)(tomorrow|tmrw|tmr|tom|明天)${B}`, 'i'), 'due', () => { out.due = addDays(today, 1); return '明天'; })
+    || grab(new RegExp(String.raw`(^|\s)(?:next\s+week|下周)${B}`, 'i'), 'due', () => { out.due = nextWeekday(today, startMonday ? 1 : 0); return '下周'; })
     || grab(new RegExp(String.raw`(^|\s)next\s+(${WD_ALT})${B}`, 'i'), 'due', (m) => {
       out.due = nextWeekday(today, WD[m[2].toLowerCase()]);
       return out.due;
@@ -170,9 +177,9 @@ export function parseQuickAdd(text, { lists = [], today = todayISO(), ignore = n
 
   /* --- priority --- */
 
-  grab(new RegExp(String.raw`(^|\s)!(high|medium|med|low|p[123]|[123])${B}`, 'i'), 'priority', (m) => {
+  grab(new RegExp(String.raw`(^|\s)[!！](high|medium|med|low|p[123]|[123]|高|中|低)${B}`, 'i'), 'priority', (m) => {
     out.priority = PRIORITY[m[2].toLowerCase()] || 0;
-    return ['', 'Low', 'Medium', 'High'][out.priority];
+    return ['', '低', '中', '高'][out.priority];
   });
 
   /* --- #words: a matching list name wins, anything else is a tag --- */

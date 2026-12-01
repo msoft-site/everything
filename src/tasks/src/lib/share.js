@@ -62,11 +62,11 @@ export function buildSharePayload(list, tasks, { owner = null, updatedAt = Date.
 /** Parse + validate a fetched snapshot. Throws on anything unrecognizable. */
 export function parseSharePayload(json) {
   const data = typeof json === 'string' ? JSON.parse(json) : json;
-  if (!data || data.kind !== SHARE_KIND) throw new Error('Not a shared task list');
-  if (Number(data.v) > SHARE_VERSION) throw new Error('Shared list needs a newer app version');
-  if (!Array.isArray(data.tasks)) throw new Error('Malformed shared list');
+  if (!data || data.kind !== SHARE_KIND) throw new Error('不是有效的共享待办清单');
+  if (Number(data.v) > SHARE_VERSION) throw new Error('该共享清单需要更新版本的应用');
+  if (!Array.isArray(data.tasks)) throw new Error('共享清单数据格式有误');
   return {
-    name: String(data.name || 'Shared list'),
+    name: String(data.name || '共享清单'),
     icon: String(data.icon || 'list'),
     // Clamp to the real slot range: this styles var(--slot-N) lookups.
     slot: Math.min(8, Math.max(1, Math.floor(Number(data.slot)) || 1)),

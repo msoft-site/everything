@@ -17,13 +17,13 @@
 import { addDays, addMonths, addYears, weekdayOf, parseISO, toISO, todayISO, diffDays, daysInMonth, pad2 } from './dates.js';
 
 export const FREQS = [
-  { value: 'daily', label: 'day' },
-  { value: 'weekly', label: 'week' },
-  { value: 'monthly', label: 'month' },
-  { value: 'yearly', label: 'year' },
+  { value: 'daily', label: '天' },
+  { value: 'weekly', label: '周' },
+  { value: 'monthly', label: '月' },
+  { value: 'yearly', label: '年' },
 ];
 
-export const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
 export function normalizeRule(rule) {
   if (!rule || !rule.freq) return null;
@@ -124,15 +124,16 @@ export function nextDue(rule, dueISO, today = todayISO()) {
   return next;
 }
 
-/** Human description: 'Every day', 'Every 2 weeks on Mon, Wed', ... */
+/** Human description: '每天', '每 2 周（周一、周三）', ... */
 export function describeRule(rule) {
   const norm = normalizeRule(rule);
   if (!norm) return '';
   const unit = FREQS.find((f) => f.value === norm.freq).label;
-  let text = norm.interval === 1 ? `Every ${unit}` : `Every ${norm.interval} ${unit}s`;
+  const unitPrefix = norm.freq === 'monthly' && norm.interval > 1 ? '个' : '';
+  let text = norm.interval === 1 ? `每${unit}` : `每 ${norm.interval} ${unitPrefix}${unit}`;
   if (norm.freq === 'weekly' && norm.weekdays?.length) {
-    text += ` on ${norm.weekdays.map((d) => WEEKDAY_LABELS[d]).join(', ')}`;
+    text += `（${norm.weekdays.map((d) => WEEKDAY_LABELS[d]).join('、')}）`;
   }
-  if (norm.mode === 'done') text += ' after completion';
+  if (norm.mode === 'done') text += '（完成后）';
   return text;
 }

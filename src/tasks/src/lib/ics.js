@@ -96,7 +96,7 @@ function nextDay(iso) {
  * tasks: dated tasks (due != null). listNameOf(task) labels the source list.
  * Returns the full text of a .ics file.
  */
-export function buildICS(tasks, { calName = 'Tasks', now = new Date(), listNameOf = () => null } = {}) {
+export function buildICS(tasks, { calName = '待办事项', now = new Date(), listNameOf = () => null } = {}) {
   const stamp = utcStamp(now);
   const lines = [
     'BEGIN:VCALENDAR',
@@ -124,7 +124,7 @@ export function buildICS(tasks, { calName = 'Tasks', now = new Date(), listNameO
     lines.push(`SUMMARY:${escapeText(t.title)}`);
     const listName = listNameOf(t);
     const descParts = [];
-    if (listName) descParts.push(`List: ${listName}`);
+    if (listName) descParts.push(`清单：${listName}`);
     if (t.notes) descParts.push(t.notes);
     if (t.subtasks?.length) {
       descParts.push(t.subtasks.map((s) => `${s.done ? '[x]' : '[ ]'} ${s.title}`).join('\n'));

@@ -1,7 +1,7 @@
 {
-  "name": "Tasks",
-  "short_name": "Tasks",
-  "description": "Personal and shared to-do lists with recurring reminders, priorities, subtasks, and calendar integration.",
+  "name": "待办事项",
+  "short_name": "待办事项",
+  "description": "个人与共享待办清单，支持循环提醒、优先级、子任务与日历集成。",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f7f7f9",

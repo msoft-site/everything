@@ -23,8 +23,8 @@ export function logbookView() {
   const root = el('div', {},
     el('header.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Logbook'),
-        el('p.view-sub', {}, recent.length ? plural(recent.length, 'recent completion') : 'Completed tasks land here')
+        el('h1.view-title', {}, '已完成'),
+        el('p.view-sub', {}, recent.length ? `近期已完成 ${recent.length} 项` : '已完成的任务都会记录在这里')
       )
     )
   );
@@ -32,8 +32,8 @@ export function logbookView() {
   if (!recent.length && !store.logMonths.length) {
     root.append(el('div.card', {}, el('div.empty', {},
       el('div.empty-icon', { html: icon('history', 26) }),
-      el('h3', {}, 'Nothing completed yet'),
-      el('p', {}, 'Check something off and it shows up here.')
+      el('h3', {}, '暂无已完成任务'),
+      el('p', {}, '勾选完成任务后，就会出现在这里。')
     )));
     return root;
   }
@@ -49,7 +49,7 @@ export function logbookView() {
     root.append(
       el('div.day-group-head', {},
         el('span.d-name', {}, fmtDay(day)),
-        el('span.d-date', {}, plural(tasks.length, 'task'))
+        el('span.d-date', {}, `${tasks.length} 项任务`)
       ),
       taskCard(tasks, { showList: true })
     );
@@ -58,7 +58,7 @@ export function logbookView() {
   // Older months, one loader per archive file (newest first).
   const archived = [...store.logMonths].reverse();
   if (archived.length) {
-    root.append(el('div.section-label', {}, 'Archive'));
+    root.append(el('div.section-label', {}, '历史归档'));
     for (const key of archived) {
       const holder = el('div');
       const [y, m] = key.split('-').map(Number);
@@ -66,13 +66,13 @@ export function logbookView() {
         style: { marginBottom: '10px' },
         html: icon('archive', 15, 2),
         onclick: () => { expanded.add(key); show(); },
-      }, ` Show ${fmtMonth(y, m)}`);
+      }, ` 查看 ${fmtMonth(y, m)}`);
       holder.append(btn);
       root.append(holder);
 
       async function show() {
         btn.disabled = true;
-        btn.textContent = 'Loading…';
+        btn.textContent = '加载中…';
         try {
           const tasks = await store.loadLog(key);
           tasks.sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
@@ -80,7 +80,7 @@ export function logbookView() {
           holder.append(
             el('div.day-group-head', {},
               el('span.d-name', {}, fmtMonth(y, m)),
-              el('span.d-date', {}, plural(tasks.length, 'task'))
+              el('span.d-date', {}, `${tasks.length} 项任务`)
             ),
             taskCard(tasks, { showList: true, readonly: true, tagLinks: true })
           );
@@ -90,7 +90,7 @@ export function logbookView() {
           // shows its button rather than retrying on every re-render.
           expanded.delete(key);
           btn.disabled = false;
-          btn.replaceChildren('Could not load. Try again');
+          btn.replaceChildren('加载失败，请重试');
         }
       }
 

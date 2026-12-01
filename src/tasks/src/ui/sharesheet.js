@@ -14,7 +14,7 @@ import { inviteLink } from '../lib/collab.js';
  */
 export function openShareSheet(list) {
   const body = el('div');
-  const modal = openModal({ title: `Share "${list.name}"`, content: body });
+  const modal = openModal({ title: `共享“${list.name}”`, content: body });
 
   function copyRow(value, label, id) {
     const input = el('input.input', {
@@ -24,14 +24,14 @@ export function openShareSheet(list) {
     return el('div.row', {},
       input,
       el('button.icon-btn', {
-        html: icon('copy', 17), 'aria-label': `Copy ${label}`,
+        html: icon('copy', 17), 'aria-label': `复制${label}`,
         onclick: async () => {
           try {
             await navigator.clipboard.writeText(input.value);
-            toast('Link copied');
+            toast('链接已复制');
           } catch {
             input.select();
-            toast('Press Ctrl+C to copy', { icon: 'copy' });
+            toast('请按 Ctrl+C 复制', { icon: 'copy' });
           }
         },
       })
@@ -50,30 +50,30 @@ export function openShareSheet(list) {
 
   function renderCollab(fresh) {
     const section = el('div', { style: { marginBottom: '22px' } });
-    body.append(el('div.section-label', {}, 'Work on it together'), section);
+    body.append(el('div.section-label', {}, '协作编辑'), section);
 
     if (!fresh.collab) {
       const byName = store.collabMode() === 'kv';
       section.append(el('div.card', { style: { padding: '16px' } },
         el('p.small.muted', { style: { marginBottom: '12px' } }, byName
-          ? 'Invite people by their Local username to add, edit, and complete tasks with you. You can remove anyone at any time.'
-          : 'Invite people who can add, edit, and complete tasks with you. You approve each person before their changes join the list.'),
+          ? '按本地用户名邀请他人与您一起添加、编辑和完成任务。您可以随时移除任何成员。'
+          : '邀请他人与您一起添加、编辑和完成任务。每位成员需经您审批后，其修改才会同步到清单中。'),
         el('button.btn.btn-primary.btn-block', {
           html: icon('users', 15, 2.2),
           onclick: async (e) => {
             e.currentTarget.disabled = true;
             try {
               const res = await store.enableCollab(fresh.id);
-              if (res.invite) toast('Collaboration is on', { icon: 'users' });
+              if (res.invite) toast('已开启协作', { icon: 'users' });
             } catch (err) {
               console.error(err);
-              toast(err.message || 'Could not start. Check your connection',
+              toast(err.message || '无法开启协作，请检查网络连接',
                 { icon: err.code === 'consent_denied' ? 'alert' : 'wifiOff' });
             }
             render();
             body.querySelector('#invite-name')?.focus();
           },
-        }, ' Invite people to edit')
+        }, ' 邀请他人协作')
       ));
       return;
     }
@@ -84,12 +84,12 @@ export function openShareSheet(list) {
     }
 
     if (fresh.collab.role === 'member') {
-      const owner = fresh.collab.ownerName || 'the owner';
+      const owner = fresh.collab.ownerName || '清单创建者';
       const status = fresh.collab.approved
-        ? 'Your edits sync with everyone in the list.'
-        : `Waiting for ${owner} to approve you. Lost the confirmation link? Copy a fresh one below and send it to them.`;
+        ? '您的修改会与清单中的所有成员实时同步。'
+        : `正在等待 ${owner} 审批通过。确认链接弄丢了？点击下方按钮重新复制并发送给对方。`;
       const card = el('div.card', { style: { padding: '16px' } },
-        el('p.small.muted', {}, `Shared by ${owner}. ${status}`)
+        el('p.small.muted', {}, `由 ${owner} 共享。${status}`)
       );
       if (!fresh.collab.approved) {
         const holder = el('div', { style: { marginTop: '12px' } },
@@ -103,14 +103,14 @@ export function openShareSheet(list) {
               try {
                 const link = await store.confirmLinkFor(fresh.id);
                 clear(holder);
-                holder.append(copyRow(link, 'confirmation link', 'confirm-link'));
+                holder.append(copyRow(link, '确认链接', 'confirm-link'));
               } catch (err) {
                 console.error(err);
                 btn.disabled = false;
-                toast('Could not create the link. Check your connection', { icon: 'wifiOff' });
+                toast('无法生成链接，请检查网络连接', { icon: 'wifiOff' });
               }
             },
-          }, ' Get my confirmation link')
+          }, ' 获取我的确认链接')
         );
         card.append(holder);
       }
@@ -122,34 +122,34 @@ export function openShareSheet(list) {
     /* owner */
     section.append(
       el('p.small.muted', { style: { margin: '0 2px 8px' } },
-        'Anyone with this invite can ask to join; they send you a confirmation link and you approve them.'),
+        '持有此邀请链接的人可申请加入；对方发回确认链接后，由您点击审批通过。'),
       el('div.field', {},
-        el('label', { for: 'invite-link' }, 'Invite link'),
-        copyRow(inviteLink(fresh.collab.manifestUrl), 'invite link', 'invite-link')
+        el('label', { for: 'invite-link' }, '邀请链接'),
+        copyRow(inviteLink(fresh.collab.manifestUrl), '邀请链接', 'invite-link')
       ),
       membersCard(fresh, {
-        removeMessage: 'Their changes stop syncing and the list becomes a private copy on their side.',
-        emptyMessage: 'No members yet. Send the invite link to get started.',
+        removeMessage: '对方将停止同步，其本地保留的清单将转为私人副本。',
+        emptyMessage: '暂无成员，发送邀请链接即可开始协作。',
       }),
-      stopButton(fresh, 'Members keep a private copy of the list as it is now, and nothing syncs anymore.')
+      stopButton(fresh, '各成员将保留当前清单的私人副本，此后不再同步更新。')
     );
   }
 
   /* KV shares: invite by username, no links to pass around. */
   function renderKvCollab(fresh, section) {
     if (fresh.collab.role === 'member') {
-      const owner = fresh.collab.ownerName || 'the owner';
+      const owner = fresh.collab.ownerName || '清单创建者';
       section.append(el('div.card', { style: { padding: '16px' } },
-        el('p.small.muted', {}, `Shared by ${owner}. Your edits sync with everyone in the list.`),
+        el('p.small.muted', {}, `由 ${owner} 共享。您的修改会与清单中的所有成员同步。`),
         leaveButton(fresh)
       ));
       return;
     }
 
     const input = el('input.input', {
-      id: 'invite-name', placeholder: 'Local username', autocomplete: 'off', autocapitalize: 'none',
+      id: 'invite-name', placeholder: '本地用户名', autocomplete: 'off', autocapitalize: 'none',
     });
-    const submit = el('button.btn.btn-primary', { type: 'submit' }, 'Invite');
+    const submit = el('button.btn.btn-primary', { type: 'submit' }, '邀请');
     const form = el('form', {
       onsubmit: async (e) => {
         e.preventDefault();
@@ -158,33 +158,33 @@ export function openShareSheet(list) {
         try {
           const res = await store.inviteMember(fresh.id, input.value);
           if (res.fallback) {
-            toast('Inviting by username is not available here. Send the invite link instead', { icon: 'link', duration: 6000 });
+            toast('当前暂不支持按用户名邀请，请改用邀请链接发送', { icon: 'link', duration: 6000 });
           } else {
-            toast(`${res.member.name} can now edit`, { icon: 'users' });
+            toast(`${res.member.name} 现在可以编辑此清单了`, { icon: 'users' });
           }
           render();
           body.querySelector('#invite-name')?.focus();
         } catch (err) {
           console.error(err);
           submit.disabled = false;
-          toast(err.message || 'Could not invite. Check your connection', { icon: 'alert' });
+          toast(err.message || '无法发送邀请，请检查网络连接', { icon: 'alert' });
           input.focus();
         }
       },
     }, el('div.field', {},
-      el('label', { for: 'invite-name' }, 'Invite by Local username'),
+      el('label', { for: 'invite-name' }, '通过本地用户名邀请'),
       el('div.row', {}, input, submit)
     ));
 
     section.append(
       el('p.small.muted', { style: { margin: '0 2px 8px' } },
-        'People you invite see every task in this list and can add, edit, and complete tasks. Changes sync as they happen.'),
+        '受邀成员可以看到此清单中的所有任务，并能添加、编辑和完成任务，更改将实时同步。'),
       form,
       membersCard(fresh, {
-        removeMessage: 'They lose access right away and keep a private copy of the list as it is now.',
-        emptyMessage: 'No one yet. Invite someone by their Local username.',
+        removeMessage: '对方将立即失去访问权限，并保留当前状态的私人副本。',
+        emptyMessage: '暂无成员，输入本地用户名即可邀请协作。',
       }),
-      stopButton(fresh, 'Everyone loses access right away and keeps a private copy of the list as it is now.')
+      stopButton(fresh, '所有成员将立即失去访问权限，并保留当前状态的私人副本。')
     );
   }
 
@@ -193,44 +193,44 @@ export function openShareSheet(list) {
       style: { marginTop: '12px', color: 'var(--danger)' },
       onclick: async () => {
         const ok = await confirmDialog({
-          title: 'Leave this list?',
-          message: 'The list and its tasks are removed from your account. Everyone else keeps working.',
-          confirmLabel: 'Leave list',
+          title: '退出此清单？',
+          message: '此清单及其任务将从您的账号中移除，其他成员不受影响。',
+          confirmLabel: '退出清单',
         });
         if (!ok) return;
         await store.leaveCollab(fresh.id);
         modal.close();
         location.hash = '#/lists';
-        toast('You left the list');
+        toast('您已退出该清单');
       },
-    }, 'Leave list');
+    }, '退出清单');
   }
 
   function stopButton(fresh, message) {
     return el('button.btn.btn-ghost.btn-block', {
       style: { marginTop: '12px', color: 'var(--danger)' },
       onclick: async () => {
-        const ok = await confirmDialog({ title: 'Stop collaborating?', message, confirmLabel: 'Stop collaborating' });
+        const ok = await confirmDialog({ title: '停止协作？', message, confirmLabel: '停止协作' });
         if (!ok) return;
         await store.disableCollab(fresh.id);
-        toast('Collaboration stopped');
+        toast('已停止协作');
         render();
       },
-    }, 'Stop collaborating');
+    }, '停止协作');
   }
 
   /** Owner's member list, loaded from the store (manifest or live shares). */
   function membersCard(fresh, { removeMessage, emptyMessage }) {
     const membersHolder = el('div.card', { style: { marginTop: '12px' } },
-      el('div.empty', { style: { padding: '14px' } }, el('div.spinner', { role: 'status', 'aria-label': 'Loading members' })));
+      el('div.empty', { style: { padding: '14px' } }, el('div.spinner', { role: 'status', 'aria-label': '正在加载成员列表' })));
     store.collabMembers(fresh.id).then(({ members }) => {
       if (!membersHolder.isConnected) return;
       clear(membersHolder);
       membersHolder.append(el('div.setting-row', {},
         el('span.s-icon', { html: icon('user', 19) }),
         el('div.grow', {},
-          el('div.s-label', {}, `${fresh.collab.memberId} (you)`),
-          el('div.s-sub', {}, 'Owner')
+          el('div.s-label', {}, `${fresh.collab.memberId}（我）`),
+          el('div.s-sub', {}, '创建者')
         )
       ));
       for (const m of members) {
@@ -238,23 +238,23 @@ export function openShareSheet(list) {
           el('span.s-icon', { html: icon('user', 19) }),
           el('div.grow', {},
             el('div.s-label', {}, m.name),
-            el('div.s-sub', {}, 'Can edit')
+            el('div.s-sub', {}, '可编辑')
           ),
           el('button.icon-btn', {
-            html: icon('x', 17), 'aria-label': `Remove ${m.name}`,
+            html: icon('x', 17), 'aria-label': `移除 ${m.name}`,
             onclick: async () => {
               const ok = await confirmDialog({
-                title: `Remove ${m.name}?`,
+                title: `移除 ${m.name}？`,
                 message: removeMessage,
-                confirmLabel: 'Remove',
+                confirmLabel: '移除',
               });
               if (!ok) return;
               try {
                 await store.removeMember(fresh.id, m.id);
-                toast(`${m.name} removed`);
+                toast(`已移除 ${m.name}`);
               } catch (err) {
                 console.error(err);
-                toast('Could not remove. Check your connection', { icon: 'wifiOff' });
+                toast('无法移除成员，请检查网络连接', { icon: 'wifiOff' });
               }
               render();
             },
@@ -268,7 +268,7 @@ export function openShareSheet(list) {
       if (!membersHolder.isConnected) return;
       clear(membersHolder);
       membersHolder.append(el('p.small.muted', { style: { padding: '14px 16px' } },
-        'Could not load members. Check your connection.'));
+        '无法加载成员列表，请检查网络连接。'));
     });
     return membersHolder;
   }
@@ -277,26 +277,26 @@ export function openShareSheet(list) {
 
   function renderReadonly(fresh) {
     const section = el('div');
-    body.append(el('div.section-label', {}, 'Read-only link'), section);
+    body.append(el('div.section-label', {}, '只读链接'), section);
 
     if (!fresh.shared) {
       section.append(el('div.card', { style: { padding: '16px' } },
         el('p.small.muted', { style: { marginBottom: '12px' } },
-          'A live, view-only copy for anyone with the link. No account needed, and you can stop sharing at any time.'),
+          '生成实时更新的只读副本链接，任何人无需登录即可查看，您可随时停止共享。'),
         el('button.btn.btn-ghost.btn-block', {
           html: icon('eye', 15, 2.2),
           onclick: async (e) => {
             e.currentTarget.disabled = true;
             try {
               await store.enableShare(fresh.id);
-              toast('Sharing is on', { icon: 'share' });
+              toast('已开启共享', { icon: 'share' });
             } catch (err) {
               console.error(err);
-              toast('Could not create the link. Check your connection', { icon: 'wifiOff' });
+              toast('无法生成链接，请检查网络连接', { icon: 'wifiOff' });
             }
             render();
           },
-        }, ' Create view-only link')
+        }, ' 创建只读链接')
       ));
       return;
     }
@@ -308,24 +308,24 @@ export function openShareSheet(list) {
     const previewLink = el('a.btn.btn-ghost', {
       href: fresh.shared.link, target: '_blank', rel: 'noopener',
       html: icon('external', 15, 2.2),
-    }, ' Preview');
+    }, ' 预览');
 
     section.append(
       el('p.small.muted', { style: { margin: '0 2px 8px' } },
-        'Shows a live, read-only copy. The link stays valid for a year; opening this sheet renews it.'),
+        '展示实时更新的只读副本。链接有效期为一年，每次打开此面板都会自动续期。'),
       el('div.field', {},
-        el('label', { for: 'share-link' }, 'View-only link'),
+        el('label', { for: 'share-link' }, '只读链接'),
         el('div.row', {},
           linkInput,
           el('button.icon-btn', {
-            html: icon('copy', 17), 'aria-label': 'Copy link',
+            html: icon('copy', 17), 'aria-label': '复制链接',
             onclick: async () => {
               try {
                 await navigator.clipboard.writeText(fresh.shared.link);
-                toast('Link copied');
+                toast('链接已复制');
               } catch {
                 linkInput.select();
-                toast('Press Ctrl+C to copy', { icon: 'copy' });
+                toast('请按 Ctrl+C 复制', { icon: 'copy' });
               }
             },
           })
@@ -336,16 +336,16 @@ export function openShareSheet(list) {
           html: icon('x', 15, 2.2),
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Stop sharing?',
-              message: 'The link stops working and the shared copy is removed from your cloud.',
-              confirmLabel: 'Stop sharing',
+              title: '停止共享？',
+              message: '停止后链接将立即失效，共享副本也会从云端移除。',
+              confirmLabel: '停止共享',
             });
             if (!ok) return;
             await store.disableShare(fresh.id);
-            toast('Sharing stopped');
+            toast('已停止共享');
             render();
           },
-        }, ' Stop sharing'),
+        }, ' 停止共享'),
         previewLink
       )
     );
