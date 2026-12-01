@@ -64,7 +64,7 @@ function prepareHtml(html, currentApp = '') {
   // 6. Inject runtime code inline at the very top of <head>
   const inlineTag = `<script id="everything-internal-runtime-inline">\n${RUNTIME_CODE}\n</script>`;
   if (html.includes('<head>')) {
-    html = html.replace('<head>', `<head>\n  ${inlineTag}`);
+    html = html.replace('<head>', () => `<head>\n  ${inlineTag}`);
   } else {
     html = `${inlineTag}\n${html}`;
   }
