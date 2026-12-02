@@ -38,7 +38,7 @@ export function openModal({ title, content, onClose, wide = false, unsaved = nul
     el('div.sheet-handle'),
     el('div.modal-head', {},
       el('h2.modal-title', {}, title),
-      el('button.icon-btn', { html: icon('x', 20), 'aria-label': 'Close', onclick: () => requestClose() })
+      el('button.icon-btn', { html: icon('x', 20), 'aria-label': '关闭', onclick: () => requestClose() })
     ),
     content
   );
@@ -142,9 +142,9 @@ export function openModal({ title, content, onClose, wide = false, unsaved = nul
  */
 export function confirmDiscard() {
   return confirmDialog({
-    title: 'Discard changes?',
-    message: 'What you have entered here isn’t saved yet and will be lost.',
-    confirmLabel: 'Discard',
+    title: '放弃未保存的更改？',
+    message: '您当前输入的内容尚未保存，离开后将会丢失。',
+    confirmLabel: '放弃更改',
   });
 }
 
@@ -154,7 +154,7 @@ export function confirmDiscard() {
  * questions where "Cancel" would be the other answer to what was asked —
  * cancelling an order being the obvious one.
  */
-export function confirmDialog({ title, message, confirmLabel = 'Delete', cancelLabel = 'Cancel', danger = true }) {
+export function confirmDialog({ title, message, confirmLabel = '删除', cancelLabel = '取消', danger = true }) {
   return new Promise((resolve) => {
     const content = el('div', {},
       el('p.confirm-message', {}, message),

@@ -35,26 +35,26 @@ import { settingsView, confirmSignOut } from '../views/settings.js';
 const ROUTES = [
   { hash: '#/', label: '概览', icon: 'dashboard', view: dashboardView, tab: true },
   { hash: '#/products', label: '商品档案', icon: 'package', view: productsView, tab: true },
-  { hash: '#/takeout', label: 'Take out', icon: 'packageMinus', view: takeoutView },
-  { hash: '#/reorder', label: 'Reorder', icon: 'cart', view: reorderView, tab: true },
-  { hash: '#/stocktake', label: 'Stocktake', icon: 'clipboard', view: stocktakeView },
-  { hash: '#/history', label: 'History', icon: 'history', view: historyView, tab: true },
-  { hash: '#/reports', label: '报表', icon: 'chart', view: reportsView },
-  { hash: '#/locations', label: 'Locations', icon: 'pin', view: locationsView },
-  { hash: '#/suppliers', label: '供货商', icon: 'truck', view: suppliersView },
+  { hash: '#/takeout', label: '出库领用', icon: 'packageMinus', view: takeoutView },
+  { hash: '#/reorder', label: '补货采购', icon: 'cart', view: reorderView, tab: true },
+  { hash: '#/stocktake', label: '库存盘点', icon: 'clipboard', view: stocktakeView },
+  { hash: '#/history', label: '历史记录', icon: 'history', view: historyView, tab: true },
+  { hash: '#/reports', label: '统计报表', icon: 'chart', view: reportsView },
+  { hash: '#/locations', label: '库位管理', icon: 'pin', view: locationsView },
+  { hash: '#/suppliers', label: '供应商', icon: 'truck', view: suppliersView },
   { hash: '#/settings', label: '设置', icon: 'gear', view: settingsView },
   /* The app's one deep-linkable object URL: the thing an owner
      bookmarks, and where a scanned code that resolves to a known
      product can land. */
   {
     hash: '#/product',
-    label: 'Product',
+    label: '商品详情',
     icon: 'package',
     view: productView,
     detail: true,
     parent: '#/products',
     match: (hash) => !!productIdFromHash(hash),
-    title: () => store.productById(productIdFromHash())?.name || 'Product',
+    title: () => store.productById(productIdFromHash())?.name || '商品详情',
   },
 ];
 
@@ -71,12 +71,12 @@ export function mountShell(appRoot) {
     if (!store.settings.sampleData) return;
     sampleBanner.append(el('div.main-inner', {}, el('div.sample-banner', {},
       el('span.sample-banner-ic', { html: icon('sparkle', 14, 2.2) }),
-      el('span.grow', {}, 'Sample data: explore freely, nothing here is yours'),
+      el('span.grow', {}, '当前正在使用示例数据：您可以自由体验，这些数据不会影响您的真实库存'),
       el('button', {
         onclick: async () => {
           const ok = await confirmDialog({
             title: '重新开始？',
-            message: 'All sample data is removed and you set up your own inventory from scratch.',
+            message: '所有示例数据将被清空，您可以从零开始建立自己的真实库存档案。',
             confirmLabel: '清除示例数据',
           });
           if (!ok) return;
@@ -84,7 +84,7 @@ export function mountShell(appRoot) {
             await wipeSampleData(store);
           } catch (err) {
             console.error(err);
-            toast('Couldn’t wipe. Check your connection', { icon: 'wifiOff' });
+            toast('清除失败，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           openOnboarding();
@@ -111,15 +111,15 @@ export function mountShell(appRoot) {
   function navBadge(route) {
     if (route.hash === '#/stocktake') {
       if (!store.stocktake) return null;
-      const label = 'Count in progress';
+      const label = '盘点进行中';
       return el('span.nav-badge', { role: 'img', 'aria-label': label, title: label }, '…');
     }
     if (route.hash === '#/takeout') {
       const n = store.takeout?.lines.length || 0;
       if (!store.takeout) return null;
       const label = n
-        ? `${n} line${n === 1 ? '' : 's'} in the basket`
-        : 'Basket started, nothing in it yet';
+        ? `出库篮中有 ${n} 项商品`
+        : '已开启出库篮，尚未添加商品';
       return el('span.nav-badge', { role: 'img', 'aria-label': label, title: label },
         n ? (n > 99 ? '99+' : String(n)) : '…');
     }
@@ -135,27 +135,27 @@ export function mountShell(appRoot) {
       coverageDays: store.settings.coverageDays,
     }).length;
     if (!n) return null;
-    const label = `${n} product${n === 1 ? '' : 's'} to reorder`;
+    const label = `${n} 件商品需要补货`;
     return el('span.nav-badge', { role: 'img', 'aria-label': label, title: label },
       n > 99 ? '99+' : String(n));
   }
 
   /* Sidebar (desktop) */
-  const username = store.user?.username || 'Local user';
+  const username = store.user?.username || '本地用户';
   const isPuterApp = typeof puter !== 'undefined' && puter.env === 'app';
   const sidebarNav = el('div', { style: { display: 'contents' } });
   const isMac = /Mac|iP/.test(navigator.platform || '');
-  const sidebar = el('nav.sidebar', { 'aria-label': 'Main navigation' },
+  const sidebar = el('nav.sidebar', { 'aria-label': '主导航' },
     el('div.brand', {},
       el('img', { src: './icon-192.png', width: 30, height: 30, alt: '' }),
-      'Inventory'
+      '库存管理'
     ),
     el('button.sidebar-search', {
       type: 'button',
       html: icon('search', 16, 2),
       onclick: () => openPalette(),
     },
-      el('span.grow', {}, 'Search'),
+      el('span.grow', {}, '快速搜索'),
       el('kbd', {}, isMac ? '⌘K' : 'Ctrl K')
     ),
     sidebarNav,
@@ -163,7 +163,7 @@ export function mountShell(appRoot) {
     el('button.btn.btn-primary.sidebar-add', {
       html: icon('plus', 17, 2.2),
       onclick: () => openProductForm(),
-    }, ' New product'),
+    }, ' 新建商品'),
     el('div.sidebar-user', {},
       el('span.user-avatar', {}, username.charAt(0).toUpperCase()),
       el('span.name', { title: username }, username),
@@ -177,7 +177,7 @@ export function mountShell(appRoot) {
   );
 
   /* Tab bar (mobile) */
-  const tabbar = el('nav.tabbar', { 'aria-label': 'Main navigation' });
+  const tabbar = el('nav.tabbar', { 'aria-label': '主导航' });
 
   function renderNav() {
     const active = navRouteFor(routeFor(location.hash));
@@ -205,7 +205,7 @@ export function mountShell(appRoot) {
       html: icon('search', 22, 1.8),
       'aria-haspopup': 'dialog',
       onclick: () => openPalette(),
-    }, el('span', {}, 'Search')));
+    }, el('span', {}, '搜索')));
     const overflow = ROUTES.filter((r) => !r.tab && !r.detail);
     if (!overflow.length) return;
     const inMore = overflow.includes(active);
@@ -240,7 +240,7 @@ export function mountShell(appRoot) {
        the user is; the Overview keeps the app's plain name, and a detail
        page names the object it is showing. */
     const label = route.title ? route.title(location.hash) : route.label;
-    document.title = route.hash === '#/' ? 'Inventory' : `${label} | Inventory`;
+    document.title = route.hash === '#/' ? '库存管理' : `${label} | 库存管理`;
     currentView?.destroy?.();
     clear(viewWrap);
     currentView = route.view();
@@ -256,7 +256,7 @@ export function mountShell(appRoot) {
 
   const fab = el('button.fab', {
     html: icon('plus', 26, 2.2),
-    'aria-label': 'Add product',
+    'aria-label': '新建商品',
     onclick: () => openProductForm(),
   });
 

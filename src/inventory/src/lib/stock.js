@@ -14,7 +14,7 @@ import { roundQty } from './units.js';
 /** Bucket key for stock with no location. */
 export const UNASSIGNED = '';
 
-export const UNASSIGNED_LABEL = 'No location';
+export const UNASSIGNED_LABEL = '未分配库位';
 
 /**
  * How filters and URLs name the unassigned bucket. Its real key is '',

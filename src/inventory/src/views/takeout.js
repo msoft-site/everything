@@ -71,7 +71,7 @@ export function takeoutView() {
     let reason = 'sold';
     let locationId = null;
 
-    const reasonChips = el('div.chips', { role: 'group', 'aria-label': 'Reason' },
+    const reasonChips = el('div.chips', { role: 'group', 'aria-label': '出库原因' },
       REMOVAL_REASONS.map((r) => el('button.chip', {
         type: 'button',
         dataset: { key: r.key },
@@ -87,19 +87,19 @@ export function takeoutView() {
 
     const locSelect = el('select.select', {
       id: 'to-loc',
-      'aria-label': 'Where the stock leaves from',
+      'aria-label': '出库库位',
       onchange: () => { locationId = locSelect.value === '*' ? null : locSelect.value; },
     },
-      el('option', { value: '*' }, 'Each product’s own location'),
+      el('option', { value: '*' }, '按各商品默认库位'),
       store.locations.map((l) => el('option', { value: l.id }, l.name)),
       el('option', { value: UNASSIGNED }, UNASSIGNED_LABEL)
     );
 
     const noteInput = el('input.input', {
-      id: 'to-note', maxLength: 120, placeholder: 'e.g. Saturday market, job #204',
+      id: 'to-note', maxLength: 120, placeholder: '例如：周末展销、工单 #204',
     });
 
-    const start = el('button.btn.btn-primary', { html: icon('packageMinus', 16, 2) }, ' Start a basket');
+    const start = el('button.btn.btn-primary', { html: icon('packageMinus', 16, 2) }, ' 创建出库篮');
     start.onclick = async () => {
       start.disabled = true;
       try {
@@ -107,7 +107,7 @@ export function takeoutView() {
       } catch (err) {
         console.error(err);
         start.disabled = false;
-        toast('Couldn’t start. Check your connection', { icon: 'wifiOff' });
+        toast('无法创建出库篮，请检查网络连接', { icon: 'wifiOff' });
       }
     };
 
@@ -116,35 +116,34 @@ export function takeoutView() {
     append(root, [
       el('div.view-head', {},
         el('div', {},
-          el('h1.view-title', {}, 'Take out'),
-          el('p.view-sub', {}, 'Scan a whole basket of stock out in one pass')
+          el('h1.view-title', {}, '出库领用'),
+          el('p.view-sub', {}, '一次扫码批量完成整篮商品出库')
         )
       ),
       el('div.card', {},
-        el('div.field', {}, el('label', {}, 'Reason'), reasonChips),
+        el('div.field', {}, el('label', {}, '出库原因'), reasonChips),
         el('div.field-grid', {},
           el('div.field', {},
-            el('label', { htmlFor: 'to-loc' }, 'From'),
+            el('label', { htmlFor: 'to-loc' }, '出库库位'),
             el('div.select-wrap', {}, locSelect)
           ),
           el('div.field', {},
-            el('label', { htmlFor: 'to-note' }, 'Note'),
+            el('label', { htmlFor: 'to-note' }, '备注说明'),
             noteInput
           )
         ),
         el('p.small.muted', {},
-          'These apply to the whole basket; any line can override them. '
-          + 'Scan or search items in. A repeat scan counts one more of the same thing. '
-          + 'The basket keeps itself saved, so a reload or a flat battery loses nothing, '
-          + 'and nothing leaves stock until you commit it.'),
+          '以上设置默认应用于整篮商品，单条明细也可单独覆盖。'
+          + '支持扫码或搜索添加商品，重复扫码自动 +1。'
+          + '出库篮会自动保存，刷新页面或断电均不会丢失，确认提交后才会实际扣减库存。'),
         el('div.row', { style: { marginTop: '12px' } }, el('div.grow'), start)
       ),
       !activeProducts(store.products).length
         ? el('div.card', {}, el('div.empty', {},
           el('div.empty-icon', { html: icon('package', 26) }),
-          el('h3', {}, 'Nothing to take out yet'),
-          el('p', {}, 'Add or import some products first.'),
-          el('button.btn.btn-primary', { onclick: () => openProductForm() }, 'Add product')
+          el('h3', {}, '暂无可出库的商品'),
+          el('p', {}, '请先添加或导入商品档案。'),
+          el('button.btn.btn-primary', { onclick: () => openProductForm() }, '添加商品')
         ))
         : null,
     ]);
@@ -159,8 +158,8 @@ export function takeoutView() {
       ...CODE_FIELD,
       type: 'search',
       value: ui.query,
-      placeholder: 'Scan, or search a product to add',
-      'aria-label': 'Add a product to the basket',
+      placeholder: '扫码或搜索商品名称、SKU、条码以加入出库篮',
+      'aria-label': '添加商品到出库篮',
       oninput: debounce(() => { ui.query = search.value; renderSuggestions(); }, 150),
       onkeydown: (e) => {
         if (e.key !== 'Enter') return;
@@ -174,7 +173,7 @@ export function takeoutView() {
         if (exact) { addProduct(exact.id); clearSearch(); return; }
         const first = suggestionsFor(code)[0];
         if (first) { addProduct(first.id); clearSearch(); return; }
-        toast(`No product matches “${code}”`, { icon: 'circleAlert' });
+        toast(`未找到匹配“${code}”的商品`, { icon: 'circleAlert' });
       },
     });
 
@@ -184,19 +183,19 @@ export function takeoutView() {
     const commitBtn = el('button.btn.btn-primary', {
       html: icon('check', 16, 2.2),
       onclick: () => openReview(),
-    }, ' Review & take out');
+    }, ' 核对并出库');
     const listWrap = el('div');
     const defaultsBar = el('div.toolbar');
 
     root.append(
       el('div.view-head', {},
         el('div', {},
-          el('h1.view-title', {}, 'Take out'),
+          el('h1.view-title', {}, '出库领用'),
           subLine
         ),
         el('div.view-actions', {},
-          el('button.btn.btn-secondary.scan-btn', { html: icon('barcode', 16, 2), onclick: startScanning }, ' Scan'),
-          el('button.btn.btn-ghost', { onclick: cancelBasket }, 'Discard'),
+          el('button.btn.btn-secondary.scan-btn', { html: icon('barcode', 16, 2), onclick: startScanning }, ' 扫码'),
+          el('button.btn.btn-ghost', { onclick: cancelBasket }, '作废'),
           commitBtn
         )
       ),
@@ -241,7 +240,7 @@ export function takeoutView() {
     const rows = suggestionsFor(q);
     if (!rows.length) {
       sheet.suggestions.append(el('p.small.muted', { style: { margin: '0 2px 8px' } },
-        `Nothing matches “${q}”.`));
+        `未找到匹配“${q}”的商品。`));
       return;
     }
     sheet.suggestions.append(el('div.item-list', {}, rows.map((p) => el('button.item-row', {
@@ -252,7 +251,7 @@ export function takeoutView() {
       el('div.grow', {},
         el('div.title', {}, p.name),
         el('div.sub', {}, [
-          `${qtyWithUnit(p.quantity, p.unit)} on hand`,
+          `在库 ${qtyWithUnit(p.quantity, p.unit)}`,
           p.sku,
           p.price ? formatMoney(p.price, store.settings.currency) : null,
         ].filter(Boolean).join(' · '))
@@ -269,7 +268,7 @@ export function takeoutView() {
       scrollToLine(ui.flashId);
     } catch (err) {
       console.error(err);
-      toast('Couldn’t add that. Check your connection', { icon: 'wifiOff' });
+      toast('添加失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -287,14 +286,14 @@ export function takeoutView() {
     const session = store.takeout;
     const totals = takeoutTotals(session, store.products);
     const currency = store.settings.currency;
-    sheet.subLine.textContent = `${reasonLabel(session.reason)} · started ${timeAgo(session.startedAt)}`;
+    sheet.subLine.textContent = `${reasonLabel(session.reason)} · 开始于 ${timeAgo(session.startedAt)}`;
     sheet.totalsLine.textContent = totals.lines
       ? [
-        `${formatQty(totals.lines)} line${totals.lines === 1 ? '' : 's'}`,
+        `共 ${formatQty(totals.lines)} 项`,
         totals.units ? `${formatQty(totals.units)} ${unitLabel('each', totals.units)}` : null,
-        totals.revenue ? `${formatMoney(totals.revenue, currency)} in` : null,
+        totals.revenue ? `销售额 ${formatMoney(totals.revenue, currency)}` : null,
       ].filter(Boolean).join(' · ')
-      : 'Nothing in the basket yet';
+      : '出库篮中暂无商品';
     sheet.commitBtn.disabled = !totals.lines;
     renderDefaults(session);
     renderRows(session);
@@ -318,26 +317,26 @@ export function takeoutView() {
     }
 
     const save = (patch) => store.setTakeoutDefaults(patch)
-      .catch(() => toast('Couldn’t save. Check your connection', { icon: 'wifiOff' }));
+      .catch(() => toast('保存失败，请检查网络连接', { icon: 'wifiOff' }));
 
     const reasonSelect = el('select.select', {
-      'aria-label': 'Reason for the whole basket',
+      'aria-label': '整篮默认出库原因',
       onchange: () => save({ reason: reasonSelect.value }),
     }, REMOVAL_REASONS.map((r) => el('option', { value: r.key }, r.label)));
 
     const locSelect = el('select.select', {
-      'aria-label': 'Where the whole basket leaves from',
+      'aria-label': '整篮默认出库库位',
       onchange: () => save({ locationId: locSelect.value === '*' ? null : locSelect.value }),
     },
-      el('option', { value: '*' }, 'Each product’s own location'),
+      el('option', { value: '*' }, '按各商品默认库位'),
       store.locations.map((l) => el('option', { value: l.id }, l.name)),
       el('option', { value: UNASSIGNED }, UNASSIGNED_LABEL)
     );
 
     const noteInput = el('input.input', {
       maxLength: 120,
-      placeholder: 'Note for the whole basket',
-      'aria-label': 'Note for the whole basket',
+      placeholder: '整篮出库备注',
+      'aria-label': '整篮出库备注',
       onchange: () => save({ note: noteInput.value }),
     });
 
@@ -382,8 +381,8 @@ export function takeoutView() {
     if (!lines.length) {
       sheet.listWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('barcode', 26) }),
-        el('h3', {}, 'Scan the first item'),
-        el('p', {}, 'Point a scanner at it, or search for it above. Each scan of the same item counts one more.')
+        el('h3', {}, '扫描或搜索添加第一件商品'),
+        el('p', {}, '用扫码枪对准条码，或在上方搜索商品名称；重复扫描同一商品将自动增加数量。')
       )));
       return;
     }
@@ -401,7 +400,7 @@ export function takeoutView() {
       step: whole ? 1 : 'any',
       inputmode: whole ? 'numeric' : 'decimal',
       value: String(line.qty),
-      'aria-label': `Quantity of ${line.name}`,
+      'aria-label': `${line.name} 的出库数量`,
       onchange: () => {
         const v = qtyInput.valueAsNumber;
         if (!Number.isFinite(v) || v <= 0) {
@@ -409,22 +408,22 @@ export function takeoutView() {
           // basket, which is what the X does — say so rather than
           // committing a line that removes nothing.
           qtyInput.value = String(line.qty);
-          toast('Use the ✕ to take a line out of the basket', { icon: 'info' });
+          toast('如需移除该商品，请点击右侧的 ✕ 按钮', { icon: 'info' });
           return;
         }
         store.setTakeoutLine(line.id, { qty: v })
-          .catch(() => toast('Couldn’t save. Check your connection', { icon: 'wifiOff' }));
+          .catch(() => toast('保存失败，请检查网络连接', { icon: 'wifiOff' }));
       },
     });
 
     const priceInput = el('input.input.order-qty', {
       type: 'number', min: 0, step: '0.01', inputmode: 'decimal',
       value: line.price === null || line.price === undefined ? '' : String(line.price),
-      placeholder: 'Unpriced',
-      'aria-label': `Sale price per ${unitLabel(unit, 1)} of ${line.name}`,
+      placeholder: '未定价',
+      'aria-label': `${line.name} 每${unitLabel(unit, 1)}售价`,
       onchange: () => {
         store.setTakeoutLine(line.id, { price: priceInput.value.trim() === '' ? null : priceInput.valueAsNumber })
-          .catch(() => toast('Couldn’t save. Check your connection', { icon: 'wifiOff' }));
+          .catch(() => toast('保存失败，请检查网络连接', { icon: 'wifiOff' }));
       },
     });
 
@@ -446,17 +445,17 @@ export function takeoutView() {
         el('button.icon-btn', {
           type: 'button',
           html: icon('more', 16),
-          'aria-label': `Options for ${line.name}`,
-          title: 'Reason, location, note',
+          'aria-label': `${line.name} 的出库选项`,
+          title: '设置原因、库位与备注',
           onclick: () => openLineOptions(line.id),
         }),
         el('button.icon-btn', {
           type: 'button',
           html: icon('x', 16),
-          'aria-label': `Take ${line.name} out of the basket`,
-          title: 'Remove line',
+          'aria-label': `从出库篮移除 ${line.name}`,
+          title: '移除此项',
           onclick: () => store.removeTakeoutLine(line.id)
-            .catch(() => toast('Couldn’t save. Check your connection', { icon: 'wifiOff' })),
+            .catch(() => toast('保存失败，请检查网络连接', { icon: 'wifiOff' })),
         })
       )
     );
@@ -500,13 +499,13 @@ export function takeoutView() {
 
     sub.textContent = [
       !product
-        ? 'No longer in the products list'
+        ? '已不在商品档案中'
         : (sellKit
-          ? `${formatQtyIn(available, unit)} available from ${recipeSummary(product, store.products)}`
-          : `${formatQtyIn(available, unit)} at ${store.locationName(lineLocation(session, line, product))}`),
+          ? `可售 ${formatQtyIn(available, unit)}（配方：${recipeSummary(product, store.products)}）`
+          : `${store.locationName(lineLocation(session, line, product))} 可用 ${formatQtyIn(available, unit)}`),
       own.length ? own.join(' · ') : null,
       line.note || null,
-      price !== null && line.qty ? `${formatMoney(price * line.qty, store.settings.currency)} in` : null,
+      price !== null && line.qty ? `小计 ${formatMoney(price * line.qty, store.settings.currency)}` : null,
     ].filter(Boolean).join(' · ');
 
     node.classList.toggle('line-short', !!short || !product);
@@ -529,7 +528,7 @@ export function takeoutView() {
     const product = store.productById(line.productId);
 
     const reasonSelect = el('select.select', { id: 'tol-reason' },
-      el('option', { value: '', selected: !line.reason }, `Same as the basket (${reasonLabel(session.reason)})`),
+      el('option', { value: '', selected: !line.reason }, `跟随整篮设置（${reasonLabel(session.reason)}）`),
       REMOVAL_REASONS.map((r) => el('option', { value: r.key, selected: line.reason === r.key }, r.label))
     );
 
@@ -537,22 +536,22 @@ export function takeoutView() {
     // basket's location, or — when the basket says "each product's own"
     // — this product's own.
     const inherited = typeof session.locationId === 'string'
-      ? `Same as the basket (${store.locationName(session.locationId)})`
-      : `Its own location (${store.locationName(lineLocation(session, {}, product))})`;
+      ? `跟随整篮设置（${store.locationName(session.locationId)}）`
+      : `商品默认库位（${store.locationName(lineLocation(session, {}, product))}）`;
     const locSelect = el('select.select', { id: 'tol-loc' },
       el('option', { value: '*', selected: typeof line.locationId !== 'string' }, inherited),
       store.locations.map((l) => el('option', {
         value: l.id, selected: line.locationId === l.id,
-      }, `${l.name}${product ? `: ${formatQtyIn(stockAt(product, l.id), product.unit)}` : ''}`)),
+      }, `${l.name}${product ? `：${formatQtyIn(stockAt(product, l.id), product.unit)}` : ''}`)),
       el('option', { value: UNASSIGNED, selected: line.locationId === UNASSIGNED }, UNASSIGNED_LABEL)
     );
 
     const noteInput = el('input.input', {
       id: 'tol-note', maxLength: 120, value: line.note || '',
-      placeholder: session.note || 'Same as the basket',
+      placeholder: session.note || '跟随整篮备注',
     });
 
-    const save = el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Save line');
+    const save = el('button.btn.btn-primary.btn-block', { type: 'submit' }, '保存此项设置');
     const form = el('form', {
       onsubmit: async (e) => {
         e.preventDefault();
@@ -567,21 +566,21 @@ export function takeoutView() {
         } catch (err) {
           console.error(err);
           save.disabled = false;
-          toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
         }
       },
     },
       el('p.confirm-message', { style: { marginBottom: '14px' } },
         el('strong', {}, line.name),
         line.sku ? el('span.muted.mono', {}, `  ${line.sku}`) : null),
-      el('div.field', {}, el('label', { htmlFor: 'tol-reason' }, 'Reason'), el('div.select-wrap', {}, reasonSelect)),
-      el('div.field', {}, el('label', { htmlFor: 'tol-loc' }, 'From'), el('div.select-wrap', {}, locSelect)),
-      el('div.field', {}, el('label', { htmlFor: 'tol-note' }, 'Note'), noteInput),
+      el('div.field', {}, el('label', { htmlFor: 'tol-reason' }, '出库原因'), el('div.select-wrap', {}, reasonSelect)),
+      el('div.field', {}, el('label', { htmlFor: 'tol-loc' }, '出库库位'), el('div.select-wrap', {}, locSelect)),
+      el('div.field', {}, el('label', { htmlFor: 'tol-note' }, '备注说明'), noteInput),
       save
     );
 
     const modal = openModal({
-      title: 'This line',
+      title: '单条明细设置',
       content: form,
       unsaved: () => reasonSelect.value !== (line.reason || '')
         || locSelect.value !== (typeof line.locationId === 'string' ? line.locationId : '*')
@@ -607,13 +606,13 @@ export function takeoutView() {
       line = await store.scanIntoTakeout(code);
     } catch (err) {
       console.error(err);
-      toast('Couldn’t add that. Check your connection', { icon: 'wifiOff' });
+      toast('添加失败，请检查网络连接', { icon: 'wifiOff' });
       return null;
     }
     if (!line) {
-      toast(`No product with code ${code}`, {
+      toast(`未找到编码为 ${code} 的商品`, {
         icon: 'circleAlert',
-        action: { label: 'Add it', onClick: () => openProductForm(null, { prefill: { barcode: code } }) },
+        action: { label: '立即添加', onClick: () => openProductForm(null, { prefill: { barcode: code } }) },
       });
       return null;
     }
@@ -625,8 +624,8 @@ export function takeoutView() {
 
   function startScanning() {
     openScanner({
-      title: 'Scan into the basket',
-      hint: 'Each scan adds one. The scanner stays open for the next item.',
+      title: '扫码加入出库篮',
+      hint: '每扫一次即加入 1 件，扫码窗口将保持开启以便连续扫描。',
       continuous: true,
       onCode: async (code) => {
         const line = await handleScan(code);
@@ -638,18 +637,18 @@ export function takeoutView() {
   async function cancelBasket() {
     const lines = store.takeout?.lines.length || 0;
     const ok = await confirmDialog({
-      title: 'Discard this basket?',
+      title: '作废当前出库篮？',
       message: lines
-        ? `${lines} line${lines === 1 ? ' is' : 's are'} thrown away and nothing about stock changes.`
-        : 'The basket is discarded; nothing about stock changes.',
-      confirmLabel: 'Discard basket',
+        ? `出库篮中的 ${lines} 项记录将被清除，现有库存不会发生任何变化。`
+        : '当前出库篮将被作废，现有库存不会发生任何变化。',
+      confirmLabel: '确认作废',
     });
     if (!ok) return;
     try {
       await store.cancelTakeout();
     } catch (err) {
       console.error(err);
-      toast('Couldn’t discard. Check your connection', { icon: 'wifiOff' });
+      toast('作废失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -670,43 +669,43 @@ export function takeoutView() {
         } catch (err) {
           console.error(err);
           commit.disabled = false;
-          toast(err?.message === 'Nothing in the basket could be taken out'
-            ? 'Nothing left to take out. Every line’s stock is already gone'
-            : 'Couldn’t take it out. Check your connection', { icon: 'wifiOff' });
+          toast(err?.message === '出库篮中没有可出库的库存' || err?.message === 'Nothing in the basket could be taken out'
+            ? '无可出库库存：出库篮中所有商品当前库存均已为 0'
+            : '出库提交失败，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         modal.close();
         const n = token.count ?? token.lines.length;
-        toast(`${n} line${n === 1 ? '' : 's'} taken out`, {
+        toast(`已完成 ${n} 项商品出库`, {
           icon: 'packageMinus',
           action: {
-            label: 'Undo',
+            label: '撤销',
             onClick: async () => {
               try {
                 await store.undoTakeout(token);
-                toast('Take-out undone. The stock is back', { icon: 'rotateCcw' });
+                toast('已撤销本次出库，库存已恢复', { icon: 'rotateCcw' });
               } catch (err) {
                 console.error(err);
-                toast('Couldn’t undo. Check your connection', { icon: 'wifiOff' });
+                toast('撤销失败，请检查网络连接', { icon: 'wifiOff' });
               }
             },
           },
         });
       },
-    }, 'Take it out');
+    }, '确认出库');
 
     const content = el('div', {},
       el('p.confirm-message', {},
-        `${totals.lines} line${totals.lines === 1 ? '' : 's'} leaving stock`,
-        totals.units ? `, ${formatQty(totals.units)} ${unitLabel('each', totals.units)}` : '',
-        totals.revenue ? `: ${formatMoney(totals.revenue, currency)} in, ${formatMoney(totals.profit, currency)} gross profit at today’s cost.` : '.'),
+        `即将出库共 ${totals.lines} 项`,
+        totals.units ? `（${formatQty(totals.units)} ${unitLabel('each', totals.units)}）` : '',
+        totals.revenue ? `：预计营收 ${formatMoney(totals.revenue, currency)}，按当前成本计毛利 ${formatMoney(totals.profit, currency)}。` : '。'),
       el('div.table-wrap', { style: { margin: '10px 0' } }, el('table.table.compact', {},
         el('thead', {}, el('tr', {},
-          el('th', { scope: 'col' }, 'Product'),
-          el('th', { scope: 'col' }, 'Reason'),
-          el('th', { scope: 'col' }, 'From'),
-          el('th.num', { scope: 'col' }, 'Qty'),
-          el('th.num', { scope: 'col' }, 'Takes in')
+          el('th', { scope: 'col' }, '商品名称'),
+          el('th', { scope: 'col' }, '出库原因'),
+          el('th', { scope: 'col' }, '出库库位'),
+          el('th.num', { scope: 'col' }, '数量'),
+          el('th.num', { scope: 'col' }, '金额')
         )),
         el('tbody', {}, session.lines.map((line) => {
           const product = store.productById(line.productId);
@@ -719,14 +718,14 @@ export function takeoutView() {
             el('td', {},
               el('div.cell-main', {}, line.name),
               !product
-                ? el('div.cell-sub', { style: { color: 'var(--danger)' } }, 'Deleted. This line is skipped')
+                ? el('div.cell-sub', { style: { color: 'var(--danger)' } }, '商品已删除，将跳过此项')
                 : (short
-                  ? el('div.cell-sub', { style: { color: 'var(--warn)' } }, `Only ${formatQtyIn(available, unit)} here; that much leaves`)
+                  ? el('div.cell-sub', { style: { color: 'var(--warn)' } }, `当前仅剩 ${formatQtyIn(available, unit)}，将按可用数出库`)
                   : null)
             ),
             el('td', {}, reasonLabel(lineReason(session, line))),
             el('td', {}, sellKit
-              ? el('span.muted', {}, 'its components')
+              ? el('span.muted', {}, '按组成组件扣减')
               : store.locationName(lineLocation(session, line, product))),
             el('td.num', {}, formatQtyIn(line.qty, unit)),
             el('td.num', {}, price === null ? el('span.muted', {}, '-') : formatMoney(price * line.qty, currency))
@@ -734,17 +733,17 @@ export function takeoutView() {
         }))
       )),
       el('p.small.muted', {}, [
-        `Recorded as one event: “${takeoutRef(session)}”`,
-        totals.unpriced ? `${totals.unpriced} sold line${totals.unpriced === 1 ? '' : 's'} carry no price` : null,
-        'A snapshot is taken first, and you can undo the whole basket afterwards.',
+        `将合并记为一条流水：“${takeoutRef(session)}”`,
+        totals.unpriced ? `其中 ${totals.unpriced} 项销售出库未填售价` : null,
+        '提交前会自动创建安全快照，出库后也可整单撤销。',
       ].filter(Boolean).join(' · ')),
       el('div.row.row-end', { style: { marginTop: '12px' } },
-        el('button.btn.btn-ghost', { onclick: () => modal.close() }, 'Keep scanning'),
+        el('button.btn.btn-ghost', { onclick: () => modal.close() }, '继续扫描'),
         commit
       )
     );
 
-    const modal = openModal({ title: 'Review the basket', content, wide: true });
+    const modal = openModal({ title: '核对出库清单', content, wide: true });
   }
 
   render();

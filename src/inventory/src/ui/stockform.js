@@ -27,10 +27,10 @@ import { lotsAt, lotDateLabel } from '../lib/lots.js';
 import { kitMode, buildableQty, limitingComponent, recipeSummary, kitUnitCost } from '../lib/kits.js';
 
 const MODES = [
-  { key: 'add', label: 'Receive', hint: 'Add units to stock' },
-  { key: 'remove', label: 'Remove', hint: 'Take units out of stock' },
-  { key: 'set', label: 'Recount', hint: 'Set the exact count on hand' },
-  { key: 'move', label: 'Move', hint: 'Shift stock between locations' },
+  { key: 'add', label: '入库', hint: '增加当前库位库存数量' },
+  { key: 'remove', label: '出库', hint: '扣减当前库位库存数量' },
+  { key: 'set', label: '盘点修正', hint: '直接设定实际盘点数量' },
+  { key: 'move', label: '调拨移库', hint: '在不同库位之间转移库存' },
 ];
 
 export function openStockForm(productId, {
@@ -89,12 +89,12 @@ export function openStockForm(productId, {
     type: 'number', min: 0,
     step: counted ? 1 : 'any',
     inputmode: counted ? 'numeric' : 'decimal',
-    'aria-label': 'Quantity',
+    'aria-label': '数量',
     // The amount is what this dialog is for; the location and reason
     // pickers above it are usually already right.
     'data-autofocus': '',
   });
-  const noteInput = el('input.input', { maxLength: 120, placeholder: 'e.g. PO #1042, cycle count' });
+  const noteInput = el('input.input', { maxLength: 120, placeholder: '例如：采购单 #1042、周期盘点' });
   const preview = el('p.hint', { 'aria-live': 'polite' });
   const hint = el('p.hint');
 
@@ -117,9 +117,9 @@ export function openStockForm(productId, {
   const here = () => stockAt(product, location);
 
   // Declared before the first update() call below, which toggles it.
-  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Apply');
+  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, '确认提交');
 
-  const seg = el('div.segmented', { role: 'group', 'aria-label': 'Adjustment type' },
+  const seg = el('div.segmented', { role: 'group', 'aria-label': '调整类型' },
     modes.map((m) => el('button', {
       type: 'button',
       'aria-pressed': String(m.key === mode),
@@ -189,7 +189,7 @@ export function openStockForm(productId, {
     type: 'number', min: 0, step: '0.01', inputmode: 'decimal',
     oninput: () => { costEdited = true; update(); },
   });
-  const costLabel = el('label', { htmlFor: 'stock-cost' }, 'Cost');
+  const costLabel = el('label', { htmlFor: 'stock-cost' }, '采购成本');
   const costHint = el('p.hint');
   const costRow = el('div.field', {}, costLabel, Object.assign(costInput, { id: 'stock-cost' }), costHint);
   let costEdited = false;
@@ -205,9 +205,9 @@ export function openStockForm(productId, {
   function renderCost() {
     costRow.hidden = mode !== 'add';
     if (costRow.hidden) return;
-    costLabel.textContent = `Cost per ${inPacks && packSize ? packLabel(product, 1) : unitLabel(unit, 1)}`;
+    costLabel.textContent = `每${inPacks && packSize ? packLabel(product, 1) : unitLabel(unit, 1)}采购成本`;
     const current = Number(product.cost) || 0;
-    costInput.placeholder = 'Optional';
+    costInput.placeholder = '选填';
     costInput.value = current ? String(inPacks && packSize ? round2(current * packSize) : current) : '';
     costEdited = false;
   }
@@ -223,7 +223,7 @@ export function openStockForm(productId, {
     type: 'number', min: 0, step: '0.01', inputmode: 'decimal',
     oninput: () => { priceEdited = true; update(); },
   });
-  const priceLabel = el('label', { htmlFor: 'stock-price' }, 'Sale price');
+  const priceLabel = el('label', { htmlFor: 'stock-price' }, '实际售价');
   const priceHint = el('p.hint', { id: 'stock-price-hint' });
   const priceRow = el('div.field', { hidden: true }, priceLabel,
     Object.assign(priceInput, { id: 'stock-price', 'aria-describedby': 'stock-price-hint' }), priceHint);
@@ -246,25 +246,25 @@ export function openStockForm(productId, {
   function renderPrice() {
     priceRow.hidden = !pricing();
     if (priceRow.hidden) return;
-    priceLabel.textContent = `Sale price per ${inPacks && packSize ? packLabel(product, 1) : unitLabel(unit, 1)}`;
+    priceLabel.textContent = `每${inPacks && packSize ? packLabel(product, 1) : unitLabel(unit, 1)}实际售价`;
     const list = Number(product.price) || 0;
-    priceInput.placeholder = 'Optional';
+    priceInput.placeholder = '选填';
     priceInput.value = list ? String(inPacks && packSize ? round2(list * packSize) : list) : '';
     priceBaseline = priceInput.value;
     priceEdited = false;
   }
 
-  /** "Takes in $36.00 — $14.10 gross profit" while the amount is typed. */
+  /** "本次销售收入 ¥36.00，按当前成本毛利 ¥14.10" while the amount is typed. */
   function syncPriceHint() {
     if (priceRow.hidden) { priceHint.textContent = ''; return; }
     const paid = enteredPrice();
     const going = enteredUnits();
     if (paid === null) {
-      priceHint.textContent = 'Leave it blank to record the removal without a price.';
+      priceHint.textContent = '留空则记录本次出库但不计入销售收入。';
       return;
     }
     if (Number.isNaN(going) || going <= 0) {
-      priceHint.textContent = 'Recorded on this removal, for the sales report.';
+      priceHint.textContent = '将记录在本次出库流水中，用于销售毛利统计。';
       return;
     }
     const revenue = round2(paid * going);
@@ -274,11 +274,11 @@ export function openStockForm(productId, {
     const unitCost = kit === 'sell' ? kitUnitCost(product, store.products) : (Number(product.cost) || 0);
     const profit = round2(revenue - unitCost * going);
     const currency = store.settings.currency;
-    priceHint.textContent = `Takes in ${formatMoney(revenue, currency)}`
-      + `: ${formatMoney(profit, currency)} gross profit at today’s cost.`;
+    priceHint.textContent = `预计销售收入 ${formatMoney(revenue, currency)}`
+      + `，按当前成本计算毛利 ${formatMoney(profit, currency)}。`;
   }
 
-  /** "Average cost becomes …" — the same maths the store will apply. */
+  /** "加权平均成本将更新为 …" — the same maths the store will apply. */
   function syncCostHint() {
     costHint.textContent = '';
     if (mode !== 'add') return;
@@ -289,7 +289,7 @@ export function openStockForm(productId, {
     const oldCost = Number(product.cost) || 0;
     const next = onHand > 0 ? round2((onHand * oldCost + added * paid) / (onHand + added)) : paid;
     if (next !== oldCost) {
-      costHint.textContent = `Average cost becomes ${formatMoney(next, store.settings.currency)} per ${unitLabel(unit, 1)}.`;
+      costHint.textContent = `入库后移动加权平均成本将更新为 ${formatMoney(next, store.settings.currency)}/${unitLabel(unit, 1)}。`;
     }
   }
 
@@ -298,9 +298,9 @@ export function openStockForm(productId, {
   // field points at it rather than leaving it as text alongside.
   const expiryInput = el('input.input', { type: 'date', 'aria-describedby': 'stock-expiry-hint' });
   const expiryRow = el('div.field', { hidden: true },
-    el('label', { htmlFor: 'stock-expiry' }, 'Expiry date'),
+    el('label', { htmlFor: 'stock-expiry' }, '保质期 / 到期日'),
     Object.assign(expiryInput, { id: 'stock-expiry' }),
-    el('p.hint', { id: 'stock-expiry-hint' }, 'Optional. Leave blank when the stock carries no date.')
+    el('p.hint', { id: 'stock-expiry-hint' }, '选填。若该批货物无保质期可留空。')
   );
   const lotRow = el('div.field');
   const lotsLine = el('p.hint');
@@ -314,23 +314,23 @@ export function openStockForm(productId, {
       const sel = el('select.select', {
         onchange: () => { fromLot = sel.value === '*' ? undefined : sel.value.slice(2); },
       },
-        el('option', { value: '*' }, 'Earliest date first'),
+        el('option', { value: '*' }, '按到期日先后（先到期先出）'),
         // 'd:' keeps a lot's real value apart from the default — a
         // no-date lot's date is '' and would collide otherwise.
         held.map((lot) => el('option', { value: `d:${lot.date}` },
-          `${lotDateLabel(lot.date)}: ${formatQtyIn(lot.qty, unit)} ${unitLabel(unit, lot.qty)}`))
+          `${lotDateLabel(lot.date)}：${formatQtyIn(lot.qty, unit)} ${unitLabel(unit, lot.qty)}`))
       );
       sel.value = fromLot === undefined ? '*' : `d:${fromLot}`;
       if (!sel.value) { sel.value = '*'; fromLot = undefined; }
-      lotRow.append(labelled('Take from', sel));
+      lotRow.append(labelled('扣减批次', sel));
     } else if (!lotRow.hidden) {
       lotRow.hidden = true;
     }
-    // "5 × Sep 1 · 2 × No date" — where the dated stock at this
+    // "5 × 9月1日 · 2 × 无日期" — where the dated stock at this
     // location stands, whatever the mode.
     lotsLine.hidden = !tracked || !held.length;
     lotsLine.textContent = lotsLine.hidden ? '' :
-      `At ${store.locationName(location)}: ${held.map((l) => `${formatQtyIn(l.qty, unit)} × ${lotDateLabel(l.date)}`).join(' · ')}`;
+      `${store.locationName(location)}现有批次：${held.map((l) => `${formatQtyIn(l.qty, unit)} × ${lotDateLabel(l.date)}`).join(' · ')}`;
   }
 
   /* Reason chips, Remove mode only. */
@@ -340,8 +340,8 @@ export function openStockForm(productId, {
     reasonRow.hidden = mode !== 'remove';
     if (reasonRow.hidden) return;
     reasonRow.append(
-      el('label', {}, 'Reason'),
-      el('div.chips', { role: 'group', 'aria-label': 'Removal reason' },
+      el('label', {}, '出库原因'),
+      el('div.chips', { role: 'group', 'aria-label': '出库原因' },
         REMOVAL_REASONS.map((r) => el('button.chip', {
           type: 'button',
           'aria-pressed': String(reason === r.key),
@@ -364,12 +364,6 @@ export function openStockForm(productId, {
 
   /* Location pickers: one for adjustments, from/to for a move. */
   const locationRow = el('div.field');
-  /* Each render claims a pass. Building a picker can correct a selection
-     its options don't contain — stock sitting in a location that isn't on
-     file — and that correction re-renders this row from inside the
-     callback. The outer pass has to stand down rather than append the
-     select it was already holding, or the sheet shows two Location
-     pickers for the same bucket. */
   let locationPass = 0;
   function renderLocations() {
     const pass = ++locationPass;
@@ -378,7 +372,7 @@ export function openStockForm(productId, {
     if (!store.locations.length || kit === 'sell') { clear(locationRow); return; }
     const content = mode === 'move'
       ? el('div.field-grid', {},
-        labelled('From', locationSelect(location, (v) => {
+        labelled('调出库位', locationSelect(location, (v) => {
           location = v;
           if (moveTo === location) moveTo = firstOtherLocation(location);
           resetQty();
@@ -388,9 +382,9 @@ export function openStockForm(productId, {
           renderLocations();
           update();
         }, { showQty: true })),
-        labelled('To', locationSelect(moveTo, (v) => { moveTo = v; update(); }, { exclude: location }))
+        labelled('调入库位', locationSelect(moveTo, (v) => { moveTo = v; update(); }, { exclude: location }))
       )
-      : labelled('Location', locationSelect(location, (v) => {
+      : labelled('所属库位', locationSelect(location, (v) => {
         location = v;
         // A recount states the count at that location, so it re-seeds;
         // a received or removed amount doesn't depend on where it lands,
@@ -491,8 +485,8 @@ export function openStockForm(productId, {
       const moving = Number.isNaN(entered) ? 0 : Math.min(entered, here());
       submit.disabled = !moving || location === moveTo;
       preview.textContent = !here()
-        ? `Nothing at ${at} to move.`
-        : `${conversion}Moving ${qtyWithUnit(moving, unit)} from ${at} to ${store.locationName(moveTo)}. Total on hand stays ${formatQtyIn(product.quantity, unit)}.`;
+        ? `${at}当前无可调拨库存。`
+        : `${conversion}将从 ${at} 调拨 ${qtyWithUnit(moving, unit)} 至 ${store.locationName(moveTo)}，总库存维持 ${formatQtyIn(product.quantity, unit)} 不变。`;
       return;
     }
 
@@ -503,10 +497,10 @@ export function openStockForm(productId, {
       const most = buildableQty(product, store.products);
       submit.disabled = going <= 0;
       preview.textContent = going <= 0
-        ? (counted ? 'Enter a whole number of kits.' : `Enter an amount in ${unitLabel(unit, 2)}.`)
+        ? (counted ? '请输入整数套装数量。' : `请输入以 ${unitLabel(unit, 2)} 为单位的数量。`)
         : going > most
-          ? `Only ${formatQtyIn(most, unit)} worth of components on hand; what is there will be taken out.`
-          : `Takes out the components for ${qtyWithUnit(going, unit)}.`;
+          ? `当前组件库存最多仅够 ${formatQtyIn(most, unit)} 套，提交后将按最大可用量扣减。`
+          : `将扣减 ${qtyWithUnit(going, unit)} 对应的组成组件库存。`;
       syncCostHint();
       syncPriceHint();
       return;
@@ -515,10 +509,10 @@ export function openStockForm(productId, {
     const same = after === here();
     submit.disabled = after === null || same;
     preview.textContent = after === null
-      ? (counted ? 'Enter a whole number of units.' : `Enter an amount in ${unitLabel(unit, 2)}.`)
+      ? (counted ? '请输入整数数量。' : `请输入以 ${unitLabel(unit, 2)} 为单位的数量。`)
       : same
-        ? `${qtyWithUnit(here(), unit)} at ${at}; nothing to change yet.`
-        : `${conversion}${qtyWithUnit(here(), unit)} at ${at} now, ${formatQtyIn(after, unit)} after this change.`;
+        ? `${at}当前为 ${qtyWithUnit(here(), unit)}，尚未发生变动。`
+        : `${conversion}${at}当前 ${qtyWithUnit(here(), unit)}，调整后为 ${formatQtyIn(after, unit)}。`;
     syncCostHint();
     syncPriceHint();
   }
@@ -526,7 +520,7 @@ export function openStockForm(productId, {
 
   const stepBtn = (dir) => el('button', {
     type: 'button',
-    'aria-label': dir > 0 ? 'Increase quantity' : 'Decrease quantity',
+    'aria-label': dir > 0 ? '增加数量' : '减少数量',
     html: icon(dir > 0 ? 'plus' : 'minus', 17, 2.2),
     onclick: () => {
       const n = readQty();
@@ -543,7 +537,7 @@ export function openStockForm(productId, {
     if (!product.archived) return null;
     const banner = el('p.form-banner', { html: icon('archive', 15, 2) });
     banner.append(el('span', {},
-      'Archived: hidden from the products list, totals, and alerts. ',
+      '已归档：已从商品列表、统计汇总与预警中隐藏。',
       el('button.link-btn', {
         type: 'button',
         onclick: async (e) => {
@@ -553,14 +547,14 @@ export function openStockForm(productId, {
           btn.disabled = true;
           try {
             await store.setArchived(product.id, false);
-            banner.replaceChildren(el('span', {}, 'Restored to the products list.'));
+            banner.replaceChildren(el('span', {}, '已恢复至商品列表。'));
           } catch (err) {
             console.error(err);
-            toast('Couldn’t restore. Check your connection', { icon: 'wifiOff' });
+            toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
             btn.disabled = false;
           }
         },
-      }, 'Restore it')
+      }, '立即恢复')
     ));
     return banner;
   }
@@ -575,7 +569,7 @@ export function openStockForm(productId, {
       try {
         if (mode === 'move') {
           await store.transferStock(product.id, { from: location, to: moveTo, qty: n, note });
-          toast('Stock moved', { icon: 'move' });
+          toast('库存已调拨', { icon: 'move' });
         } else {
           if (mode === 'set') await store.adjustStock(product.id, { set: n, note, locationId: location });
           else {
@@ -590,7 +584,7 @@ export function openStockForm(productId, {
               lotDate: mode === 'remove' && tracked ? fromLot : undefined,
             });
           }
-          toast('Stock updated');
+          toast('库存已更新');
         }
         modal.close();
         onSaved?.();
@@ -600,7 +594,7 @@ export function openStockForm(productId, {
           modal.close();
           onSaved?.();
         } else submit.disabled = false;
-        toast(err.message || 'Couldn’t save. Check your connection', { icon: 'wifiOff' });
+        toast(err.message || '保存失败，请检查网络连接', { icon: 'wifiOff' });
       }
     },
   },
@@ -608,16 +602,16 @@ export function openStockForm(productId, {
       el('strong', {}, product.name),
       product.sku ? el('span.muted.mono', {}, `  ${product.sku}`) : null,
       onOrder
-        ? el('span.muted', {}, ` · ${formatQtyIn(onOrder, unit)} ${unitLabel(unit, onOrder)} on order`)
+        ? el('span.muted', {}, ` · 在途采购 ${formatQtyIn(onOrder, unit)} ${unitLabel(unit, onOrder)}`)
         : null
     ),
     archivedBanner(),
     // What a kit's removal actually does, before it's done.
     kit === 'sell'
       ? el('p.form-banner', { html: icon('boxes', 15, 2) },
-        el('span', {}, `Sold as a kit: taking one out takes out ${recipeSummary(product, store.products)}. `
-          + `Components on hand allow ${buildableQty(product, store.products)}`
-          + `${limitingComponent(product, store.products)?.product ? `: ${limitingComponent(product, store.products).product.name} runs out first` : ''}.`))
+        el('span', {}, `按套装销售：每出库 1 套将自动扣减 ${recipeSummary(product, store.products)}。`
+          + `当前组件库存可售 ${buildableQty(product, store.products)} 套`
+          + `${limitingComponent(product, store.products)?.product ? `（“${limitingComponent(product, store.products).product.name}”将最先耗尽）` : ''}。`))
       : null,
     el('div.field', {}, seg, hint),
     reasonRow,
@@ -627,7 +621,7 @@ export function openStockForm(productId, {
     expiryRow,
     el('div.field', {},
       el('div.qty-head', {},
-        el('label', { htmlFor: 'stock-qty' }, 'Quantity'),
+        el('label', { htmlFor: 'stock-qty' }, '数量'),
         unitToggle
       ),
       el('div.stepper', {}, stepBtn(-1), Object.assign(qtyInput, { id: 'stock-qty' }), stepBtn(1)),
@@ -636,7 +630,7 @@ export function openStockForm(productId, {
     costRow,
     priceRow,
     el('div.field', {},
-      el('label', { htmlFor: 'stock-note' }, 'Note'),
+      el('label', { htmlFor: 'stock-note' }, '备注'),
       Object.assign(noteInput, { id: 'stock-note' })
     ),
     submit
@@ -672,6 +666,6 @@ export function openStockForm(productId, {
   selectQty();
 }
 
-const titleFor = (mode) => (mode === 'move' ? 'Move stock' : 'Adjust stock');
+const titleFor = (mode) => (mode === 'move' ? '调拨移库' : '调整库存');
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);

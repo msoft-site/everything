@@ -184,36 +184,31 @@ export function toCSV(rows) {
  * the canonical `header` names, so an export re-imports losslessly.
  */
 export const PRODUCT_COLUMNS = [
-  { key: 'name', header: 'Name', aliases: ['name', 'product', 'productname', 'item', 'itemname', 'title', 'description'] },
-  { key: 'sku', header: 'SKU', aliases: ['sku', 'code', 'itemcode', 'productcode', 'partnumber', 'part', 'ref', 'reference'] },
-  { key: 'barcode', header: 'Barcode', aliases: ['barcode', 'upc', 'ean', 'gtin', 'ean13', 'upca', 'scancode', 'barcodenumber'] },
-  { key: 'category', header: 'Category', aliases: ['category', 'type', 'group', 'department'] },
-  { key: 'quantity', header: 'Quantity', aliases: ['quantity', 'qty', 'stock', 'onhand', 'count', 'units', 'instock', 'stocklevel', 'quantityonhand'] },
-  // 'units' is deliberately not an alias here: a column headed "Units"
-  // in an inventory sheet is a quantity far more often than a unit name,
-  // and Quantity claims it first anyway.
-  { key: 'unit', header: 'Unit', aliases: ['unit', 'uom', 'unitofmeasure', 'measure', 'measuredin', 'unitname'] },
-  { key: 'packSize', header: 'Pack size', aliases: ['packsize', 'packqty', 'casesize', 'unitsperpack', 'unitspercase', 'packof', 'qtyperpack'] },
-  { key: 'packName', header: 'Pack name', aliases: ['packname', 'packunit', 'packtype', 'caseunit', 'packlabel'] },
-  // 'bin' and 'shelf' are no longer aliases for a location: they name
-  // where a thing sits *inside* one, which is its own column now.
-  { key: 'location', header: 'Location', aliases: ['location', 'warehouse', 'site', 'store', 'room'] },
-  { key: 'bin', header: 'Bin', aliases: ['bin', 'bincode', 'shelf', 'shelfcode', 'aisle', 'slot', 'position', 'binlocation'] },
-  { key: 'binByLocation', header: 'Bins by location', aliases: ['binsbylocation', 'binbylocation', 'binsperlocation', 'shelfbylocation', 'binbreakdown'] },
-  { key: 'stockByLocation', header: 'Stock by location', aliases: ['stockbylocation', 'locationstock', 'stockperlocation', 'bylocation', 'locationbreakdown'] },
-  { key: 'supplier', header: 'Supplier', aliases: ['supplier', 'vendor', 'manufacturer', 'brand', 'source'] },
-  { key: 'supplierLeadTime', header: 'Supplier lead time (days)', aliases: ['supplierleadtimedays', 'supplierleadtime', 'leadtimedays', 'leadtime', 'deliverydays'] },
-  { key: 'supplierMinOrder', header: 'Supplier minimum order', aliases: ['supplierminimumorder', 'supplierminorder', 'minimumorder', 'minorder', 'moq', 'orderminimum'] },
-  { key: 'cost', header: 'Purchase cost', aliases: ['purchasecost', 'cost', 'unitcost', 'costprice', 'buyprice', 'purchaseprice', 'costperunit'] },
-  { key: 'price', header: 'Price', aliases: ['price', 'sellprice', 'saleprice', 'retailprice', 'sellingprice', 'unitprice', 'listprice'] },
-  { key: 'lowStock', header: 'Low stock threshold', aliases: ['lowstockthreshold', 'lowstock', 'reorderpoint', 'reorderlevel', 'minstock', 'minimum', 'minqty', 'threshold', 'alertlevel'] },
-  { key: 'reorderQty', header: 'Reorder quantity', aliases: ['reorderquantity', 'reorderqty', 'orderquantity', 'orderqty', 'reorderamount'] },
-  { key: 'notes', header: 'Notes', aliases: ['notes', 'note', 'comment', 'comments', 'remarks', 'memo'] },
-  { key: 'archived', header: 'Archived', aliases: ['archived', 'archive', 'inactive', 'discontinued', 'retired'] },
+  { key: 'name', header: '商品名称', aliases: ['商品名称', '名称', '商品名', '产品名称', 'name', 'product', 'productname', 'item', 'itemname', 'title', 'description'] },
+  { key: 'sku', header: 'SKU 编号', aliases: ['sku编号', '货号', '商品编码', '编码', 'sku', 'code', 'itemcode', 'productcode', 'partnumber', 'part', 'ref', 'reference'] },
+  { key: 'barcode', header: '条码', aliases: ['条码', '条形码', '商品条码', 'barcode', 'upc', 'ean', 'gtin', 'ean13', 'upca', 'scancode', 'barcodenumber'] },
+  { key: 'category', header: '分类', aliases: ['分类', '类别', '品目', '品类', 'category', 'type', 'group', 'department'] },
+  { key: 'quantity', header: '库存数量', aliases: ['库存数量', '数量', '现有库存', '库存', 'quantity', 'qty', 'stock', 'onhand', 'count', 'units', 'instock', 'stocklevel', 'quantityonhand'] },
+  { key: 'unit', header: '计量单位', aliases: ['计量单位', '单位', 'unit', 'uom', 'unitofmeasure', 'measure', 'measuredin', 'unitname'] },
+  { key: 'packSize', header: '包装规格', aliases: ['包装规格', '每包数量', '每箱数量', '箱规', 'packsize', 'packqty', 'casesize', 'unitsperpack', 'unitspercase', 'packof', 'qtyperpack'] },
+  { key: 'packName', header: '包装名称', aliases: ['包装名称', '包装单位', 'packname', 'packunit', 'packtype', 'caseunit', 'packlabel'] },
+  { key: 'location', header: '默认库位', aliases: ['默认库位', '库位', '仓库', '存放库位', 'location', 'warehouse', 'site', 'store', 'room'] },
+  { key: 'bin', header: '货位号', aliases: ['货位号', '货架号', '货位', 'bin', 'bincode', 'shelf', 'shelfcode', 'aisle', 'slot', 'position', 'binlocation'] },
+  { key: 'binByLocation', header: '各库位货位号', aliases: ['各库位货位号', '库位货位明细', 'binsbylocation', 'binbylocation', 'binsperlocation', 'shelfbylocation', 'binbreakdown'] },
+  { key: 'stockByLocation', header: '各库位库存', aliases: ['各库位库存', '库位库存明细', 'stockbylocation', 'locationstock', 'stockperlocation', 'bylocation', 'locationbreakdown'] },
+  { key: 'supplier', header: '供应商', aliases: ['供应商', '供货商', '厂商', 'supplier', 'vendor', 'manufacturer', 'brand', 'source'] },
+  { key: 'supplierLeadTime', header: '供应商交期(天)', aliases: ['供应商交期天', '供应商交期', '交期', '交货周期', 'supplierleadtimedays', 'supplierleadtime', 'leadtimedays', 'leadtime', 'deliverydays'] },
+  { key: 'supplierMinOrder', header: '供应商起订额', aliases: ['供应商起订额', '起订额', '最低起订额', 'supplierminimumorder', 'supplierminorder', 'minimumorder', 'minorder', 'moq', 'orderminimum'] },
+  { key: 'cost', header: '采购成本', aliases: ['采购成本', '成本', '成本价', '进价', '单价成本', 'purchasecost', 'cost', 'unitcost', 'costprice', 'buyprice', 'purchaseprice', 'costperunit'] },
+  { key: 'price', header: '销售价格', aliases: ['销售价格', '售价', '零售价', '价格', 'price', 'sellprice', 'saleprice', 'retailprice', 'sellingprice', 'unitprice', 'listprice'] },
+  { key: 'lowStock', header: '低库存预警阈值', aliases: ['低库存预警阈值', '预警阈值', '安全库存', '库存下限', 'lowstockthreshold', 'lowstock', 'reorderpoint', 'reorderlevel', 'minstock', 'minimum', 'minqty', 'threshold', 'alertlevel'] },
+  { key: 'reorderQty', header: '建议补货量', aliases: ['建议补货量', '补货数量', '订货量', 'reorderquantity', 'reorderqty', 'orderquantity', 'orderqty', 'reorderamount'] },
+  { key: 'notes', header: '备注', aliases: ['备注', '说明', 'notes', 'note', 'comment', 'comments', 'remarks', 'memo'] },
+  { key: 'archived', header: '已归档', aliases: ['已归档', '归档', '停用', 'archived', 'archive', 'inactive', 'discontinued', 'retired'] },
 ];
 
-const TRUTHY = new Set(['yes', 'y', 'true', '1', 'x', 'archived', 'inactive', 'discontinued']);
-const FALSY = new Set(['', 'no', 'n', 'false', '0', 'active']);
+const TRUTHY = new Set(['yes', 'y', 'true', '1', 'x', 'archived', 'inactive', 'discontinued', '是', '已归档', '停用']);
+const FALSY = new Set(['', 'no', 'n', 'false', '0', 'active', '否', '正常']);
 
 /** Read a boolean-ish CSV cell; unrecognized text reads as NaN. */
 export function parseBool(raw) {
@@ -223,7 +218,7 @@ export function parseBool(raw) {
   return NaN;
 }
 
-const normalizeHeader = (h) => String(h ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const normalizeHeader = (h) => String(h ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 /* ---------- Stock breakdown column ---------- */
 
@@ -272,7 +267,7 @@ export function parseBinsText(text, { onSkip = null } = {}) {
     const name = part.slice(0, at).trim();
     const code = part.slice(at + 1).trim();
     if (!name || !code) { onSkip?.(part); continue; }
-    if (name.toLowerCase() === UNASSIGNED_LABEL.toLowerCase()) out.push({ name: '', code, unassigned: true });
+    if (name.toLowerCase() === UNASSIGNED_LABEL.toLowerCase() || name.toLowerCase() === 'no location') out.push({ name: '', code, unassigned: true });
     else out.push({ name, code });
   }
   if (carry.trim()) onSkip?.(carry.trim());
@@ -303,7 +298,7 @@ export function parseStockText(text, { decimals = false, onSkip = null } = {}) {
     const qty = parseQty(part.slice(at + 1), { decimals });
     if (!name || Number.isNaN(qty)) { onSkip?.(part); continue; }
     if (qty <= 0) continue;
-    if (name.toLowerCase() === UNASSIGNED_LABEL.toLowerCase()) out.push({ name: '', qty, unassigned: true });
+    if (name.toLowerCase() === UNASSIGNED_LABEL.toLowerCase() || name.toLowerCase() === 'no location') out.push({ name: '', qty, unassigned: true });
     else out.push({ name, qty });
   }
   if (carry.trim()) onSkip?.(carry.trim());
@@ -395,7 +390,7 @@ export function rowsToDrafts(rows, mapping, { firstLine = 1, unitOf = null } = {
     const line = row.line ?? (i + firstLine);
     const name = cell(row, 'name');
     if (!name) {
-      errors.push({ line, message: 'Missing product name; row skipped' });
+      errors.push({ line, message: '缺少商品名称，已跳过该行' });
       return;
     }
     // An empty unit cell means "the file doesn't say", which leaves a
@@ -447,8 +442,8 @@ export function rowsToDrafts(rows, mapping, { firstLine = 1, unitOf = null } = {
         errors.push({
           line,
           message: measured
-            ? `Unreadable quantity "${qtyRaw}"; not imported`
-            : `Unreadable quantity "${qtyRaw}" for a counted product; not imported`,
+            ? `数量“${qtyRaw}”格式无效，未导入`
+            : `按件计数的商品数量“${qtyRaw}”无效，未导入`,
         });
       } else draft.quantity = q;
     }
@@ -462,7 +457,7 @@ export function rowsToDrafts(rows, mapping, { firstLine = 1, unitOf = null } = {
         draft.bins = undefined;
         errors.push({
           line,
-          message: `Unreadable bin breakdown "${binsRaw}"; using the Bin column`,
+          message: `各库位货位号“${binsRaw}”无法解析，将改用货位号列`,
         });
       } else draft.bins = list;
     }
@@ -478,8 +473,8 @@ export function rowsToDrafts(rows, mapping, { firstLine = 1, unitOf = null } = {
         errors.push({
           line,
           message: list.length
-            ? `Unreadable parts in stock breakdown "${stockRaw}"; using the Quantity column`
-            : `Unreadable stock breakdown "${stockRaw}"; using the Quantity column`,
+            ? `各库位库存“${stockRaw}”中存在无法解析的片段，将改用库存数量列`
+            : `各库位库存“${stockRaw}”无法解析，将改用库存数量列`,
         });
       } else {
         draft.stock = list;
@@ -491,7 +486,7 @@ export function rowsToDrafts(rows, mapping, { firstLine = 1, unitOf = null } = {
     const packRaw = cell(row, 'packSize');
     if (packRaw) {
       const s = parseQty(packRaw, { decimals: measured });
-      if (Number.isNaN(s)) errors.push({ line, message: `Unreadable pack size "${packRaw}"; ignored` });
+      if (Number.isNaN(s)) errors.push({ line, message: `包装规格“${packRaw}”无效，已忽略` });
       else draft.packSize = s;
     }
     const costRaw = cell(row, 'cost');
@@ -499,7 +494,7 @@ export function rowsToDrafts(rows, mapping, { firstLine = 1, unitOf = null } = {
       const c = parseMoney(costRaw);
       if (Number.isNaN(c) || c < 0) {
         draft.cost = undefined;
-        errors.push({ line, message: `Unreadable cost "${costRaw}"; not imported` });
+        errors.push({ line, message: `采购成本“${costRaw}”无效，未导入` });
       } else draft.cost = c;
     }
     const priceRaw = cell(row, 'price');
@@ -508,7 +503,7 @@ export function rowsToDrafts(rows, mapping, { firstLine = 1, unitOf = null } = {
       if (!Number.isNaN(p) && p >= 0) draft.price = p;
       else {
         draft.price = undefined;
-        errors.push({ line, message: `Unreadable price "${priceRaw}"; not imported` });
+        errors.push({ line, message: `销售价格“${priceRaw}”无效，未导入` });
       }
     }
     const lowRaw = cell(row, 'lowStock');
@@ -517,7 +512,7 @@ export function rowsToDrafts(rows, mapping, { firstLine = 1, unitOf = null } = {
       if (!Number.isNaN(l)) draft.lowStock = l;
       else {
         draft.lowStock = undefined;
-        errors.push({ line, message: `Unreadable low-stock threshold "${lowRaw}"; not imported` });
+        errors.push({ line, message: `低库存预警阈值“${lowRaw}”无效，未导入` });
       }
     }
     const reorderRaw = cell(row, 'reorderQty');
@@ -526,20 +521,20 @@ export function rowsToDrafts(rows, mapping, { firstLine = 1, unitOf = null } = {
       if (!Number.isNaN(r)) draft.reorderQty = r;
       else {
         draft.reorderQty = undefined;
-        errors.push({ line, message: `Unreadable reorder quantity "${reorderRaw}"; not imported` });
+        errors.push({ line, message: `建议补货量“${reorderRaw}”无效，未导入` });
       }
     }
     const leadRaw = cell(row, 'supplierLeadTime');
     if (leadRaw) {
       const days = parseQty(leadRaw);
       if (!Number.isNaN(days)) draft.supplierLeadTime = days;
-      else errors.push({ line, message: `Unreadable supplier lead time "${leadRaw}"; ignored` });
+      else errors.push({ line, message: `供应商交期“${leadRaw}”无效，已忽略` });
     }
     const minRaw = cell(row, 'supplierMinOrder');
     if (minRaw) {
       const min = parseMoney(minRaw);
       if (!Number.isNaN(min) && min >= 0) draft.supplierMinOrder = min;
-      else errors.push({ line, message: `Unreadable supplier minimum order "${minRaw}"; ignored` });
+      else errors.push({ line, message: `供应商起订额“${minRaw}”无效，已忽略` });
     }
     const archivedRaw = cell(row, 'archived');
     if (archivedRaw) {
@@ -547,7 +542,7 @@ export function rowsToDrafts(rows, mapping, { firstLine = 1, unitOf = null } = {
       if (typeof a === 'boolean') draft.archived = a;
       else {
         draft.archived = undefined;
-        errors.push({ line, message: `Unreadable archived value "${archivedRaw}"; left as it was` });
+        errors.push({ line, message: `归档状态“${archivedRaw}”无效，已保持原状` });
       }
     }
 
@@ -560,9 +555,9 @@ export function rowsToDrafts(rows, mapping, { firstLine = 1, unitOf = null } = {
 /* ---------- Activity ---------- */
 
 export const ACTIVITY_COLUMNS = [
-  'Date', 'Time', 'Type', 'Reason', 'Product', 'SKU',
-  'Change', 'Moved', 'On hand after', 'Unit cost', 'Unit price',
-  'Location', 'To location', 'Note',
+  '日期', '时间', '类型', '原因', '商品', 'SKU 编号',
+  '变动数量', '调拨数量', '变动后库存', '单位成本', '单位售价',
+  '来源库位', '目标库位', '备注',
 ];
 
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -645,7 +640,7 @@ export function productsToCSV(products, { locations = [], suppliers = [] } = {})
       numCell(p.lowStock),
       numCell(p.reorderQty),
       escapeFormula(p.notes ?? ''),
-      p.archived ? 'Yes' : '',
+      p.archived ? '是' : '',
     ]);
   }
   return toCSV(rows);

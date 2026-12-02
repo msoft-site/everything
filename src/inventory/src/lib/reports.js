@@ -343,7 +343,7 @@ export function logReach(entries) {
 export function valueByCategory(products) {
   const groups = new Map();
   for (const p of activeProducts(products)) {
-    const key = p.category || 'Uncategorized';
+    const key = p.category || '未分类';
     const row = groups.get(key) || { label: key, value: 0, units: 0, products: 0 };
     row.value += (Number(p.quantity) || 0) * (Number(p.cost) || 0);
     if (isCountUnit(p.unit)) row.units += Number(p.quantity) || 0;
@@ -433,58 +433,58 @@ export function reportRows({ products = [], snapshots = [], activity = [], locat
   };
 
   const stats = inventoryStats(products, defaultLow);
-  rows.push(['Inventory report']);
+  rows.push(['库存统计报表']);
   // Local, like every other date the app writes: an evening report run
   // west of UTC would otherwise be stamped tomorrow.
-  rows.push(['Generated', dateStamp(new Date(now))]);
-  rows.push(['Period', `Last ${days} days`]);
+  rows.push(['生成日期', dateStamp(new Date(now))]);
+  rows.push(['统计周期', `最近 ${days} 天`]);
   rows.push([]);
 
-  section('Summary', ['Products', 'Units on hand', 'Stock value at cost', 'Low stock', 'Out of stock'],
+  section('概览汇总', ['商品种数', '现有库存件数', '库存成本货值', '库存预警', '已缺货'],
     [[stats.products, stats.units, stats.value, stats.low, stats.out]]);
 
-  section('Stock over time', ['Date', 'Stock value', 'Units', 'Low', 'Out'],
+  section('库存趋势', ['日期', '库存货值', '件数', '预警', '缺货'],
     snapshotSeries(snapshots, { days, now }).map((s) => [s.date, numCell(s.value), numCell(s.units), numCell(s.low), numCell(s.out)]));
 
-  section('Top movers', ['Product', 'Units out', 'Units in', 'Unit'],
+  section('畅销排行', ['商品名称', '出库量', '入库量', '单位'],
     topMovers(activity, { days, now, limit: 1000 }).map((m) => [escapeFormula(m.name), m.out, m.in, escapeFormula(m.unit)]));
 
   const sales = salesRows(products, activity, { days, now });
   const sold = salesTotals(sales);
   const unpriced = untrackedSales(activity, { days, now });
-  section('Sales', ['Product', 'Units sold', 'Unit', 'Revenue', 'Cost of goods', 'Gross profit', 'Margin %'],
+  section('销售统计', ['商品名称', '销售数量', '单位', '销售收入', '销售成本', '毛利', '毛利率 %'],
     [
       ...sales.map((r) => [
         escapeFormula(r.name), r.units, escapeFormula(r.unit),
         r.revenue, r.cost, r.profit,
         r.revenue ? Math.round((r.profit / r.revenue) * 1000) / 10 : '',
       ]),
-      ['Total', sold.units, '', sold.revenue, sold.cost, sold.profit, sold.margin ?? ''],
+      ['合计', sold.units, '', sold.revenue, sold.cost, sold.profit, sold.margin ?? ''],
       // Never folded into the totals above: a removal with no price
       // recorded is an unknown, not a sale at list price.
       ...(unpriced.count
-        ? [[`${unpriced.count} removal${unpriced.count === 1 ? '' : 's'} with no price recorded`, unpriced.units, '', '', '', '', '']]
+        ? [[`另有 ${unpriced.count} 笔出库未记录售价`, unpriced.units, '', '', '', '', '']]
         : []),
     ]);
 
-  section('Not moving', ['Product', 'On hand', 'Unit', 'Value at cost'],
+  section('滞销库存', ['商品名称', '现有库存', '单位', '成本货值'],
     deadStock(products, activity, { days: Math.max(days, 30), now, limit: 1000 })
       .map(({ product: p, value }) => [escapeFormula(p.name), p.quantity, escapeFormula(p.unit || 'each'), value]));
 
-  section('Shrinkage', ['Product', 'Units lost', 'Unit', 'Value at cost', 'Breakdown'],
+  section('损耗报损', ['商品名称', '损耗数量', '单位', '成本货值', '原因明细'],
     shrinkageRows(products, activity, { days, now }).map((r) => [
       escapeFormula(r.name), r.units, escapeFormula(r.unit),
       r.value,
       escapeFormula(Object.entries(r.reasons).map(([k, n]) => `${k}: ${n}`).join(' | ')),
     ]));
 
-  section('Value by category', ['Category', 'Value at cost', 'Products'],
+  section('按分类货值', ['分类', '成本货值', '商品数'],
     valueByCategory(products).map((r) => [escapeFormula(r.label), r.value, r.products]));
 
-  section('Value by location', ['Location', 'Value at cost', 'Products'],
+  section('按库位货值', ['库位', '成本货值', '商品数'],
     valueByLocation(products, locations).map((r) => [escapeFormula(r.label), r.value, r.products]));
 
-  section('Margins', ['Product', 'Cost', 'Price', 'Margin', 'Margin %'],
+  section('毛利分析', ['商品名称', '采购成本', '销售价格', '毛利', '毛利率 %'],
     marginRows(products).map((m) => [escapeFormula(m.product.name), numCell(m.cost), numCell(m.product.price), m.margin, m.percent]));
 
   return rows;

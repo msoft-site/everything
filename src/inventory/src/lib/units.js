@@ -15,22 +15,22 @@ export const EACH = 'each';
 
 /** Suggested units, in the order the picker offers them. */
 export const UNIT_SUGGESTIONS = [
-  { key: EACH, label: 'each (a count of items)' },
-  { key: 'kg', label: 'kilograms' },
-  { key: 'g', label: 'grams' },
-  { key: 'lb', label: 'pounds' },
-  { key: 'oz', label: 'ounces' },
-  { key: 'L', label: 'litres' },
-  { key: 'mL', label: 'millilitres' },
-  { key: 'm', label: 'metres' },
-  { key: 'cm', label: 'centimetres' },
-  { key: 'ft', label: 'feet' },
+  { key: EACH, label: '件（按件计数）' },
+  { key: 'kg', label: '千克 (kg)' },
+  { key: 'g', label: '克 (g)' },
+  { key: 'lb', label: '磅 (lb)' },
+  { key: 'oz', label: '盎司 (oz)' },
+  { key: 'L', label: '升 (L)' },
+  { key: 'mL', label: '毫升 (mL)' },
+  { key: 'm', label: '米 (m)' },
+  { key: 'cm', label: '厘米 (cm)' },
+  { key: 'ft', label: '英尺 (ft)' },
 ];
 
 /** Normalize what the user typed; blank means the default, "each". */
 export function normalizeUnit(unit) {
   const s = String(unit ?? '').trim();
-  if (!s || s.toLowerCase() === EACH) return EACH;
+  if (!s || s.toLowerCase() === EACH || s === '件') return EACH;
   // Match a suggestion's casing ("KG" → "kg") so the same unit doesn't
   // show up three ways across a list.
   const hit = UNIT_SUGGESTIONS.find((u) => u.key.toLowerCase() === s.toLowerCase());
@@ -70,7 +70,7 @@ export function formatQtyIn(n, unit) {
 /** The word after the number: "units" for counts, the unit otherwise. */
 export function unitLabel(unit, n = 2) {
   if (!isCountUnit(unit)) return normalizeUnit(unit);
-  return Math.abs(Number(n)) === 1 ? 'unit' : 'units';
+  return '件';
 }
 
 /** "2.5 kg", "1 unit", "42 units" — a quantity you can read aloud. */
@@ -96,10 +96,10 @@ function plural(word) {
   return `${word}s`;
 }
 
-/** What one pack is called: "case", "box", or just "pack". */
+/** What one pack is called: "箱", "盒", or just "包". */
 export function packLabel(product, n = 2) {
-  const name = String(product?.packName ?? '').trim() || 'pack';
-  return Math.abs(Number(n)) === 1 ? name : plural(name);
+  const name = String(product?.packName ?? '').trim() || '包';
+  return name;
 }
 
 /** Units in `packs` packs, rounded the way the unit allows. */
@@ -114,7 +114,7 @@ export function packSummary(packs, product) {
   const size = packSizeOf(product);
   if (!size) return '';
   const total = packsToUnits(packs, product);
-  return `${formatQtyIn(packs, EACH)} ${packLabel(product, packs)} of ${formatQtyIn(size, product.unit)} = ${qtyWithUnit(total, product.unit)}`;
+  return `${formatQtyIn(packs, EACH)} ${packLabel(product, packs)}（每${packLabel(product, 1)} ${formatQtyIn(size, product.unit)} ${unitLabel(product.unit, size)}）= ${qtyWithUnit(total, product.unit)}`;
 }
 
 /** Value of a quantity at a unit cost, rounded to cents. */

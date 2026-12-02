@@ -23,7 +23,7 @@ function showError(title, message, onRetry) {
     el('div.empty-icon', { html: icon('wifiOff', 30) }),
     el('h1.auth-title', { style: { fontSize: '22px' } }, title),
     el('p.auth-sub', {}, message),
-    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, 'Try again')
+    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, '重试')
   ));
 }
 
@@ -53,7 +53,7 @@ async function boot() {
   if (location.hash && !location.hash.startsWith('#/')) {
     history.replaceState(null, '', location.pathname + location.search);
   }
-  appRoot.replaceChildren(el('div.boot-splash', { role: 'status', 'aria-label': 'Loading Inventory' },
+  appRoot.replaceChildren(el('div.boot-splash', { role: 'status', 'aria-label': '正在加载库存管理' },
     el('img.boot-mark', { src: './icon-192.png', width: 56, height: 56, alt: '' })));
   window.scrollTo(0, 0);
   try {
@@ -66,10 +66,10 @@ async function boot() {
     await store.init();
   } catch (err) {
     console.error(err);
-    showError('Couldn’t load your inventory', err.recovery ? err.message : 'Something went wrong talking to local storage. Check your connection and try again.', () => location.reload());
+    showError('无法加载您的库存数据', err.recovery ? err.message : '连接本地存储时发生异常，请检查网络连接后重试。', () => location.reload());
     if (err.recovery) appRoot.firstElementChild.append(el('button.btn', { onclick: () =>
       downloadFile('inventory-recovery.json', JSON.stringify(err.recovery, null, 2), 'application/json'),
-    }, 'Download recovery data'));
+    }, '下载恢复数据'));
     return;
   }
 

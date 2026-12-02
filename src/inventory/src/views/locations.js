@@ -29,20 +29,20 @@ function renderInto(root, state, render) {
 
   root.append(el('div.view-head', {},
     el('div', {},
-      el('h1.view-title', {}, 'Locations'),
-      el('p.view-sub', {}, 'Where your stock lives, and what each place should hold')
+      el('h1.view-title', {}, '库位管理'),
+      el('p.view-sub', {}, '查看各仓库与门店的库存分布，以及各库位应保持的最低备货量')
     ),
     el('div.view-actions', {},
-      el('button.btn.btn-primary', { html: icon('plus', 16, 2.2), onclick: () => openLocationForm() }, ' Add location')
+      el('button.btn.btn-primary', { html: icon('plus', 16, 2.2), onclick: () => openLocationForm() }, ' 添加库位')
     )
   ));
 
   if (!store.locations.length) {
     root.append(el('div.card', {}, el('div.empty', {},
       el('div.empty-icon', { html: icon('pin', 26) }),
-      el('h3', {}, 'No locations yet'),
-      el('p', {}, 'Create warehouses, rooms, shelves, or bins, then assign products to them.'),
-      el('button.btn.btn-primary', { onclick: () => openLocationForm() }, 'Add location')
+      el('h3', {}, '暂无库位'),
+      el('p', {}, '创建仓库、门店、货架或备货间，并将商品分配到对应库位。'),
+      el('button.btn.btn-primary', { onclick: () => openLocationForm() }, '添加库位')
     )));
     return;
   }
@@ -81,7 +81,7 @@ function renderInto(root, state, render) {
     loose.products ? card({
       icon: 'circleAlert',
       title: UNASSIGNED_LABEL,
-      sub: 'Stock not assigned anywhere yet',
+      sub: '尚未分配到具体库位的库存',
       totals: loose,
       short: shortBy.get(UNASSIGNED) || 0,
       onShort: () => showShort(UNASSIGNED),
@@ -108,12 +108,11 @@ function renderReplenish(root, state, render, allRows) {
   const anyMinimums = allRows.length > 0 || store.products.some((p) => p.min && Object.keys(p.min).length);
   if (!anyMinimums) {
     root.append(
-      el('h2.section-title', { id: 'replenish' }, 'Replenish'),
+      el('h2.section-title', { id: 'replenish' }, '库位补货调拨'),
       el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('move', 26) }),
-        el('h3', {}, 'No minimums set yet'),
-        el('p', {}, 'Give a product a minimum for a place (on its edit sheet, under “Minimums per location”) '
-          + 'and anything below it shows up here with a suggested transfer.')
+        el('h3', {}, '尚未设置库位最低备货量'),
+        el('p', {}, '在商品编辑页的“各库位货位号与最低备货量”中设置备货下限后，低于下限的库位将自动显示在此并提供调拨建议。')
       ))
     );
     return;
@@ -123,18 +122,16 @@ function renderReplenish(root, state, render, allRows) {
   const currency = store.settings.currency;
 
   const filter = el('select.select', {
-    'aria-label': 'Filter the replenish list by location',
+    'aria-label': '按库位筛选补货调拨列表',
     onchange: () => {
       state.locationId = filter.value === '*' ? null : bucketKey(filter.value);
       render();
     },
   },
-    el('option', { value: '*', selected: state.locationId === null }, 'Everywhere'),
+    el('option', { value: '*', selected: state.locationId === null }, '全部库位'),
     [...store.locations]
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((l) => el('option', { value: l.id, selected: state.locationId === l.id }, l.name)),
-    // NO_LOCATION, not '': the unassigned bucket's real key is the empty
-    // string, which is also how "no filter" would read.
     el('option', { value: NO_LOCATION, selected: state.locationId === UNASSIGNED }, UNASSIGNED_LABEL)
   );
 
@@ -144,10 +141,10 @@ function renderReplenish(root, state, render, allRows) {
     disabled: !movable.length,
     html: icon('move', 15, 2),
     onclick: () => applyMoves(movable),
-  }, ` Move ${movable.length ? formatQty(movable.length) : ''} ${movable.length === 1 ? 'line' : 'lines'}`);
+  }, ` 一键调拨 ${movable.length ? formatQty(movable.length) : 0} 项`);
 
   root.append(
-    el('h2.section-title', { id: 'replenish' }, 'Replenish',
+    el('h2.section-title', { id: 'replenish' }, '库位补货调拨',
       rows.length ? el('span.badge.low', {}, String(rows.length)) : null,
       el('div.grow'),
       el('div.select-wrap', {}, filter)
@@ -155,20 +152,20 @@ function renderReplenish(root, state, render, allRows) {
     !rows.length
       ? el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('check', 26) }),
-        el('h3', {}, 'Every place has what it should'),
+        el('h3', {}, '各库位备货充足'),
         el('p', {}, state.locationId === null
-          ? 'Nothing anywhere is below its minimum.'
-          : 'Nothing here is below its minimum.')
+          ? '目前没有任何库位低于最低备货量。'
+          : '该库位目前没有低于最低备货量的商品。')
       ))
       : el('div.card', {},
         el('div.report-head', {},
           el('div', {},
             el('h3.report-title', {},
-              `${formatQty(totals.rows)} ${totals.rows === 1 ? 'place' : 'places'} short`),
+              `共 ${formatQty(totals.rows)} 处库位缺口`),
             el('p.small.muted', {}, [
-              totals.units ? `${formatQty(totals.units)} ${unitLabel(EACH, totals.units)} to make up` : null,
-              `${formatMoney(totals.value, currency)} at cost`,
-              totals.buyRows ? `${totals.buyRows} need buying, not moving` : null,
+              totals.units ? `需补足 ${formatQty(totals.units)} ${unitLabel(EACH, totals.units)}` : null,
+              `成本货值 ${formatMoney(totals.value, currency)}`,
+              totals.buyRows ? `其中 ${totals.buyRows} 项需外部采购` : null,
             ].filter(Boolean).join(' · '))
           ),
           moveAll
@@ -181,7 +178,7 @@ function renderReplenish(root, state, render, allRows) {
 function replenishRow(row) {
   const p = row.product;
   const from = row.moves
-    .map((m) => `${formatQtyIn(m.qty, p.unit)} from ${store.locationName(m.from)}`)
+    .map((m) => `从 ${store.locationName(m.from)} 调拨 ${formatQtyIn(m.qty, p.unit)}`)
     .join(' + ');
 
   return el('div.item-row.row-stacks.replenish-row', {},
@@ -189,32 +186,30 @@ function replenishRow(row) {
     el('div.grow', {},
       el('a.cell-link', { href: productHref(p.id) }, el('div.title', {}, p.name)),
       el('div.cell-sub', {}, [
-        `${formatQtyIn(row.need, p.unit)} ${unitLabel(p.unit, row.need)} short at ${store.locationName(row.locationId)}`,
+        `${store.locationName(row.locationId)} 缺 ${formatQtyIn(row.need, p.unit)} ${unitLabel(p.unit, row.need)}`,
         from || null,
-        row.buy > 0 ? `${formatQtyIn(row.buy, p.unit)} nowhere in stock` : null,
+        row.buy > 0 ? `另有 ${formatQtyIn(row.buy, p.unit)} 全库无货` : null,
       ].filter(Boolean).join(' · '))
     ),
-    // A shortfall nothing can cover is a purchase, and Reorder is where
-    // purchases live — saying so beats offering a move that can't happen.
     row.moves.length
       ? el('button.btn.btn-secondary', {
         type: 'button',
         html: icon('move', 15, 2),
         onclick: () => applyMoves([row]),
-      }, ' Move')
-      : el('a.btn.btn-secondary', { href: '#/reorder', html: icon('cart', 15, 2) }, ' Buy it'),
+      }, ' 调拨')
+      : el('a.btn.btn-secondary', { href: '#/reorder', html: icon('cart', 15, 2) }, ' 去采购'),
     el('button.icon-btn', {
       type: 'button',
       html: icon('pencil', 16),
-      'aria-label': `Edit ${p.name}`,
-      title: 'Edit the product and its minimums',
+      'aria-label': `编辑 ${p.name}`,
+      title: '编辑商品与最低备货量',
       onclick: () => openProductForm(p),
     }),
     el('button.icon-btn', {
       type: 'button',
       html: icon('packagePlus', 16),
-      'aria-label': `Adjust stock of ${p.name}`,
-      title: 'Adjust stock',
+      'aria-label': `调整 ${p.name} 库存`,
+      title: '调整库存',
       onclick: () => openStockForm(p.id),
     })
   );
@@ -224,27 +219,27 @@ function replenishRow(row) {
 async function applyMoves(rows) {
   const moves = rows.flatMap(rowMoves);
   if (!moves.length) {
-    toast('Nothing left to move', { icon: 'info' });
+    toast('当前没有可执行的调拨', { icon: 'info' });
     return;
   }
   try {
-    const token = await store.transferMany(moves, { note: 'Replenishment' });
+    const token = await store.transferMany(moves, { note: '库位补货调拨' });
     if (!token) {
-      toast('Nothing left to move. That stock has already gone', { icon: 'info' });
+      toast('没有可调拨的库存，对应余量可能已被领用', { icon: 'info' });
       return;
     }
-    toast(`${token.count} move${token.count === 1 ? '' : 's'} done`, {
+    toast(`已完成 ${token.count} 笔库位调拨`, {
       icon: 'move',
       action: {
-        label: 'Undo',
+        label: '撤销',
         onClick: () => store.undoTransfers(token).catch(() => {
-          toast('Couldn’t undo. Check your connection', { icon: 'wifiOff' });
+          toast('撤销失败，请检查网络连接', { icon: 'wifiOff' });
         }),
       },
     });
   } catch (err) {
     console.error(err);
-    toast('Couldn’t move it. Check your connection', { icon: 'wifiOff' });
+    toast('调拨失败，请检查网络连接', { icon: 'wifiOff' });
   }
 }
 
@@ -261,24 +256,23 @@ function card({ icon: ic, accent = false, title, sub, totals, short = 0, onShort
       onEdit && el('div.actions', {},
         el('button.icon-btn', {
           html: icon('pencil', 16),
-          'aria-label': `Edit ${title}`,
+          'aria-label': `编辑 ${title}`,
           onclick: onEdit,
         })
       )
     ),
     el('div.entity-stats', {},
-      el('span', {}, el('strong', {}, formatQty(totals.products)), ` product${totals.products === 1 ? '' : 's'}`),
+      el('span', {}, el('strong', {}, formatQty(totals.products)), ' 种商品'),
       el('span', {}, el('strong', {}, formatQty(totals.units)), ` ${unitLabel(EACH, totals.units)}`),
-      totals.measured ? el('span', {}, el('strong', {}, formatQty(totals.measured)), ' measured') : null,
-      el('span', {}, el('strong', {}, formatMoney(totals.value, store.settings.currency)), ' at cost')
+      totals.measured ? el('span', {}, el('strong', {}, formatQty(totals.measured)), ' 种计量') : null,
+      el('span', {}, el('strong', {}, formatMoney(totals.value, store.settings.currency)), ' 成本货值')
     ),
-    // What this place is missing, as a way into the list that fixes it.
     short
       ? el('button.entity-link.warn-link', { type: 'button', onclick: onShort },
         el('span', { html: icon('alert', 15) }),
-        ` ${formatQty(short)} below minimum`)
+        ` ${formatQty(short)} 项低于备货下限`)
       : null,
     totals.products ? el('a.entity-link', { href: `#/products?location=${encodeURIComponent(locationId)}` },
-      'See what’s here', el('span', { html: icon('chevR', 15) })) : null
+      '查看库位商品', el('span', { html: icon('chevR', 15) })) : null
   );
 }

@@ -227,7 +227,7 @@ const pad = (s, n) => String(s).padStart(n);
  * a supplier's own form. Aligned quantities so it stays readable in a
  * monospaced client.
  */
-export function orderToText(order, { title = 'Order', date = null } = {}) {
+export function orderToText(order, { title = '采购单', date = null } = {}) {
   const lines = asList(order.lines);
   const width = Math.max(...lines.map((l) => formatQtyIn(l.qty, l.unit).length), 1);
   const body = lines.map((l) => {
@@ -238,8 +238,8 @@ export function orderToText(order, { title = 'Order', date = null } = {}) {
     return `${qty}  ${l.name}${ref}`;
   });
   return [
-    `${title}${order.supplierName ? `: ${order.supplierName}` : ''}`,
-    date ? new Date(date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : null,
+    `${title}${order.supplierName ? `：${order.supplierName}` : ''}`,
+    date ? new Date(date).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }) : null,
     '',
     ...body,
   ].filter((l) => l !== null).join('\n');
@@ -254,7 +254,7 @@ export function orderRows(order) {
   // Same CWE-1236 guard as every other CSV export: the sheet is opened
   // in a spreadsheet, and names, codes, SKUs, and units are free text.
   return [
-    ['Supplier code', 'SKU', 'Product', 'Quantity', 'Unit'],
+    ['供应商货号', 'SKU 编号', '商品名称', '采购数量', '单位'],
     ...asList(order.lines).map((l) => [
       escapeFormula(l.code || ''),
       escapeFormula(l.sku || ''),

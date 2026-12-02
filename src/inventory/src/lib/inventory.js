@@ -38,7 +38,7 @@ export function statusOf(product, products = [], defaultLow = DEFAULT_LOW_STOCK)
   return stockStatus({ ...product, quantity: availableQty(product, products) }, defaultLow);
 }
 
-export const STATUS_LABELS = { out: 'Out of stock', low: 'Low stock', ok: 'In stock', archived: 'Archived' };
+export const STATUS_LABELS = { out: '已缺货', low: '库存预警', ok: '库存正常', archived: '已归档' };
 
 /**
  * Products still in play. Archived ones are kept for their details,

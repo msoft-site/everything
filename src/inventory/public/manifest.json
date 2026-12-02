@@ -1,7 +1,7 @@
 {
-  "name": "Inventory",
-  "short_name": "Inventory",
-  "description": "Products, quantities, locations, purchase cost, low-stock alerts, suppliers, and CSV import/export.",
+  "name": "库存管理",
+  "short_name": "库存管理",
+  "description": "商品档案、库存数量、多库位管理、采购成本、低库存预警、供应商及 CSV 导入导出。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -89,18 +89,18 @@ function diff(before, after, path = []) {
 
 function apply(value, patch) {
   if ('expected' in patch && !sameState(value, patch.expected)) {
-    throw conflict('Order changed in another session. Reload before retrying.');
+    throw conflict('该采购单已在其他会话中被修改，请刷新页面后重试。');
   }
   if ('add' in patch) {
     const n = round((Number(value) || 0) + patch.add);
-    if (n < 0) throw conflict('Conflicting stock removals exceed available stock. Reload before retrying.');
+    if (n < 0) throw conflict('并发出库总量超出当前可用库存，请刷新页面后重试。');
     return patch.absent && n === 0 ? undefined : n;
   }
   if (patch.by) {
     const rows = new Map((Array.isArray(value) ? value : []).map((v) => [v[patch.by], v]));
     for (const id of patch.remove) rows.delete(id);
     for (const [id, change, existed] of patch.rows) {
-      if (existed && !rows.has(id) && !patch.lotArray) throw conflict('A record changed in another session. Reload before retrying.');
+      if (existed && !rows.has(id) && !patch.lotArray) throw conflict('相关记录已在其他会话中被修改，请刷新页面后重试。');
       rows.set(id, apply(rows.get(id) ?? { [patch.by]: id }, change));
     }
     const order = patch.order ? [...new Set([...patch.order, ...rows.keys()])]
@@ -167,7 +167,7 @@ export class Persistence {
       return clone(value);
     } catch (err) {
       if (err.code === 'INVENTORY_CONFLICT') {
-        err.message = 'Concurrent inventory changes need review. Download the recovery data to preserve every recorded change.';
+        err.message = '检测到并发库存变更需要人工核对，请下载恢复数据以保留每一条操作记录。';
         err.recovery = { app: 'inventory-operation-recovery', version: 1, operations: this.#ops };
       }
       throw err;
@@ -224,7 +224,7 @@ export class Persistence {
         deletes.includes(key) ? kvDel(key) : kvSet(key, value ?? null)));
       const failed = results.find((r) => r.status === 'rejected');
       if (failed) {
-        const error = new Error('Change recorded; reload to recover the saved operation.', { cause: failed.reason });
+        const error = new Error('变更已记录，请刷新页面以恢复已保存的操作。', { cause: failed.reason });
         error.committed = true;
         throw error;
       }

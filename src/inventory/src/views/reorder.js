@@ -62,46 +62,42 @@ export function reorderView() {
 
     root.append(el('div.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Reorder'),
-        el('p.view-sub', {}, 'What to buy, and who to buy it from')
+        el('h1.view-title', {}, '补货采购'),
+        el('p.view-sub', {}, '按供应商汇总待补货清单并追踪在途采购单')
       )
     ));
 
     if (!groups.length && !open.length) {
-      // With lines set aside this is not "all clear" — saying so would
-      // be false, and returning here would strand the only control
-      // that brings them back.
       root.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('check', 26) }),
-        el('h3', {}, dropped.size ? 'All lines set aside' : 'Nothing to reorder'),
+        el('h3', {}, dropped.size ? '已暂缓全部待补货项' : '暂无需要补货的商品'),
         el('p', {}, dropped.size
-          ? 'Every low-stock line here was set aside for now. They return on your next visit, or right away below.'
-          : 'Everything is above its low-stock threshold. This list fills itself from the alerts.')
+          ? '本页所有低库存商品均已暂时移出本次采购。下次访问或点击下方按钮可重新恢复。'
+          : '所有商品目前均高于低库存预警阈值，触发预警的商品会自动汇总于此。')
       )));
       if (!dropped.size) return;
     }
 
     if (groups.length) {
       const total = groups.reduce((n, g) => n + g.lines.length, 0);
-      root.append(el('h2.section-title', {}, 'Needs ordering', el('span.badge.low', {}, String(total))));
+      root.append(el('h2.section-title', {}, '待补货商品', el('span.badge.low', {}, String(total))));
       for (const group of groups) root.append(groupCard(group, currency));
-      // Say what the order is, since it isn't alphabetical any more.
       const horizon = Math.max(0, Math.round(Number(store.settings.coverageDays) || 0));
       root.append(el('p.small.muted', { style: { margin: '10px 2px' } }, [
-        'Most urgent first: empty shelves, then the least days of cover left.',
-        horizon ? `Quantities aim at ${horizon} days of demand where the log knows the rate.` : null,
+        '按紧急程度排序：已缺货商品优先，其次按预计可售天数由短到长排列。',
+        horizon ? `在有历史销速记录的情况下，建议采购量按覆盖 ${horizon} 天需求估算。` : null,
       ].filter(Boolean).join(' ')));
     }
 
     if (dropped.size) {
       root.append(el('p.small.muted', { style: { margin: '10px 2px' } },
-        `${dropped.size} line${dropped.size === 1 ? '' : 's'} set aside. `,
-        el('button.link-btn', { type: 'button', onclick: () => { dropped.clear(); render(); } }, 'Bring back')
+        `已暂缓 ${dropped.size} 项商品。`,
+        el('button.link-btn', { type: 'button', onclick: () => { dropped.clear(); render(); } }, '恢复显示')
       ));
     }
 
     if (open.length) {
-      root.append(el('h2.section-title', {}, 'On order'));
+      root.append(el('h2.section-title', {}, '在途采购单'));
       for (const order of open) root.append(orderCard(order));
     }
   }
@@ -109,49 +105,35 @@ export function reorderView() {
   /* --- A supplier's draft order --- */
 
   function groupCard(group, currency) {
-    const name = group.supplierId ? group.name : 'No supplier';
+    const name = group.supplierId ? group.name : '未指定供应商';
     const supplier = group.supplierId ? store.supplierById(group.supplierId) : null;
     const meta = el('div.small.muted');
     const minWarn = el('p.order-min-warning', { hidden: true, html: icon('alert', 14, 2) });
     const minWarnText = el('span');
     minWarn.append(minWarnText);
     const mailLink = supplier?.email
-      ? el('a.btn.btn-secondary', { html: icon('send', 15, 2) }, ' Email')
+      ? el('a.btn.btn-secondary', { html: icon('send', 15, 2) }, ' 发邮件')
       : null;
 
-    /**
-     * What a unit on this line will actually be billed at: the source's
-     * own price where one is on file — the very number placeOrder
-     * freezes onto the line, and receiving values the delivery at — and
-     * the product's average cost only where nobody has written one down.
-     *
-     * The average cost is what stock happened to cost us last time,
-     * possibly from a different supplier: checking a minimum order
-     * against it reported a £500 order as £400 short of a £500 minimum,
-     * which is the one question `minOrder` exists to answer.
-     */
     const unitPrice = (l) => (l.source?.price ?? (Number(l.product.cost) || 0));
     const priced = group.lines.filter((l) => l.source?.price !== null && l.source?.price !== undefined).length;
     const basis = priced === group.lines.length
-      ? 'at their prices'
-      : (priced ? 'at their prices where known' : 'at cost');
+      ? '按供应商报价'
+      : (priced ? '部分按供应商报价' : '按采购成本估算');
 
-    /* An edited quantity has to reach the summary, the minimum-order
-       check, and the mailto link the moment it's typed: re-rendering the
-       card would take the focus out of the field being used. */
     function syncTotals() {
       const total = group.lines.reduce((n, l) => n + qtyFor(l) * unitPrice(l), 0);
       meta.textContent = [
-        `${group.lines.length} line${group.lines.length === 1 ? '' : 's'}`,
-        `about ${formatMoney(total, currency)} ${basis}`,
-        supplier?.leadTimeDays ? `usually arrives in ~${supplier.leadTimeDays} day${supplier.leadTimeDays === 1 ? '' : 's'}` : null,
+        `${group.lines.length} 项商品`,
+        `约 ${formatMoney(total, currency)}（${basis}）`,
+        supplier?.leadTimeDays ? `常规交期约 ${supplier.leadTimeDays} 天` : null,
         supplier?.email,
       ].filter(Boolean).join(' · ');
       if (mailLink) mailLink.href = mailtoFor(group, name, supplier);
       const min = Number(supplier?.minOrder) || 0;
       minWarn.hidden = !min || total >= min;
       if (!minWarn.hidden) {
-        minWarnText.textContent = ` About ${formatMoney(min - total, currency)} short of the ${formatMoney(min, currency)} minimum ${name} asks for.`;
+        minWarnText.textContent = ` 距 ${name} 要求的最低起订额（${formatMoney(min, currency)}）还差约 ${formatMoney(min - total, currency)}。`;
       }
     }
     syncTotals();
@@ -167,12 +149,12 @@ export function reorderView() {
       el('div.order-lines', {}, group.lines.map((line) => lineRow(line, syncTotals))),
       minWarn,
       el('div.order-actions', {},
-        el('button.btn.btn-secondary', { type: 'button', html: icon('copy', 15, 2), onclick: () => copyOrder(group, name) }, ' Copy'),
+        el('button.btn.btn-secondary', { type: 'button', html: icon('copy', 15, 2), onclick: () => copyOrder(group, name) }, ' 复制'),
         el('button.btn.btn-secondary', { type: 'button', html: icon('fileDown', 15, 2), onclick: () => downloadOrder(group, name) }, ' CSV'),
-        el('button.btn.btn-secondary', { type: 'button', html: icon('printer', 15, 2), onclick: () => printOrder(group, name) }, ' Print'),
+        el('button.btn.btn-secondary', { type: 'button', html: icon('printer', 15, 2), onclick: () => printOrder(group, name) }, ' 打印'),
         mailLink,
         el('div.grow'),
-        el('button.btn.btn-primary', { type: 'button', html: icon('cart', 15, 2), onclick: () => placeOrder(group, name) }, ' Mark as ordered')
+        el('button.btn.btn-primary', { type: 'button', html: icon('cart', 15, 2), onclick: () => placeOrder(group, name) }, ' 标记为已下单')
       )
     );
   }
@@ -185,7 +167,7 @@ export function reorderView() {
       step: isCountUnit(p.unit) ? 1 : 'any',
       inputmode: isCountUnit(p.unit) ? 'numeric' : 'decimal',
       value: String(qty),
-      'aria-label': `Order quantity for ${p.name}`,
+      'aria-label': `${p.name} 的采购数量`,
       oninput: () => {
         const n = input.valueAsNumber;
         edits.set(p.id, Number.isFinite(n) && n > 0 ? roundQty(n, p.unit) : 0);
@@ -195,12 +177,9 @@ export function reorderView() {
     });
     const note = el('span.small.muted', {}, packNote(qty, p, line.source));
 
-    /* More than one place to buy it: switch before the sheet is made,
-       with what each one charges on the option itself. The app shows the
-       cheapest; it never re-sources anything on its own. */
     const sourceSelect = line.sources.length > 1
       ? el('select.select.order-source', {
-        'aria-label': `Buy ${p.name} from`,
+        'aria-label': `选择 ${p.name} 的采购供应商`,
         onchange: () => {
           sourcePick.set(p.id, sourceSelect.value);
           render();
@@ -210,7 +189,7 @@ export function reorderView() {
         const price = s.price === null ? null : formatMoney(s.price, store.settings.currency);
         const best = line.cheapest && line.cheapest.supplierId === s.supplierId && line.sources.some((x) => x.price !== null && x.supplierId !== s.supplierId);
         return el('option', { value: s.supplierId, selected: s.supplierId === line.source?.supplierId },
-          [supplier?.name || 'No supplier', price, best ? 'cheapest' : null].filter(Boolean).join(' · '));
+          [supplier?.name || '无供应商', price, best ? '最低价' : null].filter(Boolean).join(' · '));
       }))
       : null;
 
@@ -219,16 +198,12 @@ export function reorderView() {
         el('a.cell-link', { href: productHref(p.id) }, el('div.cell-main', {}, p.name)),
         el('div.cell-sub', {}, [
           STATUS_LABELS[line.status],
-          `${formatQtyIn(p.quantity, p.unit)} ${unitLabel(p.unit, p.quantity)} on hand`,
-          // Why this line is where it is in the list. An empty shelf
-          // already says so in its status; what it hasn't said is how
-          // much demand is going unmet while it stays empty.
+          `现有 ${formatQtyIn(p.quantity, p.unit)} ${unitLabel(p.unit, p.quantity)}`,
           line.cover > 0
-            ? `${coverLabel(line.cover)} at ${rateLabel(line.perDay, p.unit)}`
-            : (line.perDay ? `selling ${rateLabel(line.perDay, p.unit)}` : null),
-          line.incoming ? `${formatQtyIn(line.incoming, p.unit)} already on order` : null,
-          // Their code, where we have one — it's what the order says.
-          line.source?.code ? `their code ${line.source.code}` : p.sku,
+            ? `${coverLabel(line.cover)}（${rateLabel(line.perDay, p.unit)}）`
+            : (line.perDay ? `销速 ${rateLabel(line.perDay, p.unit)}` : null),
+          line.incoming ? `已有 ${formatQtyIn(line.incoming, p.unit)} 在途` : null,
+          line.source?.code ? `货号 ${line.source.code}` : p.sku,
         ].filter(Boolean).join(' · ')),
         sourceSelect ? el('div.select-wrap.order-source-wrap', {}, sourceSelect) : null
       ),
@@ -237,8 +212,8 @@ export function reorderView() {
       el('button.icon-btn', {
         type: 'button',
         html: icon('x', 16),
-        'aria-label': `Leave ${p.name} out of this order`,
-        title: 'Not this time',
+        'aria-label': `本次暂不采购 ${p.name}`,
+        title: '本次暂不采购',
         onclick: () => { dropped.add(p.id); render(); },
       })
     );
@@ -261,80 +236,75 @@ export function reorderView() {
   }
 
   async function copyOrder(group, name) {
-    const text = orderToText(sheetFor(group, name), { title: 'Order', date: Date.now() });
+    const text = orderToText(sheetFor(group, name), { title: '采购单', date: Date.now() });
     try {
       await navigator.clipboard.writeText(text);
-      toast('Order copied', { icon: 'copy' });
+      toast('采购单已复制到剪贴板', { icon: 'copy' });
     } catch {
-      // Clipboard access can be denied; a file always works.
       downloadFile(`order-${dateStamp()}.txt`, text, 'text/plain');
-      toast('Couldn’t copy, so it downloaded instead', { icon: 'fileDown' });
+      toast('无法写入剪贴板，已自动下载为文本文件', { icon: 'fileDown' });
     }
   }
 
   function downloadOrder(group, name) {
     downloadFile(`order-${slug(name)}-${dateStamp()}.csv`, toCSV(orderRows(sheetFor(group, name))));
-    toast('Order downloaded', { icon: 'fileDown' });
+    toast('采购单 CSV 已下载', { icon: 'fileDown' });
   }
 
   /** A paper order sheet: what to hand the supplier rep. */
   function printOrder(group, name) {
     const sheet = sheetFor(group, name);
     if (!sheet.lines.length) {
-      toast('Nothing to print yet', { icon: 'info' });
+      toast('暂无可打印的商品', { icon: 'info' });
       return;
     }
     const supplier = group.supplierId ? store.supplierById(group.supplierId) : null;
-    const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    const date = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
     printSheet(
       printTable(
-        [{ label: 'Qty', num: true }, { label: 'Unit' }, { label: 'Product' },
-          { label: 'Their code' }, { label: 'Our SKU' }],
+        [{ label: '数量', num: true }, { label: '单位' }, { label: '商品名称' },
+          { label: '供应商货号' }, { label: '我方 SKU' }],
         sheet.lines.map((l) => [formatQtyIn(l.qty, l.unit), unitLabel(l.unit, l.qty), l.name, l.code || '', l.sku || ''])
       ),
       {
-        title: `Order${sheet.supplierName ? `: ${sheet.supplierName}` : ''}`,
-        subtitle: [date, `${sheet.lines.length} line${sheet.lines.length === 1 ? '' : 's'}`, supplier?.email].filter(Boolean).join(' · '),
-        foot: supplier?.leadTimeDays ? `Usually arrives in ~${supplier.leadTimeDays} day${supplier.leadTimeDays === 1 ? '' : 's'}.` : '',
+        title: `采购单${sheet.supplierName ? `：${sheet.supplierName}` : ''}`,
+        subtitle: [date, `共 ${sheet.lines.length} 项`, supplier?.email].filter(Boolean).join(' · '),
+        foot: supplier?.leadTimeDays ? `常规交期约 ${supplier.leadTimeDays} 天。` : '',
       }
     );
   }
 
   function mailtoFor(group, name, supplier) {
     const sheet = sheetFor(group, name);
-    const subject = `Order: ${sheet.lines.length} item${sheet.lines.length === 1 ? '' : 's'}`;
-    const body = orderToText(sheet, { title: 'Order', date: Date.now() });
+    const subject = `采购订单：共 ${sheet.lines.length} 项商品`;
+    const body = orderToText(sheet, { title: '采购单', date: Date.now() });
     return `mailto:${encodeURIComponent(supplier.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
   async function placeOrder(group, name) {
     const lines = group.lines.map((l) => ({ productId: l.product.id, qty: qtyFor(l) })).filter((l) => l.qty > 0);
     if (!lines.length) {
-      toast('Nothing to order yet', { icon: 'info' });
+      toast('没有可下单的商品', { icon: 'info' });
       return;
     }
     try {
       const order = await store.placeOrder({ supplierId: group.supplierId, lines });
       for (const l of lines) { edits.delete(l.productId); sourcePick.delete(l.productId); }
-      toast(`${order.reference} placed`, { icon: 'cart' });
+      toast(`采购单 ${order.reference} 已生成`, { icon: 'cart' });
     } catch (err) {
       console.error(err);
-      toast('Couldn’t save the order. Check your connection', { icon: 'wifiOff' });
+      toast('保存采购单失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
   /* --- A placed order --- */
 
-  /** "expected ~Aug 10", from the supplier's usual lead time. */
   function expectedNote(order) {
     const days = Number(store.supplierById(order.supplierId)?.leadTimeDays) || 0;
     if (!days || !order.orderedAt) return null;
-    // Calendar arithmetic, not orderedAt + days × 24h: the hour the
-    // clocks give back in autumn makes that land short, and an order
-    // placed in the small hours then reads as arriving a day early.
     const eta = new Date(order.orderedAt);
     eta.setDate(eta.getDate() + days);
-    return `expected ~${eta.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+    return `预计 ${eta.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })} 左右到货`;
   }
 
   function orderCard(order) {
@@ -344,14 +314,14 @@ export function reorderView() {
       el('div.order-head', {},
         el('span.item-ic', { html: icon('cart', 18) }),
         el('div.grow', {},
-          el('h3', {}, `${order.reference}${order.supplierName ? `: ${order.supplierName}` : ''}`),
+          el('h3', {}, `${order.reference}${order.supplierName ? `：${order.supplierName}` : ''}`),
           el('div.small.muted', {}, [
-            `Placed ${timeAgo(order.orderedAt)}`,
-            `${order.lines.length} line${order.lines.length === 1 ? '' : 's'}`,
+            `下单于 ${timeAgo(order.orderedAt)}`,
+            `共 ${order.lines.length} 项`,
             expectedNote(order),
           ].filter(Boolean).join(' · '))
         ),
-        partial ? el('span.badge.low', { title: 'Some lines are still due' }, 'Partial') : null
+        partial ? el('span.badge.low', { title: '尚有部分商品未到货' }, '部分收货') : null
       ),
       el('div.order-lines', {}, order.lines.map((l) => {
         const live = store.productById(l.productId);
@@ -362,26 +332,24 @@ export function reorderView() {
             el('div.cell-main', {}, l.name),
             el('div.cell-sub', {}, [
               live
-                ? `${formatQtyIn(live.quantity, live.unit)} ${unitLabel(live.unit, live.quantity)} on hand`
-                : 'No longer in the products list',
-              got ? `${formatQtyIn(got, l.unit)} of ${formatQtyIn(l.qty, l.unit)} received` : null,
+                ? `现有 ${formatQtyIn(live.quantity, live.unit)} ${unitLabel(live.unit, live.quantity)}`
+                : '已从商品档案中删除',
+              got ? `已收 ${formatQtyIn(got, l.unit)} / ${formatQtyIn(l.qty, l.unit)}` : null,
             ].filter(Boolean).join(' · '))
           ),
           remaining > 0
-            ? el('strong', {}, `${formatQtyIn(remaining, l.unit)} ${unitLabel(l.unit, remaining)}${got ? ' due' : ''}`)
-            : el('span.badge.ok', {}, 'Received')
+            ? el('strong', {}, `${got ? '待收 ' : ''}${formatQtyIn(remaining, l.unit)} ${unitLabel(l.unit, remaining)}`)
+            : el('span.badge.ok', {}, '已收齐')
         );
       })),
       el('div.order-actions', {},
-        // Cancelling implies nothing came; once something has, the honest
-        // way out of a dead order is closing it short.
         touched
-          ? el('button.btn.btn-ghost', { type: 'button', onclick: () => closeShort(order) }, 'Close short')
-          : el('button.btn.btn-ghost', { type: 'button', onclick: () => cancel(order) }, 'Cancel order'),
+          ? el('button.btn.btn-ghost', { type: 'button', onclick: () => closeShort(order) }, '短缺结单')
+          : el('button.btn.btn-ghost', { type: 'button', onclick: () => cancel(order) }, '取消采购单'),
         el('div.grow'),
         el('button.btn.btn-primary', {
           type: 'button', html: icon('packagePlus', 15, 2), onclick: () => openReceiveForm(order.id),
-        }, ' Receive…')
+        }, ' 收货入库…')
       )
     );
   }
@@ -389,36 +357,35 @@ export function reorderView() {
   async function closeShort(order) {
     const short = order.lines.filter((l) => lineRemaining(l) > 0).length;
     const ok = await confirmDialog({
-      title: 'Close this order short?',
-      message: `${order.reference} is marked finished with ${short} line${short === 1 ? '' : 's'} undelivered. What arrived stays received; the rest is recorded as never coming and goes back to the reorder list.`,
-      confirmLabel: 'Close short',
+      title: '确认短缺结单？',
+      message: `${order.reference} 将标记为已结单（共 ${short} 项未到货）。已入库部分保持不变，未到货部分将重新回到待补货清单中。`,
+      confirmLabel: '确认结单',
       danger: false,
     });
     if (!ok) return;
     try {
       await store.closeOrderShort(order.id);
-      toast(`${order.reference} closed short`, { icon: 'cart' });
+      toast(`${order.reference} 已短缺结单`, { icon: 'cart' });
     } catch (err) {
       console.error(err);
-      toast('Couldn’t close. Check your connection', { icon: 'wifiOff' });
+      toast('结单失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
   async function cancel(order) {
     const ok = await confirmDialog({
-      title: 'Cancel this order?',
-      message: `${order.reference} is kept on record as cancelled, and its products go back to the reorder list. No stock changes.`,
-      confirmLabel: 'Cancel order',
-      // "Cancel" here would be the other answer to the question.
-      cancelLabel: 'Keep order',
+      title: '取消该采购单？',
+      message: `${order.reference} 将留存为已取消记录，所涉商品重新回到待补货清单中，不会影响现有库存。`,
+      confirmLabel: '取消采购单',
+      cancelLabel: '保留采购单',
     });
     if (!ok) return;
     try {
       await store.cancelOrder(order.id);
-      toast('Order cancelled', { icon: 'trash' });
+      toast('采购单已取消', { icon: 'trash' });
     } catch (err) {
       console.error(err);
-      toast('Couldn’t cancel. Check your connection', { icon: 'wifiOff' });
+      toast('取消失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 

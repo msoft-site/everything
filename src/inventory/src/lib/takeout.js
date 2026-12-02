@@ -95,7 +95,7 @@ export function buildTakeoutLine(product, { id, qty = 1 } = {}) {
 export function takeoutRef(session) {
   const at = new Date(Number(session?.startedAt) || Date.now());
   const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-  return `Take-out ${dateStamp(at)} ${time}`;
+  return `出库单 ${dateStamp(at)} ${time}`;
 }
 
 const norm = (s) => String(s ?? '').trim().toLowerCase();

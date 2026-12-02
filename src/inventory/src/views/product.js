@@ -85,14 +85,14 @@ export function productView() {
       // than showing an empty page.
       append(root, [
         el('div.view-head', {}, el('div', {},
-          el('h1.view-title', {}, 'Product not found'),
-          el('p.view-sub', {}, 'It may have been deleted.')
+          el('h1.view-title', {}, '未找到该商品'),
+          el('p.view-sub', {}, '该商品可能已被删除。')
         )),
         el('div.card', {}, el('div.empty', {},
           el('div.empty-icon', { html: icon('package', 26) }),
-          el('h3', {}, 'Nothing here'),
-          el('p', {}, 'This product isn’t in the account any more.'),
-          el('a.btn.btn-primary', { href: '#/products' }, 'Back to products')
+          el('h3', {}, '暂无内容'),
+          el('p', {}, '该商品已不存在于您的库存档案中。'),
+          el('a.btn.btn-primary', { href: '#/products' }, '返回商品档案')
         )),
       ]);
       return;
@@ -113,7 +113,7 @@ export function productView() {
     const urgent = runningOut(p, { perDay, leadTimeDays, safetyDays: store.settings.safetyDays });
 
     append(root, [
-      el('a.back-link', { href: '#/products' }, el('span', { html: icon('chevL', 16, 2.2) }), ' Products'),
+      el('a.back-link', { href: '#/products' }, el('span', { html: icon('chevL', 16, 2.2) }), ' 商品档案'),
       header(p, status, urgent),
       tiles(p, { money, onOrder, perDay, cover, urgent }),
       familyCard(p),
@@ -126,7 +126,7 @@ export function productView() {
       movementCard(p, { money, perDay, cover, demand }),
       activityCard(p),
       p.notes ? el('div.card', {},
-        el('h3.report-title', {}, 'Notes'),
+        el('h3.report-title', {}, '备注'),
         el('p.small', { style: { marginTop: '6px', whiteSpace: 'pre-wrap' } }, p.notes)
       ) : null,
     ]);
@@ -148,12 +148,12 @@ export function productView() {
             supplier
               ? el('a', { href: `#/products?supplier=${encodeURIComponent(supplier.id)}` }, supplier.name)
               : null,
-            packSizeOf(p) ? `${formatQtyIn(packSizeOf(p), p.unit)} per ${packLabel(p, 1)}` : null,
+            packSizeOf(p) ? `每${packLabel(p, 1)} ${formatQtyIn(packSizeOf(p), p.unit)} ${unitLabel(p.unit, packSizeOf(p))}` : null,
           ].filter(Boolean).flatMap((part, i) => (i ? [' · ', part] : [part]))),
           el('div.product-hero-badges', {},
             el('span.badge', { className: `badge ${status}` }, STATUS_LABELS[status]),
-            urgent && status === 'ok' ? el('span.badge.low', {}, 'Running out') : null,
-            p.trackExpiry ? el('span.badge', {}, 'Expiry tracked') : null
+            urgent && status === 'ok' ? el('span.badge.low', {}, '即将售罄') : null,
+            p.trackExpiry ? el('span.badge', {}, '保质期管理') : null
           )
         )
       ),
@@ -161,38 +161,36 @@ export function productView() {
         el('button.btn.btn-primary', {
           type: 'button', html: icon('packagePlus', 16, 2),
           onclick: () => openStockForm(p.id),
-        }, ' Adjust stock'),
+        }, ' 调整库存'),
         kitMode(p) === 'build'
           ? el('button.btn.btn-secondary', {
             type: 'button', html: icon('boxes', 16, 2),
             onclick: () => openBuildForm(p.id),
-          }, ' Build')
+          }, ' 组装套装')
           : null,
         el('button.btn.btn-secondary', {
           type: 'button', html: icon('pencil', 16, 2),
           onclick: () => openProductForm(p),
-        }, ' Edit'),
+        }, ' 编辑'),
         el('button.btn.btn-secondary', {
           type: 'button', html: icon('barcode', 16, 2),
           onclick: () => openLabelForm([p.id]),
-        }, ' Label'),
+        }, ' 标签'),
         el('button.btn.btn-secondary', {
           type: 'button', html: icon('copy', 16, 2),
           onclick: () => openProductForm(null, {
-            // SKU and barcode identify one product each, so the copy
-            // starts without them rather than opening with a clash.
-            prefill: { ...p, name: `${p.name} copy`, sku: '', barcode: '', quantity: 0, archived: false },
+            prefill: { ...p, name: `${p.name} 副本`, sku: '', barcode: '', quantity: 0, archived: false },
           }),
-        }, ' Duplicate'),
+        }, ' 复制'),
         el('button.btn.btn-secondary', {
           type: 'button',
           html: icon(p.archived ? 'archiveRestore' : 'archive', 16, 2),
           onclick: () => archiveOrRestore(p),
-        }, p.archived ? ' Restore' : ' Archive')
+        }, p.archived ? ' 恢复' : ' 归档')
       ),
       p.archived
         ? el('p.form-banner', { html: icon('archive', 15, 2) },
-          el('span', {}, 'Archived: out of the products list, the totals, and the alerts. Its SKU stays reserved.'))
+          el('span', {}, '已归档：已从商品列表、统计汇总与预警中隐藏，SKU 编号仍为其保留。'))
         : null
     );
   }
@@ -200,21 +198,21 @@ export function productView() {
   async function archiveOrRestore(p) {
     if (!p.archived) {
       const ok = await confirmDialog({
-        title: 'Archive product?',
-        message: `"${p.name}" leaves the products list, totals, and alerts, but keeps its details, threshold, SKU, and history. You can restore it anytime.`,
-        confirmLabel: 'Archive',
+        title: '归档该商品？',
+        message: `归档后“${p.name}”将从商品列表、统计汇总与预警中隐藏，但会保留其全部档案、预警阈值、SKU 与历史记录，随时可恢复。`,
+        confirmLabel: '确认归档',
         danger: false,
       });
       if (!ok) return;
     }
     try {
       await store.setArchived(p.id, !p.archived);
-      toast(p.archived ? 'Product restored' : 'Product archived', {
+      toast(p.archived ? '商品已恢复' : '商品已归档', {
         icon: p.archived ? 'archiveRestore' : 'archive',
       });
     } catch (err) {
       console.error(err);
-      toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -222,39 +220,37 @@ export function productView() {
 
   function tiles(p, { money, onOrder, perDay, cover, urgent }) {
     const margin = marginFor(p, store.products)?.percent ?? null;
-    // A sell-as-kit holds nothing on purpose; what it can do comes from
-    // its components, so that's the number in the first tile.
     if (kitMode(p) === 'sell') {
       const can = buildableQty(p, store.products);
       const limit = limitingComponent(p, store.products);
       return el('div.stat-grid', {},
-        tile('boxes', 'Can sell', formatQtyIn(can, p.unit),
-          limit?.product ? `${limit.product.name} runs out first` : 'From its components',
+        tile('boxes', '当前可售', formatQtyIn(can, p.unit),
+          limit?.product ? `“${limit.product.name}”将最先耗尽` : '按组件库存实时核算',
           can <= 0 ? 'critical' : ''),
-        tile('package', 'Components', String(componentRows(p, store.products).length), 'It holds no stock of its own'),
-        tile('percent', 'Margin',
+        tile('package', '组成组件', `${componentRows(p, store.products).length} 种`, '自身不单独存货'),
+        tile('percent', '毛利率',
           margin === null ? '–' : `${margin}%`,
-          p.price ? `${money(p.price)} price, ${money(kitUnitCost(p, store.products))} of components` : 'No selling price set',
+          p.price ? `售价 ${money(p.price)}，组件成本 ${money(kitUnitCost(p, store.products))}` : '未设置售价',
           margin !== null && margin < 0 ? 'critical' : ''),
-        tile('chart', 'Cover',
-          cover === null ? '–' : `${cover >= 10 ? Math.round(cover) : cover}d`,
-          perDay ? rateLabel(perDay, p.unit) : 'Nothing has sold recently')
+        tile('chart', '可售天数',
+          cover === null ? '–' : `${cover >= 10 ? Math.round(cover) : cover} 天`,
+          perDay ? rateLabel(perDay, p.unit) : '近期暂无销售记录')
       );
     }
     return el('div.stat-grid', {},
-      tile('package', 'On hand', formatQtyIn(p.quantity, p.unit), [
+      tile('package', '现有库存', formatQtyIn(p.quantity, p.unit), [
         unitLabel(p.unit, p.quantity),
-        onOrder ? `${formatQtyIn(onOrder, p.unit)} on order` : null,
+        onOrder ? `在途采购 ${formatQtyIn(onOrder, p.unit)}` : null,
       ].filter(Boolean).join(' · '), p.quantity <= 0 ? 'critical' : ''),
-      tile('boxes', 'Stock value', money(qtyValue(p.quantity, p.cost)),
-        `${money(p.cost)} per ${unitLabel(p.unit, 1)} at cost`),
-      tile('percent', 'Margin',
+      tile('boxes', '库存货值', money(qtyValue(p.quantity, p.cost)),
+        `单位成本 ${money(p.cost)}/${unitLabel(p.unit, 1)}`),
+      tile('percent', '毛利率',
         margin === null ? '–' : `${margin}%`,
-        p.price ? `${money(p.price)} price, ${money(round2(p.price - p.cost))} per ${unitLabel(p.unit, 1)}` : 'No selling price set',
+        p.price ? `售价 ${money(p.price)}，单件毛利 ${money(round2(p.price - p.cost))}` : '未设置售价',
         margin !== null && margin < 0 ? 'critical' : ''),
-      tile('chart', 'Cover',
-        cover === null ? '–' : `${cover >= 10 ? Math.round(cover) : cover}d`,
-        perDay ? rateLabel(perDay, p.unit) : 'Nothing has sold recently',
+      tile('chart', '可售天数',
+        cover === null ? '–' : `${cover >= 10 ? Math.round(cover) : cover} 天`,
+        perDay ? rateLabel(perDay, p.unit) : '近期暂无销售记录',
         urgent ? 'attention' : '')
     );
   }
@@ -284,9 +280,9 @@ export function productView() {
         el('div', {},
           el('h3.report-title', {}, family.name),
           el('p.small.muted', {}, [
-            `${totals.variants} variant${totals.variants === 1 ? '' : 's'}`,
-            `${formatQtyIn(totals.units, family.unit || p.unit)} ${unitLabel(family.unit || p.unit, totals.units)} across the family`,
-            `${formatMoney(totals.value, currency)} at cost`,
+            `共 ${totals.variants} 个规格`,
+            `系列合计 ${formatQtyIn(totals.units, family.unit || p.unit)} ${unitLabel(family.unit || p.unit, totals.units)}`,
+            `成本货值 ${formatMoney(totals.value, currency)}`,
           ].join(' · '))
         ),
         el('span.badge', { className: `badge ${totals.status}` }, STATUS_LABELS[totals.status])
@@ -301,7 +297,7 @@ export function productView() {
           el('span.item-ic', { className: `item-ic${here ? ' accent' : ''}`, html: icon('boxes', 17) }),
           el('div.grow', {},
             el('div.title', {}, variantLabel(v.axes, family.axes) || v.name,
-              here ? el('span.small.muted', {}, ' (this one)') : null),
+              here ? el('span.small.muted', {}, '（当前）') : null),
             el('div.cell-sub', {}, [v.sku, STATUS_LABELS[status]].filter(Boolean).join(' · '))
           ),
           el('strong', {}, `${formatQtyIn(v.quantity, v.unit)} ${unitLabel(v.unit, v.quantity)}`)
@@ -311,11 +307,11 @@ export function productView() {
         el('button.btn.btn-secondary', {
           type: 'button', html: icon('plus', 16, 2.2),
           onclick: () => openVariantForm(family),
-        }, ' Add variant'),
+        }, ' 添加规格'),
         el('button.btn.btn-secondary', {
           type: 'button', html: icon('boxes', 16, 2),
           onclick: () => openFamilyForm(family),
-        }, ' Edit the family')
+        }, ' 编辑系列')
       )
     );
   }
@@ -323,27 +319,23 @@ export function productView() {
   /* ---------- Stock by location ---------- */
 
   function stockCard(p) {
-    // A sell-as-kit's stock is its components', and the card above says so.
     if (kitMode(p) === 'sell') return null;
     const entries = stockEntries(p);
     const mins = minMap(p);
-    /* Places holding stock, plus places that should hold some and
-       don't — an empty shelf with a minimum is exactly what needs
-       looking at. */
     const keys = [...new Set([...entries.map(([k]) => k), ...Object.keys(mins)])];
     if (!keys.length) keys.push(p.locationId || UNASSIGNED);
 
     return el('div.card', {},
       el('div.report-head', {},
         el('div', {},
-          el('h3.report-title', {}, 'Stock by location'),
-          el('p.small.muted', {}, `${qtyWithUnit(p.quantity, p.unit)} in total`)
+          el('h3.report-title', {}, '各库位库存分布'),
+          el('p.small.muted', {}, `总计 ${qtyWithUnit(p.quantity, p.unit)}`)
         ),
         store.locations.length > 1 && p.quantity > 0
           ? el('button.btn.btn-secondary', {
             type: 'button', html: icon('move', 15, 2),
             onclick: () => openStockForm(p.id, { mode: 'move' }),
-          }, ' Move')
+          }, ' 调拨移库')
           : null
       ),
       el('div.item-list', { style: { marginTop: '12px' } }, keys.map((key) => {
@@ -358,8 +350,8 @@ export function productView() {
             el('div.title', {}, store.locationName(key),
               bin ? el('span.cell-bin.mono', {}, bin) : null),
             el('div.cell-sub', {}, [
-              min ? `min ${formatQtyIn(min, p.unit)}` : null,
-              short ? `${formatQtyIn(short, p.unit)} short` : null,
+              min ? `下限 ${formatQtyIn(min, p.unit)}` : null,
+              short ? `缺 ${formatQtyIn(short, p.unit)}` : null,
               lots.length ? lots.map((l) => `${formatQtyIn(l.qty, p.unit)} × ${lotDateLabel(l.date)}`).join(' · ') : null,
             ].filter(Boolean).join(' · '))
           ),
@@ -367,21 +359,21 @@ export function productView() {
           el('div.product-row-actions', {},
             el('button.icon-btn', {
               type: 'button', html: icon('packagePlus', 17),
-              'aria-label': `Receive into ${store.locationName(key)}`,
-              title: 'Receive',
+              'aria-label': `入库至 ${store.locationName(key)}`,
+              title: '入库',
               onclick: () => openStockForm(p.id, { mode: 'add', locationId: key }),
             }),
             el('button.icon-btn', {
               type: 'button', html: icon('packageMinus', 17),
-              'aria-label': `Remove from ${store.locationName(key)}`,
-              title: 'Remove',
+              'aria-label': `从 ${store.locationName(key)} 出库`,
+              title: '出库',
               onclick: () => openStockForm(p.id, { mode: 'remove', locationId: key }),
             }),
             store.locations.length
               ? el('button.icon-btn', {
                 type: 'button', html: icon('move', 17),
-                'aria-label': `Move stock out of ${store.locationName(key)}`,
-                title: 'Move',
+                'aria-label': `从 ${store.locationName(key)} 调拨移库`,
+                title: '调拨',
                 onclick: () => openStockForm(p.id, { mode: 'move', locationId: key }),
               })
               : null
@@ -402,14 +394,14 @@ export function productView() {
     return el('div.card', {},
       el('div.report-head', {},
         el('div', {},
-          el('h3.report-title', {}, 'Expiry'),
-          el('p.small.muted', {}, 'Earliest date first, matching the order of removals')
+          el('h3.report-title', {}, '保质期批次'),
+          el('p.small.muted', {}, '按最早到期日排序，与默认先到期先出（FEFO）扣减顺序一致')
         ),
         status && (status.expired > 0 || status.soon > 0)
           ? el('span.badge', { className: `badge ${status.expired > 0 ? 'out' : 'low'}` },
             status.expired > 0
-              ? `${formatQtyIn(status.expired, p.unit)} expired`
-              : `${formatQtyIn(status.soon, p.unit)} due within 30 days`)
+              ? `已过期 ${formatQtyIn(status.expired, p.unit)}`
+              : `30 天内到期 ${formatQtyIn(status.soon, p.unit)}`)
           : null
       ),
       lots.length
@@ -420,23 +412,18 @@ export function productView() {
             el('span.item-ic', { className: `item-ic${expired ? ' danger' : (soon ? ' warn' : '')}`, html: icon(expired ? 'circleAlert' : 'clipboard', 17) }),
             el('div.grow', {},
               el('div.title', {}, lotDateLabel(lot.date)),
-              el('div.cell-sub', {}, expired ? 'Expired' : (soon ? 'Expiring soon' : (lot.date ? 'In date' : 'No date recorded')))
+              el('div.cell-sub', {}, expired ? '已过期' : (soon ? '即将到期' : (lot.date ? '效期内' : '未记录到期日')))
             ),
             el('strong', {}, `${formatQtyIn(lot.qty, p.unit)} ${unitLabel(p.unit, lot.qty)}`)
           );
         }))
         : el('p.small.muted', { style: { marginTop: '10px' } },
-          'No dated stock on hand. Receiving asks for a date.')
+          '当前尚无带到期日的批次库存，入库时可记录保质期日期。')
     );
   }
 
   /* ---------- What it's made of ---------- */
 
-  /**
-   * A kit's recipe, what it can make from what's on hand, and what
-   * limits it — so an empty shelf has a reason on screen. Built kits get
-   * the button that makes them.
-   */
   function kitCard(p) {
     const mode = kitMode(p);
     if (!mode) return null;
@@ -448,11 +435,11 @@ export function productView() {
     return el('div.card', {},
       el('div.report-head', {},
         el('div', {},
-          el('h3.report-title', {}, mode === 'build' ? 'Built from' : 'Sold as a kit of'),
+          el('h3.report-title', {}, mode === 'build' ? '套装组装配方' : '套装销售配方'),
           el('p.small.muted', {}, [
-            mode === 'build' ? `${formatQtyIn(can, p.unit)} can be built now` : `${formatQtyIn(can, p.unit)} can be sold now`,
-            limit?.product ? `${limit.product.name} runs out first` : null,
-            `${formatMoney(unitCost, currency)} of components each`,
+            mode === 'build' ? `当前可组装 ${formatQtyIn(can, p.unit)} 套` : `当前可售 ${formatQtyIn(can, p.unit)} 套`,
+            limit?.product ? `“${limit.product.name}”最先耗尽` : null,
+            `每套组件成本 ${formatMoney(unitCost, currency)}`,
           ].filter(Boolean).join(' · '))
         ),
         mode === 'build'
@@ -460,8 +447,8 @@ export function productView() {
             type: 'button', html: icon('boxes', 15, 2),
             disabled: can <= 0,
             onclick: () => openBuildForm(p.id),
-          }, ' Build')
-          : el('span.badge', {}, 'No stock of its own')
+          }, ' 立即组装')
+          : el('span.badge', {}, '不单独存货')
       ),
       el('div.item-list', { style: { marginTop: '12px' } }, rows.map((row) => el(row.product ? 'a.item-row' : 'div.item-row', {
         href: row.product ? productHref(row.product.id) : null,
@@ -469,29 +456,25 @@ export function productView() {
       },
         el('span.item-ic', { className: `item-ic${row.missing || row.allows <= 0 ? ' warn' : ''}`, html: icon(row.missing ? 'alert' : 'package', 17) }),
         el('div.grow', {},
-          el('div.title', {}, row.product?.name || 'Deleted product'),
+          el('div.title', {}, row.product?.name || '已删除商品'),
           el('div.cell-sub', {}, row.missing
-            ? 'No longer in the products list'
+            ? '已从商品档案中删除'
             : [
-              `${formatQtyIn(row.onHand, row.product.unit)} ${unitLabel(row.product.unit, row.onHand)} on hand`,
-              `enough for ${formatQtyIn(row.allows, p.unit)}`,
+              `现有 ${formatQtyIn(row.onHand, row.product.unit)} ${unitLabel(row.product.unit, row.onHand)}`,
+              `可供 ${formatQtyIn(row.allows, p.unit)} 套`,
             ].join(' · '))
         ),
-        el('strong', {}, `${formatQtyIn(row.qty, row.product?.unit)} ${unitLabel(row.product?.unit, row.qty)} each`)
+        el('strong', {}, `每套 ${formatQtyIn(row.qty, row.product?.unit)} ${unitLabel(row.product?.unit, row.qty)}`)
       )))
     );
   }
 
-  /**
-   * The kits this product is a part of — what a shortage here breaks,
-   * and why its stock leaves without anyone touching it directly.
-   */
   function usedInCard(p) {
     if (isKit(p)) return null;
     const kits = kitsUsing(p.id, store.products);
     if (!kits.length) return null;
     return el('div.card', {},
-      el('h3.report-title', {}, `Part of ${kits.length} kit${kits.length === 1 ? '' : 's'}`),
+      el('h3.report-title', {}, `被 ${kits.length} 个组合套装引用`),
       el('div.item-list', { style: { marginTop: '10px' } }, kits.map((kit) => {
         const need = componentRows(kit, store.products).find((r) => r.productId === p.id);
         const can = buildableQty(kit, store.products);
@@ -500,8 +483,8 @@ export function productView() {
           el('div.grow', {},
             el('div.title', {}, kit.name),
             el('div.cell-sub', {}, [
-              `takes ${formatQtyIn(need?.qty ?? 0, p.unit)} ${unitLabel(p.unit, need?.qty ?? 0)}`,
-              kitMode(kit) === 'build' ? `${formatQtyIn(can, kit.unit)} buildable` : `${formatQtyIn(can, kit.unit)} sellable`,
+              `每套消耗 ${formatQtyIn(need?.qty ?? 0, p.unit)} ${unitLabel(p.unit, need?.qty ?? 0)}`,
+              kitMode(kit) === 'build' ? `可组装 ${formatQtyIn(can, kit.unit)}` : `可售 ${formatQtyIn(can, kit.unit)}`,
             ].join(' · '))
           ),
           el('span', { html: icon('chevR', 16), style: { color: 'var(--ink-3)' } })
@@ -512,11 +495,6 @@ export function productView() {
 
   /* ---------- Where it's bought ---------- */
 
-  /**
-   * Every place this can be bought, preferred first, with their code,
-   * their price and their lead time. The cheapest is marked, never
-   * chosen — the app doesn't re-source anything on its own.
-   */
   function sourcesCard(p) {
     const sources = sourcesOf(p);
     if (!sources.length) return null;
@@ -526,12 +504,12 @@ export function productView() {
     return el('div.card', {},
       el('div.report-head', {},
         el('div', {},
-          el('h3.report-title', {}, sources.length > 1 ? 'Bought from' : 'Supplier'),
+          el('h3.report-title', {}, sources.length > 1 ? '采购渠道与报价' : '供应商'),
           el('p.small.muted', {}, sources.length > 1
-            ? 'Reorder groups by the default; a line can be switched before the sheet is made'
-            : 'Where this one comes from')
+            ? '补货采购默认按默认供应商分组，生成采购单前可自由切换'
+            : '该商品的供货来源')
         ),
-        el('a.btn.btn-secondary', { href: '#/suppliers' }, 'Suppliers')
+        el('a.btn.btn-secondary', { href: '#/suppliers' }, '供应商管理')
       ),
       el('div.item-list', { style: { marginTop: '12px' } }, sources.map((source) => {
         const supplier = store.supplierById(source.supplierId);
@@ -541,18 +519,18 @@ export function productView() {
         return el('div.item-row.row-stacks', {},
           el('span.item-ic', { className: `item-ic${source.preferred ? ' accent' : ''}`, html: icon('truck', 17) }),
           el('div.grow', {},
-            el('div.title', {}, supplier?.name || 'No supplier'),
+            el('div.title', {}, supplier?.name || '无供应商'),
             el('div.cell-sub', {}, [
-              source.preferred ? 'default' : null,
-              source.code ? `their code ${source.code}` : null,
-              lead ? `~${lead} day${lead === 1 ? '' : 's'} to arrive` : null,
-              pack ? `${formatQtyIn(pack, p.unit)} per pack` : null,
-              best ? 'cheapest on file' : null,
+              source.preferred ? '默认供应商' : null,
+              source.code ? `货号 ${source.code}` : null,
+              lead ? `交期约 ${lead} 天` : null,
+              pack ? `每包 ${formatQtyIn(pack, p.unit)}` : null,
+              best ? '备案最低价' : null,
             ].filter(Boolean).join(' · '))
           ),
           source.price === null
-            ? el('span.small.muted', {}, 'No price on file')
-            : el('strong', {}, `${formatMoney(source.price, currency)} per ${unitLabel(p.unit, 1)}`)
+            ? el('span.small.muted', {}, '未录报价')
+            : el('strong', {}, `${formatMoney(source.price, currency)}/${unitLabel(p.unit, 1)}`)
         );
       }))
     );
@@ -567,10 +545,10 @@ export function productView() {
     return el('div.card', {},
       el('div.report-head', {},
         el('div', {},
-          el('h3.report-title', {}, `${formatQtyIn(onOrder, p.unit)} ${unitLabel(p.unit, onOrder)} on order`),
-          el('p.small.muted', {}, 'Still due on orders you have placed')
+          el('h3.report-title', {}, `在途采购 ${formatQtyIn(onOrder, p.unit)} ${unitLabel(p.unit, onOrder)}`),
+          el('p.small.muted', {}, '已下单待收货的在途采购单')
         ),
-        el('a.btn.btn-secondary', { href: '#/reorder' }, 'Reorder')
+        el('a.btn.btn-secondary', { href: '#/reorder' }, '补货采购')
       ),
       el('div.item-list', { style: { marginTop: '12px' } }, owed.map((o) => {
         const line = o.lines.find((l) => l.productId === p.id);
@@ -578,13 +556,13 @@ export function productView() {
         return el('a.item-row', { href: '#/reorder' },
           el('span.item-ic', { html: icon('cart', 17) }),
           el('div.grow', {},
-            el('div.title', {}, `${o.reference}${o.supplierName ? `: ${o.supplierName}` : ''}`),
+            el('div.title', {}, `${o.reference}${o.supplierName ? `：${o.supplierName}` : ''}`),
             el('div.cell-sub', {}, [
-              `placed ${timeAgo(o.orderedAt)}`,
-              o.status === 'partial' ? 'partly received' : null,
+              `下单于 ${timeAgo(o.orderedAt)}`,
+              o.status === 'partial' ? '部分收货' : null,
             ].filter(Boolean).join(' · '))
           ),
-          el('strong', {}, `${formatQtyIn(due, p.unit)} due`)
+          el('strong', {}, `待收 ${formatQtyIn(due, p.unit)}`)
         );
       }))
     );
@@ -597,7 +575,7 @@ export function productView() {
     const points = series.map((d) => ({
       label: shortDate(d.date),
       value: d.out,
-      sub: d.in ? `${formatQtyIn(d.in, p.unit)} received` : null,
+      sub: d.in ? `入库 ${formatQtyIn(d.in, p.unit)}` : null,
     }));
     const totalOut = series.reduce((n, d) => n + d.out, 0);
     const totalIn = series.reduce((n, d) => n + d.in, 0);
@@ -607,21 +585,21 @@ export function productView() {
     return el('div.card', {},
       el('div.report-head', {},
         el('div', {},
-          el('h3.report-title', {}, 'Movement'),
-          el('p.small.muted', {}, `Units out per day, last ${MOVEMENT_DAYS} days`)
+          el('h3.report-title', {}, '动销趋势'),
+          el('p.small.muted', {}, `最近 ${MOVEMENT_DAYS} 天每日出库量`)
         ),
-        el('a.btn.btn-secondary', { href: '#/reports' }, 'Reports')
+        el('a.btn.btn-secondary', { href: '#/reports' }, '统计报表')
       ),
       totalOut || totalIn
         ? lineChart(points, {
           format: (n) => `${formatQtyIn(n, p.unit)} ${unitLabel(p.unit, n)}`,
-          caption: `${formatQtyIn(totalOut, p.unit)} out, ${formatQtyIn(totalIn, p.unit)} in over ${MOVEMENT_DAYS} days`,
+          caption: `最近 ${MOVEMENT_DAYS} 天累计出库 ${formatQtyIn(totalOut, p.unit)}，入库 ${formatQtyIn(totalIn, p.unit)}`,
         })
-        : el('p.chart-empty', {}, 'Nothing has moved in this window.'),
+        : el('p.chart-empty', {}, '该周期内暂无库存变动。'),
       el('p.small.muted', { style: { marginTop: '10px' } }, [
-        perDay ? `Sells ${rateLabel(perDay, p.unit)} over the last ${demand.days} days` : 'Not enough demand yet to state a rate',
+        perDay ? `近 ${demand.days} 天日均 ${rateLabel(perDay, p.unit)}` : '历史动销数据不足，暂无法估算速率',
         cover !== null ? coverLabel(cover) : null,
-        sold ? `${money(sold.revenue)} taken in, ${money(sold.profit)} gross profit` : null,
+        sold ? `销售收入 ${money(sold.revenue)}，毛利 ${money(sold.profit)}` : null,
       ].filter(Boolean).join(' · '))
     );
   }
@@ -633,10 +611,10 @@ export function productView() {
     return el('div.card', {},
       el('div.report-head', {},
         el('div', {},
-          el('h3.report-title', {}, 'Recent activity'),
-          el('p.small.muted', {}, 'What has happened to this one')
+          el('h3.report-title', {}, '近期变动记录'),
+          el('p.small.muted', {}, '该商品最近的出入库与调整流水')
         ),
-        el('a.btn.btn-secondary', { href: `#/history?product=${encodeURIComponent(p.id)}` }, 'See all')
+        el('a.btn.btn-secondary', { href: `#/history?product=${encodeURIComponent(p.id)}` }, '查看全部')
       ),
       rows.length
         ? el('div.item-list', { style: { marginTop: '12px' } }, rows.map((a) => el('div.item-row', {},
@@ -651,7 +629,7 @@ export function productView() {
             : null,
           el('span.small.muted', { style: { whiteSpace: 'nowrap' } }, timeAgo(a.at))
         )))
-        : el('p.small.muted', { style: { marginTop: '10px' } }, 'Nothing recorded for this product yet.')
+        : el('p.small.muted', { style: { marginTop: '10px' } }, '该商品暂无变动记录。')
     );
   }
 
@@ -659,9 +637,9 @@ export function productView() {
   return root;
 }
 
-/** "4 Aug" — short enough for an axis end. */
+/** "8月4日" — short enough for an axis end. */
 function shortDate(iso) {
   const [y, m, d] = String(iso).split('-').map(Number);
   if (!y) return String(iso);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return new Date(y, m - 1, d).toLocaleDateString('zh-CN', { day: 'numeric', month: 'short' });
 }

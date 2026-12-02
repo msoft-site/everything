@@ -120,16 +120,16 @@ export function rateLabel(perDay, unit) {
   const rate = Number(perDay) || 0;
   if (rate <= 0) return '';
   const n = rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10;
-  return `≈${n} ${isCountUnit(unit) ? (n === 1 ? 'unit' : 'units') : unit} a day`;
+  return `约 ${n} ${isCountUnit(unit) ? '件' : unit}/天`;
 }
 
-/** "4 days of cover", "half a day of cover", "out of stock". */
+/** "预计可售 4 天", "可售不足 1 天", "已缺货". */
 export function coverLabel(cover) {
   if (cover === null || cover === undefined) return '';
-  if (cover <= 0) return 'out of stock';
-  if (cover < 1) return 'under a day of cover';
+  if (cover <= 0) return '已缺货';
+  if (cover < 1) return '可售不足 1 天';
   const n = cover >= 10 ? Math.round(cover) : Math.round(cover * 10) / 10;
-  return `${n} day${n === 1 ? '' : 's'} of cover`;
+  return `预计可售 ${n} 天`;
 }
 
 const round1 = (n) => Math.round(n * 10) / 10;

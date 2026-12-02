@@ -8,28 +8,28 @@ export function openSupplierForm(supplier = null, { onSaved } = {}) {
   let fieldN = 0;
 
   const f = {
-    name: el('input.input', { required: true, maxLength: 120, value: supplier?.name || '', placeholder: 'e.g. Apex Electronics' }),
-    contact: el('input.input', { maxLength: 120, value: supplier?.contact || '', placeholder: 'Contact person' }),
+    name: el('input.input', { required: true, maxLength: 120, value: supplier?.name || '', placeholder: '例如：智联数码科技' }),
+    contact: el('input.input', { maxLength: 120, value: supplier?.contact || '', placeholder: '联系人姓名' }),
     email: el('input.input', { type: 'email', maxLength: 120, value: supplier?.email || '', placeholder: 'orders@example.com' }),
-    phone: el('input.input', { type: 'tel', maxLength: 40, value: supplier?.phone || '', placeholder: '+1 555 0100' }),
+    phone: el('input.input', { type: 'tel', maxLength: 40, value: supplier?.phone || '', placeholder: '021-5550-0100' }),
     website: el('input.input', { maxLength: 160, value: supplier?.website || '', placeholder: 'example.com' }),
     leadTimeDays: el('input.input', {
       type: 'number', min: 0, step: 1, inputmode: 'numeric',
-      value: supplier?.leadTimeDays ?? '', placeholder: 'e.g. 5',
+      value: supplier?.leadTimeDays ?? '', placeholder: '例如：5',
     }),
     minOrder: el('input.input', {
       type: 'number', min: 0, step: '0.01', inputmode: 'decimal',
-      value: supplier?.minOrder ?? '', placeholder: 'Optional',
+      value: supplier?.minOrder ?? '', placeholder: '选填',
     }),
-    notes: el('textarea.textarea', { maxLength: 500, value: supplier?.notes || '', placeholder: 'Terms, delivery days, who to call' }),
+    notes: el('textarea.textarea', { maxLength: 500, value: supplier?.notes || '', placeholder: '账期条款、配送日、对接说明等' }),
   };
 
   /** A positive whole number of days / amount of money, or null. */
   const posIntOrNull = (v) => (Number.isFinite(v) && Math.round(v) > 0 ? Math.round(v) : null);
   const posMoneyOrNull = (v) => (Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null);
 
-  const nameErr = el('p.field-error', { id: 'sup-name-error', hidden: true }, 'A supplier name is required.');
-  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, isEdit ? 'Save changes' : 'Add supplier');
+  const nameErr = el('p.field-error', { id: 'sup-name-error', hidden: true }, '请输入供应商名称。');
+  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, isEdit ? '保存修改' : '添加供应商');
 
   const form = el('form', {
     onsubmit: async (e) => {
@@ -52,28 +52,28 @@ export function openSupplierForm(supplier = null, { onSaved } = {}) {
       try {
         if (isEdit) await store.updateSupplier(supplier.id, data);
         else await store.addSupplier(data);
-        toast(isEdit ? 'Supplier saved' : 'Supplier added');
+        toast(isEdit ? '供应商已保存' : '供应商已添加');
         modal.close();
         onSaved?.();
       } catch (err) {
         console.error(err);
         submit.disabled = false;
-        toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+        toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       }
     },
   },
-    field('Name', f.name, { error: nameErr, required: true }),
+    field('供应商名称', f.name, { error: nameErr, required: true }),
     el('div.field-grid', {},
-      field('Contact person', f.contact),
-      field('Phone', f.phone),
-      field('Email', f.email),
-      field('Website', f.website)
+      field('联系人', f.contact),
+      field('联系电话', f.phone),
+      field('电子邮箱', f.email),
+      field('网址', f.website)
     ),
     el('div.field-grid', {},
-      field('Lead time (days)', f.leadTimeDays, { hint: 'How long an order usually takes to arrive' }),
-      field('Minimum order', f.minOrder, { hint: `In ${store.settings.currency}; orders below it get flagged` })
+      field('交货周期（天）', f.leadTimeDays, { hint: '下单后通常需要几天到货' }),
+      field('最低起订额', f.minOrder, { hint: `币种为 ${store.settings.currency}，低于此金额的采购单会提醒` })
     ),
-    field('Notes', f.notes),
+    field('备注', f.notes),
     submit,
     isEdit && el('button.btn.btn-ghost.btn-block', {
       type: 'button',
@@ -81,23 +81,23 @@ export function openSupplierForm(supplier = null, { onSaved } = {}) {
       onclick: async () => {
         const count = store.products.filter((p) => p.supplierId === supplier.id).length;
         const ok = await confirmDialog({
-          title: 'Delete supplier?',
+          title: '删除该供应商？',
           message: count
-            ? `"${supplier.name}" is removed. ${count} product${count === 1 ? ' keeps' : 's keep'} existing without a supplier.`
-            : `"${supplier.name}" is removed. This cannot be undone.`,
+            ? `将删除供应商“${supplier.name}”。其关联的 ${count} 件商品将被保留，仅取消供应商关联。`
+            : `将删除供应商“${supplier.name}”。此操作无法撤销。`,
         });
         if (!ok) return;
         try {
           await store.deleteSupplier(supplier.id);
-          toast('Supplier deleted', { icon: 'trash' });
+          toast('供应商已删除', { icon: 'trash' });
           modal.close();
           onSaved?.();
         } catch (err) {
           console.error(err);
-          toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+          toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
         }
       },
-    }, 'Delete supplier')
+    }, '删除供应商')
   );
 
   /* Unsaved typing must survive a mistap on the scrim. */
@@ -105,7 +105,7 @@ export function openSupplierForm(supplier = null, { onSaved } = {}) {
   const opened = state();
 
   const modal = openModal({
-    title: isEdit ? 'Edit supplier' : 'New supplier',
+    title: isEdit ? '编辑供应商' : '新建供应商',
     content: form,
     unsaved: () => state() !== opened,
   });

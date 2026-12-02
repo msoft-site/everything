@@ -35,7 +35,7 @@ export function openOnboarding() {
   const skipBtn = () => el('button.btn.btn-ghost.btn-block', {
     type: 'button', style: { marginTop: '10px' },
     onclick: () => { markDone(); modal.close(); },
-  }, 'Skip for now');
+  }, '暂时跳过');
 
   /* Step 0 — welcome */
   function renderWelcome() {
@@ -46,18 +46,18 @@ export function openOnboarding() {
           src: './icon-192.png', width: 56, height: 56, alt: '',
           style: { borderRadius: '14px', marginBottom: '14px' },
         }),
-        el('h3', { style: { fontSize: '19px' } }, 'Your stock, your cloud'),
-        el('p', {}, 'Track products, quantities, and costs across locations. Stored in local storage, never sold or shared.')
+        el('h3', { style: { fontSize: '19px' } }, '您的库存，自主掌控'),
+        el('p', {}, '跨库位追踪商品档案、库存数量与采购成本。所有数据安全存储在您的本地空间中，私密可控。')
       ),
       el('button.btn.btn-primary.btn-block', {
         type: 'button', style: { padding: '13px' },
         onclick: renderCurrency,
-      }, 'Set up my inventory'),
+      }, '配置我的库存档案'),
       el('button.btn.btn-ghost.btn-block', {
         type: 'button', style: { marginTop: '10px', border: '1px dashed var(--hairline-strong)' },
         html: icon('sparkle', 15, 2),
         onclick: useSampleData,
-      }, ' Explore with sample data'),
+      }, ' 使用示例数据体验'),
       skipBtn()
     ]);
   }
@@ -73,12 +73,12 @@ export function openOnboarding() {
       await store.importAll(sampleDataset(store));
     } catch (err) {
       console.error(err);
-      toast('Couldn’t load the sample data. Check your connection', { icon: 'wifiOff' });
+      toast('示例数据加载失败，请检查网络连接', { icon: 'wifiOff' });
       btn.disabled = false;
       return;
     }
     modal.close();
-    toast('Sample data loaded. Wipe it anytime from the banner', { icon: 'sparkle' });
+    toast('已加载示例数据，可随时通过顶部横幅清除', { icon: 'sparkle' });
   }
 
   /* Step 1 — currency for cost values */
@@ -86,12 +86,12 @@ export function openOnboarding() {
     clear(body);
     let picked = store.settings.currency;
     append(body, [
-      el('h3.onboard-h', {}, 'What currency do you buy in?'),
-      el('p.onboard-p', {}, 'Purchase costs, prices, and stock value are shown in this currency. You can change it later in Settings.'),
+      el('h3.onboard-h', {}, '您使用哪种货币进行采购与核算？'),
+      el('p.onboard-p', {}, '采购成本、销售价格与库存货值将以此币种显示，之后可随时在“设置”中修改。'),
       el('div.field', {},
         el('div.select-wrap', {},
           el('select.select', {
-            'aria-label': 'Currency',
+            'aria-label': '结算币种',
             onchange: (ev) => { picked = ev.target.value; },
           }, CURRENCIES.map((c) =>
             el('option', { value: c.code, selected: c.code === picked }, `${c.code} - ${c.name}`)))
@@ -104,19 +104,19 @@ export function openOnboarding() {
           // Onboarding shouldn't dead-end on a flaky write — carry on,
           // but say the pick didn't stick rather than pretending it did.
           await store.updateSettings({ currency: picked }).catch(() => {
-            toast('Couldn’t save the currency. Set it later in Settings', { icon: 'wifiOff' });
+            toast('币种保存失败，稍后可在“设置”中调整', { icon: 'wifiOff' });
           });
           markDone();
           modal.close();
           location.hash = '#/products';
         },
-      }, 'Start tracking'),
+      }, '开始管理库存'),
       el('p.small.muted', { style: { margin: '12px 0 0', textAlign: 'center' } },
-        'Add your first product from the Products tab, or import a CSV you already have.'),
+        '您可以在“商品档案”页添加第一件商品，或直接导入现有的 CSV 表格。'),
       skipBtn()
     ]);
   }
 
   renderWelcome();
-  modal = openModal({ title: 'Welcome', content: body, onClose: markDone });
+  modal = openModal({ title: '欢迎使用', content: body, onClose: markDone });
 }

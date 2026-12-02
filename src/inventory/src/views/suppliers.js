@@ -26,30 +26,26 @@ function renderInto(root, openPrices) {
 
   root.append(el('div.view-head', {},
     el('div', {},
-      el('h1.view-title', {}, 'Suppliers'),
-      el('p.view-sub', {}, 'Who you buy from, and what they stock')
+      el('h1.view-title', {}, '供应商'),
+      el('p.view-sub', {}, '管理采购合作商及其供货商品与报价')
     ),
     el('div.view-actions', {},
-      el('button.btn.btn-primary', { html: icon('plus', 16, 2.2), onclick: () => openSupplierForm() }, ' Add supplier')
+      el('button.btn.btn-primary', { html: icon('plus', 16, 2.2), onclick: () => openSupplierForm() }, ' 添加供应商')
     )
   ));
 
   if (!store.suppliers.length) {
     root.append(el('div.card', {}, el('div.empty', {},
       el('div.empty-icon', { html: icon('truck', 26) }),
-      el('h3', {}, 'No suppliers yet'),
-      el('p', {}, 'Add the companies you order from. Assign them to products to see what each one supplies.'),
-      el('button.btn.btn-primary', { onclick: () => openSupplierForm() }, 'Add supplier')
+      el('h3', {}, '暂无供应商'),
+      el('p', {}, '录入您的日常供货商并关联商品，即可轻松汇总供货清单与采购比价。'),
+      el('button.btn.btn-primary', { onclick: () => openSupplierForm() }, '添加供应商')
     )));
     return;
   }
 
   const sorted = [...store.suppliers].sort((a, b) => a.name.localeCompare(b.name));
   root.append(el('div.entity-grid', {}, sorted.map((s) => {
-    // What they supply: anything naming them as a source, not only the
-    // products they happen to be the default for. Archived ones count
-    // here on purpose — the price list below leaves them out, and the
-    // difference between the two numbers is what says so.
     const supplies = store.products.filter((p) => !!sourceFor(p, s.id));
     const products = activeProducts(store.products).filter((p) => p.supplierId === s.id);
     const totals = subsetTotals(products);
@@ -64,7 +60,7 @@ function renderInto(root, openPrices) {
         el('div.actions', {},
           el('button.icon-btn', {
             html: icon('pencil', 16),
-            'aria-label': `Edit ${s.name}`,
+            'aria-label': `编辑 ${s.name}`,
             onclick: () => openSupplierForm(s),
           })
         )
@@ -78,15 +74,15 @@ function renderInto(root, openPrices) {
           href: websiteHref(s.website),
           target: '_blank', rel: 'noopener',
         }, s.website)),
-        s.leadTimeDays && meta('truck', `Usually ~${formatQty(s.leadTimeDays)} day${s.leadTimeDays === 1 ? '' : 's'} to arrive`),
-        s.minOrder && meta('cart', `${formatMoney(s.minOrder, store.settings.currency)} minimum order`)
+        s.leadTimeDays && meta('truck', `常规交期约 ${formatQty(s.leadTimeDays)} 天`),
+        s.minOrder && meta('cart', `最低起订额 ${formatMoney(s.minOrder, store.settings.currency)}`)
       ),
       s.notes && el('p.small.muted', {}, s.notes),
       el('div.entity-stats', {},
-        el('span', {}, el('strong', {}, formatQty(products.length)), ` product${products.length === 1 ? '' : 's'}`),
+        el('span', {}, el('strong', {}, formatQty(products.length)), ' 种商品'),
         el('span', {}, el('strong', {}, formatQty(totals.units)), ` ${unitLabel(EACH, totals.units)}`),
-        totals.measured ? el('span', {}, el('strong', {}, formatQty(totals.measured)), ' measured') : null,
-        el('span', {}, el('strong', {}, formatMoney(totals.value, store.settings.currency)), ' at cost')
+        totals.measured ? el('span', {}, el('strong', {}, formatQty(totals.measured)), ' 种计量') : null,
+        el('span', {}, el('strong', {}, formatMoney(totals.value, store.settings.currency)), ' 成本货值')
       ),
       // A table of dashes says less than the stats above it: the price
       // list appears once someone has written a code or a price down.
@@ -97,18 +93,6 @@ function renderInto(root, openPrices) {
   })));
 }
 
-/**
- * What this supplier charges for what they supply: their code, their
- * price, and — where another source is cheaper — by how much. The
- * comparison is shown, never acted on.
- *
- * The table is built the first time the disclosure is opened, not up
- * front. A catalogue of a couple of thousand products across twenty
- * suppliers is thousands of rows per supplier, and building them all
- * meant tens of thousands of table cells nobody had asked to see —
- * rebuilt from scratch on every stock change, which is the one thing
- * this page does while the user is working.
- */
 function priceListBlock(rows, supplies, supplierId, openPrices) {
   const currency = store.settings.currency;
   const priced = rows.filter((r) => r.source.price !== null);
@@ -119,18 +103,18 @@ function priceListBlock(rows, supplies, supplierId, openPrices) {
     append(body, [
       el('div.table-wrap', {}, el('table.table.compact', {},
         el('thead', {}, el('tr', {},
-          el('th', { scope: 'col' }, 'Product'),
-          el('th', { scope: 'col' }, 'Their code'),
-          el('th.num', { scope: 'col' }, 'Their price'),
-          el('th.num', { scope: 'col' }, 'On hand')
+          el('th', { scope: 'col' }, '商品名称'),
+          el('th', { scope: 'col' }, '供应商货号'),
+          el('th.num', { scope: 'col' }, '供货单价'),
+          el('th.num', { scope: 'col' }, '现有库存')
         )),
         el('tbody', {}, rows.map((r) => el('tr', {},
           el('td', {},
             el('a.cell-link', { href: productHref(r.product.id) }, el('div.cell-main', {}, r.product.name)),
             el('div.cell-sub', {}, [
-              r.preferred ? 'default' : null,
-              r.cheapest ? 'cheapest on file' : null,
-              r.undercutBy ? `${formatMoney(r.undercutBy, currency)} more than the cheapest` : null,
+              r.preferred ? '默认供应商' : null,
+              r.cheapest ? '备案最低价' : null,
+              r.undercutBy ? `比最低价高 ${formatMoney(r.undercutBy, currency)}` : null,
             ].filter(Boolean).join(' · '))
           ),
           el('td.mono', {}, r.source.code || el('span.muted', {}, '-')),
@@ -141,7 +125,7 @@ function priceListBlock(rows, supplies, supplierId, openPrices) {
         )))
       )),
       supplies > rows.length
-        ? el('p.small.muted', { style: { marginTop: '8px' } }, 'Archived products are left out.')
+        ? el('p.small.muted', { style: { marginTop: '8px' } }, '已归档商品未在此列出。')
         : null,
     ]);
   };
@@ -153,8 +137,8 @@ function priceListBlock(rows, supplies, supplierId, openPrices) {
       else openPrices.delete(supplierId);
     },
   },
-    el('summary', {}, `Price list: ${formatQty(rows.length)} product${rows.length === 1 ? '' : 's'}`
-      + (priced.length < rows.length ? `, ${rows.length - priced.length} without a price` : '')),
+    el('summary', {}, `供货价目表：共 ${formatQty(rows.length)} 种商品`
+      + (priced.length < rows.length ? `（其中 ${rows.length - priced.length} 种未录报价）` : '')),
     body
   );
   // An open one is rebuilt with its contents, so a store change doesn't

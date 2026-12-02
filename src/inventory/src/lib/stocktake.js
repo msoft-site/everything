@@ -45,8 +45,8 @@ export function buildStocktakeRows(products, { locationId = null, category = '' 
 
 /** How a count sheet can be ordered. */
 export const STOCKTAKE_SORTS = [
-  { key: 'name', label: 'By name' },
-  { key: 'bin', label: 'By bin' },
+  { key: 'name', label: '按名称' },
+  { key: 'bin', label: '按货位号' },
 ];
 
 /**
@@ -248,7 +248,7 @@ export function countVarianceTotals(records) {
 
 /** "Everything · 4 Aug" — a record as a chart or list needs it named. */
 export function countLabel(record) {
-  const scope = record?.scope?.label || 'Everything';
+  const scope = record?.scope?.label || '全部商品';
   const at = new Date(Number(record?.committedAt) || Date.now());
-  return `${scope} · ${at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+  return `${scope} · ${at.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}`;
 }

@@ -8,11 +8,11 @@ import { formatQtyIn, unitLabel } from '../lib/units.js';
 export function openLocationForm(location = null, { onSaved } = {}) {
   const isEdit = !!location;
 
-  const nameInput = el('input.input', { id: 'loc-name', required: true, maxLength: 120, value: location?.name || '', placeholder: 'e.g. Main warehouse' });
-  const noteInput = el('input.input', { id: 'loc-note', maxLength: 200, value: location?.note || '', placeholder: 'e.g. Aisle-bin coded, A3-12' });
-  const nameErr = el('p.field-error', { id: 'loc-name-error', hidden: true }, 'A location name is required.');
+  const nameInput = el('input.input', { id: 'loc-name', required: true, maxLength: 120, value: location?.name || '', placeholder: '例如：中心主仓库' });
+  const noteInput = el('input.input', { id: 'loc-note', maxLength: 200, value: location?.note || '', placeholder: '例如：巷道货位编码 A3-12' });
+  const nameErr = el('p.field-error', { id: 'loc-name-error', hidden: true }, '请输入库位名称。');
   nameInput.setAttribute('aria-describedby', nameErr.id);
-  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, isEdit ? 'Save changes' : 'Add location');
+  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, isEdit ? '保存修改' : '添加库位');
 
   const form = el('form', {
     onsubmit: async (e) => {
@@ -25,21 +25,21 @@ export function openLocationForm(location = null, { onSaved } = {}) {
       try {
         if (isEdit) await store.updateLocation(location.id, { name, note: noteInput.value.trim() });
         else await store.addLocation({ name, note: noteInput.value.trim() });
-        toast(isEdit ? 'Location saved' : 'Location added');
+        toast(isEdit ? '库位已保存' : '库位已添加');
         modal.close();
         onSaved?.();
       } catch (err) {
         console.error(err);
         submit.disabled = false;
-        toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+        toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       }
     },
   },
     el('div.field', {},
-      el('label', { htmlFor: 'loc-name' }, 'Name', el('span', { 'aria-hidden': 'true' }, ' *')),
+      el('label', { htmlFor: 'loc-name' }, '库位名称', el('span', { 'aria-hidden': 'true' }, ' *')),
       nameInput, nameErr),
     el('div.field', {},
-      el('label', { htmlFor: 'loc-note' }, 'Note'),
+      el('label', { htmlFor: 'loc-note' }, '备注'),
       noteInput),
     submit,
     isEdit && el('button.btn.btn-ghost.btn-block', {
@@ -61,39 +61,39 @@ export function openLocationForm(location = null, { onSaved } = {}) {
            discovering in the history afterwards. */
         const holding = store.products.filter((p) => stockAt(p, location.id) > 0);
         const units = holding.length === 1
-          ? `${formatQtyIn(stockAt(holding[0], location.id), holding[0].unit)} ${unitLabel(holding[0].unit, stockAt(holding[0], location.id))} of "${holding[0].name}"`
-          : `the stock of ${holding.length} products`;
-        const sentences = [`"${location.name}" is removed.`];
+          ? `“${holding[0].name}”的 ${formatQtyIn(stockAt(holding[0], location.id), holding[0].unit)} ${unitLabel(holding[0].unit, stockAt(holding[0], location.id))}`
+          : `${holding.length} 种商品的现有库存`;
+        const sentences = [`将删除库位“${location.name}”。`];
         if (homed) {
-          sentences.push(`${homed} product${homed === 1 ? ' keeps' : 's keep'} existing without a location.`);
+          sentences.push(`原默认归属该库位的 ${homed} 种商品将保留，仅清除默认库位设置。`);
         }
         if (holding.length) {
-          sentences.push(`Whatever is on the shelf here (${units}) moves to "No location", and every move is recorded in the history.`);
+          sentences.push(`当前存放在此处的库存（${units}）将自动转入“未分配库位”，并写入历史记录。`);
         }
-        if (sentences.length === 1) sentences.push('This cannot be undone.');
+        if (sentences.length === 1) sentences.push('此操作无法撤销。');
         const ok = await confirmDialog({
-          title: 'Delete location?',
-          message: sentences.join(' '),
+          title: '删除该库位？',
+          message: sentences.join(''),
         });
         if (!ok) return;
         try {
           await store.deleteLocation(location.id);
-          toast('Location deleted', { icon: 'trash' });
+          toast('库位已删除', { icon: 'trash' });
           modal.close();
           onSaved?.();
         } catch (err) {
           console.error(err);
-          toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+          toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
         }
       },
-    }, 'Delete location')
+    }, '删除库位')
   );
 
   /* Unsaved typing must survive a mistap on the scrim. */
   const opened = `${nameInput.value}\0${noteInput.value}`;
 
   const modal = openModal({
-    title: isEdit ? 'Edit location' : 'New location',
+    title: isEdit ? '编辑库位' : '新建库位',
     content: form,
     unsaved: () => `${nameInput.value}\0${noteInput.value}` !== opened,
   });

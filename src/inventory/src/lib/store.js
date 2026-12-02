@@ -440,7 +440,7 @@ class Store extends EventTarget {
     if (this.#archiveCache.has(month)) return this.#archiveCache.get(month);
     const rows = await this.#persistence.read(archiveKey(month));
     if (!Array.isArray(rows) && this.archives.some((a) => a.month === month && a.count > 0)) {
-      throw new Error('Archived history is missing. Reconnect before replacing inventory.');
+      throw new Error('缺少归档历史记录，请在替换库存数据前先恢复网络连接。');
     }
     const list = Array.isArray(rows) ? rows : [];
     this.#archiveCache.set(month, list);
@@ -599,7 +599,7 @@ class Store extends EventTarget {
   /** Write one bucket and keep the cached total in step. */
   #setStock(product, locationId, qty) {
     if (kitMode(product) === 'sell' && roundQty(qty, product.unit) > 0) {
-      throw new Error('Sell-as kits hold component stock only. Receive or count their components instead.');
+      throw new Error('按套装销售的商品不单独持有库存，请对组成组件进行入库或盘点。');
     }
     product.stock = withStockAt(product, locationId, qty);
     product.quantity = totalStock(product);
@@ -685,7 +685,7 @@ class Store extends EventTarget {
       return [];
     }
     if (kitsUsing(product.id, this.products).length) {
-      throw new Error('That product is a component of another kit, so it can’t be a kit itself');
+      throw new Error('该商品已是其他套装的组件，不能再设为组合套装');
     }
     product.kit = wanted;
     product.components = list;
@@ -755,7 +755,7 @@ class Store extends EventTarget {
 
   async #updateProduct(id, patch) {
     const p = this.productById(id);
-    if (!p) throw new Error('Product not found');
+    if (!p) throw new Error('未找到该商品');
     const logged = this.#patchProduct(p, patch);
     this.#emit();
     // Editing a product doesn't touch the log — unless it relocated the
@@ -824,7 +824,7 @@ class Store extends EventTarget {
           quantity: 0,
           locationId: locationId || null,
           locationName: this.locationName(locationId),
-          note: 'Now sold as a kit. Its stock is its components’',
+          note: '已改为按套装销售，库存由组件决定',
         });
         logged = true;
       }
@@ -860,7 +860,7 @@ class Store extends EventTarget {
         locationName: this.locationName(from),
         toLocationId: to || null,
         toLocationName: this.locationName(to),
-        note: 'Location changed',
+        note: '默认库位变更',
       });
       logged = true;
     }
@@ -897,8 +897,8 @@ class Store extends EventTarget {
     });
     this.#log({
       kind: 'bulk',
-      name: `${targets.length} product${targets.length === 1 ? '' : 's'} updated`,
-      note: `Barcode${targets.length === 1 ? '' : 's'} assigned for labels`,
+      name: `已更新 ${targets.length} 件商品`,
+      note: '已为标签打印自动分配条码',
     });
     this.#emit();
     await this.#saveStock();
@@ -936,10 +936,10 @@ class Store extends EventTarget {
 
   async #createFamily(productId, { name = '', axes = [], values = {} } = {}) {
     const p = this.productById(productId);
-    if (!p) throw new Error('Product not found');
-    if (p.familyId) throw new Error('That product is already part of a family');
+    if (!p) throw new Error('未找到该商品');
+    if (p.familyId) throw new Error('该商品已属于某个商品系列');
     const axisNames = normalizeAxes(axes);
-    if (!axisNames.length) throw new Error('A family needs at least one axis');
+    if (!axisNames.length) throw new Error('商品系列至少需要一个规格维度');
     const now = Date.now();
     const family = {
       id: uid(),
@@ -958,7 +958,7 @@ class Store extends EventTarget {
       kind: 'bulk',
       productId: p.id,
       name: family.name,
-      note: `Made a variant family (${axisNames.join(', ')})`,
+      note: `已创建多规格系列（${axisNames.join('、')}）`,
     });
     this.#emit();
     await this.#saveStock([[KV.families, this.families]]);
@@ -976,7 +976,7 @@ class Store extends EventTarget {
 
   async #addVariant(familyId, { values = {}, sku = '', barcode = '', cost, quantity = 0, locationId } = {}) {
     const family = this.familyById(familyId);
-    if (!family) throw new Error('Family not found');
+    if (!family) throw new Error('未找到该商品系列');
     const axisValues = normalizeValues(values, family.axes);
     const shared = {};
     for (const key of SHARED_FIELDS) {
@@ -1006,7 +1006,7 @@ class Store extends EventTarget {
 
   async #updateFamily(id, patch = {}) {
     const family = this.familyById(id);
-    if (!family) throw new Error('Family not found');
+    if (!family) throw new Error('未找到该商品系列');
     const before = { ...family };
     if (patch.name !== undefined) family.name = String(patch.name || '').trim();
     if (patch.axes !== undefined) family.axes = normalizeAxes(patch.axes);
@@ -1033,7 +1033,7 @@ class Store extends EventTarget {
       this.#log({
         kind: 'bulk',
         name: family.name,
-        note: `Family updated: ${variants.length} variant${variants.length === 1 ? '' : 's'}`,
+        note: `系列已更新：共 ${variants.length} 个规格`,
       });
     }
     this.#emit();
@@ -1049,7 +1049,7 @@ class Store extends EventTarget {
   async #setVariantAxes(productId, values = {}) {
     const p = this.productById(productId);
     const family = this.familyOf(p);
-    if (!p || !family) throw new Error('Not a variant');
+    if (!p || !family) throw new Error('该商品不是多规格子项');
     p.axes = normalizeValues(values, family.axes);
     p.name = variantName(family, p.axes);
     p.updatedAt = Date.now();
@@ -1081,7 +1081,7 @@ class Store extends EventTarget {
     this.#log({
       kind: 'bulk',
       name: family.name,
-      note: `Family split into ${variants.length} standalone product${variants.length === 1 ? '' : 's'}`,
+      note: `系列已拆分为 ${variants.length} 件独立商品`,
     });
     this.#emit();
     await this.#saveStock([[KV.families, this.families]]);
@@ -1121,7 +1121,7 @@ class Store extends EventTarget {
     for (const p of touched) this.#patchProduct(p, patch);
     this.#log({
       kind: 'bulk',
-      name: `${touched.length} product${touched.length === 1 ? '' : 's'} updated`,
+      name: `已更新 ${touched.length} 件商品`,
       note: summary,
     });
     this.#emit();
@@ -1154,7 +1154,7 @@ class Store extends EventTarget {
     for (const p of touched) this.#patchProduct(p, wanted.get(p.id));
     this.#log({
       kind: 'bulk',
-      name: `${touched.length} product${touched.length === 1 ? '' : 's'} updated`,
+      name: `已更新 ${touched.length} 件商品`,
       note: summary,
     });
     this.#emit();
@@ -1178,7 +1178,7 @@ class Store extends EventTarget {
     }
     this.#log({
       kind: archived ? 'archive' : 'restore',
-      name: `${touched.length} product${touched.length === 1 ? '' : 's'} ${archived ? 'archived' : 'restored'}`,
+      name: `已${archived ? '归档' : '恢复'} ${touched.length} 件商品`,
     });
     this.#emit();
     await this.#saveStock();
@@ -1207,7 +1207,7 @@ class Store extends EventTarget {
       kind: 'delete',
       name: removed.length === 1
         ? removed[0].product.name
-        : `${removed.length} products deleted`,
+        : `已删除 ${removed.length} 件商品`,
       productId: removed.length === 1 ? removed[0].product.id : null,
     });
     this.#emit();
@@ -1226,7 +1226,7 @@ class Store extends EventTarget {
 
   async #setArchived(id, archived) {
     const p = this.productById(id);
-    if (!p) throw new Error('Product not found');
+    if (!p) throw new Error('未找到该商品');
     if (!!p.archived === !!archived) return p;
     p.archived = !!archived;
     p.updatedAt = Date.now();
@@ -1313,7 +1313,7 @@ class Store extends EventTarget {
 
   async #adjustStock(id, { delta = 0, set = null, note = '', locationId, reason = '', cost = null, price = null, expiryDate = '', lotDate = undefined } = {}) {
     const p = this.productById(id);
-    if (!p) throw new Error('Product not found');
+    if (!p) throw new Error('未找到该商品');
     // A sell-as-kit holds no stock of its own: taking one out takes its
     // components out instead. Doing it here means every path that
     // removes stock — the dialog, a basket, a scan — gets it for free.
@@ -1445,7 +1445,7 @@ class Store extends EventTarget {
     const wanted = Math.min(roundQty(qty, p.unit), buildableQty(p, this.products));
     if (!wanted) return p;
     const parts = componentsFor(p, wanted, this.products);
-    if (!parts.length) throw new Error('This kit has no components to take out');
+    if (!parts.length) throw new Error('该套装没有可扣减的组件');
     const now = Date.now();
     const ref = `${p.name} × ${formatCountFor(wanted, p.unit)}`;
     const unitCost = kitUnitCost(p, this.products);
@@ -1473,7 +1473,7 @@ class Store extends EventTarget {
       quantity: 0,
       locationId: null,
       locationName: UNASSIGNED_LABEL,
-      note: note ? `Kit sold: ${note}` : 'Kit sold',
+      note: note ? `套装售出：${note}` : '套装售出',
       ...(isRemovalReason(reason) ? { reason } : {}),
       ...(sale !== null ? { price: sale, cost: unitCost } : {}),
     });
@@ -1496,27 +1496,27 @@ class Store extends EventTarget {
 
   async #buildKit(id, { qty = 1, locationId, note = '' } = {}) {
     const p = this.productById(id);
-    if (!p) throw new Error('Product not found');
-    if (kitMode(p) !== 'build') throw new Error('That product isn’t built from components');
+    if (!p) throw new Error('未找到该商品');
+    if (kitMode(p) !== 'build') throw new Error('该商品不是预组装套装');
     const wanted = roundQty(qty, p.unit);
-    if (!wanted) throw new Error('Nothing to build');
+    if (!wanted) throw new Error('组装数量不能为 0');
     // componentsFor resolves only existing products; validate the full
     // recipe before that projection can hide a deleted component.
     if (componentRows(p, this.products).some((row) => row.missing)) {
-      throw new Error('A component has been deleted; update the recipe before building');
+      throw new Error('部分组件已被删除，请先更新套装配方后再组装');
     }
     const parts = componentsFor(p, wanted, this.products);
-    if (!parts.length) throw new Error('This kit has no components');
+    if (!parts.length) throw new Error('该套装未配置任何组件');
     for (const part of parts) {
       const component = this.productById(part.productId);
       const available = component ? Number(component.quantity) || 0 : 0;
       if (available < part.qty) {
-        throw new Error(`Not enough ${part.name}: ${part.qty} needed, ${available} on hand`);
+        throw new Error(`组件“${part.name}”库存不足：需 ${part.qty}，现有 ${available}`);
       }
     }
 
     const now = Date.now();
-    const ref = `Built ${formatCountFor(wanted, p.unit)} × ${p.name}`;
+    const ref = `组装 ${formatCountFor(wanted, p.unit)} × ${p.name}`;
     const unitCost = kitUnitCost(p, this.products);
     const totalBefore = Number(p.quantity) || 0;
 
@@ -1566,13 +1566,13 @@ class Store extends EventTarget {
 
   async #transferStock(id, { from, to, qty, note = '' } = {}) {
     const p = this.productById(id);
-    if (!p) throw new Error('Product not found');
+    if (!p) throw new Error('未找到该商品');
     const fromKey = from || UNASSIGNED;
     const toKey = to || UNASSIGNED;
     if (fromKey === toKey) return p;
     const available = stockAt(p, fromKey);
     const moved = roundQty(Math.min(Math.max(0, Number(qty) || 0), available), p.unit);
-    if (!moved) throw new Error('Nothing to move');
+    if (!moved) throw new Error('没有可调拨的库存');
     if (p.trackExpiry) {
       // The moved units keep their dates: FEFO out of one bucket, the
       // same lots into the other.
@@ -1744,7 +1744,7 @@ class Store extends EventTarget {
 
   async #updateLocation(id, patch) {
     const l = this.locationById(id);
-    if (!l) throw new Error('Location not found');
+    if (!l) throw new Error('未找到该库位');
     Object.assign(l, patch);
     this.#emit();
     await this.#save('locations', this.locations);
@@ -1765,7 +1765,7 @@ class Store extends EventTarget {
     // Applying a count scoped here after the stock moved to Unassigned
     // would write the counts into a dead key and double what's on hand.
     if (this.stocktake?.scope?.locationId === id) {
-      return 'This location is being counted; finish or cancel the stocktake first';
+      return '该库位正在盘点中，请先完成或取消当前盘点';
     }
     // The same corruption the other way: a session scoped on "No
     // location" froze its counts before this location's stock arrived
@@ -1773,7 +1773,7 @@ class Store extends EventTarget {
     // existence.
     if (this.stocktake?.scope?.locationId === UNASSIGNED
         && this.products.some((p) => stockAt(p, id) > 0)) {
-      return 'This location’s stock would join “No location”, which is being counted; finish or cancel the stocktake first';
+      return '删除后该库位库存将移入正在盘点的“未分配库位”，请先完成或取消当前盘点';
     }
     return '';
   }
@@ -1846,7 +1846,7 @@ class Store extends EventTarget {
           locationName: name,
           toLocationId: null,
           toLocationName: UNASSIGNED_LABEL,
-          note: `"${name}" deleted`,
+          note: `“${name}”已删除`,
         });
         moved = true;
         touched = true;
@@ -1894,7 +1894,7 @@ class Store extends EventTarget {
 
   async #updateSupplier(id, patch) {
     const s = this.supplierById(id);
-    if (!s) throw new Error('Supplier not found');
+    if (!s) throw new Error('未找到该供应商');
     Object.assign(s, patch);
     this.#emit();
     await this.#save('suppliers', this.suppliers);
@@ -2017,7 +2017,7 @@ class Store extends EventTarget {
         };
       })
       .filter(Boolean);
-    if (!rows.length) throw new Error('Nothing to order');
+    if (!rows.length) throw new Error('没有可下单的商品');
 
     const now = Date.now();
     const order = {
@@ -2034,8 +2034,8 @@ class Store extends EventTarget {
     this.orders.unshift(order);
     this.#log({
       kind: 'order',
-      name: `${order.reference}${order.supplierName ? `: ${order.supplierName}` : ''}`,
-      note: `${rows.length} line${rows.length === 1 ? '' : 's'} ordered`,
+      name: `${order.reference}${order.supplierName ? `：${order.supplierName}` : ''}`,
+      note: `共订购 ${rows.length} 项商品`,
     });
     this.#emit();
     await this.#saveStock([[KV.orders, this.orders]]);
@@ -2087,7 +2087,7 @@ class Store extends EventTarget {
 
   async #receiveOrderLines(id, arrived = [], { locationId } = {}) {
     const order = this.orderById(id);
-    if (!order || !OPEN_ORDER_STATUSES.has(order.status)) throw new Error('Order not found');
+    if (!order || !OPEN_ORDER_STATUSES.has(order.status)) throw new Error('未找到该采购单');
     const now = Date.now();
     const wanted = new Map((arrived || []).map((a) => [a.productId, Number(a.qty) || 0]));
     // A line may state what it actually cost this time; without one the
@@ -2154,7 +2154,7 @@ class Store extends EventTarget {
   async receiveOrder(id, { locationId } = {}) {
     return this.#stockChange(() => {
       const order = this.orderById(id);
-      if (!order || !OPEN_ORDER_STATUSES.has(order.status)) throw new Error('Order not found');
+      if (!order || !OPEN_ORDER_STATUSES.has(order.status)) throw new Error('未找到该采购单');
       const rest = order.lines
         .map((l) => ({ productId: l.productId, qty: lineRemaining(l) }))
         .filter((l) => l.qty > 0);
@@ -2173,14 +2173,14 @@ class Store extends EventTarget {
 
   async #closeOrderShort(id) {
     const order = this.orderById(id);
-    if (!order || !OPEN_ORDER_STATUSES.has(order.status)) throw new Error('Order not found');
+    if (!order || !OPEN_ORDER_STATUSES.has(order.status)) throw new Error('未找到该采购单');
     const short = order.lines.filter((l) => lineRemaining(l) > 0).length;
     order.status = 'closed';
     order.closedAt = Date.now();
     this.#log({
       kind: 'order',
-      name: `${order.reference}${order.supplierName ? `: ${order.supplierName}` : ''}`,
-      note: `Closed short; ${short} line${short === 1 ? '' : 's'} undelivered`,
+      name: `${order.reference}${order.supplierName ? `：${order.supplierName}` : ''}`,
+      note: `短缺结单，共 ${short} 项未到货`,
     });
     this.#emit();
     await this.#saveStock([[KV.orders, this.orders]]);
@@ -2203,8 +2203,8 @@ class Store extends EventTarget {
     order.cancelledAt = Date.now();
     this.#log({
       kind: 'order',
-      name: `${order.reference}${order.supplierName ? `: ${order.supplierName}` : ''}`,
-      note: 'Order cancelled',
+      name: `${order.reference}${order.supplierName ? `：${order.supplierName}` : ''}`,
+      note: '采购单已取消',
     });
     this.#emit();
     await this.#saveStock([[KV.orders, this.orders]]);
@@ -2223,13 +2223,13 @@ class Store extends EventTarget {
   }
 
   async #startStocktake({ locationId = null, category = '', blind = false, sortBy = 'name' } = {}) {
-    if (this.stocktake) throw new Error('A stocktake is already in progress');
+    if (this.stocktake) throw new Error('当前已有进行中的盘点任务');
     const rows = buildStocktakeRows(this.products, { locationId, category });
-    if (!rows.length) throw new Error('Nothing to count in that scope');
+    if (!rows.length) throw new Error('该范围内没有需要盘点的商品');
     const label = [
       locationId === null ? '' : this.locationName(locationId),
       category,
-    ].filter(Boolean).join(' · ') || 'Everything';
+    ].filter(Boolean).join(' · ') || '全部商品';
     const now = Date.now();
     this.stocktake = {
       id: uid(),
@@ -2315,14 +2315,14 @@ class Store extends EventTarget {
 
   async #applyStocktake() {
     const session = this.stocktake;
-    if (!session) throw new Error('No stocktake in progress');
+    if (!session) throw new Error('当前没有进行中的盘点任务');
     await this.saveSnapshot('stocktake');
     const now = Date.now();
     // Worked out before anything moves: the variances are measured
     // against what the app expected and valued at what the stock cost
     // when the count ran, which is what the record has to preserve.
     const variances = stocktakeVariances(session, this.products);
-    const ref = `Stocktake ${dateStamp(new Date(session.startedAt))}${session.scope.label && session.scope.label !== 'Everything' ? `: ${session.scope.label}` : ''}`;
+    const ref = `盘点单 ${dateStamp(new Date(session.startedAt))}${session.scope.label && session.scope.label !== '全部商品' && session.scope.label !== 'Everything' ? `：${session.scope.label}` : ''}`;
     const scopeLoc = session.scope.locationId;
     let adjusted = 0;
 
@@ -2462,7 +2462,7 @@ class Store extends EventTarget {
   async #addToTakeout(productId, { qty = 1 } = {}) {
     const session = this.takeout || await this.#startTakeout();
     const product = this.productById(productId);
-    if (!product) throw new Error('Product not found');
+    if (!product) throw new Error('未找到该商品');
     const existing = takeoutLineFor(session, productId);
     if (existing) {
       existing.qty = roundQty((Number(existing.qty) || 0) + (Number(qty) || 0), product.unit);
@@ -2572,8 +2572,8 @@ class Store extends EventTarget {
 
   async #applyTakeout() {
     const session = this.takeout;
-    if (!session) throw new Error('No take-out in progress');
-    if (!session.lines.length) throw new Error('Nothing in the basket');
+    if (!session) throw new Error('当前没有进行中的出库篮');
+    if (!session.lines.length) throw new Error('出库篮为空');
     await this.saveSnapshot('takeout');
     const now = Date.now();
     const ref = takeoutRef(session);
@@ -2670,7 +2670,7 @@ class Store extends EventTarget {
       committed++;
     }
 
-    if (!undone.length) throw new Error('Nothing in the basket could be taken out');
+    if (!undone.length) throw new Error('出库篮中没有可出库的库存');
 
     this.takeout = null;
     this.#emit();
@@ -2895,7 +2895,7 @@ class Store extends EventTarget {
     }
 
     if (created.length || updated.length) {
-      this.#log({ kind: 'import', name: `${created.length} added, ${updated.length} updated`, quantity: null });
+      this.#log({ kind: 'import', name: `新增 ${created.length} 件，更新 ${updated.length} 件`, quantity: null });
     }
     this.#emit();
     await this.#saveStock([
@@ -3026,7 +3026,7 @@ class Store extends EventTarget {
       this.#emit();
       return entry;
     } catch (err) {
-      throw new Error('Could not save the safety snapshot. Your data has not been replaced.', { cause: err });
+      throw new Error('无法保存安全快照，您的数据未被替换。', { cause: err });
     }
   }
 

@@ -27,21 +27,21 @@ export function openBuildForm(productId, { onSaved } = {}) {
     step: counted ? 1 : 'any',
     inputmode: counted ? 'numeric' : 'decimal',
     value: String(most > 0 ? 1 : 0),
-    'aria-label': 'How many to build',
+    'aria-label': '组装数量',
     'data-autofocus': '',
     oninput: update,
   });
 
   const locSelect = store.locations.length
-    ? el('select.select', { 'aria-label': 'Where the built kits land' },
+    ? el('select.select', { 'aria-label': '成品入库库位' },
       [...store.locations.map((l) => ({ id: l.id, name: l.name })), { id: UNASSIGNED, name: UNASSIGNED_LABEL }]
         .map((o) => el('option', { value: o.id, selected: o.id === (product.locationId || UNASSIGNED) }, o.name)))
     : null;
 
-  const noteInput = el('input.input', { maxLength: 120, placeholder: 'e.g. Saturday prep' });
+  const noteInput = el('input.input', { maxLength: 120, placeholder: '例如：周末备货组装' });
   const takes = el('div.item-list', { style: { marginTop: '8px' } });
   const summary = el('p.hint', { 'aria-live': 'polite' });
-  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Build');
+  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, '确认组装');
 
   const wanted = () => {
     const n = qtyInput.valueAsNumber;
@@ -60,10 +60,10 @@ export function openBuildForm(productId, { onSaved } = {}) {
       takes.append(el('div.item-row.row-stacks', {},
         el('span.item-ic', { className: `item-ic${short || row.missing ? ' warn' : ''}`, html: icon(short || row.missing ? 'alert' : 'package', 17) }),
         el('div.grow', {},
-          el('div.title', {}, row.product?.name || 'Deleted product'),
+          el('div.title', {}, row.product?.name || '已删除商品'),
           el('div.cell-sub', {}, row.missing
-            ? 'No longer in the products list. The recipe can’t be built'
-            : `${formatQtyIn(row.onHand, row.product.unit)} on hand · ${formatQtyIn(row.qty, row.product.unit)} per ${unitLabel(unit, 1)}`)
+            ? '已从商品档案中删除，无法按此配方组装'
+            : `现有 ${formatQtyIn(row.onHand, row.product.unit)} · 每${unitLabel(unit, 1)}消耗 ${formatQtyIn(row.qty, row.product.unit)}`)
         ),
         el('strong', { style: short ? { color: 'var(--warn)' } : null },
           `${formatQtyIn(need, row.product?.unit)} ${unitLabel(row.product?.unit, need)}`)
@@ -73,12 +73,12 @@ export function openBuildForm(productId, { onSaved } = {}) {
     submit.disabled = !enough;
     summary.textContent = !most
       ? (limit?.missing
-        ? 'A component is missing from the products list, so this can’t be built.'
-        : `Not enough ${limit?.product?.name || 'components'} to build even one.`)
+        ? '配方中有组件已被删除，暂无法组装。'
+        : `组件“${limit?.product?.name || '相关组件'}”库存不足，无法组装。`)
       : n > most
-        ? `Only ${formatQtyIn(most, unit)} can be built with what's on hand: ${limit?.product?.name} runs out first.`
-        : `Takes ${formatMoney(unitCost * (n || 0), store.settings.currency)} of components, `
-          + `and adds ${qtyWithUnit(n, unit)} at ${formatMoney(unitCost, store.settings.currency)} each.`;
+        ? `当前现有组件最多可组装 ${formatQtyIn(most, unit)}，“${limit?.product?.name}”将最先耗尽。`
+        : `将消耗价值 ${formatMoney(unitCost * (n || 0), store.settings.currency)} 的组件，`
+          + `并按每${unitLabel(unit, 1)} ${formatMoney(unitCost, store.settings.currency)} 的成本入库 ${qtyWithUnit(n, unit)}。`;
   }
 
   const form = el('form', {
@@ -93,37 +93,37 @@ export function openBuildForm(productId, { onSaved } = {}) {
           locationId: locSelect ? locSelect.value : undefined,
           note: noteInput.value,
         });
-        toast(`Built ${formatQtyIn(n, unit)} × ${product.name}`, { icon: 'boxes' });
+        toast(`已组装 ${formatQtyIn(n, unit)} × ${product.name}`, { icon: 'boxes' });
         modal.close();
         onSaved?.();
       } catch (err) {
         console.error(err);
         submit.disabled = false;
-        toast(err?.message || 'Couldn’t build. Check your connection', { icon: 'wifiOff' });
+        toast(err?.message || '组装失败，请检查网络连接', { icon: 'wifiOff' });
       }
     },
   },
     el('p.confirm-message', { style: { marginBottom: '12px' } },
       el('strong', {}, product.name),
       most > 0
-        ? `: enough components for ${formatQtyIn(most, unit)}.`
-        : ': not enough components to build any.'),
+        ? `：当前组件库存最多可组装 ${formatQtyIn(most, unit)}。`
+        : '：当前组件库存不足，暂无法组装。'),
     el('div.field', {},
-      el('label', { htmlFor: 'build-qty' }, 'How many'),
+      el('label', { htmlFor: 'build-qty' }, '组装数量'),
       Object.assign(qtyInput, { id: 'build-qty' })
     ),
     locSelect
       ? el('div.field', {},
-        el('label', { htmlFor: 'build-loc' }, 'Where they land'),
+        el('label', { htmlFor: 'build-loc' }, '入库库位'),
         el('div.select-wrap', {}, Object.assign(locSelect, { id: 'build-loc' }))
       )
       : null,
     el('div.field', {},
-      el('label', {}, 'Takes out of stock'),
+      el('label', {}, '需消耗组件'),
       takes
     ),
     el('div.field', {},
-      el('label', { htmlFor: 'build-note' }, 'Note'),
+      el('label', { htmlFor: 'build-note' }, '备注'),
       Object.assign(noteInput, { id: 'build-note' })
     ),
     summary,
@@ -132,7 +132,7 @@ export function openBuildForm(productId, { onSaved } = {}) {
 
   update();
   const modal = openModal({
-    title: 'Build',
+    title: '组装套装',
     content: form,
     unsaved: () => noteInput.value.trim() !== '',
   });

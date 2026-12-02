@@ -14,32 +14,21 @@ import { downloadFile, formatQty, dateStamp, timeAgo } from '../lib/util.js';
 import { DEFAULT_SAFETY_DAYS } from '../lib/demand.js';
 
 const THEMES = [
-  { key: 'system', label: 'System', icon: 'monitor' },
-  { key: 'light', label: 'Light', icon: 'sun' },
-  { key: 'dark', label: 'Dark', icon: 'moon' },
+  { key: 'system', label: '跟随系统', icon: 'monitor' },
+  { key: 'light', label: '浅色', icon: 'sun' },
+  { key: 'dark', label: '深色', icon: 'moon' },
 ];
 
-/**
- * Why an automatic snapshot was taken, for the restore row's subtitle.
- * One entry per reason the store passes to saveSnapshot — a missing one
- * reads as "saved automatically", which tells the user nothing about
- * what the snapshot sits in front of.
- */
 const SNAPSHOT_REASONS = {
-  erase: 'before erasing all data',
-  import: 'before a CSV import',
-  restore: 'before restoring a backup',
-  stocktake: 'before applying a stocktake',
+  erase: '清空数据前自动备份',
+  import: 'CSV 导入前自动备份',
+  restore: '恢复备份前自动备份',
+  stocktake: '提交盘点前自动备份',
+  takeout: '提交出库前自动备份',
 };
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/**
- * Persist a settings patch. Settings are applied optimistically, so a
- * write that doesn't land leaves the screen showing something the account
- * doesn't hold — reporting that is the difference between a preference
- * and a preference that survives a reload.
- */
 async function saveSettings(patch, okMessage = '') {
   try {
     await store.updateSettings(patch);
@@ -47,21 +36,19 @@ async function saveSettings(patch, okMessage = '') {
     return true;
   } catch (err) {
     console.error(err);
-    toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+    toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     return false;
   }
 }
 
 export async function confirmSignOut() {
-  // Signing out clears this device's offline mirror and write queue;
-  // changes that haven't reached the cloud yet would go with it.
   const unsynced = pendingWrites();
   const ok = await confirmDialog({
-    title: 'Sign out?',
+    title: '确认退出登录？',
     message: unsynced
-      ? `${unsynced} change${unsynced === 1 ? ' hasn’t' : 's haven’t'} synced to your local account yet and will be lost if you sign out now. Everything already synced stays safe.`
-      : 'Your inventory stays safe in your local account and will be here when you sign back in.',
-    confirmLabel: 'Sign out',
+      ? `当前有 ${unsynced} 项变更尚未同步，现在退出登录将导致这些离线变更丢失；已同步的数据均会安全保留。`
+      : '您的库存数据已安全保存在您的账户中，下次登录即可继续使用。',
+    confirmLabel: '退出登录',
     danger: unsynced > 0,
   });
   if (!ok) return;
@@ -89,7 +76,7 @@ function renderInto(root) {
      focus loss). */
   const exportSubText = () => {
     const n = store.products.length;
-    return `${formatQty(n)} product${n === 1 ? '' : 's'}, re-importable`;
+    return `共 ${formatQty(n)} 件商品，支持重新导入`;
   };
   const exportCount = el('span', {}, exportSubText());
   const backupList = el('div.settings-list');
@@ -102,21 +89,21 @@ function renderInto(root) {
 
   root.append(el('div.view-head', {},
     el('div', {},
-      el('h1.view-title', {}, 'Settings'),
-      el('p.view-sub', {}, 'Appearance, data, and your account')
+      el('h1.view-title', {}, '设置'),
+      el('p.view-sub', {}, '外观偏好、库存参数、数据备份与账户管理')
     )
   ));
 
   root.append(el('section', {},
-    el('h2.section-title', {}, 'Help & resources'),
+    el('h2.section-title', {}, '帮助与资源'),
     el('div.row', {},
-      el('a', { href: '/docs/', target: '_blank', rel: 'noopener' }, 'Documentation'),
-      el('a', { href: '/guides/', target: '_blank', rel: 'noopener' }, 'Practical guides')
+      el('a', { href: '/docs/', target: '_blank', rel: 'noopener' }, '使用文档'),
+      el('a', { href: '/guides/', target: '_blank', rel: 'noopener' }, '实战指南')
     )
   ));
 
   /* Appearance */
-  const themeSeg = el('div.segmented', { role: 'group', 'aria-label': 'Theme' },
+  const themeSeg = el('div.segmented', { role: 'group', 'aria-label': '外观主题' },
     THEMES.map((t) => el('button', {
       type: 'button',
       html: icon(t.icon, 14, 2),
@@ -144,11 +131,9 @@ function renderInto(root) {
 
   const currencySelect = el('select.select', {
     id: 'set-currency',
-    'aria-label': 'Currency',
+    'aria-label': '结算币种',
     onchange: async () => {
-      // Like the theme and threshold rows: a failed save goes back to
-      // showing what the account actually holds, not what was picked.
-      if (!await saveSettings({ currency: currencySelect.value }, 'Currency updated')) {
+      if (!await saveSettings({ currency: currencySelect.value }, '结算币种已更新')) {
         currencySelect.value = store.settings.currency;
       }
     },
@@ -162,17 +147,11 @@ function renderInto(root) {
     onchange: async () => {
       const n = lowInput.valueAsNumber;
       if (!Number.isFinite(n) || n < 0) { lowInput.value = String(store.settings.defaultLowStock); return; }
-      const ok = await saveSettings({ defaultLowStock: Math.round(n) }, 'Default threshold updated');
-      // Show what the account actually holds, not what was typed at it.
+      const ok = await saveSettings({ defaultLowStock: Math.round(n) }, '默认预警阈值已更新');
       if (!ok) lowInput.value = String(store.settings.defaultLowStock);
     },
   });
 
-  /* --- Reorder planning ---
-     Both feed suggestions only: a reorder point the form offers, and a
-     quantity the reorder list proposes. Nothing here writes a threshold
-     or places an order, which is why the defaults can be opinionated
-     without changing what the account holds. */
   const safetyInput = el('input.input', {
     id: 'set-safety',
     type: 'number', min: 0, max: 365, step: 1, inputmode: 'numeric',
@@ -181,7 +160,7 @@ function renderInto(root) {
     onchange: async () => {
       const n = safetyInput.valueAsNumber;
       if (!Number.isFinite(n) || n < 0) { safetyInput.value = String(store.settings.safetyDays); return; }
-      const ok = await saveSettings({ safetyDays: Math.min(365, Math.round(n)) }, 'Safety days updated');
+      const ok = await saveSettings({ safetyDays: Math.min(365, Math.round(n)) }, '安全库存天数已更新');
       safetyInput.value = String(store.settings.safetyDays);
       if (!ok) return;
     },
@@ -195,98 +174,96 @@ function renderInto(root) {
     onchange: async () => {
       const n = coverageInput.valueAsNumber;
       if (!Number.isFinite(n) || n < 0) { coverageInput.value = String(store.settings.coverageDays); return; }
-      const ok = await saveSettings({ coverageDays: Math.min(365, Math.round(n)) }, 'Coverage horizon updated');
+      const ok = await saveSettings({ coverageDays: Math.min(365, Math.round(n)) }, '目标备货天数已更新');
       coverageInput.value = String(store.settings.coverageDays);
       if (!ok) return;
     },
   });
 
   root.append(
-    el('h2.section-title', {}, 'Appearance'),
+    el('h2.section-title', {}, '外观'),
     el('div.settings-list', {},
       el('div.settings-row.row-stacks', {},
         el('div.grow', {},
-          el('div.title', {}, 'Theme'),
-          el('div.sub', {}, 'System follows your device setting')
+          el('div.title', {}, '界面主题'),
+          el('div.sub', {}, '“跟随系统”将自动适配当前设备深浅色模式')
         ),
         themeSeg
       )
     ),
 
-    el('h2.section-title', {}, 'Inventory'),
+    el('h2.section-title', {}, '库存参数'),
     el('div.settings-list', {},
       el('div.settings-row.row-stacks', {},
         el('div.grow', {},
-          el('label.title', { htmlFor: 'set-currency' }, 'Currency'),
-          el('div.sub', {}, 'Used for costs, prices, and stock value')
+          el('label.title', { htmlFor: 'set-currency' }, '结算币种'),
+          el('div.sub', {}, '用于采购成本、销售价格与库存货值展示')
         ),
         el('div.select-wrap.settings-control', {}, currencySelect)
       ),
       el('div.settings-row.row-stacks', {},
         el('div.grow', {},
-          el('label.title', { htmlFor: 'set-lowstock' }, 'Default low-stock threshold'),
-          el('div.sub', {}, 'Products without their own threshold alert at this count')
+          el('label.title', { htmlFor: 'set-lowstock' }, '默认低库存预警阈值'),
+          el('div.sub', {}, '未单独设置预警阈值的商品将按此数量触发预警')
         ),
         lowInput
       )
     ),
 
-    el('h2.section-title', {}, 'Reorder planning'),
+    el('h2.section-title', {}, '补货测算'),
     el('div.settings-list', {},
       el('div.settings-row.row-stacks', {},
         el('div.grow', {},
-          el('label.title', { htmlFor: 'set-safety' }, 'Safety days'),
-          el('div.sub', {}, 'Added to the supplier’s lead time when a reorder point is suggested, and what counts as “running out soon”')
+          el('label.title', { htmlFor: 'set-safety' }, '安全缓冲天数'),
+          el('div.sub', {}, '在供应商交货周期基础上额外预留的安全天数，用于推算补货线及判断“即将售罄”')
         ),
         safetyInput
       ),
       el('div.settings-row.row-stacks', {},
         el('div.grow', {},
-          el('label.title', { htmlFor: 'set-coverage' }, 'Coverage horizon'),
-          el('div.sub', {}, 'Days of demand a suggested order aims to carry. 0 keeps suggesting twice the threshold')
+          el('label.title', { htmlFor: 'set-coverage' }, '目标备货天数'),
+          el('div.sub', {}, '建议补货量默认覆盖的预计销售天数；填 0 则默认补足至预警阈值的两倍')
         ),
         coverageInput
       )
     ),
 
-    el('h2.section-title', {}, 'Data'),
+    el('h2.section-title', {}, '数据导入导出'),
     el('div.settings-list', {},
-      settingsButton('fileDown', 'Export products as CSV', exportCount, () => {
+      settingsButton('fileDown', '导出商品为 CSV', exportCount, () => {
         if (!store.products.length) {
-          toast('Nothing to export yet', { icon: 'info' });
+          toast('暂无可导出的商品', { icon: 'info' });
           return;
         }
-        // Sorted by name like the products view's export, so the same
-        // data always produces the same file wherever it's exported from.
         const csv = productsToCSV(sortProducts(store.products, 'name', 1), { locations: store.locations, suppliers: store.suppliers });
         downloadFile(`inventory-${dateStamp()}.csv`, csv);
-        toast('Export downloaded', { icon: 'fileDown' });
+        toast('商品 CSV 已下载', { icon: 'fileDown' });
       }),
-      settingsButton('fileUp', 'Import products from CSV', 'Match by SKU to update or add stock', () => openImporter())
+      settingsButton('fileUp', '从 CSV 导入商品', '按 SKU 匹配批量更新信息或累加库存', () => openImporter())
     ),
 
-    el('h2.section-title', {}, 'Backup & restore'),
+    el('h2.section-title', {}, '备份与恢复'),
     backupList,
     el('p.small.muted', { style: { margin: '8px 4px 0' } },
-      'A backup holds everything a CSV can’t: history, settings, and supplier and location details.'),
+      'JSON 完整备份包含 CSV 无法涵盖的全部数据：历史变动流水、系统设置、供应商及库位完整信息。'),
 
-    el('h2.section-title', {}, 'Danger zone'),
+    el('h2.section-title', {}, '危险操作'),
     el('div.settings-list', {},
-      settingsButton('trash', 'Erase all data', 'Removes every product, location, and supplier', async () => {
+      settingsButton('trash', '清空全部库存数据', '移除所有商品、库位、供应商及历史流水', async () => {
         const ok = await confirmDialog({
-          title: 'Erase everything?',
-          message: 'Products, locations, suppliers, and history are cleared from your inventory. A safety snapshot and recovery history stay in your account, so you can restore from this page afterwards.',
-          confirmLabel: 'Erase all data',
+          title: '确认清空全部数据？',
+          message: '所有商品、库位、供应商和历史流水都将被清除。系统会提前为您保存一份安全快照，清空后仍可在本页一键恢复。',
+          confirmLabel: '清空全部数据',
         });
         if (!ok) return;
         try {
           await store.wipeAll();
           await store.updateSettings({ onboarded: false });
-          toast('All data erased', { icon: 'trash' });
+          toast('全部数据已清空', { icon: 'trash' });
           location.hash = '#/';
         } catch (err) {
           console.error(err);
-          toast(err.message || 'Couldn’t erase. Check your connection', { icon: 'wifiOff' });
+          toast(err.message || '清空失败，请检查网络连接', { icon: 'wifiOff' });
         }
       }, { danger: true })
     )
@@ -311,28 +288,26 @@ function renderInto(root) {
     const snap = store.latestSnapshot();
     const snapProducts = snap?.counts?.products || 0;
     append(backupList, [
-      settingsButton('download', 'Download backup', 'One JSON file with everything in this account', async () => {
+      settingsButton('download', '下载完整备份', '导出包含全部库存、历史与配置的 JSON 文件', async () => {
         if (!store.hasData) {
-          toast('Nothing to back up yet', { icon: 'info' });
+          toast('暂无可备份的数据', { icon: 'info' });
           return;
         }
         let archives;
         try {
-          // A backup missing months it should hold is worse than no
-          // backup: restoring it deletes those months for real.
           archives = await store.loadAllArchives();
         } catch (err) {
           console.error(err);
-          toast('Couldn’t load older history for the backup. Check your connection and try again', { icon: 'wifiOff' });
+          toast('无法读取归档历史用于备份，请检查网络连接后重试', { icon: 'wifiOff' });
           return;
         }
         downloadFile(backupFilename(), JSON.stringify(buildBackup(store, Date.now(), archives), null, 2), 'application/json');
-        toast('Backup downloaded', { icon: 'download' });
+        toast('备份文件已下载', { icon: 'download' });
       }),
-      settingsButton('upload', 'Restore from backup', 'Replaces everything with a backup file', () => restoreInput.click()),
-      snap && settingsButton('rotateCcw', 'Restore automatic snapshot',
-        `${cap(timeAgo(snap.at))}, ${SNAPSHOT_REASONS[snap.reason] || 'saved automatically'}`
-          + ` · ${formatQty(snapProducts)} product${snapProducts === 1 ? '' : 's'}`,
+      settingsButton('upload', '从备份文件恢复', '使用 JSON 备份文件完整替换当前数据', () => restoreInput.click()),
+      snap && settingsButton('rotateCcw', '恢复自动安全快照',
+        `${timeAgo(snap.at)}（${SNAPSHOT_REASONS[snap.reason] || '系统自动保存'}）`
+          + ` · 共 ${formatQty(snapProducts)} 件商品`,
         () => restoreSnapshot(snap)),
     ]);
   }
@@ -344,7 +319,7 @@ function renderInto(root) {
     try {
       parsed = JSON.parse(await file.text());
     } catch {
-      toast('That file isn’t valid JSON', { icon: 'circleAlert' });
+      toast('该文件不是有效的 JSON 格式', { icon: 'circleAlert' });
       return;
     }
     const res = validateBackup(parsed);
@@ -352,11 +327,11 @@ function renderInto(root) {
       toast(res.error, { icon: 'circleAlert' });
       return;
     }
-    const made = res.exportedAt ? ` Made ${new Date(res.exportedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}.` : '';
+    const made = res.exportedAt ? ` 备份日期：${new Date(res.exportedAt).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric', year: 'numeric' })}。` : '';
     const ok = await confirmDialog({
-      title: 'Restore this backup?',
-      message: `${describeBackup(res.data)}.${made} Everything currently in your account is replaced. A snapshot of it is kept first.`,
-      confirmLabel: 'Restore',
+      title: '确认恢复此备份？',
+      message: `${describeBackup(res.data)}。${made}当前账户中的全部数据将被替换，系统会在替换前自动为您保留一份安全快照。`,
+      confirmLabel: '确认恢复',
       danger: false,
     });
     if (!ok) return;
@@ -366,13 +341,13 @@ function renderInto(root) {
   async function restoreSnapshot(snap) {
     const data = await store.readSnapshot(snap.id);
     if (!data) {
-      toast('That snapshot is no longer available', { icon: 'circleAlert' });
+      toast('该安全快照已不可用', { icon: 'circleAlert' });
       return;
     }
     const ok = await confirmDialog({
-      title: 'Restore the snapshot?',
-      message: `Your data as it was ${timeAgo(snap.at)}, ${SNAPSHOT_REASONS[snap.reason] || 'saved automatically'}: ${describeBackup(data)}. Everything currently in your account is replaced.`,
-      confirmLabel: 'Restore',
+      title: '确认恢复安全快照？',
+      message: `将恢复至 ${timeAgo(snap.at)}（${SNAPSHOT_REASONS[snap.reason] || '系统自动保存'}）时的数据：${describeBackup(data)}。当前数据将被替换。`,
+      confirmLabel: '确认恢复',
       danger: false,
     });
     if (!ok) return;
@@ -383,33 +358,30 @@ function renderInto(root) {
     try {
       await store.restoreBackup(data);
       applyTheme(store.settings.theme || 'system');
-      toast('Backup restored', { icon: 'rotateCcw' });
+      toast('备份恢复成功', { icon: 'rotateCcw' });
       location.hash = '#/';
     } catch (err) {
       console.error(err);
-      toast('Couldn’t restore. Check your connection', { icon: 'wifiOff' });
+      toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
-  /* Account: inside a Puter app window the platform owns the session, so
-     offering sign-out would break the host — hide it there. */
   const username = store.user?.username;
   const isPuterApp = typeof puter !== 'undefined' && puter.env === 'app';
   root.append(
-    el('h2.section-title', {}, 'Account'),
+    el('h2.section-title', {}, '账户'),
     el('div.settings-list', {},
       el('div.settings-row.row-stacks', {},
-        el('span.user-avatar', {}, (username || 'P').charAt(0).toUpperCase()),
+        el('span.user-avatar', {}, (username || '本').charAt(0).toUpperCase()),
         el('div.grow', {},
-          el('div.title', {}, username || 'Local user'),
-          el('div.sub', {}, isPuterApp ? 'Signed in' : 'Signed in cloud storage')
+          el('div.title', {}, username || '本地用户'),
+          el('div.sub', {}, isPuterApp ? '已登录' : '已连接存储空间')
         ),
-        !isPuterApp && el('button.btn.btn-secondary', { onclick: confirmSignOut }, 'Sign out')
+        !isPuterApp && el('button.btn.btn-secondary', { onclick: confirmSignOut }, '退出登录')
       )
     ),
     el('p.small.muted', { style: { margin: '18px 4px' } },
-      'Inventory stores everything in local storage. Powered by ',
-      el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'), '.')
+      '所有库存数据均安全保存在您的专属存储空间中。')
   );
 }
 

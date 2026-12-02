@@ -13,7 +13,7 @@ import { parseCSV, looksLikeHeader, autoMapColumns, rowsToDrafts, PRODUCT_COLUMN
 import { mergeImport, archivedMatches, kitStockMatches } from '../lib/inventory.js';
 
 /** Placeholder for a field the file has no column for. */
-const unstated = () => el('span.muted', { title: 'Not in this file; left as it is' }, '–');
+const unstated = () => el('span.muted', { title: '文件中无此列，将保持原值不变' }, '–');
 
 /** Per-dialog id prefix; see the mapping grid below. */
 let seq = 0;
@@ -40,8 +40,8 @@ export function openImporter({ onDone } = {}) {
       html: icon('fileUp', 30),
       onclick: () => fileInput.click(),
     },
-      el('span', {}, el('strong', {}, 'Choose a CSV file'), ' or drag it here'),
-      el('span.small.muted', {}, 'Columns like Name, SKU, Quantity, Location, Supplier, Purchase cost are detected automatically.')
+      el('span', {}, el('strong', {}, '选择 CSV 文件'), ' 或拖拽至此处'),
+      el('span.small.muted', {}, '系统将自动识别商品名称、SKU、库存数量、库位、供应商、采购成本等常见列。')
     );
     drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('dragover'); });
     drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
@@ -60,18 +60,18 @@ export function openImporter({ onDone } = {}) {
       rows = parseCSV(await file.text());
     } catch (err) {
       console.error(err);
-      toast('Couldn’t read that file', { icon: 'circleAlert' });
+      toast('无法读取该文件', { icon: 'circleAlert' });
       return;
     }
     if (!rows.length) {
-      toast('That file appears to be empty', { icon: 'circleAlert' });
+      toast('该文件内容为空', { icon: 'circleAlert' });
       return;
     }
     const hasHeader = looksLikeHeader(rows[0]);
-    const header = hasHeader ? rows[0] : rows[0].map((_, i) => `Column ${i + 1}`);
+    const header = hasHeader ? rows[0] : rows[0].map((_, i) => `第 ${i + 1} 列`);
     const dataRows = hasHeader ? rows.slice(1) : rows;
     if (!dataRows.length) {
-      toast('No data rows found below the header', { icon: 'circleAlert' });
+      toast('表头下方未找到任何数据行', { icon: 'circleAlert' });
       return;
     }
     // With a header stripped, the first data row is spreadsheet row 2 —
@@ -90,8 +90,8 @@ export function openImporter({ onDone } = {}) {
     const kitNote = el('p.import-note', { hidden: true });
     const errorsBox = el('div.import-errors', { hidden: true });
     const previewWrap = el('div.import-review');
-    const applyBtn = el('button.btn.btn-primary', {}, 'Import');
-    const backBtn = el('button.btn.btn-ghost', { onclick: () => renderPicker() }, 'Back');
+    const applyBtn = el('button.btn.btn-primary', {}, '开始导入');
+    const backBtn = el('button.btn.btn-ghost', { onclick: () => renderPicker() }, '返回');
 
     /* One import at a time: while one is applying, every control that
        could start another — or re-enable the button through refresh()
@@ -106,25 +106,18 @@ export function openImporter({ onDone } = {}) {
       applyBtn.setAttribute('aria-busy', String(busy));
       if (busy) {
         applyBtn.disabled = true;
-        applyBtn.textContent = 'Importing…';
+        applyBtn.textContent = '正在导入…';
       } else {
         refresh();
       }
     }
 
-    /* Column mapping: one select per product field. The label points at
-       its own select — nineteen field names sitting next to nineteen
-       comboboxes, and clicking one did nothing, alone among the app's
-       forms. Ids are per-dialog: a second importer opened while this one
-       is still animating out would otherwise aim its labels at the
-       dying one's selects. The richer aria-label stays the accessible
-       name ("Name, combobox" says nothing about which side it is). */
     const mapGrid = el('div.field-grid', {},
       PRODUCT_COLUMNS.map((col) => {
         const id = `${ns}-map-${col.key}`;
         const select = el('select.select', {
           id,
-          'aria-label': `CSV column for ${col.header}`,
+          'aria-label': `对应“${col.header}”的 CSV 列`,
           onchange: () => {
             const v = select.value === '' ? undefined : Number(select.value);
             if (v === undefined) delete mapping[col.key];
@@ -132,7 +125,7 @@ export function openImporter({ onDone } = {}) {
             refresh();
           },
         },
-          el('option', { value: '' }, 'Not in file'),
+          el('option', { value: '' }, '文件中无此列'),
           header.map((h, i) => el('option', { value: String(i), selected: mapping[col.key] === i }, h))
         );
         return el('div.field', {},
@@ -141,11 +134,11 @@ export function openImporter({ onDone } = {}) {
       })
     );
 
-    const modeSeg = el('div.segmented', { role: 'group', 'aria-label': 'When a SKU already exists' },
+    const modeSeg = el('div.segmented', { role: 'group', 'aria-label': 'SKU 已存在时的处理方式' },
       [
-        { key: 'update', label: 'Update product' },
-        { key: 'add', label: 'Add to stock' },
-        { key: 'skip', label: 'Skip row' },
+        { key: 'update', label: '更新商品信息' },
+        { key: 'add', label: '累加至库存' },
+        { key: 'skip', label: '跳过该行' },
       ].map((m) => el('button', {
         type: 'button',
         'aria-pressed': String(m.key === mode),
@@ -161,9 +154,9 @@ export function openImporter({ onDone } = {}) {
     const modeHint = el('p.hint');
 
     const MODE_HINTS = {
-      update: 'Writes only the columns mapped above; every other field stays as it is.',
-      add: 'Adds the row’s quantity to what’s already on hand, instead of replacing it.',
-      skip: 'Matched rows are left alone entirely; only new SKUs are added.',
+      update: '仅覆盖上方已映射的字段列，其余字段保持原值不变。',
+      add: '将导入行中的数量累加到现有库存上，而非直接覆盖原数量。',
+      skip: '匹配到已有 SKU 的行将被忽略，仅导入新增商品。',
     };
 
     let current = { drafts: [], errors: [] };
@@ -197,11 +190,11 @@ export function openImporter({ onDone } = {}) {
 
       clear(summary);
       append(summary, [
-        el('span', {}, el('strong', {}, String(merged.created.length)), ' new'),
-        el('span', {}, el('strong', {}, String(merged.updated.length)), ' updated'),
-        merged.skipped ? el('span', {}, el('strong', {}, String(merged.skipped)), ' skipped') : null,
+        el('span', {}, el('strong', {}, String(merged.created.length)), ' 项新增'),
+        el('span', {}, el('strong', {}, String(merged.updated.length)), ' 项更新'),
+        merged.skipped ? el('span', {}, el('strong', {}, String(merged.skipped)), ' 项跳过') : null,
         current.errors.length ? el('span', { style: { color: 'var(--warn)' } },
-          el('strong', {}, String(current.errors.length)), ' warning', current.errors.length === 1 ? '' : 's') : null,
+          el('strong', {}, String(current.errors.length)), ' 条警告') : null,
       ]);
 
       /* Stock landing on a product nobody can see is nearly always a
@@ -209,10 +202,10 @@ export function openImporter({ onDone } = {}) {
       const archivedHits = mode === 'skip' ? 0 : archivedMatches(store.products, current.drafts);
       archivedNote.hidden = !archivedHits;
       archivedNote.textContent = archivedHits
-        ? `${archivedHits} row${archivedHits === 1 ? '' : 's'} match${archivedHits === 1 ? 'es' : ''} an archived product. ${
+        ? `有 ${archivedHits} 行匹配到已归档商品。${
           mode === 'add'
-            ? 'Their stock changes, but they stay archived and hidden. Restore them first if that isn’t what you want.'
-            : 'They stay archived unless the file’s Archived column says otherwise.'}`
+            ? '其库存会更新，但商品仍保持归档隐藏状态；如非预期，请先恢复这些商品。'
+            : '除非文件中“已归档”列另有指定，否则将维持归档状态。'}`
         : '';
 
       /* A quantity for a kit sold from components goes nowhere: the kit
@@ -221,25 +214,23 @@ export function openImporter({ onDone } = {}) {
       const kitHits = mode === 'skip' ? 0 : kitStockMatches(store.products, current.drafts);
       kitNote.hidden = !kitHits;
       kitNote.textContent = kitHits
-        ? `${kitHits} row${kitHits === 1 ? '' : 's'} give${kitHits === 1 ? 's' : ''} a quantity to a product sold as a kit. `
-          + `A kit like that holds stock through its components, so ${kitHits === 1 ? 'that quantity is' : 'those quantities are'} left out; `
-          + 'everything else on the row still imports.'
+        ? `有 ${kitHits} 行为“按套装销售”的商品指定了库存数量。此类套装通过组件计算可售量，不单独存货，因此其数量将被忽略，其他字段照常导入。`
         : '';
 
       errorsBox.hidden = !current.errors.length;
       clear(errorsBox);
       for (const e of current.errors.slice(0, 40)) {
-        errorsBox.append(el('div', {}, `Row ${e.line}: ${e.message}`));
+        errorsBox.append(el('div', {}, `第 ${e.line} 行：${e.message}`));
       }
-      if (current.errors.length > 40) errorsBox.append(el('div', {}, `and ${current.errors.length - 40} more`));
+      if (current.errors.length > 40) errorsBox.append(el('div', {}, `另有 ${current.errors.length - 40} 条警告`));
 
       /* Preview: first rows as they will be imported. */
       clear(previewWrap);
       const shown = current.drafts.slice(0, 8);
       previewWrap.append(el('table.table', {},
         el('thead', {}, el('tr', {},
-          ['Name', 'SKU', 'Category', 'Qty', 'Location', 'Supplier', 'Cost'].map((h) =>
-            el(h === 'Qty' || h === 'Cost' ? 'th.num' : 'th', { scope: 'col' }, h))
+          ['商品名称', 'SKU 编号', '分类', '数量', '库位', '供应商', '采购成本'].map((h) =>
+            el(h === '数量' || h === '采购成本' ? 'th.num' : 'th', { scope: 'col' }, h))
         )),
         el('tbody', {}, shown.map((dr) => el('tr', {},
           el('td', {}, el('div.cell-main', {}, dr.name)),
@@ -259,28 +250,28 @@ export function openImporter({ onDone } = {}) {
       ));
       if (current.drafts.length > shown.length) {
         previewWrap.append(el('p.small.muted', { style: { padding: '8px 12px' } },
-          `and ${current.drafts.length - shown.length} more rows`));
+          `另有 ${current.drafts.length - shown.length} 行未在预览中显示`));
       }
 
       applyBtn.disabled = applying || !current.drafts.length;
       applyBtn.textContent = current.drafts.length
-        ? `Import ${current.drafts.length} row${current.drafts.length === 1 ? '' : 's'}`
-        : 'Nothing to import';
+        ? `导入 ${current.drafts.length} 行数据`
+        : '无可导入数据';
     }
 
     append(body, [
-      el('h3.section-title', {}, 'Columns'),
+      el('h3.section-title', {}, '列映射'),
       mapGrid,
-      el('h3.section-title', {}, 'If a SKU already exists'),
+      el('h3.section-title', {}, '若 SKU 已存在'),
       el('div.field', {}, modeSeg, modeHint),
-      el('h3.section-title', {}, 'Preview'),
+      el('h3.section-title', {}, '导入预览'),
       summary,
       archivedNote,
       kitNote,
       previewWrap,
       errorsBox,
       store.hasData && el('p.small.muted', { style: { margin: '12px 0 0', display: 'flex', gap: '7px' }, html: icon('shield', 15, 2) },
-        el('span', {}, 'A snapshot of your current data is saved first. You can restore it from Settings.')),
+        el('span', {}, '导入前系统会自动保存当前数据快照，之后可随时前往“设置”恢复。')),
       el('div.row.row-end', {},
         backBtn,
         applyBtn
@@ -292,13 +283,13 @@ export function openImporter({ onDone } = {}) {
       setBusy(true);
       try {
         const res = await store.applyImport(current.drafts, mode);
-        toast(`Imported: ${res.created} new, ${res.updated} updated${res.skipped ? `, ${res.skipped} skipped` : ''}`);
+        toast(`导入完成：新增 ${res.created} 项，更新 ${res.updated} 项${res.skipped ? `，跳过 ${res.skipped} 项` : ''}`);
         modal.close();
         onDone?.();
       } catch (err) {
         console.error(err);
         setBusy(false);
-        toast('Import failed. Check your connection', { icon: 'wifiOff' });
+        toast('导入失败，请检查网络连接', { icon: 'wifiOff' });
       }
     });
 
@@ -309,7 +300,7 @@ export function openImporter({ onDone } = {}) {
   // the drop zone; an empty panel would only be focusable itself.
   renderPicker();
   const modal = openModal({
-    title: 'Import products from CSV',
+    title: '从 CSV 导入商品',
     content: body,
     wide: true,
     unsaved: () => reviewing,

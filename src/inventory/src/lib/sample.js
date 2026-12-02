@@ -17,16 +17,16 @@ export function sampleDataset(store) {
   const sup = { nordic: uid(), apex: uid(), brightline: uid(), paperTrail: uid() };
 
   const locations = [
-    { id: loc.warehouse, name: 'Main warehouse', note: 'Aisle-bin coded, e.g. A3-12', createdAt: now - 90 * d },
-    { id: loc.storefront, name: 'Storefront', note: 'Shelf stock on the floor', createdAt: now - 90 * d },
-    { id: loc.backroom, name: 'Back room', note: 'Overflow and returns', createdAt: now - 60 * d },
+    { id: loc.warehouse, name: '中心主仓库', note: '按巷道货位编码，如 A3-12', createdAt: now - 90 * d },
+    { id: loc.storefront, name: '前厅门店', note: '门市展柜与货架现货', createdAt: now - 90 * d },
+    { id: loc.backroom, name: '后仓备货间', note: '溢流备货与退换货暂存区', createdAt: now - 60 * d },
   ];
 
   const suppliers = [
-    { id: sup.nordic, name: 'Nordic Components', contact: 'Anna Lindqvist', email: 'orders@nordiccomponents.example', phone: '+46 8 555 0142', website: 'nordiccomponents.example', notes: 'Net 30. Free shipping over 500.', createdAt: now - 90 * d },
-    { id: sup.apex, name: 'Apex Electronics', contact: 'Marcus Chen', email: 'sales@apexelectronics.example', phone: '+1 415 555 0187', website: 'apexelectronics.example', notes: 'Weekly delivery, order by Thursday.', createdAt: now - 85 * d },
-    { id: sup.brightline, name: 'Brightline Cables', contact: 'Priya Nair', email: 'hello@brightline.example', phone: '+44 20 7946 0011', website: '', notes: '', createdAt: now - 70 * d },
-    { id: sup.paperTrail, name: 'PaperTrail Supplies', contact: 'Jonas Weber', email: 'support@papertrail.example', phone: '+49 30 555 0199', website: 'papertrail.example', notes: 'Bulk discounts from 50 units.', createdAt: now - 40 * d },
+    { id: sup.nordic, name: '华信办公家居', contact: '林静怡', email: 'orders@huaxin-office.example', phone: '021-5550-0142', website: 'huaxin-office.example', notes: '月结 30 天，满 500 免运费。', createdAt: now - 90 * d },
+    { id: sup.apex, name: '智联数码科技', contact: '陈明轩', email: 'sales@zhilian-tech.example', phone: '0755-5550-0187', website: 'zhilian-tech.example', notes: '每周固定配送，周四前截单。', createdAt: now - 85 * d },
+    { id: sup.brightline, name: '明线电子配件', contact: '周子涵', email: 'hello@mingxian-cables.example', phone: '0512-5550-0011', website: '', notes: '', createdAt: now - 70 * d },
+    { id: sup.paperTrail, name: '晨光纸品文具行', contact: '王建国', email: 'support@chenpaper.example', phone: '010-5550-0199', website: 'chenpaper.example', notes: '单品满 50 件享批发折扣。', createdAt: now - 40 * d },
   ];
 
   const P = (name, sku, category, quantity, locationId, supplierId, cost, price, lowStock, notes, ageDays, extra = {}) => ({
@@ -39,35 +39,35 @@ export function sampleDataset(store) {
   });
 
   const products = [
-    P('Wireless Mouse M310', 'WM-M310', 'Peripherals', 42, loc.warehouse, sup.apex, 11.5, 24.99, 10, '', 80,
+    P('无线静音鼠标 M310', 'WM-M310', '外设配件', 42, loc.warehouse, sup.apex, 11.5, 24.99, 10, '', 80,
       { barcode: '5901234123457' }),
-    P('Mechanical Keyboard K87', 'KB-K87', 'Peripherals', 18, loc.warehouse, sup.apex, 38, 79, 8, 'Brown switches', 78,
+    P('机械键盘 K87（茶轴）', 'KB-K87', '外设配件', 18, loc.warehouse, sup.apex, 38, 79, 8, '茶轴手感，87键紧凑布局', 78,
       { barcode: '4006381333931' }),
-    P('USB-C Cable 1m', 'CB-UC1M', 'Cables', 6, loc.storefront, sup.brightline, 2.1, 7.99, 15, 'Braided', 75,
+    P('USB-C 快充数据线 1米', 'CB-UC1M', '线材连接', 6, loc.storefront, sup.brightline, 2.1, 7.99, 15, '尼龙编织外皮', 75,
       { barcode: '0123456789012' }),
-    P('USB-C Cable 2m', 'CB-UC2M', 'Cables', 0, loc.storefront, sup.brightline, 2.9, 9.99, 15, 'Braided', 75),
+    P('USB-C 快充数据线 2米', 'CB-UC2M', '线材连接', 0, loc.storefront, sup.brightline, 2.9, 9.99, 15, '尼龙编织外皮', 75),
     // Split across two places, so the location breakdown has something
     // to show the moment the sample data loads.
-    P('HDMI Cable 2m', 'CB-HD2M', 'Cables', 64, loc.warehouse, sup.brightline, 3.4, 12.5, 20, '', 70,
+    P('HDMI 高清视频线 2米', 'CB-HD2M', '线材连接', 64, loc.warehouse, sup.brightline, 3.4, 12.5, 20, '', 70,
       { stock: { [loc.warehouse]: 46, [loc.storefront]: 18 } }),
-    P('27in Monitor QHD', 'MN-27Q', 'Displays', 9, loc.warehouse, sup.apex, 148, 259, 4, '', 66),
-    P('Laptop Stand Alu', 'ST-ALU1', 'Accessories', 23, loc.storefront, sup.nordic, 14.2, 34.9, 6, '', 60),
-    P('Webcam 1080p', 'WC-1080', 'Peripherals', 3, loc.backroom, sup.apex, 22, 49, 5, 'Returns checked OK', 58),
-    P('Noise-Cancel Headset H700', 'HS-H700', 'Audio', 12, loc.warehouse, sup.apex, 61, 129, 5, '', 55),
-    P('Desk Lamp LED', 'LP-LED2', 'Office', 31, loc.storefront, sup.nordic, 9.8, 21.5, 8, 'Warm white', 50),
-    P('Notebook A5 Dotted', 'NB-A5D', 'Stationery', 140, loc.storefront, sup.paperTrail, 1.15, 4.5, 40, '3-pack', 45),
-    P('Gel Pen 0.5 Black', 'PN-G05B', 'Stationery', 60, loc.storefront, sup.paperTrail, 0.3, 0.83, 24, '', 45,
-      { packSize: 12, packName: 'box' }),
-    P('Solder Wire 0.8mm', 'SW-08MM', 'Consumables', 4.25, loc.warehouse, sup.nordic, 18, 0, 2, 'Sold by weight', 42,
+    P('27英寸 2K 护眼显示器', 'MN-27Q', '显示设备', 9, loc.warehouse, sup.apex, 148, 259, 4, '', 66),
+    P('铝合金笔记本散热支架', 'ST-ALU1', '桌面配件', 23, loc.storefront, sup.nordic, 14.2, 34.9, 6, '', 60),
+    P('1080P 高清网络摄像头', 'WC-1080', '外设配件', 3, loc.backroom, sup.apex, 22, 49, 5, '退货质检完好', 58),
+    P('主动降噪头戴耳机 H700', 'HS-H700', '音频设备', 12, loc.warehouse, sup.apex, 61, 129, 5, '', 55),
+    P('LED 折叠护眼台灯', 'LP-LED2', '办公电器', 31, loc.storefront, sup.nordic, 9.8, 21.5, 8, '暖白光无频闪', 50),
+    P('A5 点阵笔记本（3本装）', 'NB-A5D', '文具纸品', 140, loc.storefront, sup.paperTrail, 1.15, 4.5, 40, '3本塑封装', 45),
+    P('0.5mm 黑色中性笔', 'PN-G05B', '文具纸品', 60, loc.storefront, sup.paperTrail, 0.3, 0.83, 24, '', 45,
+      { packSize: 12, packName: '盒' }),
+    P('0.8mm 环保焊锡丝', 'SW-08MM', '工装耗材', 4.25, loc.warehouse, sup.nordic, 18, 0, 2, '按重量计价', 42,
       { unit: 'kg', price: null }),
-    P('Cable Sleeving', 'CS-BLK', 'Consumables', 128.5, loc.warehouse, sup.brightline, 0.4, 1.2, 50, 'Cut to length', 38,
+    P('黑色编织理线套管', 'CS-BLK', '工装耗材', 128.5, loc.warehouse, sup.brightline, 0.4, 1.2, 50, '按米剪裁', 38,
       { unit: 'm', price: null }),
-    P('Printer Paper A4 500', 'PP-A450', 'Stationery', 0, loc.backroom, sup.paperTrail, 3.9, 8.5, 12, '80gsm', 40),
-    P('Ergonomic Chair Pro', 'CH-ERGP', 'Furniture', 7, loc.warehouse, sup.nordic, 189, 399, 3, '', 35),
-    P('Standing Desk 120cm', 'DK-ST12', 'Furniture', 4, loc.warehouse, sup.nordic, 240, 499, 2, '', 35),
-    P('Cable Organizer Set', 'OR-CBL5', 'Accessories', 2, loc.storefront, sup.brightline, 4.5, 12.9, 10, '5-piece', 30),
-    P('Power Strip 6-way', 'PW-6WAY', 'Accessories', 26, loc.warehouse, sup.brightline, 6.8, 15.9, 8, 'Surge protected', 28),
-    P('Monitor Arm Single', 'MA-SGL1', 'Accessories', 11, loc.warehouse, sup.nordic, 19.5, 44.9, 4, '', 20),
+    P('A4 复印纸 80g（500张/包）', 'PP-A450', '文具纸品', 0, loc.backroom, sup.paperTrail, 3.9, 8.5, 12, '80克高白', 40),
+    P('人体工学办公椅 Pro', 'CH-ERGP', '办公家具', 7, loc.warehouse, sup.nordic, 189, 399, 3, '', 35),
+    P('120cm 智能电动升降桌', 'DK-ST12', '办公家具', 4, loc.warehouse, sup.nordic, 240, 499, 2, '', 35),
+    P('桌面理线收纳五件套', 'OR-CBL5', '桌面配件', 2, loc.storefront, sup.brightline, 4.5, 12.9, 10, '5件套装', 30),
+    P('六位防雷抗浪涌插线板', 'PW-6WAY', '桌面配件', 26, loc.warehouse, sup.brightline, 6.8, 15.9, 8, '带过载保护开关', 28),
+    P('单屏气弹簧显示器支架', 'MA-SGL1', '桌面配件', 11, loc.warehouse, sup.nordic, 19.5, 44.9, 4, '', 20),
   ];
 
   const byName = (n) => products.find((p) => p.name === n);
@@ -79,15 +79,15 @@ export function sampleDataset(store) {
   });
 
   const activity = [
-    act('remove', 'Solder Wire 0.8mm', -0.75, 4.25, 'Bench work', 3),
-    act('add', 'Gel Pen 0.5 Black', 24, 60, '2 boxes received', 4),
-    act('add', 'Wireless Mouse M310', 24, 42, 'PO #1042 received', 5),
-    act('remove', 'USB-C Cable 1m', -9, 6, 'Storefront restock', 8),
-    act('remove', 'USB-C Cable 2m', -4, 0, 'Sold out', 26),
-    act('recount', 'Notebook A5 Dotted', -3, 140, 'Cycle count', 30),
-    act('add', 'Desk Lamp LED', 12, 31, 'PO #1039 received', 52),
-    act('remove', 'Printer Paper A4 500', -12, 0, 'Office order', 75),
-    act('add', 'Ergonomic Chair Pro', 5, 7, 'PO #1035 received', 96),
+    act('remove', '0.8mm 环保焊锡丝', -0.75, 4.25, '维修台领料', 3),
+    act('add', '0.5mm 黑色中性笔', 24, 60, '到货入库 2 盒', 4),
+    act('add', '无线静音鼠标 M310', 24, 42, '采购单 #1042 收货', 5),
+    act('remove', 'USB-C 快充数据线 1米', -9, 6, '前厅门店补货领用', 8),
+    act('remove', 'USB-C 快充数据线 2米', -4, 0, '门店售罄', 26),
+    act('recount', 'A5 点阵笔记本（3本装）', -3, 140, '周期循环盘点', 30),
+    act('add', 'LED 折叠护眼台灯', 12, 31, '采购单 #1039 收货', 52),
+    act('remove', 'A4 复印纸 80g（500张/包）', -12, 0, '行政办公领用', 75),
+    act('add', '人体工学办公椅 Pro', 5, 7, '采购单 #1035 收货', 96),
   ];
 
   return {

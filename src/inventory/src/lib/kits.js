@@ -28,8 +28,8 @@ import { roundQty, isCountUnit, qtyValue } from './units.js';
 import { round2, asList } from './util.js';
 
 export const KIT_MODES = [
-  { key: 'build', label: 'Build it', hint: 'Make it ahead of time: components out, kit in' },
-  { key: 'sell', label: 'Sell as a kit', hint: 'Holds no stock of its own; selling one removes its components' },
+  { key: 'build', label: '预组装套装', hint: '提前组装入库：扣减组件库存，增加套装库存' },
+  { key: 'sell', label: '按套装销售', hint: '自身不单独存货；售出时自动扣减对应组件库存' },
 ];
 
 const MODES = new Set(KIT_MODES.map((m) => m.key));
@@ -160,8 +160,8 @@ export function kitUnitCost(product, products = []) {
 /** "2 × Coffee beans, 1 × Cup" — a recipe in one line. */
 export function recipeSummary(product, products = []) {
   return componentRows(product, products)
-    .map((row) => `${formatCount(row.qty, row.product?.unit)} × ${row.product?.name || 'deleted product'}`)
-    .join(', ');
+    .map((row) => `${formatCount(row.qty, row.product?.unit)} × ${row.product?.name || '已删除商品'}`)
+    .join('、');
 }
 
 const formatCount = (n, unit) => (isCountUnit(unit) ? String(Math.round(n)) : String(Math.round(n * 1000) / 1000));

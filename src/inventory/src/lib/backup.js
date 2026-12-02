@@ -59,17 +59,15 @@ export function backupCounts(data) {
   return counts;
 }
 
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-/** "312 products, 4 locations, 2 suppliers, 180 history entries" */
+/** "312 件商品、4 个库位、2 家供应商、180 条历史记录" */
 export function describeBackup(data) {
   const c = backupCounts(data);
   return [
-    plural(c.products, 'product'),
-    plural(c.locations, 'location'),
-    plural(c.suppliers, 'supplier'),
-    plural(c.activity, 'history entry', 'history entries'),
-  ].join(', ');
+    `${c.products} 件商品`,
+    `${c.locations} 个库位`,
+    `${c.suppliers} 家供应商`,
+    `${c.activity} 条历史记录`,
+  ].join('、');
 }
 
 /**
@@ -80,15 +78,15 @@ export function describeBackup(data) {
  */
 export function validateBackup(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return { ok: false, error: 'That file isn’t an Inventory backup.' };
+    return { ok: false, error: '该文件不是有效的库存管理备份文件。' };
   }
   const body = raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data) ? raw.data : raw;
   const present = COLLECTIONS.filter((k) => Array.isArray(body[k]));
   if (!present.length) {
-    return { ok: false, error: 'That file doesn’t contain any inventory data.' };
+    return { ok: false, error: '该文件不包含任何库存数据。' };
   }
   if (raw.version && Number(raw.version) > BACKUP_VERSION) {
-    return { ok: false, error: 'That backup was made by a newer version of Inventory.' };
+    return { ok: false, error: '该备份由更高版本的库存管理生成，暂无法导入。' };
   }
   const data = {
     settings: body.settings && typeof body.settings === 'object' && !Array.isArray(body.settings) ? body.settings : {},

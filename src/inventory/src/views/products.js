@@ -28,24 +28,24 @@ import { deletePhoto } from '../lib/photos.js';
 import { toast } from '../ui/toast.js';
 
 const STATUS_CHIPS = [
-  { key: '', label: 'All' },
-  { key: 'alerts', label: 'Needs attention' },
-  { key: 'low', label: 'Low stock' },
-  { key: 'out', label: 'Out of stock' },
+  { key: '', label: '全部' },
+  { key: 'alerts', label: '需关注' },
+  { key: 'low', label: '库存预警' },
+  { key: 'out', label: '已缺货' },
   // Only worth offering once the log knows something is emptying faster
   // than it can be restocked — the chip has nothing to show otherwise.
-  { key: 'cover', label: 'Running out soon', when: (ctx) => ctx.demand.urgent.size > 0 },
+  { key: 'cover', label: '即将售罄', when: (ctx) => ctx.demand.urgent.size > 0 },
   // "Below minimum" is a question about one place; with a location
   // filter on it names that place, and without one it means anywhere.
   {
     key: 'belowmin',
-    label: (ctx) => (store.locationById(ctx.locationId) ? 'Below minimum here' : 'Below minimum'),
+    label: (ctx) => (store.locationById(ctx.locationId) ? '本库位低于下限' : '低于库位下限'),
     when: () => store.products.some((p) => !p.archived && hasMinimums(p)),
   },
   // Only worth offering once a product tracks expiry dates.
-  { key: 'expiring', label: 'Expiring soon', when: () => store.products.some((p) => p.trackExpiry && !p.archived) },
+  { key: 'expiring', label: '临期/过期', when: () => store.products.some((p) => p.trackExpiry && !p.archived) },
   // Only worth offering once something is archived.
-  { key: 'archived', label: 'Archived', when: () => store.products.some((p) => p.archived) },
+  { key: 'archived', label: '已归档', when: () => store.products.some((p) => p.archived) },
 ];
 
 export function productsView() {
@@ -64,7 +64,7 @@ export function productsView() {
 
   const listWrap = el('div');
   const countLine = el('p.small.muted', { 'aria-live': 'polite', style: { margin: '0 0 10px' } });
-  const bulkBar = el('div.bulk-bar', { hidden: true, role: 'region', 'aria-label': 'Bulk actions' });
+  const bulkBar = el('div.bulk-bar', { hidden: true, role: 'region', 'aria-label': '批量操作' });
 
   /* One layout at a time. The table and the cards show the same rows
      for different pointers, and CSS hides whichever doesn't apply — so
@@ -142,8 +142,8 @@ export function productsView() {
     // SKUs and barcodes are typed and scanned in here as often as names.
     ...CODE_FIELD,
     type: 'search',
-    placeholder: 'Search name, SKU, barcode, bin, or category',
-    'aria-label': 'Search products',
+    placeholder: '搜索名称、SKU、条码、货位号或分类',
+    'aria-label': '搜索商品',
     oninput: debounce(() => { state.query = search.value; renderList(); }, 150),
   });
 
@@ -172,7 +172,7 @@ export function productsView() {
       if (!selectMode) selected.clear();
       renderList();
     },
-  }, 'Select');
+  }, '多选');
 
   /* What the activity log knows about how fast things leave: a rate per
      product, the days of cover that implies, and which shelves will
@@ -196,7 +196,7 @@ export function productsView() {
     return { rates, days, enough, cover, urgent };
   }
 
-  const chips = el('div.chips', { role: 'group', 'aria-label': 'Stock status filter' });
+  const chips = el('div.chips', { role: 'group', 'aria-label': '库存状态筛选' });
   function renderChips() {
     clear(chips);
     // What a chip needs to decide whether it applies, and what to call
@@ -225,12 +225,12 @@ export function productsView() {
     }
   }
 
-  const locSelect = filterSelect('Filter by location',
+  const locSelect = filterSelect('按库位筛选',
     () => [...store.locations, { id: NO_LOCATION, name: UNASSIGNED_LABEL }],
     // renderChips too: "Below minimum here" names the place the picker
     // holds, so it has to be rebuilt when that changes.
     (v) => { state.locationId = v; syncUrl(); renderChips(); renderList(); },
-    'All locations');
+    '全部库位');
   if (state.locationId) {
     locSelect.value = state.locationId;
     // A shared or stale URL can name a location that no longer exists;
@@ -238,14 +238,14 @@ export function productsView() {
     // filter is on.
     if (locSelect.value !== state.locationId) { state.locationId = ''; syncUrl(); }
   }
-  const supSelect = filterSelect('Filter by supplier', () => store.suppliers, (v) => { state.supplierId = v; syncUrl(); renderList(); }, 'All suppliers');
+  const supSelect = filterSelect('按供应商筛选', () => store.suppliers, (v) => { state.supplierId = v; syncUrl(); renderList(); }, '全部供应商');
   if (state.supplierId) {
     supSelect.value = state.supplierId;
     if (supSelect.value !== state.supplierId) { state.supplierId = ''; syncUrl(); }
   }
-  const catSelect = filterSelect('Filter by category',
+  const catSelect = filterSelect('按分类筛选',
     () => categoriesOf(store.products).map((c) => ({ id: c, name: c })),
-    (v) => { state.category = v; syncUrl(); renderList(); }, 'All categories');
+    (v) => { state.category = v; syncUrl(); renderList(); }, '全部分类');
   if (state.category) {
     catSelect.value = state.category;
     if (catSelect.value !== state.category) { state.category = ''; syncUrl(); }
@@ -277,19 +277,19 @@ export function productsView() {
   root.append(
     el('div.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Products'),
-        el('p.view-sub', {}, 'Everything you stock, in one list')
+        el('h1.view-title', {}, '商品档案'),
+        el('p.view-sub', {}, '全部在库商品信息一站式集中管理')
       ),
       el('div.view-actions', {},
-        el('button.btn.btn-secondary.scan-btn', { html: icon('barcode', 16, 2), onclick: () => startScanning() }, ' Scan'),
-        el('button.btn.btn-secondary', { html: icon('fileUp', 16, 2), onclick: () => openImporter() }, ' Import'),
-        el('button.btn.btn-secondary', { html: icon('fileDown', 16, 2), onclick: exportCSV }, ' Export'),
+        el('button.btn.btn-secondary.scan-btn', { html: icon('barcode', 16, 2), onclick: () => startScanning() }, ' 扫码'),
+        el('button.btn.btn-secondary', { html: icon('fileUp', 16, 2), onclick: () => openImporter() }, ' 导入'),
+        el('button.btn.btn-secondary', { html: icon('fileDown', 16, 2), onclick: exportCSV }, ' 导出'),
         el('button.btn.btn-secondary', {
           html: icon('printer', 16, 2),
-          title: 'Print the list as filtered',
+          title: '按当前筛选结果打印清单',
           onclick: () => printView(),
-        }, ' Print'),
-        el('button.btn.btn-primary', { html: icon('plus', 16, 2.2), onclick: () => openProductForm() }, ' Add product')
+        }, ' 打印'),
+        el('button.btn.btn-primary', { html: icon('plus', 16, 2.2), onclick: () => openProductForm() }, ' 添加商品')
       )
     ),
     el('div.toolbar', {},
@@ -340,28 +340,28 @@ export function productsView() {
     const anyActive = picked.some((p) => !p.archived);
     clear(bulkBar);
     bulkBar.append(el('div.bulk-bar-inner', {},
-      el('strong', {}, `${ids.length} selected`),
+      el('strong', {}, `已选 ${ids.length} 项`),
       el('div.grow'),
       el('button.btn.btn-secondary', {
         type: 'button', html: icon('edit', 15, 2),
         onclick: () => openBulkEditForm(ids, { onSaved: () => { selected.clear(); renderList(); } }),
-      }, ' Edit'),
+      }, ' 批量编辑'),
       el('button.btn.btn-secondary', {
         type: 'button', html: icon('fileDown', 15, 2), onclick: () => exportSelected(picked),
-      }, ' Export'),
+      }, ' 导出'),
       el('button.btn.btn-secondary', {
         type: 'button', html: icon('barcode', 15, 2),
         onclick: () => openLabelForm(ids),
-      }, ' Labels'),
+      }, ' 打印标签'),
       el('button.btn.btn-secondary', {
         type: 'button', html: icon(anyActive ? 'archive' : 'archiveRestore', 15, 2),
         onclick: () => bulkArchive(ids, anyActive),
-      }, anyActive ? ' Archive' : ' Restore'),
+      }, anyActive ? ' 归档' : ' 恢复'),
       el('button.btn.btn-secondary.danger-text', {
         type: 'button', html: icon('trash', 15, 2), onclick: () => bulkDelete(ids),
-      }, ' Delete'),
+      }, ' 删除'),
       el('button.icon-btn', {
-        type: 'button', html: icon('x', 18), 'aria-label': 'Clear selection',
+        type: 'button', html: icon('x', 18), 'aria-label': '取消选择',
         onclick: () => { selected.clear(); selectMode = false; renderList(); },
       })
     ));
@@ -371,7 +371,7 @@ export function productsView() {
   function exportSelected(picked) {
     downloadFile(`inventory-selection-${dateStamp()}.csv`,
       productsToCSV(sortProducts(picked, 'name', 1), { locations: store.locations, suppliers: store.suppliers }));
-    toast(`Exported ${picked.length} product${picked.length === 1 ? '' : 's'}`, { icon: 'fileDown' });
+    toast(`已导出 ${picked.length} 件商品`, { icon: 'fileDown' });
   }
 
   async function bulkArchive(ids, archive) {
@@ -380,39 +380,39 @@ export function productsView() {
     const byId = new Map(store.products.map((p) => [p.id, p]));
     const changing = ids.filter((id) => !!byId.get(id)?.archived !== archive);
     if (!changing.length) {
-      toast(`Already ${archive ? 'archived' : 'restored'}`, { icon: 'info' });
+      toast(archive ? '所选商品均已归档' : '所选商品均已恢复', { icon: 'info' });
       return;
     }
     try {
       const n = await store.bulkSetArchived(changing, archive);
       selected.clear();
-      toast(`${n} product${n === 1 ? '' : 's'} ${archive ? 'archived' : 'restored'}`, {
+      toast(`已${archive ? '归档' : '恢复'} ${n} 件商品`, {
         icon: archive ? 'archive' : 'archiveRestore',
         action: {
-          label: 'Undo',
+          label: '撤销',
           onClick: () => store.bulkSetArchived(changing, !archive).catch(() => {
-            toast('Couldn’t undo. Check your connection', { icon: 'wifiOff' });
+            toast('撤销失败，请检查网络连接', { icon: 'wifiOff' });
           }),
         },
       });
       renderList();
     } catch (err) {
       console.error(err);
-      toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
   async function bulkDelete(ids) {
     const ok = await confirmDialog({
-      title: `Delete ${ids.length} product${ids.length === 1 ? '' : 's'}?`,
-      message: `${ids.length} product${ids.length === 1 ? ' and its' : 's and their'} stock counts are removed. You get a moment to undo it afterwards.`,
+      title: `确定删除这 ${ids.length} 件商品？`,
+      message: `将移除这 ${ids.length} 件商品及其库存数据，删除后短时间内支持撤销恢复。`,
     });
     if (!ok) return;
     try {
       const undoToken = await store.bulkDeleteProducts(ids);
       selected.clear();
       renderList();
-      toast(`${ids.length} product${ids.length === 1 ? '' : 's'} deleted`, {
+      toast(`已删除 ${ids.length} 件商品`, {
         icon: 'trash',
         // The pictures outlive the products for as long as undo does, then
         // go with them — an emptied list shouldn't leave files behind.
@@ -422,15 +422,15 @@ export function productsView() {
           }
         },
         action: undoToken && {
-          label: 'Undo',
+          label: '撤销',
           onClick: () => store.undoDelete(undoToken).catch(() => {
-            toast('Couldn’t restore. Check your connection', { icon: 'wifiOff' });
+            toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
           }),
         },
       });
     } catch (err) {
       console.error(err);
-      toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+      toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -443,10 +443,10 @@ export function productsView() {
       openStockForm(hit.id, { mode: 'add' });
       return true;
     }
-    toast(`No product with code ${code}`, {
+    toast(`未找到编码为 ${code} 的商品`, {
       icon: 'circleAlert',
       action: {
-        label: 'Add it',
+        label: '立即添加',
         onClick: () => openProductForm(null, { prefill: { barcode: code } }),
       },
     });
@@ -459,8 +459,8 @@ export function productsView() {
    */
   function startScanning() {
     openScanner({
-      title: 'Scan to adjust stock',
-      hint: 'Scan an item to open its stock dialog. The scanner stays open for the next one.',
+      title: '扫码调整库存',
+      hint: '扫描商品条码即可打开库存调整窗口，扫码器将保持开启以便连续扫描。',
       continuous: true,
       // Resolving only once the stock dialog closes keeps the camera
       // paused while it's open, so the item on the counter isn't read
@@ -479,7 +479,7 @@ export function productsView() {
 
   function exportCSV() {
     if (!store.products.length) {
-      toast('Nothing to export yet', { icon: 'info' });
+      toast('暂无可导出的商品', { icon: 'info' });
       return;
     }
     const csv = productsToCSV(sortProducts(store.products, 'name', 1), {
@@ -488,7 +488,7 @@ export function productsView() {
     });
     downloadFile(`inventory-${dateStamp()}.csv`, csv);
     const n = store.products.length;
-    toast(`Exported ${n} product${n === 1 ? '' : 's'}`, { icon: 'fileDown' });
+    toast(`已导出 ${n} 件商品`, { icon: 'fileDown' });
   }
 
   /* --- List ---
@@ -586,7 +586,7 @@ export function productsView() {
       lastRowsKey = rowsKey;
       lastPicked = -1;
     }
-    selectToggle.textContent = selectMode ? 'Done' : 'Select';
+    selectToggle.textContent = selectMode ? '完成' : '多选';
     selectToggle.setAttribute('aria-pressed', String(selectMode));
     renderBulkBar();
     const pool = state.status === 'archived'
@@ -594,20 +594,20 @@ export function productsView() {
       : store.products.filter((p) => !p.archived);
     // The noun follows the total, not the number of matches: a shop with
     // one product read "1 of 1 products".
-    const noun = `${state.status === 'archived' ? 'archived product' : 'product'}${pool.length === 1 ? '' : 's'}`;
+    const noun = state.status === 'archived' ? '件已归档商品' : '件商品';
     countLine.textContent = store.products.length
-      ? `${matched.length} of ${pool.length} ${noun}`
+      ? `显示 ${matched.length} / ${pool.length} ${noun}`
       : '';
     clear(listWrap);
 
     if (!store.products.length) {
       listWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('package', 26) }),
-        el('h3', {}, 'No products yet'),
-        el('p', {}, 'Add your first product or import a CSV from your current spreadsheet.'),
+        el('h3', {}, '暂无商品档案'),
+        el('p', {}, '添加您的第一件商品，或从现有电子表格直接导入 CSV 文件。'),
         el('div.row', { style: { justifyContent: 'center' } },
-          el('button.btn.btn-secondary', { onclick: () => openImporter() }, 'Import CSV'),
-          el('button.btn.btn-primary', { onclick: () => openProductForm() }, 'Add product')
+          el('button.btn.btn-secondary', { onclick: () => openImporter() }, '导入 CSV'),
+          el('button.btn.btn-primary', { onclick: () => openProductForm() }, '添加商品')
         )
       )));
       return;
@@ -616,10 +616,10 @@ export function productsView() {
       const emptyArchive = state.status === 'archived' && !pool.length;
       listWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon(emptyArchive ? 'archive' : 'search', 26) }),
-        el('h3', {}, emptyArchive ? 'Nothing archived' : 'No matches'),
+        el('h3', {}, emptyArchive ? '暂无已归档商品' : '未找到匹配商品'),
         el('p', {}, emptyArchive
-          ? 'Archive a product to retire it without losing its details or history.'
-          : 'Try a different search or clear the filters.')
+          ? '归档停售商品可将其从日常列表中隐藏，同时完整保留档案信息与历史记录。'
+          : '请尝试更换搜索关键词或清除筛选条件。')
       )));
       return;
     }
@@ -673,7 +673,7 @@ export function productsView() {
       headPick.checked = all;
       headPick.indeterminate = !all && shown.some((p) => selected.has(p.id));
       headPick.setAttribute('aria-label',
-        all ? 'Clear selection' : `Select all ${shown.length} product${shown.length === 1 ? '' : 's'} shown`);
+        all ? '取消全选' : `全选当前显示的 ${shown.length} 件商品`);
     };
     syncHeadPick();
 
@@ -681,17 +681,17 @@ export function productsView() {
       el('table.table', {},
         el('thead', {}, el('tr', {},
           el('th.pick-cell', { scope: 'col' }, headPick),
-          sortHeader('Product', 'name'),
-          el('th', { scope: 'col' }, 'Category'),
-          el('th', { scope: 'col' }, 'Location'),
-          el('th', { scope: 'col' }, 'Supplier'),
-          sortHeader('Cost', 'cost', true),
-          sortHeader('Qty', 'quantity', true),
-          sortHeader('Cover', 'cover', true),
-          el('th', { scope: 'col' }, 'Status'),
+          sortHeader('商品名称', 'name'),
+          el('th', { scope: 'col' }, '分类'),
+          el('th', { scope: 'col' }, '存放库位'),
+          el('th', { scope: 'col' }, '供应商'),
+          sortHeader('采购成本', 'cost', true),
+          sortHeader('库存数量', 'quantity', true),
+          sortHeader('可售天数', 'cover', true),
+          el('th', { scope: 'col' }, '状态'),
           // Same class as the cells below it, so the column can be
           // dropped as one — print hides it (see print.css).
-          el('th.actions-cell', { scope: 'col' }, el('span.sr-only', {}, 'Actions'))
+          el('th.actions-cell', { scope: 'col' }, el('span.sr-only', {}, '操作'))
         )),
         el('tbody', {}, rows.map((row, i) => {
           if (row.kind === 'family') return familyRow(row, i, rows, demand, syncHeadPick);
@@ -705,7 +705,7 @@ export function productsView() {
               type: 'checkbox',
               checked: picked,
               dataset: { pick: p.id },
-              'aria-label': `Select ${p.name}`,
+              'aria-label': `选择 ${p.name}`,
               // Shift-click extends from the last row touched, the way
               // every list of checkboxes is expected to behave.
               onclick: (e) => { if (e.shiftKey) extendSelection(rows, i, e.currentTarget.checked); },
@@ -738,7 +738,7 @@ export function productsView() {
             el('td', {}, locationCell(p)),
             el('td', {}, store.supplierById(p.supplierId)?.name || el('span.muted', {}, '-')),
             el('td.num', {}, kitMode(p) === 'sell'
-              ? el('span', { title: 'What its components cost' }, formatMoney(unitCostOf(p), store.settings.currency))
+              ? el('span', { title: '按当前组成组件成本合计' }, formatMoney(unitCostOf(p), store.settings.currency))
               : formatMoney(p.cost, store.settings.currency)),
             el('td.num', {},
               // A sell-as-kit holds nothing by design; what it can do
@@ -749,7 +749,7 @@ export function productsView() {
               isCountUnit(p.unit) ? null : el('span.qty-unit', {}, ` ${unitLabel(p.unit)}`),
               kitNote(p) ? el('div.cell-sub', {}, kitNote(p)) : null,
               incoming.get(p.id)
-                ? el('div.cell-sub', { title: 'Still due on an open order' }, `+${formatQtyIn(incoming.get(p.id), p.unit)} on order`)
+                ? el('div.cell-sub', { title: '未结采购单在途数量' }, `+${formatQtyIn(incoming.get(p.id), p.unit)} 在途`)
                 : null,
               shortNote(p)
                 ? el('div.cell-sub', { style: { color: 'var(--warn)' } }, shortNote(p))
@@ -761,20 +761,20 @@ export function productsView() {
               p.archived
                 ? el('button.icon-btn', {
                   html: icon('archiveRestore', 17),
-                  'aria-label': `Restore ${p.name}`,
-                  title: 'Restore',
+                  'aria-label': `恢复 ${p.name}`,
+                  title: '恢复',
                   onclick: () => restore(p),
                 })
                 : el('button.icon-btn', {
                   html: icon('packagePlus', 17),
-                  'aria-label': `Adjust stock of ${p.name}`,
-                  title: 'Adjust stock',
+                  'aria-label': `调整 ${p.name} 库存`,
+                  title: '调整库存',
                   onclick: () => openStockForm(p.id),
                 }),
               el('button.icon-btn', {
                 html: icon('pencil', 16),
-                'aria-label': `Edit ${p.name}`,
-                title: 'Edit',
+                'aria-label': `编辑 ${p.name}`,
+                title: '编辑',
                 onclick: () => openProductForm(p),
               })
             )
@@ -802,7 +802,7 @@ export function productsView() {
       type: 'checkbox',
       checked: picked,
       dataset: { pick: family.id },
-      'aria-label': `Select all ${variants.length} variants of ${family.name}`,
+      'aria-label': `全选“${family.name}”的全部 ${variants.length} 个规格`,
       onclick: (e) => { if (e.shiftKey) extendSelection(rows, index, e.currentTarget.checked); },
       onchange: (e) => {
         for (const p of variants) toggle(p.id, e.currentTarget.checked);
@@ -822,7 +822,7 @@ export function productsView() {
           el('button.family-toggle', {
             type: 'button',
             'aria-expanded': String(open),
-            'aria-label': `${open ? 'Collapse' : 'Expand'} ${family.name}`,
+            'aria-label': `${open ? '收起' : '展开'} ${family.name}`,
             html: icon(open ? 'sortDesc' : 'chevR', 16, 2.2),
             onclick: () => {
               if (open) expanded.delete(family.id);
@@ -835,7 +835,7 @@ export function productsView() {
           el('div.grow', {},
             el('div.cell-main', {}, family.name),
             el('div.cell-sub', {}, [
-              `${variants.length} variant${variants.length === 1 ? '' : 's'}`,
+              `${variants.length} 个规格`,
               family.axes.join(' · '),
             ].filter(Boolean).join(' · '))
           )
@@ -850,29 +850,29 @@ export function productsView() {
       // reading as a cost thirty times any variant's.
       el('td.num', {},
         cost === null
-          ? el('span.muted', { title: 'Nothing on hand to average' }, '-')
-          : el('span', { title: `Average across the variants · ${formatMoney(totals.value, store.settings.currency)} in stock` },
+          ? el('span.muted', { title: '当前无在库库存，无法计算均价' }, '-')
+          : el('span', { title: `各规格加权平均成本 · 在库总货值 ${formatMoney(totals.value, store.settings.currency)}` },
             formatMoney(cost, store.settings.currency))
       ),
       el('td.num', {},
         el('strong', {}, formatQtyIn(totals.units, unit)),
-        totals.measured ? el('div.cell-sub', {}, `${totals.measured} measured`) : null
+        totals.measured ? el('div.cell-sub', {}, `含 ${totals.measured} 项计量单位`) : null
       ),
       el('td.num', {}, covers.length
-        ? el('span', { title: 'The emptiest variant' }, `${formatCover(Math.min(...covers))}d`)
+        ? el('span', { title: '按最快售罄的子规格计算' }, `${formatCover(Math.min(...covers))} 天`)
         : el('span.muted', {}, '-')),
       el('td', {}, el('span.badge', { className: `badge ${totals.status}` }, STATUS_LABELS[totals.status])),
       el('td.actions-cell', {},
         el('button.icon-btn', {
           html: icon('plus', 17, 2.2),
-          'aria-label': `Add a variant to ${family.name}`,
-          title: 'Add a variant',
+          'aria-label': `为“${family.name}”新增规格`,
+          title: '新增规格',
           onclick: () => openVariantForm(family),
         }),
         el('button.icon-btn', {
           html: icon('pencil', 16),
-          'aria-label': `Edit ${family.name}`,
-          title: 'Edit the family',
+          'aria-label': `编辑“${family.name}”`,
+          title: '编辑商品系列',
           onclick: () => openFamilyForm(family),
         })
       )
@@ -888,12 +888,12 @@ export function productsView() {
   function coverCell(p, demand) {
     const cover = demand.cover.get(p.id);
     if (cover === null || cover === undefined) {
-      return el('td.num', {}, el('span.muted', { title: demand.enough ? 'Nothing sold in the last 30 days' : 'Not enough history yet' }, '-'));
+      return el('td.num', {}, el('span.muted', { title: demand.enough ? '近 30 天无销售记录' : '历史数据不足，暂无法估算' }, '-'));
     }
     const urgent = demand.urgent.has(p.id);
     const rate = rateLabel(demand.rates.get(p.id), p.unit);
     return el('td.num', { className: `num${urgent ? ' cover-urgent' : ''}` },
-      el('span', { title: `${coverLabel(cover)}: ${rate}` }, `${formatCover(cover)}d`)
+      el('span', { title: `${coverLabel(cover)}（${rate}）` }, `${formatCover(cover)} 天`)
     );
   }
 
@@ -912,7 +912,7 @@ export function productsView() {
     const here = bucketKey(state.locationId);
     const short = shortfallAt(p, here);
     if (short <= 0) return null;
-    return `min ${formatQtyIn(minAt(p, here), p.unit)}: ${formatQtyIn(short, p.unit)} short`;
+    return `下限 ${formatQtyIn(minAt(p, here), p.unit)}：缺 ${formatQtyIn(short, p.unit)}`;
   }
 
   /**
@@ -944,14 +944,14 @@ export function productsView() {
     if (!mode) return null;
     const can = buildableQty(p, store.products);
     const limit = limitingComponent(p, store.products);
-    const verb = mode === 'build' ? 'can build' : 'can sell';
-    return `${verb} ${formatQtyIn(can, p.unit)}${can <= 0 && limit?.product ? `: no ${limit.product.name}` : ''}`;
+    const verb = mode === 'build' ? '可组装' : '可售';
+    return `${verb} ${formatQtyIn(can, p.unit)}${can <= 0 && limit?.product ? `：缺 ${limit.product.name}` : ''}`;
   }
 
   /** The shelf code a card should mention, when there's one to name. */
   function binNote(p) {
     const code = binAt(p, shownLocation(p));
-    return code ? `bin ${code}` : null;
+    return code ? `货位 ${code}` : null;
   }
 
   /**
@@ -999,7 +999,7 @@ export function productsView() {
   /** The same, as a card's word or two. */
   function familyWhere(variants) {
     const places = familyPlaces(variants);
-    if (places.length > 1) return `${places.length} locations`;
+    if (places.length > 1) return `${places.length} 个库位`;
     if (places.length === 1) return store.locationName(places[0][0]);
     return store.locationById(variants.find((p) => p.locationId)?.locationId)?.name || null;
   }
@@ -1022,7 +1022,7 @@ export function productsView() {
     if (entries.length === 1) return withBin(firstName);
     const full = entries.map(([id, qty]) => {
       const code = binAt(p, id);
-      return `${store.locationName(id)}${code ? ` (${code})` : ''}: ${formatQtyIn(qty, p.unit)}`;
+      return `${store.locationName(id)}${code ? `（${code}）` : ''}：${formatQtyIn(qty, p.unit)}`;
     }).join('\n');
     return el('span', { title: full },
       firstName,
@@ -1034,10 +1034,10 @@ export function productsView() {
   async function restore(p) {
     try {
       await store.setArchived(p.id, false);
-      toast(`"${p.name}" restored`, { icon: 'archiveRestore' });
+      toast(`已恢复“${p.name}”`, { icon: 'archiveRestore' });
     } catch (err) {
       console.error(err);
-      toast('Couldn’t restore. Check your connection', { icon: 'wifiOff' });
+      toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -1057,7 +1057,7 @@ export function productsView() {
           : (Number(p.quantity) || 0);
         const spots = stockEntries(p);
         const where = spots.length > 1
-          ? `${spots.length} locations`
+          ? `${spots.length} 个库位`
           : (spots.length === 1 ? store.locationName(spots[0][0]) : store.locationById(p.locationId)?.name);
         const picked = selected.has(p.id);
         /* Selection taps update this card in place — flipping the
@@ -1069,7 +1069,7 @@ export function productsView() {
           toggle(p.id, on);
           card.classList.toggle('is-picked', on);
           if (pickBox) pickBox.checked = on;
-          hit.setAttribute('aria-label', `${on ? 'Deselect' : 'Select'} ${p.name}`);
+          hit.setAttribute('aria-label', `${on ? '取消选择' : '选择'} ${p.name}`);
           renderBulkBar();
           if (row.kind === 'variant') syncFamilyPick(row.family.id);
         };
@@ -1077,7 +1077,7 @@ export function productsView() {
           type: 'checkbox',
           checked: picked,
           dataset: { pick: p.id },
-          'aria-label': `Select ${p.name}`,
+          'aria-label': `选择 ${p.name}`,
           onchange: (e) => syncPicked(e.currentTarget.checked),
         }) : null;
         // Stretched button: the whole card opens the editor, while the
@@ -1085,8 +1085,8 @@ export function productsView() {
         const hit = el('button.card-hit', {
           type: 'button',
           'aria-label': selectMode
-            ? `${picked ? 'Deselect' : 'Select'} ${p.name}`
-            : `${p.name}, ${formatQtyIn(onHand, p.unit)} ${unitLabel(p.unit, onHand)} in stock, ${STATUS_LABELS[status]}`,
+            ? `${picked ? '取消选择' : '选择'} ${p.name}`
+            : `${p.name}，在库 ${formatQtyIn(onHand, p.unit)} ${unitLabel(p.unit, onHand)}，${STATUS_LABELS[status]}`,
           onclick: () => {
             if (selectMode) {
               syncPicked(!selected.has(p.id));
@@ -1138,8 +1138,8 @@ export function productsView() {
             el('div.cell-sub', {}, [
               p.sku,
               where,
-              packSizeOf(p) ? `${formatQtyIn(packSizeOf(p), p.unit)} per ${packLabel(p, 1)}` : null,
-              incoming.get(p.id) ? `${formatQtyIn(incoming.get(p.id), p.unit)} on order` : null,
+              packSizeOf(p) ? `每${packLabel(p, 1)} ${formatQtyIn(packSizeOf(p), p.unit)}` : null,
+              incoming.get(p.id) ? `${formatQtyIn(incoming.get(p.id), p.unit)} 在途` : null,
               coverLabel(demand.cover.get(p.id)),
               shortNote(p),
               binNote(p),
@@ -1151,7 +1151,7 @@ export function productsView() {
               // Below its threshold or not, this is the shelf that
               // empties before anything ordered today could arrive.
               !p.archived && demand.urgent.has(p.id) && status === 'ok'
-                ? el('span.badge.low', {}, 'Running out')
+                ? el('span.badge.low', {}, '即将售罄')
                 : null
             )
           ),
@@ -1164,13 +1164,13 @@ export function productsView() {
             ? el('button.icon-btn.card-action', {
               type: 'button',
               html: icon('archiveRestore', 18),
-              'aria-label': `Restore ${p.name}`,
+              'aria-label': `恢复 ${p.name}`,
               onclick: () => restore(p),
             })
             : el('button.icon-btn.card-action', {
               type: 'button',
               html: icon('packagePlus', 18),
-              'aria-label': `Adjust stock of ${p.name}`,
+              'aria-label': `调整 ${p.name} 库存`,
               onclick: () => openStockForm(p.id),
             })
         );
@@ -1198,7 +1198,7 @@ export function productsView() {
       type: 'checkbox',
       checked: picked,
       dataset: { pick: family.id },
-      'aria-label': `Select all ${variants.length} variants of ${family.name}`,
+      'aria-label': `全选“${family.name}”的全部 ${variants.length} 个规格`,
       onchange: (e) => {
         for (const p of variants) toggle(p.id, e.currentTarget.checked);
         renderList();
@@ -1214,12 +1214,12 @@ export function productsView() {
       el('div.grow', {},
         el('div.cell-main', {}, family.name),
         el('div.cell-sub', {}, [
-          `${variants.length} variant${variants.length === 1 ? '' : 's'}`,
+          `${variants.length} 个规格`,
           family.axes.join(' · '),
           familyWhere(variants),
           // A product card ends in its unit cost; the family's line says
           // what its number is, since a bare total read as one too.
-          `${formatMoney(totals.value, store.settings.currency)} in stock`,
+          `在库货值 ${formatMoney(totals.value, store.settings.currency)}`,
         ].filter(Boolean).join(' · ')),
         el('div.card-badges', {},
           el('span.badge', { className: `badge ${totals.status}` }, STATUS_LABELS[totals.status]))
@@ -1236,8 +1236,8 @@ export function productsView() {
         // the opposite of what pressing it does.
         'aria-expanded': selectMode ? null : String(open),
         'aria-label': selectMode
-          ? `${picked ? 'Deselect' : 'Select'} all ${variants.length} variants of ${family.name}`
-          : `${open ? 'Collapse' : 'Expand'} ${family.name}, ${variants.length} variants`,
+          ? `${picked ? '取消选择' : '选择'}“${family.name}”的全部 ${variants.length} 个规格`
+          : `${open ? '收起' : '展开'} ${family.name}（${variants.length} 个规格）`,
         onclick: () => {
           if (selectMode) {
             for (const p of variants) toggle(p.id, !picked);

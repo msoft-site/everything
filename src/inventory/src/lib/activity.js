@@ -11,22 +11,22 @@ import { UNASSIGNED_LABEL } from './stock.js';
 
 /** Every kind the log can hold, in the order the filter offers them. */
 export const ACTIVITY_KINDS = [
-  { key: 'add', label: 'Received', icon: 'packagePlus' },
-  { key: 'remove', label: 'Removed', icon: 'packageMinus' },
-  { key: 'recount', label: 'Recounted', icon: 'clipboard' },
-  { key: 'move', label: 'Moved', icon: 'move' },
-  { key: 'create', label: 'Created', icon: 'plus' },
-  { key: 'archive', label: 'Archived', icon: 'archive' },
-  { key: 'restore', label: 'Restored', icon: 'archiveRestore' },
-  { key: 'delete', label: 'Deleted', icon: 'trash' },
-  { key: 'import', label: 'Import', icon: 'fileUp' },
-  { key: 'order', label: 'Ordered', icon: 'cart' },
-  { key: 'bulk', label: 'Bulk edit', icon: 'listChecks' },
+  { key: 'add', label: '入库', icon: 'packagePlus' },
+  { key: 'remove', label: '出库', icon: 'packageMinus' },
+  { key: 'recount', label: '盘点修正', icon: 'clipboard' },
+  { key: 'move', label: '调拨移库', icon: 'move' },
+  { key: 'create', label: '新建商品', icon: 'plus' },
+  { key: 'archive', label: '已归档', icon: 'archive' },
+  { key: 'restore', label: '已恢复', icon: 'archiveRestore' },
+  { key: 'delete', label: '已删除', icon: 'trash' },
+  { key: 'import', label: 'CSV 导入', icon: 'fileUp' },
+  { key: 'order', label: '采购下单', icon: 'cart' },
+  { key: 'bulk', label: '批量编辑', icon: 'listChecks' },
 ];
 
 const KIND = new Map(ACTIVITY_KINDS.map((k) => [k.key, k]));
 
-export const kindLabel = (kind) => KIND.get(kind)?.label || 'Activity';
+export const kindLabel = (kind) => KIND.get(kind)?.label || '变动记录';
 export const kindIcon = (kind) => KIND.get(kind)?.icon || 'history';
 
 /**
@@ -36,12 +36,12 @@ export const kindIcon = (kind) => KIND.get(kind)?.icon || 'history';
  * from a write-off. Entries from before reasons existed carry none.
  */
 export const REMOVAL_REASONS = [
-  { key: 'sold', label: 'Sold' },
-  { key: 'damaged', label: 'Damaged' },
-  { key: 'expired', label: 'Expired' },
-  { key: 'internal', label: 'Internal use' },
-  { key: 'lost', label: 'Lost' },
-  { key: 'other', label: 'Other' },
+  { key: 'sold', label: '销售出库' },
+  { key: 'damaged', label: '报损损坏' },
+  { key: 'expired', label: '过期报废' },
+  { key: 'internal', label: '内部领用' },
+  { key: 'lost', label: '盘亏遗失' },
+  { key: 'other', label: '其他原因' },
 ];
 
 const REASON = new Map(REMOVAL_REASONS.map((r) => [r.key, r]));
@@ -50,17 +50,17 @@ export const reasonLabel = (key) => REASON.get(key)?.label || '';
 export const isRemovalReason = (key) => REASON.has(key);
 
 /**
- * The verb a removal reads as: "Sold at Storefront…" says more than
- * "Removed" ever did. 'other' and reason-less entries stay "Removed".
+ * The verb a removal reads as: "销售出库（门店）…" says more than
+ * "出库" ever did. 'other' and reason-less entries stay "出库".
  */
 function removalVerb(reason) {
   switch (reason) {
-    case 'sold': return 'Sold';
-    case 'damaged': return 'Damaged';
-    case 'expired': return 'Expired';
-    case 'internal': return 'Used internally';
-    case 'lost': return 'Lost';
-    default: return 'Removed';
+    case 'sold': return '销售出库';
+    case 'damaged': return '报损出库';
+    case 'expired': return '过期核销';
+    case 'internal': return '内部领用';
+    case 'lost': return '遗失核销';
+    default: return '出库';
   }
 }
 
@@ -68,32 +68,25 @@ function removalVerb(reason) {
  * One-line description of what an entry did. Entries carry the unit
  * they were recorded in, so history stays readable even after a product
  * is renamed, re-measured, or deleted.
- *
- * Archiving, restoring, and deleting a selection write one entry for the
- * whole group, named "3 products archived" and pointing at no single
- * product. Those read as the group action they were — the sub-line
- * under "3 products archived" said "Product archived", contradicting
- * the very row it was describing — the same way a bulk edit already
- * reads "Edited together".
  */
 export function activityLabel(a) {
   const qty = `${formatQtyIn(a.quantity, a.unit)} ${unitLabel(a.unit, a.quantity)}`;
   // Entries older than per-location stock, and ones in the unassigned
   // bucket, simply don't name a place.
-  const at = a.locationName && a.locationName !== UNASSIGNED_LABEL ? ` at ${a.locationName}` : '';
+  const at = a.locationName && a.locationName !== UNASSIGNED_LABEL && a.locationName !== 'No location' ? `（${a.locationName}）` : '';
   const group = !a.productId;
   switch (a.kind) {
-    case 'add': return `Received${at}, now ${qty} on hand`;
-    case 'remove': return `${removalVerb(a.reason)}${at}, now ${qty} on hand`;
-    case 'recount': return `Recounted${at} to ${qty}`;
-    case 'move': return `Moved ${formatQtyIn(a.moved, a.unit)} ${unitLabel(a.unit, a.moved)} from ${a.locationName} to ${a.toLocationName}`;
-    case 'create': return 'Product added';
-    case 'archive': return group ? 'Archived together' : 'Product archived';
-    case 'restore': return group ? 'Restored together' : 'Product restored';
-    case 'delete': return group ? 'Deleted together' : 'Product deleted';
-    case 'import': return 'CSV import';
-    case 'order': return 'Order placed';
-    case 'bulk': return 'Edited together';
+    case 'add': return `入库${at}，当前库存 ${qty}`;
+    case 'remove': return `${removalVerb(a.reason)}${at}，当前库存 ${qty}`;
+    case 'recount': return `盘点修正${at}为 ${qty}`;
+    case 'move': return `从 ${a.locationName} 调拨 ${formatQtyIn(a.moved, a.unit)} ${unitLabel(a.unit, a.moved)} 至 ${a.toLocationName}`;
+    case 'create': return '新建商品';
+    case 'archive': return group ? '批量归档' : '商品已归档';
+    case 'restore': return group ? '批量恢复' : '商品已恢复';
+    case 'delete': return group ? '批量删除' : '商品已删除';
+    case 'import': return 'CSV 导入';
+    case 'order': return '已下采购单';
+    case 'bulk': return '批量编辑';
     default: return kindLabel(a.kind);
   }
 }
@@ -114,7 +107,7 @@ export function dayKey(ts) {
 export function monthLabel(month) {
   const [y, m] = String(month).split('-').map(Number);
   if (!y || !m) return String(month);
-  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  return new Date(y, m - 1, 1).toLocaleDateString('zh-CN', { month: 'long', year: 'numeric' });
 }
 
 /** Start of the local day a YYYY-MM-DD string names, or null. */
@@ -185,20 +178,20 @@ export function groupByDay(entries) {
 
 const round3 = (n) => Math.round(n * 1000) / 1000;
 
-/** "Today", "Yesterday", or "Tuesday, August 4, 2026". */
+/** "今天", "昨天", or "2026年8月4日 星期二". */
 export function dayLabel(ts, now = Date.now()) {
   const today = dayKey(now);
   const key = dayKey(ts);
-  if (key === today) return 'Today';
+  if (key === today) return '今天';
   // The previous calendar day — not now − 24h, which in the first hour
   // after a 23-hour DST day lands two days back and yesterday's entries
   // lose their label.
   const yesterday = new Date(now);
   yesterday.setDate(yesterday.getDate() - 1);
-  if (key === dayKey(yesterday.getTime())) return 'Yesterday';
+  if (key === dayKey(yesterday.getTime())) return '昨天';
   const d = new Date(ts);
   const sameYear = d.getFullYear() === new Date(now).getFullYear();
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString('zh-CN', {
     weekday: 'long', month: 'long', day: 'numeric',
     year: sameYear ? undefined : 'numeric',
   });

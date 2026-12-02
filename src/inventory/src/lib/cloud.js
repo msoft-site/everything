@@ -74,7 +74,7 @@ const copyValue = (value) => value === undefined ? undefined : JSON.parse(JSON.s
 
 /** A safety copy must reach the cloud, not just the offline queue. */
 export async function kvSetConfirmed(key, value) {
-  if (isOffline()) throw new Error('Connect to save a safety snapshot');
+  if (isOffline()) throw new Error('请连接网络以保存安全快照');
   const before = await queueGet(key);
   await chainWrite(key, async () => {
     await puter.kv.set(key, copyValue(value));

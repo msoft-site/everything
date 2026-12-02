@@ -96,7 +96,7 @@ export function barcodeSVG(text, { height = 44, quiet = 10, label = '' } = {}) {
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${height}" `
-    + `preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeAttr(label || `Barcode ${text}`)}" `
+    + `preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeAttr(label || `条形码 ${text}`)}" `
     + `fill="#000" shape-rendering="crispEdges">${rects.join('')}</svg>`;
 }
 

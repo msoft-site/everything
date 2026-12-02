@@ -49,31 +49,31 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
   let fieldN = 0;
 
   const f = {
-    name: el('input.input', { required: true, maxLength: 120, value: seed.name || '', placeholder: 'e.g. Wireless Mouse M310' }),
-    sku: el('input.input', { ...CODE_FIELD, maxLength: 60, value: seed.sku || '', placeholder: 'e.g. WM-M310' }),
+    name: el('input.input', { required: true, maxLength: 120, value: seed.name || '', placeholder: '例如：无线静音鼠标 M310' }),
+    sku: el('input.input', { ...CODE_FIELD, maxLength: 60, value: seed.sku || '', placeholder: '例如：WM-M310' }),
     barcode: el('input.input', {
       ...CODE_FIELD,
-      maxLength: 60, value: seed.barcode || '', placeholder: 'Scan or type',
+      maxLength: 60, value: seed.barcode || '', placeholder: '扫码或输入条码',
       inputmode: 'numeric', autocomplete: 'off',
     }),
-    category: el('input.input', { maxLength: 60, value: seed.category || '', placeholder: 'e.g. Peripherals', list: catListId }),
-    unit: el('input.input', { ...CODE_FIELD, maxLength: 12, value: normalizeUnit(seed.unit), list: unitListId, placeholder: 'each' }),
+    category: el('input.input', { maxLength: 60, value: seed.category || '', placeholder: '例如：外设配件', list: catListId }),
+    unit: el('input.input', { ...CODE_FIELD, maxLength: 12, value: isCountUnit(seed.unit) ? '件' : normalizeUnit(seed.unit), list: unitListId, placeholder: '件' }),
     quantity: el('input.input', { type: 'number', min: 0, step: 1, inputmode: 'numeric', value: product ? undefined : '0' }),
     cost: el('input.input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: seed.cost ?? '', placeholder: '0.00' }),
-    price: el('input.input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: seed.price ?? '', placeholder: 'Optional' }),
+    price: el('input.input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: seed.price ?? '', placeholder: '选填' }),
     lowStock: el('input.input', {
       type: 'number', min: 0, step: 1, inputmode: 'numeric',
-      value: seed.lowStock ?? '', placeholder: `Default (${store.settings.defaultLowStock})`,
+      value: seed.lowStock ?? '', placeholder: `默认值 (${store.settings.defaultLowStock})`,
     }),
     reorderQty: el('input.input', {
       type: 'number', min: 0, step: 1, inputmode: 'numeric',
-      value: seed.reorderQty ?? '', placeholder: 'Suggested automatically',
+      value: seed.reorderQty ?? '', placeholder: '系统自动建议',
     }),
     packSize: el('input.input', {
       type: 'number', min: 0, step: 1, inputmode: 'numeric',
-      value: packSizeOf(seed) || '', placeholder: 'e.g. 24',
+      value: packSizeOf(seed) || '', placeholder: '例如：24',
     }),
-    packName: el('input.input', { maxLength: 20, value: seed.packName || '', placeholder: 'case' }),
+    packName: el('input.input', { maxLength: 20, value: seed.packName || '', placeholder: '箱 / 盒' }),
     // What ticking the box actually changes lives in the hint below it;
     // the label alone doesn't say, so the box points at the explanation.
     trackExpiry: el('input', {
@@ -83,7 +83,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     }),
     location: el('select.select', {}),
     supplier: el('select.select', {}),
-    notes: el('textarea.textarea', { maxLength: 500, value: seed.notes || '', placeholder: 'Optional' }),
+    notes: el('textarea.textarea', { maxLength: 500, value: seed.notes || '', placeholder: '选填' }),
   };
 
   // Datalists so categories and units stay consistent without becoming
@@ -94,7 +94,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
   const datalist = el('div', { style: { display: 'none' } },
     el('datalist', { id: catListId }, cats.map((c) => el('option', { value: c }))),
     el('datalist', { id: unitListId }, unitKeys.map((k) =>
-      el('option', { value: k }, UNIT_SUGGESTIONS.find((u) => u.key === k)?.label || '')))
+      el('option', { value: isCountUnit(k) ? '件' : k }, UNIT_SUGGESTIONS.find((u) => u.key === k)?.label || '')))
   );
 
   /* Decimals only make sense for measured units, and the pack fields
@@ -107,8 +107,8 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       input.inputMode = count ? 'numeric' : 'decimal';
     }
     packHint.textContent = packSizeOf({ packSize: f.packSize.valueAsNumber, unit })
-      ? `One ${f.packName.value.trim() || 'pack'} holds ${f.packSize.value} ${unitLabel(unit, f.packSize.valueAsNumber)}.`
-      : `Optional. Set it to receive whole ${packLabel({ packName: f.packName.value }, 2)} instead of single ${unitLabel(unit, 2)}.`;
+      ? `每 1 ${f.packName.value.trim() || '包'} 包含 ${f.packSize.value} ${unitLabel(unit, f.packSize.valueAsNumber)}。`
+      : `选填。配置后收货时可按整${packLabel({ packName: f.packName.value }, 2)}快捷换算入库。`;
     // The suggestion is arithmetic over the unit and the pack size, so
     // it follows both as they're typed.
     syncSuggestion();
@@ -143,13 +143,12 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     lowSuggest.hidden = suggestion === null;
     if (suggestion === null) return;
     const restock = restockDays(leadTimeDays, safetyDays);
-    const because = `${rateLabel(perDay, unit)} over the last ${demand.days} days`
-      + `, ${restock} day${restock === 1 ? '' : 's'} to restock`
-      + `${leadTimeDays ? ` (${leadTimeDays}-day lead time + ${safetyDays} safety)` : ' with no supplier lead time on file'}`;
+    const because = `近 ${demand.days} 天日均 ${rateLabel(perDay, unit)}，补货周期 ${restock} 天`
+      + `${leadTimeDays ? `（供应商交期 ${leadTimeDays} 天 + 安全天数 ${safetyDays} 天）` : '（未配置供应商交期）'}`;
     const shown = formatQtyIn(suggestion, unit);
     const held = f.lowStock.value.trim() === '' ? null : roundQty(f.lowStock.valueAsNumber, unit);
     if (held === suggestion) {
-      append(lowSuggest, [`Matches demand: ${because}.`]);
+      append(lowSuggest, [`符合当前动销：${because}。`]);
       return;
     }
     append(lowSuggest, [
@@ -163,8 +162,8 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
           // suggestion is accepted by saving, like anything else here.
           f.lowStock.focus();
         },
-      }, `Suggest ${shown}`),
-      `: ${because}.`,
+      }, `建议设为 ${shown}`),
+      `：${because}。`,
     ]);
   }
   f.lowStock.addEventListener('input', syncSuggestion);
@@ -181,11 +180,11 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     if (!rate) return null;
     const cover = coverDays(product, perDay);
     return el('p.hint', { style: { marginTop: '-2px' } },
-      `Sells ${rate}: ${coverLabel(cover)} at that rate.`);
+      `当前销速 ${rate}，按此速度${coverLabel(cover)}。`);
   }
 
-  fillSelect(f.location, store.locations, seed.locationId, 'No location');
-  fillSelect(f.supplier, store.suppliers, seed.supplierId, 'No supplier');
+  fillSelect(f.location, store.locations, seed.locationId, '未分配库位');
+  fillSelect(f.supplier, store.suppliers, seed.supplierId, '无供应商');
   /* The picker above and the source list below say the same thing about
      one supplier; picking here re-points the default source. */
   f.supplier.addEventListener('change', () => {
@@ -219,15 +218,14 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     if (!family) {
       // Standalone: offer the conversion, and say what it costs (nothing).
       return el('div.field', {},
-        el('label', {}, 'Variants'),
+        el('label', {}, '多规格管理'),
         el('button.btn.btn-secondary.btn-block', {
           type: 'button',
           html: icon('boxes', 16, 2),
           onclick: () => leaveFor(() => openMakeFamilyForm(product, { onSaved })),
-        }, ' Make this a family'),
+        }, ' 设为多规格系列'),
         el('p.hint', {},
-          'For a product you keep in sizes or colours: this one becomes the first variant, '
-          + 'keeping its stock and history, and the details they share move to the family.')
+          '适用于区分尺码、颜色等规格的商品：当前商品将转为首个子规格，完整保留库存与历史，共享属性交由系列统一维护。')
       );
     }
     const rows = family.axes.map((axis) => {
@@ -235,28 +233,28 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
         maxLength: 40,
         value: product.axes?.[axis] || '',
         'aria-label': axis,
-        placeholder: axis === 'Size' ? 'e.g. M' : '',
+        placeholder: axis === '尺码' || axis === 'Size' ? '例如：M' : '',
       });
       axisInputs.set(axis, input);
       return el('div.field', {}, el('label', {}, axis), input);
     });
     const siblings = store.variantsOf(family.id).filter((p) => p.id !== product.id);
     return el('div.field', {},
-      el('label', {}, `Variant of ${family.name}`),
+      el('label', {}, `所属系列：${family.name}`),
       el('div.field-grid', {}, rows),
       el('p.hint', {},
-        `Its category, unit, supplier, price and threshold come from the family`,
-        siblings.length ? ` it shares with ${siblings.length} other variant${siblings.length === 1 ? '' : 's'}` : '',
-        '.'),
+        '分类、单位、供应商、售价及预警阈值均继承自所属系列',
+        siblings.length ? `（与另外 ${siblings.length} 个规格共享）` : '',
+        '。'),
       el('div.form-actions', {},
         el('button.btn.btn-secondary', {
           type: 'button', html: icon('boxes', 16, 2),
           onclick: () => leaveFor(() => openFamilyForm(family, { onSaved })),
-        }, ' Edit the family'),
+        }, ' 编辑系列'),
         el('button.btn.btn-secondary', {
           type: 'button', html: icon('plus', 16, 2.2),
           onclick: () => leaveFor(() => openVariantForm(family, { onSaved })),
-        }, ' Add variant')
+        }, ' 添加规格')
       )
     );
   }
@@ -291,19 +289,19 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
   function addKitRow(seedRow = null) {
     const row = {};
     row.product = el('select.select', {
-      'aria-label': 'Component',
+      'aria-label': '组件商品',
       onchange: syncKit,
     },
-      el('option', { value: '' }, 'Pick a product'),
+      el('option', { value: '' }, '选择商品'),
       partOptions().map((x) => el('option', {
         value: x.id, selected: seedRow?.productId === x.id,
-      }, `${x.name}${x.sku ? `: ${x.sku}` : ''}`))
+      }, `${x.name}${x.sku ? `：${x.sku}` : ''}`))
     );
     row.qty = el('input.input.kit-qty', {
       type: 'number', min: 0, step: 'any', inputmode: 'decimal',
       value: seedRow?.qty ?? 1,
-      placeholder: 'How many',
-      'aria-label': 'How many of this component one kit takes',
+      placeholder: '数量',
+      'aria-label': '每套所需组件数量',
       oninput: syncKit,
     });
     row.node = el('div.source-row', {},
@@ -313,7 +311,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
         el('button.icon-btn', {
           type: 'button',
           html: icon('x', 16),
-          'aria-label': 'Remove this component',
+          'aria-label': '移除该组件',
           onclick: () => {
             const at = kitRows.indexOf(row);
             if (at >= 0) kitRows.splice(at, 1);
@@ -335,8 +333,8 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       .map((r) => ({ productId: r.product.value, qty: r.qty.value.trim() === '' ? 0 : r.qty.valueAsNumber }));
   }
 
-  const kitSeg = el('div.segmented', { role: 'group', 'aria-label': 'Kit' },
-    [{ key: '', label: 'Not a kit' }, ...KIT_MODES].map((m) => el('button', {
+  const kitSeg = el('div.segmented', { role: 'group', 'aria-label': '组合套装模式' },
+    [{ key: '', label: '非套装' }, ...KIT_MODES].map((m) => el('button', {
       type: 'button',
       dataset: { mode: m.key },
       'aria-pressed': String(kitModeValue === m.key),
@@ -357,7 +355,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     html: icon('plus', 15, 2.2),
     style: { marginTop: '8px' },
     onclick: () => { addKitRow().product.focus(); syncKit(); },
-  }, ' Add a component');
+  }, ' 添加组件');
 
   /** What the recipe means: what it can make, and what it costs. */
   function syncKit() {
@@ -367,8 +365,8 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     addPartBtn.hidden = !on;
     if (!on) {
       kitHint.textContent = usedBy.length
-        ? `A component of ${usedBy.map((x) => x.name).join(', ')}. Kits can only be one level deep, so this can’t be a kit itself.`
-        : 'For a product made of others: a breakfast set, an assembled kit, a three-pack.';
+        ? `当前商品是 ${usedBy.map((x) => x.name).join('、')} 的组成组件。组合套装仅支持单层结构，因此无法将其本身设为套装。`
+        : '适用于由其他商品组合而成的商品，如礼盒套装、组装件、多件组合装等。';
       return;
     }
     const draft = { id: product?.id, unit: normalizeUnit(f.unit.value), kit: kitModeValue, components: list };
@@ -377,17 +375,17 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     const limit = limitingComponent(draft, store.products);
     const leaving = stockLeavingAsKit();
     kitHint.textContent = !list.length
-      ? 'Add at least one component to define what the kit is made of.'
+      ? '请至少添加一个组成组件。'
       : [
         kitModeValue === 'build'
-          ? `Components on hand allow ${can} to be built`
-          : `Components on hand allow ${can} to be sold`,
-        limit?.product ? `${limit.product.name} runs out first` : null,
-        cost ? `${formatMoney(cost, store.settings.currency)} of components each` : null,
-        kitModeValue === 'sell' ? 'It holds no stock of its own; selling one takes its components out' : null,
+          ? `按现有组件库存可组装 ${can} 套`
+          : `按现有组件库存可售 ${can} 套`,
+        limit?.product ? `“${limit.product.name}”最先耗尽` : null,
+        cost ? `每套组件成本 ${formatMoney(cost, store.settings.currency)}` : null,
+        kitModeValue === 'sell' ? '自身不单独存货，售出时自动扣减组件' : null,
         // What saving does to the stock already here — said next to the
         // choice that does it, not discovered in the history afterwards.
-        leaving ? `Its ${qtyWithUnit(leaving, product.unit)} on hand leave stock when you save` : null,
+        leaving ? `保存时当前现有的 ${qtyWithUnit(leaving, product.unit)} 将自动清零核销` : null,
       ].filter(Boolean).join(' · ');
   }
 
@@ -407,13 +405,13 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       // One level deep: say why the option isn't here rather than
       // offering something that would be refused on save.
       return el('details.disclosure', {},
-        el('summary', {}, 'Made of'),
+        el('summary', {}, '组合套装配方'),
         kitHint
       );
     }
     for (const row of componentList(seed)) addKitRow(row);
     return el('details.disclosure', { open: !!kitModeValue },
-      el('summary', {}, 'Made of other products'),
+      el('summary', {}, '由其他商品组合（套装）'),
       el('div.field', {}, kitSeg),
       kitList,
       addPartBtn,
@@ -434,51 +432,51 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
   function addSourceRow(seedSource = null) {
     const row = { id: `${ns}-src${sourceRows.length}` };
     row.supplier = el('select.select', {
-      'aria-label': 'Supplier',
+      'aria-label': '供应商',
       onchange: () => { syncSources(); syncSuggestion(); },
     },
-      el('option', { value: '' }, 'Pick a supplier'),
+      el('option', { value: '' }, '选择供应商'),
       store.suppliers.map((sup) => el('option', {
         value: sup.id, selected: seedSource?.supplierId === sup.id,
       }, sup.name))
     );
     row.code = el('input.input', {
       ...CODE_FIELD, maxLength: 60, value: seedSource?.code || '',
-      placeholder: 'Their code', 'aria-label': 'The supplier’s own code for this product',
+      placeholder: '供应商货号', 'aria-label': '该供应商的货号',
     });
     row.price = el('input.input', {
       type: 'number', min: 0, step: '0.01', inputmode: 'decimal',
-      value: seedSource?.price ?? '', placeholder: 'Price',
-      'aria-label': 'Price per unit from this supplier',
+      value: seedSource?.price ?? '', placeholder: '供货单价',
+      'aria-label': '该供应商的单位供货价',
       oninput: syncSources,
     });
     row.lead = el('input.input', {
       type: 'number', min: 0, step: 1, inputmode: 'numeric',
-      value: seedSource?.leadTimeDays ?? '', placeholder: 'Days',
-      'aria-label': 'Lead time in days from this supplier',
+      value: seedSource?.leadTimeDays ?? '', placeholder: '交期(天)',
+      'aria-label': '该供应商的交货周期（天）',
     });
     row.pack = el('input.input', {
       type: 'number', min: 0, step: 1, inputmode: 'numeric',
-      value: seedSource?.packSize || '', placeholder: 'Pack',
-      'aria-label': 'Units per pack from this supplier',
+      value: seedSource?.packSize || '', placeholder: '包装量',
+      'aria-label': '该供应商每包数量',
     });
     row.preferred = el('input', {
       type: 'radio',
       name: `${ns}-preferred`,
       checked: !!seedSource?.preferred,
-      'aria-label': 'Buy from this one by default',
+      'aria-label': '设为默认采购供应商',
       onchange: syncSources,
     });
     row.note = el('span.small.muted.source-note');
     row.node = el('div.source-row', {},
       el('div.source-row-top', {},
         el('div.select-wrap.grow', {}, row.supplier),
-        el('label.check-row.source-preferred', { title: 'Buy from this one by default' },
-          row.preferred, el('span.small', {}, 'Default')),
+        el('label.check-row.source-preferred', { title: '默认从此供应商采购' },
+          row.preferred, el('span.small', {}, '默认')),
         el('button.icon-btn', {
           type: 'button',
           html: icon('x', 16),
-          'aria-label': 'Remove this supplier',
+          'aria-label': '移除该供应商',
           onclick: () => {
             const at = sourceRows.indexOf(row);
             if (at >= 0) sourceRows.splice(at, 1);
@@ -525,11 +523,6 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     const best = priced.length ? Math.min(...priced.map((x) => x.price)) : null;
     const currency = store.settings.currency;
     for (const row of sourceRows) {
-      // Only a row naming a supplier, with a price that reads as one, is
-      // in the comparison at all — and a price compares to nothing until
-      // a second one is written down. Without that floor the only price
-      // on file was told it was "$0.00 more than the cheapest", which is
-      // itself.
       const typed = row.price.valueAsNumber;
       const value = row.supplier.value && row.price.value.trim() !== '' && Number.isFinite(typed)
         ? typed
@@ -537,11 +530,11 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       const behind = value === null || best === null ? 0 : round2(value - best);
       row.note.textContent = value === null || priced.length < 2
         ? ''
-        : (behind > 0 ? `${formatMoney(behind, currency)} more than the cheapest` : 'Cheapest on file');
+        : (behind > 0 ? `比最低价高 ${formatMoney(behind, currency)}` : '当前备案最低价');
     }
     sourceHint.textContent = stated.length > 1
-      ? 'Reorder groups by the default; a line can be switched to another supplier before the sheet is made.'
-      : 'Add the places you buy this from, with their codes, prices, and lead times.';
+      ? '补货采购将默认按默认供应商分组，生成采购单前可随时切换至其他供应商。'
+      : '可添加多个采购渠道，记录各自的供应商货号、供货价、包装规格与交期。';
     // The single supplier picker and this list are the same fact; keep
     // the picker showing whichever source is the default.
     const preferred = stated.find((x) => x.preferred) || stated[0];
@@ -557,21 +550,21 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       syncSources();
       row.supplier.focus();
     },
-  }, ' Add a supplier');
+  }, ' 添加采购供应商');
 
   function sourcesField() {
     if (!store.suppliers.length) return null;
     const seeded = sourcesOf(seed).filter((x) => !x.derived || x.supplierId);
     for (const source of seeded) addSourceRow(source);
     return el('details.disclosure', { open: seeded.length > 1 },
-      el('summary', {}, 'Suppliers and prices'),
+      el('summary', {}, '多供应商与报价'),
       // The four boxes on each row are the same four every time, and
       // their placeholders disappear the moment they're filled in.
       el('div.source-row-fields.source-legend', { 'aria-hidden': 'true' },
-        el('span', {}, 'Their code'),
-        el('span', {}, `Price per ${unitLabel(normalizeUnit(seed.unit), 1)}`),
-        el('span', {}, 'Units per pack'),
-        el('span', {}, 'Lead days')
+        el('span', {}, '供应商货号'),
+        el('span', {}, `每${unitLabel(normalizeUnit(seed.unit), 1)}报价`),
+        el('span', {}, '包装量'),
+        el('span', {}, '交期(天)')
       ),
       sourceList,
       addSourceBtn,
@@ -579,21 +572,12 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     );
   }
 
-  /* --- Per location: where it sits, and what should be there ---
-     A shelf code so a room of a few hundred products can be walked and
-     counted, and a minimum so "the shelf is empty while forty sit in
-     the back" becomes something the app can say. Both optional, both
-     blank on every product until someone types one. */
+  /* --- Per location: where it sits, and what should be there --- */
   const minInputs = new Map();
   const binInputs = new Map();
   function minimumsField() {
     const held = minMap(seed);
     const bins = binMap(seed);
-    /* Stock that isn't assigned anywhere still sits on a shelf, and a
-       CSV can give it a code and a minimum there. Off this list, both
-       were quietly dropped by the next save — the form writes the whole
-       map from the rows it shows — so the bucket appears whenever the
-       product actually uses it. */
     const places = [
       ...store.locations.map((l) => ({ id: l.id, name: l.name })),
       ...(stockAt(seed, UNASSIGNED) > 0 || minAt(seed, UNASSIGNED) > 0 || binAt(seed, UNASSIGNED)
@@ -606,38 +590,38 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
         ...CODE_FIELD,
         maxLength: 24,
         value: bins[l.id] ?? '',
-        placeholder: 'e.g. A3-12',
-        'aria-label': `Bin code at ${l.name}`,
+        placeholder: '如 A3-12',
+        'aria-label': `${l.name} 的货位号`,
       });
       binInputs.set(l.id, bin);
       const input = el('input.input', {
         type: 'number', min: 0, step: 1, inputmode: 'numeric',
         value: held[l.id] ?? '',
-        placeholder: 'No minimum',
-        'aria-label': `Minimum at ${l.name}`,
+        placeholder: '不设下限',
+        'aria-label': `${l.name} 的最低备货量`,
         oninput: syncMinHints,
       });
       minInputs.set(l.id, input);
       const hint = el('span.small.muted.min-row-note');
       minHints.set(l.id, hint);
       return el('div.min-row', {},
-        el('span.grow', {}, l.name, product ? el('span.small.muted', {}, `: ${formatQtyIn(stockAt(product, l.id), product.unit)} here`) : null),
+        el('span.grow', {}, l.name, product ? el('span.small.muted', {}, `：现有 ${formatQtyIn(stockAt(product, l.id), product.unit)}`) : null),
         hint,
         bin,
         input
       );
     });
     return el('details.disclosure', { open: Object.keys(held).length > 0 || Object.keys(bins).length > 0 },
-      el('summary', {}, 'Shelf codes and minimums'),
+      el('summary', {}, '各库位货位号与最低备货量'),
       el('div.min-row.min-legend', { 'aria-hidden': 'true' },
-        el('span.grow', {}, 'Location'),
-        el('span', {}, 'Bin code'),
-        el('span', {}, 'Minimum')
+        el('span.grow', {}, '库位'),
+        el('span', {}, '货位号'),
+        el('span', {}, '最低备货量')
       ),
       el('div.min-list', {}, rows),
       el('p.hint', {},
-        'A bin code says where it sits in that place. The count sheet can be ordered by it, and labels can print it. '
-        + 'Below its minimum, a place shows up on the replenish list with a suggested transfer from wherever the stock actually sits.')
+        '货位号标注商品在仓库中的具体货架位置，盘点单可按货位号排序，标签也可打印货位号。'
+        + '当库位存量低于最低备货量时，“库位管理”页会自动提示并生成内部调拨建议。')
     );
   }
   const minHints = new Map();
@@ -652,7 +636,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     return out;
   }
 
-  /** "4 short" next to a place that holds less than its number says. */
+  /** "缺 4" next to a place that holds less than its number says. */
   function syncMinHints() {
     if (!product) return;
     const unit = normalizeUnit(f.unit.value);
@@ -661,7 +645,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       if (!hint) continue;
       const wanted = input.value.trim() === '' ? 0 : Math.max(0, roundQty(input.valueAsNumber, unit));
       const held = stockAt(product, locationId);
-      hint.textContent = wanted && held < wanted ? `${formatQtyIn(wanted - held, unit)} short` : '';
+      hint.textContent = wanted && held < wanted ? `缺 ${formatQtyIn(wanted - held, unit)}` : '';
     }
   }
 
@@ -698,7 +682,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       photoFile.value = '';
       if (!file) return;
       if (!file.type.startsWith('image/')) {
-        toast('That file isn’t an image', { icon: 'circleAlert' });
+        toast('该文件不是有效的图片格式', { icon: 'circleAlert' });
         return;
       }
       // A phone photo can take a moment to re-encode; remember the run
@@ -723,13 +707,13 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       photoCleared = true;
       showPreview(null);
     },
-  }, 'Remove');
+  }, '移除');
 
   const photoPick = el('button.btn.btn-secondary', {
     type: 'button',
     html: icon('camera', 15, 2),
     onclick: () => photoFile.click(),
-  }, ' Add photo');
+  }, ' 上传图片');
 
   /* Only URLs this form created may be revoked on replace/close. The URL
      of an existing photo is photos.js's shared cache entry — every
@@ -746,7 +730,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       photoPreview.classList.remove('has-photo');
     }
     photoRemove.hidden = !url;
-    photoPick.lastChild.textContent = url ? ' Replace' : ' Add photo';
+    photoPick.lastChild.textContent = url ? ' 更换图片' : ' 上传图片';
   }
   showPreview(null);
   if (product?.imagePath) photoURL(product).then((url) => { if (!photoBlob && !photoCleared && url) showPreview(url); });
@@ -755,16 +739,16 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     photoPreview,
     el('div.grow', {},
       el('div.photo-actions', {}, photoPick, photoRemove),
-      el('p.hint', {}, 'Shrunk to 800px and kept in local storage.')
+      el('p.hint', {}, '自动缩放至 800px 并保存在本地存储中。')
     ),
     photoFile
   ) : null;
 
-  const nameErr = el('p.field-error', { id: `${ns}-name-error`, hidden: true }, 'A product name is required.');
+  const nameErr = el('p.field-error', { id: `${ns}-name-error`, hidden: true }, '请输入商品名称。');
   const skuErr = el('p.field-error', { id: `${ns}-sku-error`, hidden: true });
   const barcodeErr = el('p.field-error', { id: `${ns}-barcode-error`, hidden: true });
 
-  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, isEdit ? 'Save changes' : 'Add product');
+  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, isEdit ? '保存修改' : '添加商品');
 
   /* An archived product still owns its SKU, so point at it rather than
      reporting a clash with something the user can't find. */
@@ -772,7 +756,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     clear(skuErr);
     if (clash.archived) {
       append(skuErr, [
-        `"${clash.name}" is archived and still uses this SKU. `,
+        `已归档商品“${clash.name}”正在使用此 SKU 编号。`,
         el('button.link-btn', {
           type: 'button',
           // Swaps this sheet for the archived product's, so it leaves
@@ -780,10 +764,10 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
           // filled-in form reached this error at all, and walking off
           // with it unasked is what leaveFor exists to prevent.
           onclick: () => leaveFor(() => openProductForm(clash, { onSaved })),
-        }, 'Restore it instead'),
+        }, '改为恢复该商品'),
       ]);
     } else {
-      skuErr.textContent = 'This SKU is already used by another product.';
+      skuErr.textContent = '该 SKU 编号已被其他商品使用。';
     }
     skuErr.hidden = false;
   }
@@ -815,8 +799,8 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
   }
 
   const clashMessage = ({ owner, ownsAsBarcode }) => (ownsAsBarcode
-    ? `"${owner.name}" already uses this barcode.`
-    : `"${owner.name}" uses this as its SKU, and a scan matches either. This would hide it.`);
+    ? `“${owner.name}”已使用此条码。`
+    : `“${owner.name}”已将该码用作 SKU，扫码会同时匹配两者并造成冲突。`);
 
   /** Show (or clear) the barcode field's clash state. */
   function showCodeClash(clash) {
@@ -827,7 +811,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
 
   /* Built before the form body so the suggestion line can sit under the
      field it talks about. */
-  const lowStockField = field('Low stock alert at', f.lowStock);
+  const lowStockField = field('低库存预警阈值', f.lowStock);
   lowStockField.append(lowSuggest);
 
   const form = el('form', {
@@ -855,10 +839,9 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       const leaving = stockLeavingAsKit();
       if (leaving) {
         const ok = await confirmDialog({
-          title: 'Take its stock off the books?',
-          message: `"${product.name}" holds ${qtyWithUnit(leaving, product.unit)}. Sold as a kit, it holds no stock of its own. Instead, `
-            + 'its availability comes from its components, so saving records a recount to zero in the history.',
-          confirmLabel: 'Save and write off',
+          title: '确认核销现有库存？',
+          message: `“${product.name}”当前有 ${qtyWithUnit(leaving, product.unit)} 现有库存。改为“按套装销售”后，该商品自身不再单独存货，其可售量将由组件决定，保存时会记录一条清零盘点流水。`,
+          confirmLabel: '保存并核销',
           danger: false,
         });
         if (!ok) return;
@@ -905,11 +888,11 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
           // A unit change re-rounds the stock itself (the store owns that,
           // since the per-location buckets are the truth, not the total).
           saved = await store.updateProduct(product.id, data);
-          toast('Product saved');
+          toast('商品已保存');
         } else {
           data.quantity = roundQty(numOr(f.quantity.valueAsNumber, 0), unit);
           saved = await store.addProduct(data);
-          toast('Product added');
+          toast('商品已添加');
         }
         await savePhotoFor(saved);
         modal.close();
@@ -917,78 +900,75 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       } catch (err) {
         console.error(err);
         submit.disabled = false;
-        toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+        toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       }
     },
   },
     datalist,
     photoField,
-    field('Name', f.name, {
+    field('商品名称', f.name, {
       error: nameErr,
       required: true,
-      hint: family ? 'Named by its family and the axis values below; change those to change it.' : null,
+      hint: family ? '由所属系列名称和下方规格值自动组成，修改系列或规格值即可更新名称。' : null,
     }),
     el('div.field-grid', {},
-      field('SKU', f.sku, { error: skuErr, hint: 'Used to match rows on CSV import' }),
-      field('Category', f.category)
+      field('SKU 编号', f.sku, { error: skuErr, hint: '用于在 CSV 导入时匹配商品' }),
+      field('分类', f.category)
     ),
-    field('Barcode', el('div.input-with-action', {}, f.barcode, el('button.icon-btn', {
+    field('条码', el('div.input-with-action', {}, f.barcode, el('button.icon-btn', {
       type: 'button',
       html: icon('barcode', 18),
-      'aria-label': 'Scan a barcode into this field',
-      title: 'Scan',
+      'aria-label': '扫描条码填入此输入框',
+      title: '扫码',
       onclick: () => openScanner({
-        title: 'Scan the barcode',
-        hint: 'Point the camera at the barcode on the product.',
+        title: '扫描商品条码',
+        hint: '请将摄像头对准商品包装上的条形码。',
         onCode: (code) => {
           f.barcode.value = code;
-          // The same rule the save applies, so a warning that appears
-          // here can't quietly evaporate on submit — or, as it did,
-          // report a SKU clash in the words of a barcode one.
           showCodeClash(clashFor(code));
         },
       }),
-    })), { error: barcodeErr, hint: 'The code on the box. Scanning it finds this product instantly' }),
+    })), { error: barcodeErr, hint: '商品包装上的条码，扫码即可快速定位并操作库存' }),
     el('div.field-grid', {},
-      field('Unit of measure', f.unit, { hint: 'How you count it: each, kg, L, m…' }),
-      !isEdit && field('Opening stock', f.quantity)
+      field('计量单位', f.unit, { hint: '计数方式：件、kg、L、m 等' }),
+      !isEdit && field('期初库存', f.quantity)
     ),
     el('details.disclosure', { open: !!packSizeOf(seed) },
-      el('summary', {}, 'Pack size'),
+      el('summary', {}, '整箱 / 包装换算'),
       el('div.field-grid', {},
-        field('Units per pack', f.packSize),
-        field('What a pack is called', f.packName)
+        field('每包内含数量', f.packSize),
+        field('包装单位名称', f.packName)
       ),
       packHint
     ),
     el('div.field', {},
       el('label.check-row', { htmlFor: `${ns}-expiry` },
         Object.assign(f.trackExpiry, { id: `${ns}-expiry` }),
-        el('span', {}, 'Track expiry dates')
+        el('span', {}, '启用保质期 / 批次管理')
       ),
-      el('p.hint', { id: `${ns}-expiry-hint` }, 'Receiving asks for a date; removals take the earliest-dated stock first. Existing stock starts with no date.')
+      el('p.hint', { id: `${ns}-expiry-hint` }, '入库时可记录到期日，出库默认遵循先到期先出（FEFO）。原有库存初始标记为无日期。')
     ),
     isEdit && demandNote(),
     el('div.field-grid', {},
       lowStockField,
-      field('Reorder amount', f.reorderQty, { hint: 'When it runs low, order this many' })
+      field('建议补货量', f.reorderQty, { hint: '触发预警时的默认采购数量' })
     ),
     el('div.field-grid', {},
-      field('Purchase cost per unit', f.cost),
-      field('Selling price', f.price)
+      field('单位采购成本', f.cost),
+      field('销售价格', f.price)
     ),
     el('div.field-grid', {},
-      field('Location', el('div.select-wrap', {}, f.location)),
-      field('Supplier', el('div.select-wrap', {}, f.supplier))
+      field('默认库位', el('div.select-wrap', {}, f.location)),
+      field('默认供应商', el('div.select-wrap', {}, f.supplier))
     ),
     variantField(),
     kitField(),
     sourcesField(),
     minimumsField(),
-    field('Notes', f.notes),
+    field('备注', f.notes),
     isEdit && stockBreakdown(),
     isArchived && el('p.form-banner', { html: icon('archive', 15, 2) },
-      el('span', {}, 'Archived: hidden from the products list, totals, and alerts. Its SKU stays reserved.')),
+      el('span', {}, '已归档：已从商品列表、统计汇总与预警中隐藏，SKU 编号仍为其保留。')),
     submit,
     isEdit && el('div.form-actions', {},
       el('button.btn.btn-secondary', {
@@ -997,7 +977,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
         onclick: () => leaveFor(() => {
           location.hash = `#/history?product=${encodeURIComponent(product.id)}`;
         }),
-      }, ' History'),
+      }, ' 变动记录'),
       el('button.btn.btn-secondary', {
         type: 'button',
         html: icon('copy', 16, 2),
@@ -1007,17 +987,17 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
             // SKU and barcode identify one product each, so the copy starts
             // without them rather than opening pre-filled with a clash.
             prefill: {
-              ...product, name: `${product.name} copy`,
+              ...product, name: `${product.name} 副本`,
               sku: '', barcode: '', quantity: 0, archived: false,
             },
           });
         }),
-      }, ' Duplicate'),
+      }, ' 复制商品'),
       el('button.btn.btn-secondary', {
         type: 'button',
         html: icon(isArchived ? 'archiveRestore' : 'archive', 16, 2),
         onclick: archiveOrRestore,
-      }, isArchived ? ' Restore' : ' Archive')
+      }, isArchived ? ' 恢复' : ' 归档')
     ),
     /* Hard delete stays behind archiving: reversible first, final only
        for products already retired. */
@@ -1025,7 +1005,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       type: 'button',
       style: { color: 'var(--danger)', marginTop: '8px' },
       onclick: deleteForever,
-    }, 'Delete permanently')
+    }, '永久删除')
   );
 
   /* A discard prompt from one of the buttons below is up; further
@@ -1066,14 +1046,14 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       if (photoBlob) {
         const path = await savePhoto(saved.id, photoBlob);
         if (path) await store.updateProduct(saved.id, { imagePath: path });
-        else toast('Product saved, but the photo didn’t upload', { icon: 'circleAlert' });
+        else toast('商品已保存，但图片上传失败', { icon: 'circleAlert' });
       } else {
         await deletePhoto(saved);
         await store.updateProduct(saved.id, { imagePath: null });
       }
     } catch (err) {
       console.error(err);
-      toast('Product saved, but the photo didn’t upload', { icon: 'circleAlert' });
+      toast('商品已保存，但图片上传失败', { icon: 'circleAlert' });
     }
   }
 
@@ -1088,7 +1068,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
     // minimum: "8 here, 10 wanted" is the whole point of the number.
     if (entries.length < 2 && !Object.keys(minMap(product)).length) return null;
     return el('div.field', {},
-      el('label', {}, 'Stock by location'),
+      el('label', {}, '各库位库存分布'),
       el('div.stock-split', {},
         entries.map(([locationId, qty]) => {
           const short = shortfallAt(product, locationId);
@@ -1097,8 +1077,8 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
           return el('div', {},
             el('span.grow', {}, store.locationName(locationId),
               bin ? el('span.small.muted.mono', {}, ` · ${bin}`) : null,
-              min ? el('span.small.muted', {}, ` · min ${formatQtyIn(min, product.unit)}`) : null,
-              short ? el('span.small', { style: { color: 'var(--warn)' } }, ` · ${formatQtyIn(short, product.unit)} short`) : null),
+              min ? el('span.small.muted', {}, ` · 下限 ${formatQtyIn(min, product.unit)}`) : null,
+              short ? el('span.small', { style: { color: 'var(--warn)' } }, ` · 缺 ${formatQtyIn(short, product.unit)}`) : null),
             el('strong', {}, `${formatQtyIn(qty, product.unit)} ${unitLabel(product.unit, qty)}`)
           );
         }),
@@ -1108,12 +1088,12 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
           .filter(([locationId]) => !entries.some(([id]) => id === locationId))
           .map(([locationId, min]) => el('div', {},
             el('span.grow', {}, store.locationName(locationId),
-              el('span.small.muted', {}, ` · min ${formatQtyIn(min, product.unit)}`),
-              el('span.small', { style: { color: 'var(--warn)' } }, ` · ${formatQtyIn(min, product.unit)} short`)),
+              el('span.small.muted', {}, ` · 下限 ${formatQtyIn(min, product.unit)}`),
+              el('span.small', { style: { color: 'var(--warn)' } }, ` · 缺 ${formatQtyIn(min, product.unit)}`)),
             el('strong', {}, `0 ${unitLabel(product.unit, 0)}`)
           )),
         el('div.stock-split-total', {},
-          el('span.grow', {}, 'Total on hand'),
+          el('span.grow', {}, '现有总库存'),
           el('strong', {}, formatQtyIn(product.quantity, product.unit))
         )
       ),
@@ -1122,28 +1102,28 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
         style: { marginTop: '8px' },
         html: icon('move', 16, 2),
         onclick: () => leaveFor(() => openStockForm(product.id, { mode: 'move', onSaved })),
-      }, ' Move stock')
+      }, ' 调拨移库')
     );
   }
 
   async function archiveOrRestore() {
     if (!isArchived) {
       const ok = await confirmDialog({
-        title: 'Archive product?',
-        message: `"${product.name}" leaves the products list, totals, and alerts, but keeps its details, threshold, SKU, and history. You can restore it anytime.`,
-        confirmLabel: 'Archive',
+        title: '归档该商品？',
+        message: `归档后“${product.name}”将从商品列表、统计汇总与预警中隐藏，但会保留其全部档案、预警阈值、SKU 与历史记录，随时可恢复。`,
+        confirmLabel: '确认归档',
         danger: false,
       });
       if (!ok) return;
     }
     try {
       await store.setArchived(product.id, !isArchived);
-      toast(isArchived ? 'Product restored' : 'Product archived', {
+      toast(isArchived ? '商品已恢复' : '商品已归档', {
         icon: isArchived ? 'archiveRestore' : 'archive',
         action: !isArchived && {
-          label: 'Undo',
+          label: '撤销',
           onClick: () => store.setArchived(product.id, false).catch(() => {
-            toast('Couldn’t restore. Check your connection', { icon: 'wifiOff' });
+            toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
           }),
         },
       });
@@ -1151,31 +1131,31 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       onSaved?.();
     } catch (err) {
       console.error(err);
-      toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
   async function deleteForever() {
     const ok = await confirmDialog({
-      title: 'Delete permanently?',
-      message: `"${product.name}" and its stock count are removed for good. You get a moment to undo it afterwards.`,
+      title: '永久删除该商品？',
+      message: `“${product.name}”及其库存记录将被彻底移除。删除后可在短暂提示内点击撤销。`,
     });
     if (!ok) return;
     try {
       const undoToken = await store.deleteProduct(product.id);
-      toast('Product deleted', {
+      toast('商品已删除', {
         icon: 'trash',
         // The picture outlives the product for as long as undo does.
         onExpire: () => deletePhoto(product),
         action: undoToken && {
-          label: 'Undo',
+          label: '撤销',
           onClick: async () => {
             try {
               await store.undoDelete(undoToken);
-              toast('Product restored', { icon: 'rotateCcw' });
+              toast('商品已恢复', { icon: 'rotateCcw' });
             } catch (err) {
               console.error(err);
-              toast('Couldn’t restore. Check your connection', { icon: 'wifiOff' });
+              toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
             }
           },
         },
@@ -1184,7 +1164,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
       onSaved?.();
     } catch (err) {
       console.error(err);
-      toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+      toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -1211,7 +1191,7 @@ export function openProductForm(product = null, { onSaved, prefill = null } = {}
   const unsaved = () => state() !== opened || !!photoBlob || !!photoPending || photoCleared;
 
   const modal = openModal({
-    title: isEdit ? 'Edit product' : (prefill ? 'Duplicate product' : 'New product'),
+    title: isEdit ? '编辑商品' : (prefill ? '复制商品' : '新建商品'),
     content: form,
     unsaved,
     onClose: () => {

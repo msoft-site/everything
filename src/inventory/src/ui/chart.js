@@ -35,7 +35,7 @@ const PAD = { top: 14, right: 12, bottom: 22, left: 12 };
 export function lineChart(points, { format = String, caption = '' } = {}) {
   const figure = el('figure.chart');
   if (points.length < 2) {
-    figure.append(el('p.chart-empty', {}, 'Not enough history yet. This fills in a point a day.'));
+    figure.append(el('p.chart-empty', {}, '历史数据尚不足以绘制趋势线，系统每日自动记录一个数据点。'));
     return figure;
   }
 
@@ -55,7 +55,7 @@ export function lineChart(points, { format = String, caption = '' } = {}) {
     viewBox: `0 0 ${W} ${H}`,
     class: 'chart-svg',
     role: 'img',
-    'aria-label': caption || 'Line chart',
+    'aria-label': caption || '趋势折线图',
   });
 
   // Recessive grid: three lines, no box, no ticks.
@@ -79,7 +79,7 @@ export function lineChart(points, { format = String, caption = '' } = {}) {
 
   const axis = el('div.chart-axis', {},
     el('span', {}, points[0].label),
-    el('span.chart-peak', {}, `Peak ${format(peak)}`),
+    el('span.chart-peak', {}, `峰值 ${format(peak)}`),
     el('span', {}, points[points.length - 1].label)
   );
 
@@ -135,7 +135,7 @@ export function lineChart(points, { format = String, caption = '' } = {}) {
  *
  * rows: [{ label, value, sub, display }]
  */
-export function barList(rows, { format = String, empty = 'Nothing to show yet.' } = {}) {
+export function barList(rows, { format = String, empty = '暂无数据。' } = {}) {
   if (!rows.length) return el('p.chart-empty', {}, empty);
   const max = Math.max(...rows.map((r) => Math.abs(Number(r.value) || 0)), 1);
   return el('div.bar-list', {}, rows.map((r) => {

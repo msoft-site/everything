@@ -17,7 +17,7 @@ import { formatQtyIn, unitLabel } from '../lib/units.js';
 import { openStockForm } from '../ui/stockform.js';
 import { toast } from '../ui/toast.js';
 
-const KIND_CHIPS = [{ key: '', label: 'All' }, ...ACTIVITY_KINDS];
+const KIND_CHIPS = [{ key: '', label: '全部' }, ...ACTIVITY_KINDS];
 const REASON_KEYS = ['unspecified', ...REMOVAL_REASONS.map((r) => r.key)];
 
 export function historyView() {
@@ -45,19 +45,19 @@ export function historyView() {
 
   const search = el('input.input', {
     type: 'search',
-    placeholder: 'Search product or note',
-    'aria-label': 'Search history',
+    placeholder: '搜索商品名称或备注',
+    'aria-label': '搜索历史记录',
     oninput: debounce(() => { state.query = search.value; render(); }, 150),
   });
 
   const productSelect = el('select.select', {
-    'aria-label': 'Filter by product',
+    'aria-label': '按商品筛选',
     onchange: () => { state.productId = productSelect.value; syncUrl(); render(); },
   });
   function fillProducts() {
     const v = state.productId;
     clear(productSelect);
-    productSelect.append(el('option', { value: '' }, 'All products'));
+    productSelect.append(el('option', { value: '' }, '全部商品'));
     for (const p of [...store.products].sort((a, b) => a.name.localeCompare(b.name))) {
       productSelect.append(el('option', { value: p.id }, p.name));
     }
@@ -65,16 +65,16 @@ export function historyView() {
     // label — its entries are exactly what the audit trail is for.
     if (v && !store.productById(v)) {
       const name = allEntries().find((a) => a.productId === v)?.name;
-      productSelect.append(el('option', { value: v }, name ? `${name} (deleted)` : 'Deleted product'));
+      productSelect.append(el('option', { value: v }, name ? `${name}（已删除）` : '已删除商品'));
     }
     productSelect.value = v;
   }
 
-  const fromInput = dateInput('From', () => { state.from = fromInput.value; syncRange(); render(); });
-  const toInput = dateInput('To', () => { state.to = toInput.value; syncRange(); render(); });
+  const fromInput = dateInput('起始', () => { state.from = fromInput.value; syncRange(); render(); });
+  const toInput = dateInput('截止', () => { state.to = toInput.value; syncRange(); render(); });
 
   function dateInput(label, onChange) {
-    return el('input.input.date-input', { type: 'date', 'aria-label': `${label} date`, onchange: onChange });
+    return el('input.input.date-input', { type: 'date', 'aria-label': `${label}日期`, onchange: onChange });
   }
 
   /* Each end bounds the other, and neither reaches past today: a range
@@ -86,7 +86,7 @@ export function historyView() {
     toInput.max = today;
   }
 
-  const chips = el('div.chips', { role: 'group', 'aria-label': 'Activity type filter' });
+  const chips = el('div.chips', { role: 'group', 'aria-label': '按变动类型筛选' });
   function renderChips() {
     clear(chips);
     for (const c of KIND_CHIPS) {
@@ -113,18 +113,18 @@ export function historyView() {
   }
 
   /* Reason sub-filter, shown while the Removed chip is active. */
-  const reasonChips = el('div.chips', { role: 'group', 'aria-label': 'Removal reason filter' });
+  const reasonChips = el('div.chips', { role: 'group', 'aria-label': '按出库原因筛选' });
   const reasonBar = el('div.toolbar', { hidden: true }, reasonChips);
   function renderReasonChips() {
     reasonBar.hidden = state.kind !== 'remove';
     clear(reasonChips);
     if (reasonBar.hidden) return;
     const options = [
-      { key: '', label: 'All reasons' },
+      { key: '', label: '全部原因' },
       ...REMOVAL_REASONS,
       // Entries from before reasons existed; only worth offering if any.
       ...(state.reason === 'unspecified' || allEntries().some((a) => a.kind === 'remove' && !a.reason)
-        ? [{ key: 'unspecified', label: 'Unspecified' }]
+        ? [{ key: 'unspecified', label: '未填写' }]
         : []),
     ];
     for (const r of options) {
@@ -172,24 +172,24 @@ export function historyView() {
       // moves to the search box rather than falling to <body>.
       search.focus();
     },
-  }, 'Clear filters');
+  }, '清除筛选');
 
   root.append(
     el('div.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'History'),
-        el('p.view-sub', {}, 'Every stock change, in order')
+        el('h1.view-title', {}, '历史记录'),
+        el('p.view-sub', {}, '按时间顺序追溯每一笔库存变动')
       ),
       el('div.view-actions', {},
-        el('button.btn.btn-secondary', { html: icon('fileDown', 16, 2), onclick: exportCSV }, ' Export')
+        el('button.btn.btn-secondary', { html: icon('fileDown', 16, 2), onclick: exportCSV }, ' 导出 CSV')
       )
     ),
     el('div.toolbar', {},
       el('div.searchbox', { html: icon('search', 16, 2) }, search),
       el('div.select-wrap', { style: { minWidth: '170px' } }, productSelect),
       el('div.date-range', {},
-        el('span.date-end', {}, el('span.small.muted', {}, 'From'), fromInput),
-        el('span.date-end', {}, el('span.small.muted', {}, 'to'), toInput)
+        el('span.date-end', {}, el('span.small.muted', {}, '从'), fromInput),
+        el('span.date-end', {}, el('span.small.muted', {}, '至'), toInput)
       ),
       clearBtn
     ),
@@ -202,20 +202,17 @@ export function historyView() {
   const allEntries = () => mergeEntries(store.activity, ...loaded.map((l) => l.entries));
 
   async function exportCSV() {
-    // The export is the whole log the filters describe, not just the
-    // months scrolled in so far — bookkeeping shouldn't depend on how
-    // many times "Load older" was pressed.
     let archived = {};
     try {
       archived = await store.loadAllArchives();
     } catch (err) {
       console.error(err);
-      toast('Couldn’t load older history. Check your connection', { icon: 'wifiOff' });
+      toast('无法加载更早的历史归档，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
     const rows = filterActivity(mergeEntries(store.activity, ...Object.values(archived)), state);
     if (!rows.length) {
-      toast('Nothing to export yet', { icon: 'info' });
+      toast('暂无可导出的历史记录', { icon: 'info' });
       return;
     }
     downloadFile(`inventory-history-${dateStamp()}.csv`,
@@ -224,7 +221,7 @@ export function historyView() {
         label: (a) => kindLabel(a.kind),
         reason: (a) => reasonLabel(a.reason),
       }));
-    toast(`Exported ${rows.length} entr${rows.length === 1 ? 'y' : 'ies'}`, { icon: 'fileDown' });
+    toast(`已导出 ${rows.length} 条记录`, { icon: 'fileDown' });
   }
 
   /** Months not pulled in yet, newest first. */
@@ -240,22 +237,14 @@ export function historyView() {
       fillProducts();
     } catch (err) {
       console.error(err);
-      toast('Couldn’t load older history', { icon: 'wifiOff' });
+      toast('无法加载更早的历史归档', { icon: 'wifiOff' });
     } finally {
       loading = false;
       render();
-      // The button that was pressed left with the render it triggered.
-      // Focus follows to its replacement — the next month's button, or
-      // the note that took its place once the log runs out — rather than
-      // dropping to <body> and making a keyboard user Tab back down from
-      // the top of the page for every month they load.
       listWrap.querySelector('.older-footer button, .older-footer p')?.focus();
     }
   }
 
-  /* Refreshed per render: entryRow only needs "does it still exist",
-     and answering that with a per-row store.productById would put a
-     linear scan of the products inside a loop over the log. */
   let liveIds = new Set();
 
   function render() {
@@ -264,7 +253,7 @@ export function historyView() {
     const rows = filterActivity(entries, state);
     const filtered = rows.length !== entries.length;
     countLine.textContent = entries.length
-      ? `${formatQty(rows.length)}${filtered ? ` of ${formatQty(entries.length)}` : ''} ${rows.length === 1 && !filtered ? 'entry' : 'entries'}`
+      ? (filtered ? `显示 ${formatQty(rows.length)} / ${formatQty(entries.length)} 条记录` : `共 ${formatQty(rows.length)} 条记录`)
       : '';
     clearBtn.hidden = !(state.query || state.kind || state.productId || state.reason || state.from || state.to);
 
@@ -272,10 +261,10 @@ export function historyView() {
     if (!rows.length) {
       listWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon(entries.length ? 'search' : 'history', 26) }),
-        el('h3', {}, entries.length ? 'No matching activity' : 'No activity yet'),
+        el('h3', {}, entries.length ? '未找到匹配记录' : '暂无历史记录'),
         el('p', {}, entries.length
-          ? 'Try a different search, type, or date range.'
-          : 'Receiving, removing, and recounting stock all show up here.')
+          ? '请尝试调整搜索词、类型或日期范围。'
+          : '每次入库、出库与盘点操作都将自动记录在此。')
       )));
     } else {
       for (const day of groupByDay(rows)) listWrap.append(dayCard(day));
@@ -298,19 +287,19 @@ export function historyView() {
 
   function entryRow(a) {
     const live = a.productId && liveIds.has(a.productId);
-    const time = new Date(a.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const time = new Date(a.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
     const money = (n) => formatMoney(n, store.settings.currency);
     // What a receipt cost, when it was recorded — the number owners go
     // hunting for at reorder time.
     const paid = a.kind === 'add' && a.cost !== null && a.cost !== undefined
-      ? `paid ${money(a.cost)} per ${unitLabel(a.unit, 1)}`
+      ? `采购单价 ${money(a.cost)}/${unitLabel(a.unit, 1)}`
       : null;
     // And the other side of it: what a sale took in. The log is the
     // whole record of the money, not just the money going out.
     const units = Math.abs(Number(a.delta) || 0);
     const sold = a.kind === 'remove' && a.price !== null && a.price !== undefined
-      ? `sold at ${money(a.price)} per ${unitLabel(a.unit, 1)}`
-        + (units > 1 ? ` · ${money(round2(Number(a.price) * units))} total` : '')
+      ? `销售单价 ${money(a.price)}/${unitLabel(a.unit, 1)}`
+        + (units > 1 ? ` · 合计 ${money(round2(Number(a.price) * units))}` : '')
       : null;
     return el(live ? 'button.item-row' : 'div.item-row', {
       type: live ? 'button' : null,
@@ -335,14 +324,11 @@ export function historyView() {
       append(wrap, [
         el('button.btn.btn-secondary', { type: 'button', disabled: loading, onclick: loadOlder },
           loading
-            ? 'Loading…'
-            : `Load ${monthLabel(pending[0].month)} (${formatQty(pending[0].count)} entr${pending[0].count === 1 ? 'y' : 'ies'})`),
+            ? '正在加载…'
+            : `加载 ${monthLabel(pending[0].month)}（${formatQty(pending[0].count)} 条记录）`),
       ]);
     } else if (loaded.length) {
-      // tabindex -1: nothing here is a control any more, but the last
-      // press still has to hand focus somewhere — and landing on this
-      // is what says the log ran out (see loadOlder).
-      wrap.append(el('p.small.muted', { tabindex: -1 }, 'That’s the whole log.'));
+      wrap.append(el('p.small.muted', { tabindex: -1 }, '已加载全部历史记录。'));
     }
     return wrap;
   }

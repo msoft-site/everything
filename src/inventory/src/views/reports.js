@@ -26,14 +26,14 @@ import { toast } from '../ui/toast.js';
 import { productHref } from './product.js';
 
 const RANGES = [
-  { days: 7, label: '7 days' },
-  { days: 30, label: '30 days' },
-  { days: 90, label: '90 days' },
+  { days: 7, label: '近 7 天' },
+  { days: 30, label: '近 30 天' },
+  { days: 90, label: '近 90 天' },
 ];
 
 const MEASURES = [
-  { key: 'value', label: 'Stock value' },
-  { key: 'units', label: 'Units on hand' },
+  { key: 'value', label: '库存货值' },
+  { key: 'units', label: '在库数量' },
 ];
 
 export function reportsView() {
@@ -57,21 +57,21 @@ export function reportsView() {
 
     root.append(el('div.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Reports'),
-        el('p.view-sub', {}, 'Where the money is, and what actually moves')
+        el('h1.view-title', {}, '统计报表'),
+        el('p.view-sub', {}, '全面洞察资金占用与库存动销表现')
       ),
       el('div.view-actions', {},
-        segmented('Time range', RANGES.map((r) => ({ key: r.days, label: r.label })), days, (v) => { days = v; render(); }),
-        el('button.btn.btn-secondary', { html: icon('fileDown', 16, 2), onclick: exportCSV }, ' Export'),
-        el('button.btn.btn-secondary', { html: icon('printer', 16, 2), onclick: () => printView() }, ' Print')
+        segmented('统计周期', RANGES.map((r) => ({ key: r.days, label: r.label })), days, (v) => { days = v; render(); }),
+        el('button.btn.btn-secondary', { html: icon('fileDown', 16, 2), onclick: exportCSV }, ' 导出'),
+        el('button.btn.btn-secondary', { html: icon('printer', 16, 2), onclick: () => printView() }, ' 打印')
       )
     ));
 
     if (!store.products.length) {
       root.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('chart', 26) }),
-        el('h3', {}, 'Nothing to report yet'),
-        el('p', {}, 'Add or import some products; these reports build themselves from your stock and its history.')
+        el('h3', {}, '暂无报表数据'),
+        el('p', {}, '添加或导入商品后，系统将根据您的库存与流转记录自动生成统计报表。')
       )));
       return;
     }
@@ -85,14 +85,14 @@ export function reportsView() {
     }));
 
     root.append(
-      el('h2.section-title', {}, 'Stock over time',
+      el('h2.section-title', {}, '库存趋势',
         el('div.grow'),
-        segmented('Measure', MEASURES.map((m) => ({ key: m.key, label: m.label })), measure, (v) => { measure = v; render(); })
+        segmented('统计指标', MEASURES.map((m) => ({ key: m.key, label: m.label })), measure, (v) => { measure = v; render(); })
       ),
       el('div.card', {},
         lineChart(points, {
           format: measure === 'value' ? money : formatQty,
-          caption: `${measure === 'value' ? 'Stock value at purchase cost' : 'Units on hand'}, last ${days} days`,
+          caption: `${measure === 'value' ? '库存货值（按采购成本）' : '在库数量'}，近 ${days} 天`,
         }),
         // Where the inventory stands right now, whether or not there is
         // a line yet. The chart's own empty state already explains the
@@ -100,7 +100,7 @@ export function reportsView() {
         // it a second time, in different words, directly underneath —
         // and today's figure is the one thing a single point can tell you.
         el('p.small.muted', { style: { marginTop: '10px' } },
-          `Today: ${money(stats.value)} across ${formatQty(stats.products)} product${stats.products === 1 ? '' : 's'}.`)
+          `今日汇总：共 ${formatQty(stats.products)} 件商品，总货值 ${money(stats.value)}。`)
       )
     );
 
@@ -108,32 +108,32 @@ export function reportsView() {
     const movers = topMovers(store.activity, { days, limit: 8 });
     const dead = deadStock(store.products, store.activity, { days: Math.max(days, 30), limit: 8 });
 
-    root.append(el('h2.section-title', {}, 'Movement'), el('div.report-grid', {},
+    root.append(el('h2.section-title', {}, '库存动销'), el('div.report-grid', {},
       el('div.card', {},
-        el('h3.report-title', {}, 'Top movers'),
-        el('p.small.muted', {}, `Units out in the last ${days} days, not counting write-offs`),
+        el('h3.report-title', {}, '热销出库排行'),
+        el('p.small.muted', {}, `近 ${days} 天出库数量（不含报损核销）`),
         barList(movers.map((m) => ({
           label: m.name,
           value: m.out,
           display: `${formatQtyIn(m.out, m.unit)} ${unitLabel(m.unit, m.out)}`,
-          sub: m.in ? `${formatQtyIn(m.in, m.unit)} received` : null,
-        })), { empty: 'No stock has left in this window.' }),
+          sub: m.in ? `期间入库 ${formatQtyIn(m.in, m.unit)}` : null,
+        })), { empty: '该时间段内暂无出库记录。' }),
         reachNote()
       ),
       el('div.card', {},
-        el('h3.report-title', {}, 'Not moving'),
-        el('p.small.muted', {}, `On hand, nothing sold in ${Math.max(days, 30)} days`),
+        el('h3.report-title', {}, '滞销库存'),
+        el('p.small.muted', {}, `当前在库，且近 ${Math.max(days, 30)} 天内无出库记录`),
         dead.length
           ? el('div.item-list.flush', {}, dead.map(({ product: p, value }) => el('a.item-row', {
             href: productHref(p.id),
           },
             el('div.grow', {},
               el('div.title', {}, p.name),
-              el('div.sub', {}, `${formatQtyIn(p.quantity, p.unit)} ${unitLabel(p.unit, p.quantity)} on hand`)
+              el('div.sub', {}, `在库 ${formatQtyIn(p.quantity, p.unit)} ${unitLabel(p.unit, p.quantity)}`)
             ),
             el('strong', {}, money(value))
           )))
-          : el('p.chart-empty', {}, 'Everything on hand has moved recently.')
+          : el('p.chart-empty', {}, '所有在库商品近期均有动销流转。')
       )
     ));
 
@@ -148,55 +148,52 @@ export function reportsView() {
     const unpriced = untrackedSales(store.activity, { days });
     const listMargin = averageMargin(store.products);
 
-    root.append(el('h2.section-title', {}, 'Sales'));
+    root.append(el('h2.section-title', {}, '销售与毛利'));
     if (!sales.length) {
       root.append(el('div.card', {},
-        el('h3.report-title', {}, 'No sales recorded yet'),
+        el('h3.report-title', {}, '暂无销售记录'),
         el('p.small.muted', { style: { marginTop: '4px' } },
-          'The Remove form records what each unit sold for when the reason is “Sold”. '
-          + 'Once it does, revenue, cost of goods, and real gross profit show up here.'),
+          '出库原因为“销售出库”时，系统会记录每件商品的实际售价，并在此自动汇总销售收入、销售成本与实际毛利。'),
         unpriced.count
           ? el('p.small.muted', { style: { marginTop: '8px' } },
-            `${formatQty(unpriced.count)} removal${unpriced.count === 1 ? '' : 's'} in this window`
-            + ` carr${unpriced.count === 1 ? 'ies' : 'y'} no price.`)
+            `该时间段内有 ${formatQty(unpriced.count)} 笔出库未填写售价。`)
           : null
       ));
     } else {
       root.append(
         el('div.stat-grid', {},
-          statTile('cart', 'Revenue', money(sold.revenue),
-            `${formatQty(sold.sales)} sale${sold.sales === 1 ? '' : 's'} in ${days} days`),
-          statTile('boxes', 'Cost of goods', money(sold.cost), 'At the cost recorded on each sale'),
-          statTile('chart', 'Gross profit', money(sold.profit),
-            sold.profit < 0 ? 'Sold below cost' : 'Revenue less cost of goods',
+          statTile('cart', '销售收入', money(sold.revenue),
+            `近 ${days} 天共 ${formatQty(sold.sales)} 笔销售`),
+          statTile('boxes', '销售成本', money(sold.cost), '按每笔销售发生时的成本计算'),
+          statTile('chart', '销售毛利', money(sold.profit),
+            sold.profit < 0 ? '低于成本价售出' : '销售收入减去销售成本',
             sold.profit < 0 ? 'critical' : ''),
-          statTile('percent', 'Realized margin', sold.margin === null ? '–' : percent(sold.margin),
-            listMargin === null ? 'On what actually sold' : `List margin averages ${percent(listMargin)}`)
+          statTile('percent', '实际毛利率', sold.margin === null ? '–' : percent(sold.margin),
+            listMargin === null ? '按实际成交价计算' : `标价平均毛利率 ${percent(listMargin)}`)
         ),
         el('div.card', { style: { marginTop: '10px' } },
           el('div.report-head', {},
             el('div', {},
-              el('h3.report-title', {}, 'Top earners'),
-              el('p.small.muted', {}, `Gross profit in the last ${days} days`)
+              el('h3.report-title', {}, '毛利贡献排行'),
+              el('p.small.muted', {}, `近 ${days} 天实际销售毛利`)
             ),
             sold.units > 0
-              ? el('span.badge.ok', { title: 'Units sold across counted products' },
-                `${formatQty(sold.units)} ${unitLabel(EACH, sold.units)} sold`)
+              ? el('span.badge.ok', { title: '按件计数的累计销量' },
+                `售出 ${formatQty(sold.units)} ${unitLabel(EACH, sold.units)}`)
               : null
           ),
           barList(earners.map((r) => ({
             label: r.name,
             value: r.profit,
             display: money(r.profit),
-            sub: `${formatQtyIn(r.units, r.unit)} ${unitLabel(r.unit, r.units)} · ${money(r.revenue)} revenue`,
-          })), { empty: 'Nothing has sold at a recorded price in this window.' }),
+            sub: `${formatQtyIn(r.units, r.unit)} ${unitLabel(r.unit, r.units)} · 营收 ${money(r.revenue)}`,
+          })), { empty: '该时间段内暂无记录售价的销售数据。' }),
           sales.length > earners.length
-            ? el('p.small.muted', { style: { marginTop: '10px' } }, `Showing the top ${earners.length} of ${sales.length}.`)
+            ? el('p.small.muted', { style: { marginTop: '10px' } }, `已显示毛利最高的 ${earners.length} 项（共 ${sales.length} 项）。`)
             : null,
           unpriced.count
             ? el('p.small.muted', { style: { marginTop: '10px' } },
-              `${formatQty(unpriced.count)} removal${unpriced.count === 1 ? '' : 's'} in this window`
-              + ` carr${unpriced.count === 1 ? 'ies' : 'y'} no price and ${unpriced.count === 1 ? 'is' : 'are'} not counted here.`)
+              `该时间段内另有 ${formatQty(unpriced.count)} 笔出库未填写售价，未计入此处统计。`)
             : null
         )
       );
@@ -207,14 +204,14 @@ export function reportsView() {
     const shrinkTotals = shrinkageTotals(shrink);
     const untagged = unspecifiedRemovals(store.activity, { days });
 
-    root.append(el('h2.section-title', {}, 'Shrinkage'), el('div.card', {},
+    root.append(el('h2.section-title', {}, '损耗与核销'), el('div.card', {},
       el('div.report-head', {},
         el('div', {},
-          el('h3.report-title', {}, shrink.length ? `${money(shrinkTotals.value)} written off` : 'No write-offs'),
-          el('p.small.muted', {}, `Damaged, expired, or lost in the last ${days} days, at cost`)
+          el('h3.report-title', {}, shrink.length ? `累计核销 ${money(shrinkTotals.value)}` : '暂无损耗核销'),
+          el('p.small.muted', {}, `近 ${days} 天报损、过期与遗失商品（按采购成本计算）`)
         ),
         shrinkTotals.units > 0
-          ? el('span.badge.out', { title: 'Units lost across counted products' }, `${formatQty(shrinkTotals.units)} ${unitLabel(EACH, shrinkTotals.units)}`)
+          ? el('span.badge.out', { title: '按件计数的损耗总数' }, `${formatQty(shrinkTotals.units)} ${unitLabel(EACH, shrinkTotals.units)}`)
           : null
       ),
       shrink.length
@@ -223,16 +220,16 @@ export function reportsView() {
           value: r.value,
           display: money(r.value),
           sub: Object.entries(r.reasons)
-            .map(([k, n]) => `${formatQtyIn(n, r.unit)} ${unitLabel(r.unit, n)} ${reasonLabel(k).toLowerCase()}`)
+            .map(([k, n]) => `${reasonLabel(k)} ${formatQtyIn(n, r.unit)} ${unitLabel(r.unit, n)}`)
             .join(' · '),
         })))
-        : el('p.chart-empty', {}, 'Nothing tagged damaged, expired, or lost in this window. Reasons on the Remove form feed this report.'),
+        : el('p.chart-empty', {}, '该时间段内无报损、过期或遗失记录。出库时选择对应原因后将自动汇总至此。'),
       shrink.length > 8
-        ? el('p.small.muted', { style: { marginTop: '10px' } }, `Showing the 8 biggest of ${shrink.length}.`)
+        ? el('p.small.muted', { style: { marginTop: '10px' } }, `已显示损耗金额最高的 8 项（共 ${shrink.length} 项）。`)
         : null,
       untagged
         ? el('p.small.muted', { style: { marginTop: '10px' } },
-          `${formatQty(untagged)} removal${untagged === 1 ? '' : 's'} in this window carr${untagged === 1 ? 'ies' : 'y'} no reason and ${untagged === 1 ? 'isn’t' : 'aren’t'} counted here.`)
+          `该时间段内另有 ${formatQty(untagged)} 笔出库未标注原因，未计入损耗统计。`)
         : null
     ));
 
@@ -247,12 +244,12 @@ export function reportsView() {
         el('div.report-head', {},
           el('div', {},
             el('h3.report-title', {}, found.short
-              ? `${money(found.short)} unaccounted for by counting`
-              : 'Counting found nothing missing'),
-            el('p.small.muted', {}, `Across ${formatQty(counts.length)} count${counts.length === 1 ? '' : 's'} in the last ${days} days`)
+              ? `盘点发现盘亏 ${money(found.short)}`
+              : '盘点未发现盘亏短缺'),
+            el('p.small.muted', {}, `近 ${days} 天共完成 ${formatQty(counts.length)} 次库存盘点`)
           ),
           found.over
-            ? el('span.badge.ok', { title: 'Counted more than expected' }, `${money(found.over)} found`)
+            ? el('span.badge.ok', { title: '实盘数量高于账面库存' }, `盘盈 ${money(found.over)}`)
             : null
         ),
         barList(counts.slice(0, 8).map((r) => ({
@@ -260,13 +257,13 @@ export function reportsView() {
           value: Math.abs(Number(r.value) || 0),
           display: `${r.value > 0 ? '+' : ''}${money(r.value)}`,
           sub: [
-            `${formatQty(r.counted)} counted`,
-            r.skipped ? `${formatQty(r.skipped)} skipped` : null,
-            r.unitsShort ? `${formatQty(r.unitsShort)} ${unitLabel(EACH, r.unitsShort)} short` : null,
+            `已盘 ${formatQty(r.counted)} 项`,
+            r.skipped ? `跳过 ${formatQty(r.skipped)} 项` : null,
+            r.unitsShort ? `盘亏 ${formatQty(r.unitsShort)} ${unitLabel(EACH, r.unitsShort)}` : null,
           ].filter(Boolean).join(' · '),
-        })), { empty: 'No counts in this window.' }),
+        })), { empty: '该时间段内暂无盘点记录。' }),
         el('p.small.muted', { style: { marginTop: '10px' } },
-          'Each count is one point: what it found, valued at what the stock cost that day. Past counts live on the Stocktake page.')
+          '每次盘点记录当时的盈亏金额（按盘点日采购成本计价），完整历史可在“库存盘点”页查看。')
       ));
     }
 
@@ -274,26 +271,26 @@ export function reportsView() {
     const byCategory = valueByCategory(store.products);
     const byLocation = valueByLocation(store.products, store.locations);
 
-    root.append(el('h2.section-title', {}, 'Where the value sits'), el('div.report-grid', {},
+    root.append(el('h2.section-title', {}, '库存货值分布'), el('div.report-grid', {},
       el('div.card', {},
-        el('h3.report-title', {}, 'By category'),
-        el('p.small.muted', {}, 'At purchase cost'),
+        el('h3.report-title', {}, '按分类'),
+        el('p.small.muted', {}, '按采购成本计算'),
         barList(byCategory.slice(0, 8).map((r) => ({
           label: r.label,
           value: r.value,
           display: money(r.value),
-          sub: `${formatQty(r.products)} product${r.products === 1 ? '' : 's'}`,
-        })), { empty: 'No categories yet.' })
+          sub: `${formatQty(r.products)} 件商品`,
+        })), { empty: '暂无商品分类。' })
       ),
       el('div.card', {},
-        el('h3.report-title', {}, 'By location'),
-        el('p.small.muted', {}, 'At purchase cost'),
+        el('h3.report-title', {}, '按库位'),
+        el('p.small.muted', {}, '按采购成本计算'),
         barList(byLocation.slice(0, 8).map((r) => ({
           label: r.label,
           value: r.value,
           display: money(r.value),
-          sub: `${formatQty(r.products)} product${r.products === 1 ? '' : 's'}`,
-        })), { empty: 'No stock assigned to a location.' })
+          sub: `${formatQty(r.products)} 件商品`,
+        })), { empty: '暂无已分配库位的库存。' })
       )
     ));
 
@@ -302,10 +299,10 @@ export function reportsView() {
     const below = margins.filter((m) => m.belowCost);
     const average = averageMargin(store.products);
 
-    root.append(el('h2.section-title', {}, 'Margins'));
+    root.append(el('h2.section-title', {}, '定价毛利分析'));
     if (!margins.length) {
       root.append(el('div.card', {}, el('p.small.muted', {},
-        'Add a selling price alongside the purchase cost and margins show up here.')));
+        '为商品同时填写采购成本与销售单价后，系统将自动在此计算毛利率。')));
     } else {
       // Active products only, like the numerator — and every other
       // number on this page. Archived items can't be priced into the
@@ -314,29 +311,28 @@ export function reportsView() {
       // verb follows the count, so one priced product of one doesn't
       // read "1 of 1 products are priced".
       const priceable = activeProducts(store.products).length;
-      const priced = `${margins.length} of ${formatQty(priceable)} product${priceable === 1 ? '' : 's'}`
-        + ` ${margins.length === 1 ? 'is' : 'are'} priced`;
+      const priced = `共 ${formatQty(priceable)} 件在售商品中，已定价 ${margins.length} 件`;
       root.append(el('div.card', {},
         el('div.report-head', {},
           el('div', {},
-            el('h3.report-title', {}, `${percent(average)} average margin`),
+            el('h3.report-title', {}, `平均毛利率 ${percent(average)}`),
             el('p.small.muted', {}, priced)
           ),
           below.length
-            ? el('span.badge.out', { title: 'Selling below what it cost' }, `${below.length} below cost`)
+            ? el('span.badge.out', { title: '售价低于采购成本' }, `${below.length} 件低于成本`)
             : null
         ),
         el('div.table-wrap', { style: { marginTop: '12px' } }, el('table.table.compact', {},
           el('thead', {}, el('tr', {},
-            el('th', { scope: 'col' }, 'Product'),
-            el('th.num', { scope: 'col' }, 'Cost'),
-            el('th.num', { scope: 'col' }, 'Price'),
-            el('th.num', { scope: 'col' }, 'Margin')
+            el('th', { scope: 'col' }, '商品名称'),
+            el('th.num', { scope: 'col' }, '采购成本'),
+            el('th.num', { scope: 'col' }, '销售单价'),
+            el('th.num', { scope: 'col' }, '毛利率')
           )),
           el('tbody', {}, margins.slice(0, 12).map((m) => el('tr', {},
             el('td', {},
               el('a.cell-link', { href: productHref(m.product.id) }, el('div.cell-main', {}, m.product.name)),
-              m.belowCost ? el('div.cell-sub', { style: { color: 'var(--danger)' } }, 'Below cost') : null
+              m.belowCost ? el('div.cell-sub', { style: { color: 'var(--danger)' } }, '低于成本价') : null
             ),
             el('td.num', {}, money(m.cost)),
             el('td.num', {}, money(m.product.price)),
@@ -345,7 +341,7 @@ export function reportsView() {
           )))
         )),
         margins.length > 12
-          ? el('p.small.muted', { style: { marginTop: '10px' } }, `Showing the 12 thinnest of ${margins.length}.`)
+          ? el('p.small.muted', { style: { marginTop: '10px' } }, `已显示毛利率最低的 12 件（共 ${margins.length} 件）。`)
           : null
       ));
     }
@@ -353,7 +349,7 @@ export function reportsView() {
 
   function exportCSV() {
     if (!store.products.length && !store.activity.length) {
-      toast('Nothing to export yet', { icon: 'info' });
+      toast('暂无可导出的数据', { icon: 'info' });
       return;
     }
     const rows = reportRows({
@@ -365,7 +361,7 @@ export function reportsView() {
       days,
     });
     downloadFile(`inventory-report-${days}d-${dateStamp()}.csv`, toCSV(rows));
-    toast('Report exported', { icon: 'fileDown' });
+    toast('统计报表已导出', { icon: 'fileDown' });
   }
 
   /** How far back the movement numbers can actually see. */
@@ -374,8 +370,8 @@ export function reportsView() {
     if (!oldest) return null;
     const archived = store.archives.length;
     return el('p.small.muted', { style: { marginTop: '10px' } },
-      `Counted from the activity log, which reaches back to ${timeAgo(oldest)}`,
-      archived ? '; older months are archived and not counted here.' : '.');
+      `统计依据为近期的变动流水（最早追溯至 ${timeAgo(oldest)}）`,
+      archived ? '；更早月份的归档记录未计入此处。' : '。');
   }
 
   function segmented(label, options, current, onPick) {
@@ -416,12 +412,12 @@ function statTile(ic, label, value, sub, tone = '') {
  * in a right-aligned, tabular-figure column. Intl, not toFixed, so the
  * separator matches every other number on the page.
  */
-const PCT_FMT = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const PCT_FMT = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const percent = (n) => `${PCT_FMT.format(Number(n) || 0)}%`;
 
-/** "4 Aug" — short enough for an axis end. */
+/** "8月4日" — short enough for an axis end. */
 function shortDate(iso) {
   const [y, m, d] = String(iso).split('-').map(Number);
   if (!y) return String(iso);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return new Date(y, m - 1, d).toLocaleDateString('zh-CN', { day: 'numeric', month: 'short' });
 }

@@ -34,8 +34,8 @@ export function cameraScanSupported() {
  * dialog stays up for the next item.
  */
 export function openScanner({
-  title = 'Scan a barcode',
-  hint = 'Point the camera at the barcode, or type the code below.',
+  title = '扫描条码',
+  hint = '请将摄像头对准条码，或在下方手动输入编码。',
   continuous = false,
   onCode,
 } = {}) {
@@ -46,8 +46,8 @@ export function openScanner({
 
   const manual = el('input.input', {
     ...CODE_FIELD,
-    placeholder: 'e.g. 5901234123457',
-    'aria-label': 'Barcode',
+    placeholder: '例如：5901234123457',
+    'aria-label': '条码或编码',
     autocomplete: 'off',
     // A hardware scanner types straight in here and presses Enter.
     onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); submitManual(); } },
@@ -76,16 +76,16 @@ export function openScanner({
 
   async function start() {
     if (!cameraScanSupported()) {
-      showStageMessage('barcode', 'This browser can’t use the camera to scan.',
-        'A USB or Bluetooth scanner works anywhere in the app, or type the code below.');
+      showStageMessage('barcode', '当前浏览器不支持摄像头扫码。',
+        '您可以随时使用 USB/蓝牙扫码枪，或在下方手动输入编码。');
       manual.focus();
       return;
     }
     // Permission can sit unanswered for a while; say what's happening
     // instead of showing an empty box.
     const waiting = el('div.scan-fallback', { html: icon('barcode', 26) },
-      el('p', {}, 'Starting the camera…'),
-      el('p.small.muted', {}, 'Allow camera access when your browser asks.')
+      el('p', {}, '正在启动摄像头…'),
+      el('p.small.muted', {}, '请在浏览器弹出提示时允许访问摄像头。')
     );
     stage.append(waiting);
     try {
@@ -108,8 +108,8 @@ export function openScanner({
       if (closed) return;
       console.error(err);
       showStageMessage('circleAlert',
-        err?.name === 'NotAllowedError' ? 'Camera access was blocked.' : 'The camera isn’t available.',
-        'Type the code below, or use a USB or Bluetooth scanner.');
+        err?.name === 'NotAllowedError' ? '摄像头访问权限已被拒绝。' : '当前无法使用摄像头。',
+        '请在下方手动输入编码，或使用 USB/蓝牙扫码枪。');
       manual.focus();
     }
   }
@@ -148,7 +148,7 @@ export function openScanner({
     const keepOpen = await onCode?.(value);
     if (closed) return;
     if (continuous || keepOpen === false) {
-      status.textContent = continuous ? `Scanned ${value}. Ready for the next one.` : hint;
+      status.textContent = continuous ? `已扫描 ${value}，可继续扫描下一件。` : hint;
       resume();
     } else {
       close();
@@ -178,10 +178,10 @@ export function openScanner({
     stage,
     status,
     el('div.field', { style: { marginTop: '12px' } },
-      el('label', { htmlFor: 'scan-manual' }, 'Or enter the code'),
+      el('label', { htmlFor: 'scan-manual' }, '或手动输入编码'),
       el('div.row', {},
         Object.assign(manual, { id: 'scan-manual' }),
-        el('button.btn.btn-secondary', { type: 'button', onclick: submitManual }, 'Look up')
+        el('button.btn.btn-secondary', { type: 'button', onclick: submitManual }, '查找')
       )
     )
   );

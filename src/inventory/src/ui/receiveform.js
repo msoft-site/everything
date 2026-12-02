@@ -40,7 +40,7 @@ export function openReceiveForm(orderId, { onSaved } = {}) {
       step: counted ? 1 : 'any',
       inputmode: counted ? 'numeric' : 'decimal',
       value: String(remaining),
-      'aria-label': `Arrived quantity for ${line.name}`,
+      'aria-label': `${line.name} 的到货数量`,
       oninput: update,
     });
     inputs.set(line.productId, input);
@@ -52,8 +52,8 @@ export function openReceiveForm(orderId, { onSaved } = {}) {
     const cost = el('input.input.order-qty', {
       type: 'number', min: 0, step: '0.01', inputmode: 'decimal',
       value: line.price === null || line.price === undefined ? '' : String(line.price),
-      placeholder: 'Cost',
-      'aria-label': `Cost per ${unitLabel(line.unit, 1)} of ${line.name}`,
+      placeholder: '成本',
+      'aria-label': `${line.name} 的每${unitLabel(line.unit, 1)}采购成本`,
       oninput: update,
     });
     costs.set(line.productId, cost);
@@ -63,16 +63,16 @@ export function openReceiveForm(orderId, { onSaved } = {}) {
       el('div.grow', {},
         el('div.cell-main', {}, line.name),
         el('div.cell-sub', {}, [
-          `${formatQtyIn(line.qty, line.unit)} ${unitLabel(line.unit, line.qty)} ordered`,
-          already ? `${formatQtyIn(already, line.unit)} already received` : null,
+          `已订购 ${formatQtyIn(line.qty, line.unit)} ${unitLabel(line.unit, line.qty)}`,
+          already ? `已收货 ${formatQtyIn(already, line.unit)}` : null,
           line.price !== null && line.price !== undefined
-            ? `ordered at ${formatMoney(line.price, store.settings.currency)}`
+            ? `下单单价 ${formatMoney(line.price, store.settings.currency)}`
             : null,
           line.code || line.sku,
         ].filter(Boolean).join(' · '))
       ),
       el('div.order-qty-wrap', {}, input, el('span.small.muted', {}, unitLabel(line.unit, remaining))),
-      el('div.order-qty-wrap', {}, cost, el('span.small.muted', {}, 'each'))
+      el('div.order-qty-wrap', {}, cost, el('span.small.muted', {}, `/${unitLabel(line.unit, 1)}`))
     );
   }
 
@@ -95,12 +95,12 @@ export function openReceiveForm(orderId, { onSaved } = {}) {
   }
 
   const summary = el('p.hint', { 'aria-live': 'polite' });
-  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Receive');
+  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, '确认收货');
 
   function update() {
     if (!due.length) {
       submit.disabled = true;
-      summary.textContent = 'Nothing here can be received anymore.';
+      summary.textContent = '当前没有可收货的商品。';
       return;
     }
     const list = entered();
@@ -111,10 +111,10 @@ export function openReceiveForm(orderId, { onSaved } = {}) {
     }).length;
     submit.disabled = !list.length;
     summary.textContent = !list.length
-      ? 'Enter what actually arrived; a line left at 0 stays on order.'
+      ? '请填写实际到货数量；填写 0 的行将继续保留在途状态。'
       : shortLines
-        ? `${shortLines} line${shortLines === 1 ? '' : 's'} short. The order stays open for the rest.`
-        : 'Everything still due arrives; the order is complete.';
+        ? `有 ${shortLines} 项未完全到货，采购单将保持部分收货状态。`
+        : '所有待收商品已全部到齐，本次收货后该采购单将自动完结。';
   }
 
   const form = el('form', {
@@ -127,8 +127,8 @@ export function openReceiveForm(orderId, { onSaved } = {}) {
         const n = await store.receiveOrderLines(order.id, list);
         const done = store.orderById(order.id)?.status === 'received';
         toast(done
-          ? `${order.reference} received in full`
-          : `Received ${n} line${n === 1 ? '' : 's'}; the rest stays on order`, { icon: 'packagePlus' });
+          ? `${order.reference} 已全部收货入库`
+          : `已收货 ${n} 项，其余商品继续在途`, { icon: 'packagePlus' });
         modal.close();
         onSaved?.();
       } catch (err) {
@@ -137,19 +137,19 @@ export function openReceiveForm(orderId, { onSaved } = {}) {
           modal.close();
           onSaved?.();
         } else submit.disabled = false;
-        toast(err.message || 'Couldn’t receive. Check your connection', { icon: 'wifiOff' });
+        toast(err.message || '收货保存失败，请检查网络连接', { icon: 'wifiOff' });
       }
     },
   },
     el('p.confirm-message', { style: { marginBottom: '12px' } },
-      'Each amount is added to stock at its usual location and noted as ',
+      '每项到货数量将入库至对应商品的默认库位，并备注采购单号 ',
       el('strong', {}, order.reference),
-      '. Adjust a line down if the delivery came short, or its cost if the invoice says otherwise.'
+      '。如实到数量不足或发票单价有变动，可直接修改对应数值。'
     ),
     el('div.order-lines', { style: { marginBottom: '10px' } }, due.map(lineRow)),
     gone.length
       ? el('p.small.muted', { style: { margin: '0 0 10px' } },
-        `${gone.length} line${gone.length === 1 ? ' is' : 's are'} no longer in the products list and can’t be received.`)
+        `有 ${gone.length} 项商品已从商品档案中删除，无法执行收货。`)
       : null,
     summary,
     submit
@@ -157,7 +157,7 @@ export function openReceiveForm(orderId, { onSaved } = {}) {
 
   update();
   const modal = openModal({
-    title: `Receive ${order.reference}`,
+    title: `收货入库：${order.reference}`,
     content: form,
     unsaved: () => due.some(({ line }) => inputs.get(line.productId).value !== prefills.get(line.productId)
       || costs.get(line.productId).value !== prefills.get(`${line.productId}:cost`)),

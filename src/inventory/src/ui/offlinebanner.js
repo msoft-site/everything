@@ -11,7 +11,7 @@ export function setupOfflineBanner() {
      to screen readers, which changes what saving actually means. */
   const message = el('span');
   const banner = el('div.offline-banner', { role: 'status', hidden: true, html: icon('wifiOff', 15, 2) }, message);
-  const retry = el('button', { type: 'button', onclick: () => flushQueue().catch(() => {}) }, 'Retry sync');
+  const retry = el('button', { type: 'button', onclick: () => flushQueue().catch(() => {}) }, '重试同步');
   banner.append(retry);
   document.body.append(banner);
 
@@ -19,11 +19,11 @@ export function setupOfflineBanner() {
     const pending = pendingWrites();
     if (!navigator.onLine) {
       return pending
-        ? ` You’re offline. ${pending} change${pending === 1 ? '' : 's'} saved here, syncing when you reconnect`
-        : ' You’re offline. Changes are saved on this device and sync when you reconnect';
+        ? ` 当前处于离线状态，已有 ${pending} 项变更暂存本地，恢复联网后将自动同步`
+        : ' 当前处于离线状态，变更将暂存本设备并在恢复联网后自动同步';
     }
-    if (pending && lastSyncError()) return ` ${pending} change${pending === 1 ? '' : 's'} could not sync. Changes are kept on this device; retry or export a backup from Settings.`;
-    return pending ? ` Syncing ${pending} change${pending === 1 ? '' : 's'}…` : null;
+    if (pending && lastSyncError()) return ` 有 ${pending} 项变更未能同步，数据已保留在本设备；请点击重试或前往“设置”导出备份。`;
+    return pending ? ` 正在同步 ${pending} 项变更…` : null;
   };
 
   const update = () => {
@@ -40,7 +40,7 @@ export function setupOfflineBanner() {
   syncEvents.addEventListener('error', update);
   const flushed = () => {
     update();
-    toast('All changes synced', { icon: 'cloud' });
+    toast('全部变更已同步', { icon: 'cloud' });
   };
   syncEvents.addEventListener('flushed', flushed);
   update();

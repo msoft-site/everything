@@ -43,7 +43,7 @@ function renderInto(root) {
 
   root.append(el('div.view-head', {},
     el('div', {},
-      el('h1.view-title', {}, 'Overview'),
+      el('h1.view-title', {}, '概览'),
       el('p.view-sub', {}, greeting())
     )
   ));
@@ -56,11 +56,11 @@ function renderInto(root) {
     root.append(el('div.card', { style: { marginBottom: '16px' } }, el('div.row.row-stacks', {},
       el('span.item-ic.accent', { html: icon('packageMinus', 18) }),
       el('div.grow', {},
-        el('div', { style: { fontWeight: 600, fontSize: '14.5px' } }, 'Take-out in progress'),
+        el('div', { style: { fontWeight: 600, fontSize: '14.5px' } }, '出库领用进行中'),
         el('div.small.muted', {},
-          `${lines} line${lines === 1 ? '' : 's'} in the basket · started ${timeAgo(store.takeout.startedAt)}`)
+          `出库篮已有 ${lines} 项商品 · 开始于 ${timeAgo(store.takeout.startedAt)}`)
       ),
-      el('a.btn.btn-primary', { href: '#/takeout' }, 'Resume')
+      el('a.btn.btn-primary', { href: '#/takeout' }, '继续处理')
     )));
   }
 
@@ -70,32 +70,32 @@ function renderInto(root) {
     root.append(el('div.card', { style: { marginBottom: '16px' } }, el('div.row.row-stacks', {},
       el('span.item-ic.accent', { html: icon('clipboard', 18) }),
       el('div.grow', {},
-        el('div', { style: { fontWeight: 600, fontSize: '14.5px' } }, 'Stocktake in progress'),
+        el('div', { style: { fontWeight: 600, fontSize: '14.5px' } }, '库存盘点进行中'),
         el('div.small.muted', {},
-          `${store.stocktake.scope.label} · ${formatQty(progress.counted)} of ${formatQty(progress.total)} counted · started ${timeAgo(store.stocktake.startedAt)}`)
+          `${store.stocktake.scope.label} · 已盘 ${formatQty(progress.counted)} / ${formatQty(progress.total)} 项 · 开始于 ${timeAgo(store.stocktake.startedAt)}`)
       ),
-      el('a.btn.btn-primary', { href: '#/stocktake' }, 'Resume')
+      el('a.btn.btn-primary', { href: '#/stocktake' }, '继续盘点')
     )));
   }
 
   /* Stat tiles */
   root.append(el('div.stat-grid', {},
-    stat('package', 'Products', formatQty(stats.products),
-      `${formatQty(stats.units)} ${unitLabel(EACH, stats.units)} on hand${stats.measured ? ` · ${formatQty(stats.measured)} measured` : ''}`),
-    stat('boxes', 'Stock value', formatMoney(stats.value, s.currency), 'At purchase cost'),
-    stat('alert', 'Low stock', formatQty(stats.low), stats.low ? 'At or below threshold' : 'All above thresholds', stats.low ? 'attention' : ''),
-    stat('circleAlert', 'Out of stock', formatQty(stats.out), stats.out ? 'Restock needed' : 'Nothing missing', stats.out ? 'critical' : '')
+    stat('package', '商品种数', formatQty(stats.products),
+      `现有 ${formatQty(stats.units)} ${unitLabel(EACH, stats.units)}${stats.measured ? ` · 另含 ${formatQty(stats.measured)} 种计量` : ''}`),
+    stat('boxes', '库存货值', formatMoney(stats.value, s.currency), '按采购成本核算'),
+    stat('alert', '库存预警', formatQty(stats.low), stats.low ? '低于或等于预警阈值' : '全部高于预警阈值', stats.low ? 'attention' : ''),
+    stat('circleAlert', '已缺货', formatQty(stats.out), stats.out ? '需尽快补货' : '暂无缺货商品', stats.out ? 'critical' : '')
   ));
 
   /* Getting started (empty state) */
   if (!store.products.length) {
     root.append(
-      el('h2.section-title', {}, 'Get started'),
+      el('h2.section-title', {}, '快速开始'),
       el('div.item-list', {},
-        starterRow('plus', 'Add your first product', 'Name, SKU, cost, and where it lives', () => openProductForm()),
-        starterRow('fileUp', 'Import a CSV', 'Bring an existing sheet; columns are detected automatically', () => openImporter()),
-        starterRow('pin', 'Create locations', 'Warehouse, storefront, shelf, or bin', () => openLocationForm()),
-        starterRow('truck', 'Add suppliers', 'Keep contacts and order notes at hand', () => openSupplierForm())
+        starterRow('plus', '添加第一件商品', '填写名称、SKU、采购成本与存放库位', () => openProductForm()),
+        starterRow('fileUp', '导入 CSV 表格', '直接导入现有库存表，自动识别列头', () => openImporter()),
+        starterRow('pin', '创建存放库位', '设置仓库、门店、货架或备货间', () => openLocationForm()),
+        starterRow('truck', '添加供应商', '集中管理供货商联系信息与采购备注', () => openSupplierForm())
       )
     );
     return;
@@ -112,19 +112,19 @@ function renderInto(root) {
       el('span.item-ic.warn', { html: icon('move', 18) }),
       el('div.grow', {},
         el('div', { style: { fontWeight: 600, fontSize: '14.5px' } },
-          `${formatQty(short.length)} ${short.length === 1 ? 'place is' : 'places are'} below minimum`),
+          `有 ${formatQty(short.length)} 处库位低于最低备货量`),
         el('div.small.muted', {}, [
-          movable ? `${formatQty(movable)} can be filled from stock you already have` : 'nothing on hand to move',
-          shortTotals.buyRows ? `${formatQty(shortTotals.buyRows)} need buying` : null,
+          movable ? `其中 ${formatQty(movable)} 处可直接从其他库位调拨补足` : '其他库位暂无可调拨余量',
+          shortTotals.buyRows ? `${formatQty(shortTotals.buyRows)} 处需要采购补货` : null,
         ].filter(Boolean).join(' · '))
       ),
-      el('a.btn.btn-secondary', { href: '#/locations' }, 'Replenish')
+      el('a.btn.btn-secondary', { href: '#/locations' }, '前往补货')
     )));
   }
 
   /* Low-stock alerts */
   root.append(el('h2.section-title', {},
-    'Needs attention',
+    '需关注商品',
     alerts.length ? el('span.badge.low', {}, String(alerts.length)) : null
   ));
   if (!alerts.length) {
@@ -132,16 +132,13 @@ function renderInto(root) {
       el('div.row', {},
         el('span.item-ic.ok', { html: icon('check', 19) }),
         el('div.grow', {},
-          el('div', { style: { fontWeight: 600, fontSize: '14.5px' } }, 'All stocked up'),
-          el('div.small.muted', {}, 'No products are at or below their low-stock threshold.')
+          el('div', { style: { fontWeight: 600, fontSize: '14.5px' } }, '全部商品库存充足'),
+          el('div.small.muted', {}, '当前没有任何商品达到或低于低库存预警阈值。')
         )
       )
     ));
   } else {
     const incoming = onOrderQty(store.orders);
-    /* What Reorder would still ask you to buy, worked out the way that
-       page works it out — a badge here saying an order covers something
-       has to mean the page agrees, coverage horizon and all. */
     const stillWanted = new Set(reorderAlerts(store.products, {
       defaultLow: s.defaultLowStock,
       incoming,
@@ -153,8 +150,6 @@ function renderInto(root) {
         const loc = store.locationById(p.locationId);
         const tone = status === 'out' ? 'danger' : 'warn';
         const inbound = incoming.get(p.id) || 0;
-        // Enough already on its way to cover the shortfall: say so
-        // instead of nagging.
         const covered = inbound > 0 && !stillWanted.has(p.id);
         return el('div.item-row.row-stacks', {},
           p.imagePath
@@ -164,23 +159,23 @@ function renderInto(root) {
             el('a.cell-link', { href: productHref(p.id) }, el('div.title', {}, p.name)),
             el('div.sub', {}, [
               STATUS_LABELS[status],
-              inbound ? `${formatQtyIn(inbound, p.unit)} on order` : null,
+              inbound ? `在途采购 ${formatQtyIn(inbound, p.unit)}` : null,
               loc?.name,
               p.sku,
             ].filter(Boolean).join(' · '))
           ),
-          el('span.alert-row-qty', {}, `${qtyWithUnit(p.quantity, p.unit)} left`),
+          el('span.alert-row-qty', {}, `剩余 ${qtyWithUnit(p.quantity, p.unit)}`),
           covered
-            ? el('span.badge.ordered', { title: 'An open order covers this' }, 'Ordered')
+            ? el('span.badge.ordered', { title: '已有在途采购单覆盖该缺口' }, '已下单')
             : el('button.btn.btn-secondary', {
               style: { padding: '6px 12px', fontSize: '13px' },
-              'aria-label': `Restock ${p.name}`,
+              'aria-label': `为 ${p.name} 补货入库`,
               onclick: () => openStockForm(p.id, { mode: 'add' }),
-            }, 'Restock')
+            }, '补货入库')
         );
       }),
       alerts.length > 6 && el('a.item-row', { href: '#/reorder', style: { justifyContent: 'center', color: 'var(--accent-text)', fontWeight: 600, fontSize: '13.5px' } },
-        `View all ${alerts.length} in Reorder`)
+        `在补货采购页查看全部 ${alerts.length} 项`)
     ));
   }
 
@@ -188,7 +183,7 @@ function renderInto(root) {
   const expiring = expiringProducts(store.products, { days: 30 });
   if (expiring.length) {
     root.append(el('h2.section-title', {},
-      'Expiring soon',
+      '临期与过期库存',
       el('span.badge.low', {}, String(expiring.length))
     ));
     root.append(el('div.item-list', {},
@@ -197,28 +192,28 @@ function renderInto(root) {
         el('div.grow', {},
           el('div.title', {}, p.name),
           el('div.sub', {}, [
-            expired > 0 ? `${qtyWithUnit(expired, p.unit)} expired` : null,
-            soon > 0 ? `${qtyWithUnit(soon, p.unit)} expiring within 30 days` : null,
-            expired <= 0 && soonest ? `earliest ${lotDateLabel(soonest)}` : null,
+            expired > 0 ? `已过期 ${qtyWithUnit(expired, p.unit)}` : null,
+            soon > 0 ? `30 天内到期 ${qtyWithUnit(soon, p.unit)}` : null,
+            expired <= 0 && soonest ? `最早到期 ${lotDateLabel(soonest)}` : null,
             formatMoney(value, s.currency),
           ].filter(Boolean).join(' · '))
         ),
         el('button.btn.btn-secondary', {
           style: { padding: '6px 12px', fontSize: '13px' },
-          'aria-label': `Remove expiring stock of ${p.name}`,
+          'aria-label': `核销 ${p.name} 的临期/过期库存`,
           // Straight into a write-off, pre-tagged as expired.
           onclick: () => openStockForm(p.id, { mode: 'remove', reason: 'expired' }),
-        }, 'Remove…')
+        }, '出库核销…')
       )),
       expiring.length > 6 && el('a.item-row', { href: '#/products?status=expiring', style: { justifyContent: 'center', color: 'var(--accent-text)', fontWeight: 600, fontSize: '13.5px' } },
-        `View all ${expiring.length} in Products`)
+        `在商品档案中查看全部 ${expiring.length} 项`)
     ));
   }
 
   /* Recent activity */
-  root.append(el('h2.section-title', {}, 'Recent activity'));
+  root.append(el('h2.section-title', {}, '最近动态'));
   if (!store.activity.length) {
-    root.append(el('div.card', {}, el('p.small.muted', {}, 'Stock changes will appear here.')));
+    root.append(el('div.card', {}, el('p.small.muted', {}, '库存变动记录将显示在此处。')));
   } else {
     root.append(el('div.item-list', {},
       store.activity.slice(0, 8).map((a) => {
@@ -236,7 +231,7 @@ function renderInto(root) {
         );
       }),
       el('a.item-row', { href: '#/history', style: { justifyContent: 'center', color: 'var(--accent-text)', fontWeight: 600, fontSize: '13.5px' } },
-        'View all history')
+        '查看全部历史记录')
     ));
   }
 }
@@ -262,7 +257,7 @@ function starterRow(ic, title, sub, onclick) {
 
 function greeting() {
   const h = new Date().getHours();
-  const day = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-  const part = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
-  return `Good ${part}. ${day}.`;
+  const day = new Date().toLocaleDateString('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' });
+  const part = h < 12 ? '上午好' : h < 18 ? '下午好' : '晚上好';
+  return `${part}，今天是 ${day}。`;
 }

@@ -23,35 +23,35 @@ import { isCountUnit } from '../lib/units.js';
  */
 const LAYOUTS = [
   {
-    key: '5160', name: 'Sheet of 30: Avery 5160 (Letter)',
+    key: '5160', name: '30 格标签纸：Avery 5160（美标信纸）',
     page: 'letter', margin: '0.5in 0.19in', cols: 3,
     w: '2.625in', h: '1in', colGap: '0.125in', rowGap: '0',
   },
   {
-    key: 'l7160', name: 'Sheet of 21: Avery L7160 (A4)',
+    key: 'l7160', name: '21 格标签纸：Avery L7160（A4）',
     page: 'A4', margin: '15.1mm 7.2mm', cols: 3,
     w: '63.5mm', h: '38.1mm', colGap: '2.5mm', rowGap: '0',
   },
   {
-    key: '5163', name: 'Sheet of 10: Avery 5163 (Letter)',
+    key: '5163', name: '10 格标签纸：Avery 5163（美标信纸）',
     page: 'letter', margin: '0.5in 0.16in', cols: 2,
     w: '4in', h: '2in', colGap: '0.19in', rowGap: '0',
   },
   {
-    key: 'roll', name: 'Roll labels: 2.25 × 1.25 in, one per label',
+    key: 'roll', name: '卷装不干胶标签：2.25 × 1.25 英寸（单张独立）',
     page: '2.25in 1.25in', margin: '0', cols: 1,
     w: '2.25in', h: '1.25in', colGap: '0', rowGap: '0',
   },
 ];
 
 const FIELDS = [
-  { key: 'name', label: 'Name', default: true },
-  { key: 'sku', label: 'SKU', default: true },
-  { key: 'price', label: 'Price', default: false },
+  { key: 'name', label: '商品名称', default: true },
+  { key: 'sku', label: 'SKU 编号', default: true },
+  { key: 'price', label: '售价', default: false },
   // Where the thing goes — the one field a shelf label most needs and
   // the labels never had.
-  { key: 'bin', label: 'Bin', default: false },
-  { key: 'barcode', label: 'Barcode', default: true },
+  { key: 'bin', label: '货位号', default: false },
+  { key: 'barcode', label: '条码', default: true },
 ];
 
 export function openLabelForm(productIds, { onSaved } = {}) {
@@ -76,11 +76,11 @@ export function openLabelForm(productIds, { onSaved } = {}) {
   });
 
   const layoutSelect = el('select.select', {
-    'aria-label': 'Label layout',
+    'aria-label': '标签版式',
     onchange: () => { layout = LAYOUTS.find((l) => l.key === layoutSelect.value) || LAYOUTS[0]; },
   }, LAYOUTS.map((l) => el('option', { value: l.key }, l.name)));
 
-  const fieldChips = el('div.chips', { role: 'group', 'aria-label': 'What goes on the label' });
+  const fieldChips = el('div.chips', { role: 'group', 'aria-label': '标签显示内容' });
   function renderFieldChips() {
     clear(fieldChips);
     for (const f of FIELDS) {
@@ -100,10 +100,10 @@ export function openLabelForm(productIds, { onSaved } = {}) {
     }
   }
 
-  const copiesSeg = el('div.segmented', { role: 'group', 'aria-label': 'Copies per product' },
+  const copiesSeg = el('div.segmented', { role: 'group', 'aria-label': '每种商品打印份数' },
     [
-      { key: 'product', label: 'One per product' },
-      { key: 'unit', label: 'One per unit on hand' },
+      { key: 'product', label: '每种商品 1 张' },
+      { key: 'unit', label: '按现有库存每件 1 张' },
     ].map((o) => el('button', {
       type: 'button',
       'aria-pressed': String(copiesMode === o.key),
@@ -126,11 +126,11 @@ export function openLabelForm(productIds, { onSaved } = {}) {
   }
 
   const totalLine = el('p.hint', { 'aria-live': 'polite' });
-  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Print labels');
+  const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, '打印标签');
 
   function update() {
     const total = products.reduce((n, p) => n + copiesFor(p), 0);
-    totalLine.textContent = `${total} label${total === 1 ? '' : 's'} across ${products.length} product${products.length === 1 ? '' : 's'}.`;
+    totalLine.textContent = `共 ${products.length} 种商品，合计打印 ${total} 张标签。`;
     submit.disabled = include.size === 0;
   }
 
@@ -148,7 +148,7 @@ export function openLabelForm(productIds, { onSaved } = {}) {
   function labelCell(p) {
     const code = codeForProduct(p);
     const svg = include.has('barcode') && code && encodable(code)
-      ? barcodeSVG(code, { label: `Barcode for ${p.name}` })
+      ? barcodeSVG(code, { label: `${p.name} 的条码` })
       : null;
     const meta = [
       include.has('sku') && p.sku ? p.sku : null,
@@ -201,30 +201,30 @@ export function openLabelForm(productIds, { onSaved } = {}) {
       } catch (err) {
         console.error(err);
         submit.disabled = false;
-        toast('Couldn’t prepare the labels. Check your connection', { icon: 'wifiOff' });
+        toast('标签生成失败，请检查网络连接', { icon: 'wifiOff' });
       }
     },
   },
     el('div.field', {},
-      el('label', { htmlFor: 'label-layout' }, 'Layout'),
+      el('label', { htmlFor: 'label-layout' }, '标签版式'),
       el('div.select-wrap', {}, Object.assign(layoutSelect, { id: 'label-layout' }))
     ),
     el('div.field', {},
-      el('label', {}, 'On the label'),
+      el('label', {}, '标签显示内容'),
       fieldChips
     ),
     el('div.field', {},
-      el('label', {}, 'Copies'),
+      el('label', {}, '打印份数'),
       copiesSeg,
-      el('p.hint', {}, 'One per product for shelf edges; one per unit for labelling items.')
+      el('p.hint', {}, '货架标贴可选“每种商品 1 张”；单品贴码可选“按现有库存每件 1 张”。')
     ),
     uncoded.length
       ? el('p.form-banner', {},
-        el('span', {}, `${uncoded.length} product${uncoded.length === 1 ? ' has' : 's have'} no barcode or SKU; printing assigns internal codes (INV-…) so the labels scan.`))
+        el('span', {}, `有 ${uncoded.length} 件商品尚无条码或 SKU，打印时将自动分配内部条码（INV-…）以便扫码识别。`))
       : null,
     unencodable.length
       ? el('p.form-banner', {},
-        el('span', {}, `${unencodable.length} product${unencodable.length === 1 ? '' : 's'} carr${unencodable.length === 1 ? 'ies' : 'y'} characters Code 128 can’t encode; those labels print without bars.`))
+        el('span', {}, `有 ${unencodable.length} 件商品的编码包含 Code 128 不支持的字符，其标签将仅打印文字而不生成条形码。`))
       : null,
     totalLine,
     submit
@@ -232,5 +232,5 @@ export function openLabelForm(productIds, { onSaved } = {}) {
 
   renderFieldChips();
   update();
-  const modal = openModal({ title: 'Print barcode labels', content: form });
+  const modal = openModal({ title: '打印条码标签', content: form });
 }
