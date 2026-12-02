@@ -42,7 +42,7 @@ export function parseCSV(text, { maxRows = Infinity } = {}) {
       rows.push(row);
       // Data rows past the ceiling stop the parse here rather than after the whole file is in memory.
       if (rows.length - 1 > maxRows) {
-        throw new Error(`That file has more than ${maxRows.toLocaleString('en-US')} rows. Import up to ${maxRows.toLocaleString('en-US')} at a time.`);
+        throw new Error(`该文件超过 ${maxRows.toLocaleString('en-US')} 行，每次最多导入 ${maxRows.toLocaleString('en-US')} 行。`);
       }
     }
     row = [];
@@ -73,7 +73,7 @@ export function parseCSV(text, { maxRows = Infinity } = {}) {
       cell += ch;
     }
   }
-  if (quoted) throw new Error(`Unclosed quoted field at line ${quoteLine}. Check the CSV and try again.`);
+  if (quoted) throw new Error(`第 ${quoteLine} 行存在未闭合的引号字段，请检查 CSV 文件后重试。`);
   if (cell !== '' || row.length) endRow();
   return rows;
 }
@@ -110,61 +110,61 @@ function sniffDelimiter(s) {
 /* ---------- Field definitions and header matching ---------- */
 
 export const STAKEHOLDER_FIELDS = [
-  { key: 'name', label: 'Name', required: true, aliases: ['name', 'fullname', 'stakeholder', 'holder', 'holdername', 'stakeholdername'] },
-  { key: 'email', label: 'Email', aliases: ['email', 'emailaddress'] },
-  { key: 'kind', label: 'Type', aliases: ['type', 'kind', 'role', 'category'] },
+  { key: 'name', label: '姓名/名称', required: true, aliases: ['name', 'fullname', 'stakeholder', 'holder', 'holdername', 'stakeholdername', '姓名', '名称', '姓名名称', '股东', '持股人'] },
+  { key: 'email', label: '电子邮箱', aliases: ['email', 'emailaddress', '邮箱', '电子邮箱'] },
+  { key: 'kind', label: '类型', aliases: ['type', 'kind', 'role', 'category', '类型', '身份', '角色'] },
 ];
 
 export const SECURITY_FIELDS = [
-  { key: 'stakeholder', label: 'Stakeholder', required: true, aliases: ['stakeholder', 'holder', 'name', 'holdername', 'stakeholdername'] },
-  { key: 'kind', label: 'Security type', required: true, aliases: ['type', 'kind', 'securitytype', 'instrument'] },
-  { key: 'className', label: 'Share class', aliases: ['class', 'shareclass', 'series'] },
-  { key: 'quantity', label: 'Quantity', aliases: ['quantity', 'shares', 'sharecount', 'count', 'options', 'numberofshares'] },
-  { key: 'price', label: 'Price per share', aliases: ['price', 'pricepershare', 'pps', 'issueprice', 'shareprice'] },
-  { key: 'strike', label: 'Strike price', aliases: ['strike', 'strikeprice', 'exerciseprice'] },
+  { key: 'stakeholder', label: '股东/持股人', required: true, aliases: ['stakeholder', 'holder', 'name', 'holdername', 'stakeholdername', '股东', '持股人', '股东持股人', '姓名'] },
+  { key: 'kind', label: '证券类型', required: true, aliases: ['type', 'kind', 'securitytype', 'instrument', '类型', '证券类型'] },
+  { key: 'className', label: '股份类别', aliases: ['class', 'shareclass', 'series', '股份类别', '类别', '轮次'] },
+  { key: 'quantity', label: '股数/数量', aliases: ['quantity', 'shares', 'sharecount', 'count', 'options', 'numberofshares', '数量', '股数', '股数数量'] },
+  { key: 'price', label: '每股发行价', aliases: ['price', 'pricepershare', 'pps', 'issueprice', 'shareprice', '发行价', '每股价格', '每股发行价'] },
+  { key: 'strike', label: '行权价', aliases: ['strike', 'strikeprice', 'exerciseprice', '行权价', '行权价格'] },
   /* No currency in these two labels: the amounts are in whatever the company
      records its money in, and the template a user downloads should not name
      dollars at them. */
-  { key: 'principal', label: 'Principal', aliases: ['principal', 'investment', 'amount', 'principalamount'] },
-  { key: 'cap', label: 'Valuation cap', aliases: ['cap', 'valuationcap'] },
-  { key: 'discount', label: 'Discount (%)', aliases: ['discount', 'discountpct', 'discountpercent'] },
-  { key: 'interestRate', label: 'Interest (%)', aliases: ['interest', 'interestrate'] },
-  { key: 'safeType', label: 'SAFE cap type', aliases: ['safetype', 'captype'] },
+  { key: 'principal', label: '本金/投资额', aliases: ['principal', 'investment', 'amount', 'principalamount', '本金', '投资额', '本金投资额', '金额'] },
+  { key: 'cap', label: '估值上限', aliases: ['cap', 'valuationcap', '估值上限'] },
+  { key: 'discount', label: '折扣（%）', aliases: ['discount', 'discountpct', 'discountpercent', '折扣'] },
+  { key: 'interestRate', label: '年利率（%）', aliases: ['interest', 'interestrate', '利率', '年利率'] },
+  { key: 'safeType', label: 'SAFE 上限口径', aliases: ['safetype', 'captype', 'safe上限口径', '上限口径'] },
   /* Required, like every date the forms take. An undated option grant never
      vests - months elapsed from no date read as none - and sits "active" for
      good, off the coming-up list and the needs-attention list alike, while
      an undated certificate has no day to be read as of. */
-  { key: 'date', label: 'Date', required: true, aliases: ['date', 'issuedate', 'grantdate', 'signingdate', 'issued'] },
-  { key: 'vestingMonths', label: 'Vesting (months)', aliases: ['vesting', 'vestingmonths'] },
-  { key: 'cliffMonths', label: 'Cliff (months)', aliases: ['cliff', 'cliffmonths'] },
-  { key: 'vestingStart', label: 'Vesting start', aliases: ['vestingstart', 'vestingstartdate'] },
-  { key: 'expires', label: 'Expires', aliases: ['expires', 'expiration', 'expirationdate', 'expiry'] },
-  { key: 'maturityDate', label: 'Maturity date', aliases: ['maturity', 'maturitydate'] },
+  { key: 'date', label: '日期', required: true, aliases: ['date', 'issuedate', 'grantdate', 'signingdate', 'issued', '日期', '发行日期', '授予日期', '签署日期'] },
+  { key: 'vestingMonths', label: '归属期（月）', aliases: ['vesting', 'vestingmonths', '归属期', '归属月数'] },
+  { key: 'cliffMonths', label: '悬崖期（月）', aliases: ['cliff', 'cliffmonths', '悬崖期', '悬崖月数'] },
+  { key: 'vestingStart', label: '归属起始日', aliases: ['vestingstart', 'vestingstartdate', '归属起始日', '归属开始日期'] },
+  { key: 'expires', label: '到期日', aliases: ['expires', 'expiration', 'expirationdate', 'expiry', '到期日', '过期日'] },
+  { key: 'maturityDate', label: '债券到期日', aliases: ['maturity', 'maturitydate', '债券到期日', '到期日期'] },
   /* The day a restricted stock holder filed their 83(b) election. Without a
      column for it, every reverse-vesting certificate a spreadsheet brought in
      from years back landed on the needs-attention list as "no 83(b) election
      on file" the moment it was imported - one row per founder, each to be
      cleared by hand through a sheet that asks for exactly this date. */
-  { key: 'filed83b', label: '83(b) filed', aliases: ['83b', 'filed83b', '83bfiled', '83bfiledon', '83bdate', '83belection', 'section83b', 'electionfiled', '83bfilingdate'] },
+  { key: 'filed83b', label: '83(b) 申报日期', aliases: ['83b', 'filed83b', '83bfiled', '83bfiledon', '83bdate', '83belection', 'section83b', 'electionfiled', '83bfilingdate', '83b申报日期'] },
   /* The equity incentive plan an option grant or RSU award is granted under,
      by name; "none" for an award outside every plan. Blank takes the one plan
      that could hold the award - see resolvePlan - and a row two plans could
      hold is refused rather than drawn from a reserve nobody chose. */
-  { key: 'plan', label: 'Plan', aliases: ['plan', 'equityplan', 'incentiveplan', 'optionplan', 'stockplan', 'planname', 'equityincentiveplan'] },
+  { key: 'plan', label: '激励计划', aliases: ['plan', 'equityplan', 'incentiveplan', 'optionplan', 'stockplan', 'planname', 'equityincentiveplan', '计划', '激励计划', '股权激励计划'] },
   /* Negotiated terms travel as JSON in their own columns - the shape the
      "Export financing terms" report writes - and are validated as strictly as
      a form entry: a clause the app cannot calculate fails the row rather
      than importing without it. See docs/financing-conventions.md. */
-  { key: 'proRata', label: 'Pro-rata rights JSON', aliases: ['proratarightsjson', 'prorata', 'proratarights'] },
+  { key: 'proRata', label: '优先认购权 JSON', aliases: ['proratarightsjson', 'prorata', 'proratarights', '优先认购权json', '优先认购权'] },
   { key: 'mfn', label: 'MFN JSON', aliases: ['mfnjson', 'mfn'] },
-  { key: 'dividendEvents', label: 'Dividend events JSON', aliases: ['dividendeventsjson', 'dividendevents'] },
-  { key: 'economicBasis', label: 'Economic basis JSON', aliases: ['economicbasisjson', 'economicbasis'] },
+  { key: 'dividendEvents', label: '股息事件 JSON', aliases: ['dividendeventsjson', 'dividendevents', '股息事件json', '股息事件'] },
+  { key: 'economicBasis', label: '经济基数 JSON', aliases: ['economicbasisjson', 'economicbasis', '经济基数json', '经济基数'] },
 ];
 
 /* What a plan cell may say to mean "outside every plan". */
-const NO_PLAN = /^(none|no plan|outside|outside any plan|n\/a|-)$/i;
+const NO_PLAN = /^(none|no plan|outside|outside any plan|n\/a|-|无|无计划|计划外)$/i;
 
-const normalizeHeader = (h) => String(h ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const normalizeHeader = (h) => String(h ?? '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, '');
 
 /**
  * Propose a column for each field by header name: exact alias match wins.
@@ -182,7 +182,7 @@ export function autoMatch(headers, fields) {
      finds its field. */
   const normalized = headers.map((h) => [
     normalizeHeader(h),
-    normalizeHeader(String(h ?? '').replace(/\s*\([^()]*\)\s*$/, '')),
+    normalizeHeader(String(h ?? '').replace(/\s*[（(][^()（）]*[)）]\s*$/, '')),
   ]);
   const mapping = {};
   const taken = new Set();
@@ -307,28 +307,29 @@ export function toISODate(value, order = 'month') {
 function safeTypeFrom(raw) {
   const s = String(raw ?? '').trim().toLowerCase();
   if (!s) return 'post';
-  const pre = /\bpre\b|\bpre-?money\b/.test(s);
-  const post = /\bpost\b|\bpost-?money\b/.test(s);
+  const pre = /\bpre\b|\bpre-?money\b|投前|融资前/.test(s);
+  const post = /\bpost\b|\bpost-?money\b|投后|融资后/.test(s);
   if (pre === post) return null;
   return pre ? 'pre' : 'post';
 }
 
 const STAKEHOLDER_KIND_ALIASES = {
-  founder: 'founder', founders: 'founder', cofounder: 'founder',
-  investor: 'investor', angel: 'investor', vc: 'investor', fund: 'investor',
-  employee: 'employee', staff: 'employee',
-  advisor: 'advisor', adviser: 'advisor', consultant: 'advisor', contractor: 'advisor',
-  entity: 'entity', company: 'entity', companyfund: 'entity', trust: 'entity',
+  founder: 'founder', founders: 'founder', cofounder: 'founder', 创始人: 'founder', 联合创始人: 'founder',
+  investor: 'investor', angel: 'investor', vc: 'investor', fund: 'investor', 投资人: 'investor', 投资机构: 'investor', 机构: 'investor', 天使投资人: 'investor',
+  employee: 'employee', staff: 'employee', 员工: 'employee',
+  advisor: 'advisor', adviser: 'advisor', consultant: 'advisor', contractor: 'advisor', 顾问: 'advisor',
+  entity: 'entity', company: 'entity', companyfund: 'entity', trust: 'entity', 实体: 'entity', 公司: 'entity', 基金: 'entity', 公司基金: 'entity', 机构实体: 'entity',
 };
 
 const SECURITY_KIND_ALIASES = {
   shares: 'shares', share: 'shares', stock: 'shares', certificate: 'shares', common: 'shares', preferred: 'shares',
+  股份: 'shares', 股票: 'shares', 股份凭证: 'shares', 普通股: 'shares', 优先股: 'shares',
   option: 'option', options: 'option', optiongrant: 'option', iso: 'option', nso: 'option',
-  optionsiso: 'option', optionsnso: 'option',
-  rsu: 'rsu', rsus: 'rsu', restrictedstockunit: 'rsu', restrictedstockunits: 'rsu',
-  warrant: 'warrant', warrants: 'warrant',
-  safe: 'safe',
-  note: 'note', convertiblenote: 'note', cn: 'note',
+  optionsiso: 'option', optionsnso: 'option', 期权: 'option', 股票期权: 'option', 期权授予: 'option',
+  rsu: 'rsu', rsus: 'rsu', restrictedstockunit: 'rsu', restrictedstockunits: 'rsu', 限制性股票单位: 'rsu',
+  warrant: 'warrant', warrants: 'warrant', 认股权证: 'warrant', 权证: 'warrant',
+  safe: 'safe', 简单未来股权协议: 'safe',
+  note: 'note', convertiblenote: 'note', cn: 'note', 可转债: 'note', 债券: 'note',
 };
 
 /**
@@ -366,36 +367,24 @@ export function buildStakeholderPlan(rows, mapping, { stakeholders = [] } = {}) 
        record, so the second import of the file promised the holder again
        and the securities file could not find them. */
     const name = cellAt(row, mapping.name).slice(0, STAKEHOLDER_NAME_MAX).trim();
-    if (!name) return errors.push({ line, message: 'Missing a name' });
+    if (!name) return errors.push({ line, message: '缺少姓名/名称' });
     if (seen.has(name.toLowerCase())) {
       return skips.push({
-        line, name, reason: inFile.has(name.toLowerCase()) ? 'Earlier in this file' : 'Already on the cap table',
+        line, name, reason: inFile.has(name.toLowerCase()) ? '文件内前序行已存在' : '股权架构表中已存在',
       });
     }
     const rawKind = normalizeHeader(cellAt(row, mapping.kind));
     const kind = aliasFor(STAKEHOLDER_KIND_ALIASES, rawKind) || (rawKind ? null : 'employee');
     if (!kind) {
-      return errors.push({ line, message: `Unknown stakeholder type "${cellAt(row, mapping.kind)}"` });
+      return errors.push({ line, message: `未知的股东类型“${cellAt(row, mapping.kind)}”` });
     }
-    /* Held to what the stakeholder form's email field takes. The cell was
-       written as it came, so a column mapped one across put phone numbers
-       or names into every holder's email, and from there into the holder
-       list, the search index, and the Form 3921 export. Blank is fine: the
-       field is optional. */
     const email = cellAt(row, mapping.email);
     if (email && !isEmail(email)) {
-      return errors.push({ line, message: `"${email}" isn’t an email address` });
+      return errors.push({ line, message: `“${email}”不是有效的电子邮箱地址` });
     }
-    /* The record keeps as much of an address as the form's box takes. Past
-       that the sanitizer cut it, and what it kept was no address at all -
-       with nothing in this preview to say so. */
     if (email.length > EMAIL_MAX) {
-      return errors.push({ line, message: `"${email}" is longer than the ${EMAIL_MAX} characters an email address can have here` });
+      return errors.push({ line, message: `“${email}”超过电子邮箱允许的最大长度（${EMAIL_MAX} 个字符）` });
     }
-    /* Reserved only once the row is actually going to create the person. A
-       row that fails validation creates nobody, so the name it carried is
-       still free - and a later good row for the same name was being told the
-       person was "already on the cap table" when nothing had added them. */
     seen.add(name.toLowerCase());
     inFile.add(name.toLowerCase());
     creates.push({ name, email, kind });
@@ -478,26 +467,26 @@ export function buildSecurityPlan(rows, mapping, { classes = [], stakeholders = 
 
     // Cut and trimmed like the stakeholder plan cuts the name it stores - see there.
     const holderName = cellAt(row, mapping.stakeholder).slice(0, STAKEHOLDER_NAME_MAX).trim();
-    if (!holderName) return fail('Missing the stakeholder name');
+    if (!holderName) return fail('缺少股东/持股人姓名');
     const holders = holderCounts.get(holderName.toLowerCase()) || 0;
     if (!holders) {
-      return fail(`Unknown stakeholder "${holderName}" - import stakeholders first`);
+      return fail(`未知股东“${holderName}”——请先导入股东名单`);
     }
     if (holders > 1) {
-      return fail(`${holders} stakeholders are named "${holderName}" - rename one so this row names a single holder`);
+      return fail(`存在 ${holders} 位同名股东“${holderName}”——请先重命名其中一位以唯一标识持股人`);
     }
 
     const kindRaw = cellAt(row, mapping.kind);
     const kind = aliasFor(SECURITY_KIND_ALIASES, normalizeHeader(kindRaw));
-    if (!kind) return fail(`Unknown security type "${kindRaw}" (use shares, option, RSU, warrant, SAFE, or note)`);
+    if (!kind) return fail(`未知的证券类型“${kindRaw}”（请使用：股份、期权、RSU、认股权证、SAFE 或 可转债）`);
 
     const date = toISODate(cellAt(row, mapping.date), order);
     if (date === null) {
       return fail(order === 'mixed' && SLASHED_DATE.test(cellAt(row, mapping.date))
-        ? `Ambiguous date "${cellAt(row, mapping.date)}": this file mixes day-first and month-first dates (use YYYY-MM-DD)`
-        : `Unreadable date "${cellAt(row, mapping.date)}" (use YYYY-MM-DD)`);
+        ? `日期“${cellAt(row, mapping.date)}”存在歧义：文件混用了日/月与月/日格式（请统一使用 YYYY-MM-DD）`
+        : `无法识别日期“${cellAt(row, mapping.date)}”（请使用 YYYY-MM-DD 格式）`);
     }
-    if (!date) return fail('Missing the date it was issued, granted, or signed');
+    if (!date) return fail('缺少发行、授予或签署日期');
 
     const input = { kind, stakeholderName: holderName, date };
 
@@ -507,30 +496,17 @@ export function buildSecurityPlan(rows, mapping, { classes = [], stakeholders = 
       if (!raw) return true;
       const start = toISODate(raw, order);
       if (start === null) {
-        fail(`Unreadable vesting start "${raw}"`);
+        fail(`无法识别归属起始日“${raw}”`);
         return false;
       }
       if (start && !(months > 0)) {
-        fail('A vesting start needs a vesting period: fill in the vesting months or leave the start blank');
+        fail('填写归属起始日时必须同时填写归属期（月），否则请将归属起始日留空');
         return false;
       }
       if (start) input.vestingStart = start;
       return true;
     };
 
-    /**
-     * Columns a kind has no field for are refused rather than read past, when
-     * what they hold would change the record's meaning. A warrant, SAFE, or
-     * note carrying a vesting schedule imported as exercisable (or
-     * convertible) in full from day one, an option row whose exercise price
-     * sat in the Price column - one "Price" column serving every kind is how
-     * spreadsheets are laid out - imported with a strike of nothing, and an
-     * RSU row carrying a strike is an option under the wrong type, and a
-     * certificate whose price sat in the Strike column imported at a price of
-     * nothing. Each was dropped without a word in the preview. Blank and
-     * zero pass: zero is what a spreadsheet writes in a cell that does not
-     * apply.
-     */
     const filled = (key) => {
       const raw = cellAt(row, mapping[key]);
       if (!raw) return false;
@@ -539,88 +515,59 @@ export function buildSecurityPlan(rows, mapping, { classes = [], stakeholders = 
     };
     if (kind === 'warrant' || kind === 'safe' || kind === 'note') {
       if (filled('vestingMonths') || filled('cliffMonths') || cellAt(row, mapping.vestingStart)) {
-        const noun = kind === 'warrant' ? 'A warrant' : kind === 'safe' ? 'A SAFE' : 'A note';
-        return fail(`${noun} has no vesting schedule: leave the vesting columns blank`);
+        const noun = kind === 'warrant' ? '认股权证' : kind === 'safe' ? 'SAFE' : '可转债';
+        return fail(`${noun}不包含归属计划，请将归属相关列留空`);
       }
     }
-    /* An 83(b) election is filed on restricted stock - shares that reverse-
-       vest - and on nothing else. An award's own certificate carries its
-       election once it is exercised early; the award row has nowhere for one. */
     if (kind !== 'shares' && cellAt(row, mapping.filed83b)) {
-      return fail('An 83(b) election is filed on restricted stock, not on this kind of security: leave the 83(b) column blank');
+      return fail('83(b) 税项申报仅适用于带归属期的限制性股票，不适用于该类证券，请将 83(b) 列留空');
     }
     if ((kind === 'option' || kind === 'warrant') && filled('price') && !filled('strike')) {
-      return fail(`${kind === 'option' ? 'Options take their' : 'A warrant takes its'} exercise price from the `
-        + 'Strike price column, and this row has a price but no strike');
+      return fail(`${kind === 'option' ? '期权' : '认股权证'}的行权价应填写在“行权价”列，本行填写了每股发行价但缺少行权价`);
     }
     if (kind === 'rsu' && filled('strike')) {
-      return fail('An RSU has no strike: leave the strike column blank, or import the row as an option');
+      return fail('RSU 没有行权价，请将行权价列留空，或将该行作为期权导入');
     }
-    /* And a certificate has none either. A share price that landed in the
-       Strike column - the mirror of the option row above - imported the
-       certificate at a price of nothing, and the money the round raised with
-       it, without a word in the preview. */
     if (kind === 'shares' && filled('strike')) {
-      return fail('Shares have no strike: put the issue price in the Price per share column and leave '
-        + 'the strike column blank, or import the row as an option or a warrant');
+      return fail('股份没有行权价，请将发行价格填入“每股发行价”列并留空行权价，或将该行作为期权/认股权证导入');
     }
-    /* And the mirror of the option row's price-without-strike: "Amount" and
-       "Investment" are aliases of the principal column, so a lawyer's sheet
-       of certificates with their check sizes mapped its money there, the
-       price column stayed blank, and every certificate imported at a price
-       of nothing - no capital raised, no liquidation preference - with the
-       preview saying the rows would be created. */
     if (kind === 'shares' && filled('principal') && !filled('price')) {
-      return fail('Shares take their price from the Price per share column, and this row has an amount but no price');
+      return fail('股份的价格应填写在“每股发行价”列，本行填写了本金/投资额但缺少每股发行价');
     }
-    /* The two deadline columns are the same slip in the other direction: a
-       kind has one deadline or none, and a date in the other column was
-       dropped without a word. A note whose maturity sat under Expires
-       imported as a note that never matures, an option or warrant whose term
-       sat under Maturity date as one that never expires - off the coming-up
-       list and the needs-attention list alike - and a SAFE carrying a
-       maturity or an interest rate is a note under the wrong type. Shares and
-       RSU awards have neither deadline. */
     const expiresCell = cellAt(row, mapping.expires);
     const maturityCell = cellAt(row, mapping.maturityDate);
     if (kind === 'note' && expiresCell) {
-      return fail('A note matures rather than expires: put the date in the Maturity date column and leave Expires blank');
+      return fail('可转债应使用“债券到期日”列，请将日期填入该列并将“到期日”列留空');
     }
     if ((kind === 'option' || kind === 'warrant') && maturityCell) {
-      return fail(`${kind === 'option' ? 'An option grant' : 'A warrant'} expires rather than matures: `
-        + 'put the date in the Expires column and leave Maturity date blank');
+      return fail(`${kind === 'option' ? '期权授予' : '认股权证'}应使用“到期日”列，请将日期填入该列并将“债券到期日”列留空`);
     }
     if (kind === 'safe' && (maturityCell || filled('interestRate'))) {
-      return fail('A SAFE has no maturity date and accrues no interest: leave those columns blank, or import the row as a note');
+      return fail('SAFE 没有债券到期日且不计利息，请将相关列留空，或将该行作为可转债导入');
     }
     if ((kind === 'shares' || kind === 'rsu') && (expiresCell || maturityCell)) {
-      return fail(`${kind === 'shares' ? 'Shares have' : 'An RSU award has'} no expiration or maturity date: leave those columns blank`);
+      return fail(`${kind === 'shares' ? '股份' : 'RSU 授予'}没有到期日或债券到期日，请将相关列留空`);
     }
 
     if (kind === 'shares' || kind === 'option' || kind === 'rsu' || kind === 'warrant') {
       const quantity = toNumber(cellAt(row, mapping.quantity));
-      if (quantity === null) return fail('Missing the quantity');
-      // A count must survive the import exactly as written.
+      if (quantity === null) return fail('缺少股数/数量');
       if (!Number.isInteger(quantity) || quantity <= 0) {
-        return fail(`Quantity "${cellAt(row, mapping.quantity)}" must be a positive number of whole shares`);
+        return fail(`股数“${cellAt(row, mapping.quantity)}”必须为正整数`);
       }
-      // The record clamps a count past NUM_MAX; refused here, not clamped there. The guard
-      // read the double's own ceiling, so 1,000,000,000,000,001 was previewed as created and stored short.
       if (quantity > NUM_MAX) {
-        return fail(`Quantity "${cellAt(row, mapping.quantity)}" is more than a share count can hold`);
+        return fail(`股数“${cellAt(row, mapping.quantity)}”超出了可记录的最大股数上限`);
       }
       input.quantity = quantity;
     }
 
     if (kind === 'shares' || kind === 'warrant' || kind === 'rsu') {
       const className = cellAt(row, mapping.className).slice(0, CLASS_NAME_MAX).trim();
-      const noun = kind === 'shares' ? 'certificate' : kind === 'warrant' ? 'warrant' : 'RSU award';
-      // An RSU is a promise of shares in a particular class, so the class is
-      // as required here as it is on a certificate.
-      if (!className) return fail(`A ${noun} needs a share class`);
+      const noun = kind === 'shares' ? '股份凭证' : kind === 'warrant' ? '认股权证' : 'RSU 授予';
+      if (!className) return fail(`${noun}必须指定股份类别`);
       const named = classCounts.get(className.toLowerCase()) || 0;
       if (named > 1) {
-        return fail(`${named} share classes are named "${className}" - rename one so this row names a single class`);
+        return fail(`存在 ${named} 个名为“${className}”的股份类别——请先重命名其中一个以唯一标识类别`);
       }
       input.className = className;
       if (!named && !newClassKeys.has(className.toLowerCase())) {
@@ -633,49 +580,34 @@ export function buildSecurityPlan(rows, mapping, { classes = [], stakeholders = 
       const v = toNumber(cellAt(row, mapping[key]));
       if (v === null) return 0;
       if (whole && !Number.isInteger(v)) {
-        fail(`${label} must be a whole number`);
+        fail(`${label}必须为整数`);
         return null;
       }
-      // NUM_MAX is where the record itself clamps a figure - refused here rather than clamped there.
       if (Number.isNaN(v) || v < 0 || v > Math.min(max, NUM_MAX)) {
-        fail(`${label} "${cellAt(row, mapping[key])}" isn’t usable`);
+        fail(`${label}“${cellAt(row, mapping[key])}”无效`);
         return null;
       }
       return v;
     };
 
-    /**
-     * The cliff, whole months, and never past the end of the schedule. The
-     * form refuses a cliff that outlasts the vesting period - it would mean
-     * the grant vests in full before its own cliff is reached - and the import
-     * clamped it to the schedule's length without a word, so "60" in the cliff
-     * column of a 48-month grant landed as 48. Null when the row fails.
-     */
     const cliffWithin = (months) => {
-      const cliff = num('cliffMonths', 'Cliff months', { whole: true });
+      const cliff = num('cliffMonths', '悬崖期（月）', { whole: true });
       if (cliff === null) return null;
       if (months > 0 && Math.round(cliff) > Math.round(months)) {
-        fail(`Cliff of ${Math.round(cliff)} months outlasts the ${Math.round(months)}-month vesting period`);
+        fail(`悬崖期 ${Math.round(cliff)} 个月超过了 ${Math.round(months)} 个月的归属总期限`);
         return null;
       }
       return Math.round(cliff);
     };
 
     if (kind === 'shares') {
-      const price = num('price', 'Price per share');
+      const price = num('price', '每股发行价');
       if (price === null) return;
       input.pricePerShare = price;
-      const months = num('vestingMonths', 'Vesting months', { whole: true, max: MAX_VESTING_MONTHS });
+      const months = num('vestingMonths', '归属期（月）', { whole: true, max: MAX_VESTING_MONTHS });
       if (months === null) return;
-      /* Read whether or not the row vests. The column used to be read only
-         once vesting months were given, so a founder row carrying a hire
-         date and a blank vesting period imported a fully vested certificate
-         with nothing in the preview to say the start had been dropped - the
-         same silence the option rows used to keep about theirs. A start
-         only means anything against a schedule, so without one it is
-         refused rather than read past. */
       const start = toISODate(cellAt(row, mapping.vestingStart), order);
-      if (start === null) return fail(`Unreadable vesting start "${cellAt(row, mapping.vestingStart)}"`);
+      if (start === null) return fail(`无法识别归属起始日“${cellAt(row, mapping.vestingStart)}”`);
       if (months > 0) {
         input.vestingMonths = Math.round(months);
         const cliff = cliffWithin(months);
@@ -683,33 +615,28 @@ export function buildSecurityPlan(rows, mapping, { classes = [], stakeholders = 
         input.cliffMonths = cliff;
         input.vestingStart = start || date;
       } else if (start) {
-        return fail('A vesting start needs a vesting period: fill in the vesting months or leave the start blank');
+        return fail('填写归属起始日时必须同时填写归属期（月），否则请将归属起始日留空');
       }
-      /* The election, held to the same window the certificate's own sheet
-         holds it to: filed on or after issuance and inside the thirty days.
-         The window is statutory and never extends, so a date outside it is a
-         typo or a late election, and either way not a filing the record
-         should report as made. A plain certificate has no election to file. */
       const filedRaw = cellAt(row, mapping.filed83b);
       if (filedRaw) {
         const filed = toISODate(filedRaw, order);
-        if (filed === null) return fail(`Unreadable 83(b) filing date "${filedRaw}" (use YYYY-MM-DD)`);
+        if (filed === null) return fail(`无法识别 83(b) 申报日期“${filedRaw}”（请使用 YYYY-MM-DD）`);
         if (!(months > 0)) {
-          return fail('An 83(b) election only applies to shares that vest: fill in the vesting months or leave the 83(b) column blank');
+          return fail('83(b) 税项申报仅适用于带归属期的股份，请填写归属期或将该列留空');
         }
-        if (filed < date) return fail(`83(b) filed ${filed}, before the shares were issued on ${date}`);
+        if (filed < date) return fail(`83(b) 申报日期 ${filed} 早于股份发行日期 ${date}`);
         const deadline = deadline83b({ date });
         if (filed > deadline) {
-          return fail(`83(b) filed ${filed}, after the ${DAYS_83B}-day window that closed on ${deadline}`);
+          return fail(`83(b) 申报日期 ${filed} 晚于 ${DAYS_83B} 天法定申报截止日 ${deadline}`);
         }
         input.filed83b = filed;
       }
     } else if (kind === 'option') {
-      const strike = num('strike', 'Strike price');
+      const strike = num('strike', '行权价');
       if (strike === null) return;
       input.strike = strike;
       input.grantDate = date;
-      const months = num('vestingMonths', 'Vesting months', { whole: true, max: MAX_VESTING_MONTHS });
+      const months = num('vestingMonths', '归属期（月）', { whole: true, max: MAX_VESTING_MONTHS });
       if (months === null) return;
       if (!awardStart(months)) return;
       input.vestingMonths = Math.round(months);
@@ -717,9 +644,9 @@ export function buildSecurityPlan(rows, mapping, { classes = [], stakeholders = 
       if (cliff === null) return;
       input.cliffMonths = Math.min(Math.round(months), cliff);
       const expires = toISODate(cellAt(row, mapping.expires), order);
-      if (expires === null) return fail(`Unreadable expiration "${cellAt(row, mapping.expires)}"`);
+      if (expires === null) return fail(`无法识别到期日“${cellAt(row, mapping.expires)}”`);
       if (!afterIssue(expires, date)) {
-        return fail(`Expiration "${expires}" is not after the grant date ${date}`);
+        return fail(`到期日“${expires}”必须晚于授予日期 ${date}`);
       }
       if (expires) input.expires = expires;
       // "ISO" / "NSO" typed in the security-type column carries through.
@@ -729,7 +656,7 @@ export function buildSecurityPlan(rows, mapping, { classes = [], stakeholders = 
     } else if (kind === 'rsu') {
       // No strike and no expiry: an award vests, then settles into shares.
       input.grantDate = date;
-      const months = num('vestingMonths', 'Vesting months', { whole: true, max: MAX_VESTING_MONTHS });
+      const months = num('vestingMonths', '归属期（月）', { whole: true, max: MAX_VESTING_MONTHS });
       if (months === null) return;
       if (!awardStart(months)) return;
       input.vestingMonths = Math.round(months);
@@ -737,110 +664,95 @@ export function buildSecurityPlan(rows, mapping, { classes = [], stakeholders = 
       if (cliff === null) return;
       input.cliffMonths = Math.min(Math.round(months), cliff);
     } else if (kind === 'warrant') {
-      const strike = num('strike', 'Strike price');
+      const strike = num('strike', '行权价');
       if (strike === null) return;
       input.strike = strike;
       const expires = toISODate(cellAt(row, mapping.expires), order);
-      if (expires === null) return fail(`Unreadable expiration "${cellAt(row, mapping.expires)}"`);
+      if (expires === null) return fail(`无法识别到期日“${cellAt(row, mapping.expires)}”`);
       if (!afterIssue(expires, date)) {
-        return fail(`Expiration "${expires}" is not after the issue date ${date}`);
+        return fail(`到期日“${expires}”必须晚于发行日期 ${date}`);
       }
       if (expires) input.expires = expires;
     } else {
       const principal = toNumber(cellAt(row, mapping.principal));
       if (principal === null || principal <= 0) {
-        return fail(`A ${kind === 'safe' ? 'SAFE' : 'note'} needs a positive principal`);
+        return fail(`${kind === 'safe' ? 'SAFE' : '可转债'}必须填写大于 0 的本金`);
       }
-      // Unreadable, or past what the record holds: the cap and discount
-      // columns are refused the same way, and this one was clamped in silence.
       if (Number.isNaN(principal) || principal > NUM_MAX) {
-        return fail(`Principal "${cellAt(row, mapping.principal)}" isn’t usable`);
+        return fail(`本金“${cellAt(row, mapping.principal)}”无效`);
       }
       input.principal = principal;
-      const cap = num('cap', 'Valuation cap');
+      const cap = num('cap', '估值上限');
       if (cap === null) return;
       input.valuationCap = cap;
-      const discount = num('discount', 'Discount', { max: 99 });
+      const discount = num('discount', '折扣', { max: 99 });
       if (discount === null) return;
       input.discount = discount;
       if (kind === 'safe') {
         const safeType = safeTypeFrom(cellAt(row, mapping.safeType));
         if (!safeType) {
-          return fail(`Unknown SAFE cap type "${cellAt(row, mapping.safeType)}" (use pre or post)`);
+          return fail(`未知的 SAFE 上限口径“${cellAt(row, mapping.safeType)}”（请填写 pre/投前 或 post/投后）`);
         }
         input.safeType = safeType;
       }
       if (kind === 'note') {
-        const interest = num('interestRate', 'Interest rate', { max: 50 });
+        const interest = num('interestRate', '年利率', { max: 50 });
         if (interest === null) return;
         input.interestRate = interest;
         const maturity = toISODate(cellAt(row, mapping.maturityDate), order);
-        if (maturity === null) return fail(`Unreadable maturity date "${cellAt(row, mapping.maturityDate)}"`);
+        if (maturity === null) return fail(`无法识别债券到期日“${cellAt(row, mapping.maturityDate)}”`);
         if (!afterIssue(maturity, date)) {
-          return fail(`Maturity "${maturity}" is not after the issue date ${date}`);
+          return fail(`债券到期日“${maturity}”必须晚于发行日期 ${date}`);
         }
         if (maturity) input.maturityDate = maturity;
       }
     }
 
-    /* Which plan the award draws from. A named plan has to be on file and
-       able to hold the award; a blank cell takes the one plan that could,
-       and refuses the guess when several could. A certificate, warrant, SAFE
-       or note is granted under no plan, so a cell on such a row is a column
-       mapped one across. */
     const planCell = cellAt(row, mapping.plan);
     if (kind === 'option' || kind === 'rsu') {
-      const noun = kind === 'rsu' ? 'RSU award' : 'option grant';
+      const noun = kind === 'rsu' ? 'RSU 授予' : '期权授予';
       if (planCell && NO_PLAN.test(planCell)) {
         input.outsidePlan = true;
       } else if (planCell) {
         const named = plansByName.get(planCell.slice(0, PLAN_NAME_MAX).trim().toLowerCase()) || [];
         if (!named.length) {
-          return fail(`Unknown plan "${planCell}" - adopt it under Share classes first, or write "none" for an award outside any plan`);
+          return fail(`未知的激励计划“${planCell}”——请先在“股份类别”中设立该计划，或填写“无”以作为计划外授予导入`);
         }
-        if (named.length > 1) return fail(`${named.length} plans are named "${planCell}" - rename one so this row names a single plan`);
-        if (!planAccepts(named[0], kind, date)) return fail(planRefusal(named[0], kind, date).replace(/\.$/, ''));
+        if (named.length > 1) return fail(`存在 ${named.length} 个名为“${planCell}”的激励计划——请先重命名其中一个`);
+        if (!planAccepts(named[0], kind, date)) return fail(planRefusal(named[0], kind, date).replace(/[。.]$/, ''));
         input.planId = named[0].id;
       } else if (plans.length) {
         const { planId, candidates } = resolvePlan({ kind, date, grantDate: date }, plans);
         if (planId) {
           const inferred = plans.find((p) => p.id === planId);
-          if (!planAccepts(inferred, kind, date)) return fail(planRefusal(inferred, kind, date).replace(/\.$/, ''));
+          if (!planAccepts(inferred, kind, date)) return fail(planRefusal(inferred, kind, date).replace(/[。.]$/, ''));
           input.planId = planId;
         }
         else if (candidates.length > 1) {
-          return fail(`${candidates.length} plans could hold this ${noun} (${candidates.map((p) => p.name).join(', ')}): `
-            + 'name one in a Plan column, or write "none" for an award outside any plan');
+          return fail(`有 ${candidates.length} 个激励计划可承接此${noun}（${candidates.map((p) => p.name).join('、')}）：请在“激励计划”列明确指定，或填写“无”作为计划外授予`);
         } else {
-          return fail(`No plan on file can hold an ${noun} dated ${date}: write "none" in a Plan column to import it outside any plan`);
+          return fail(`当前无激励计划可承接日期为 ${date} 的${noun}：请在“激励计划”列填写“无”以作为计划外授予导入`);
         }
       }
     } else if (planCell) {
-      const noun = kind === 'shares' ? 'Shares are' : kind === 'warrant' ? 'A warrant is' : kind === 'safe' ? 'A SAFE is' : 'A note is';
-      return fail(`${noun} not granted under an equity plan: leave the Plan column blank`);
+      const noun = kind === 'shares' ? '股份' : kind === 'warrant' ? '认股权证' : kind === 'safe' ? 'SAFE' : '可转债';
+      return fail(`${noun}不属于股权激励计划授予范畴，请将“激励计划”列留空`);
     }
 
     try {
       for (const [key, validate] of Object.entries({ proRata: validateProRata, mfn: validateMFN, dividendEvents: validateDividendEvents, economicBasis: validateBasis })) {
         const raw = cellAt(row, mapping[key]);
         if (!raw) continue;
-        if (key === 'mfn' && kind !== 'safe' && kind !== 'note') return fail('MFN terms require a SAFE or note');
-        if ((key === 'economicBasis' || key === 'dividendEvents') && kind !== 'shares') return fail('Dividend terms require a share certificate');
+        if (key === 'mfn' && kind !== 'safe' && kind !== 'note') return fail('MFN 条款仅适用于 SAFE 或可转债');
+        if ((key === 'economicBasis' || key === 'dividendEvents') && kind !== 'shares') return fail('股息与经济基数条款仅适用于股份凭证');
         input[key] = validate(JSON.parse(raw));
-        /* The same rule the security sheet follows: an election is derived
-           from a source on file, never typed in. A row that carries one would
-           otherwise land elected terms nothing has checked. */
-        if (key === 'mfn' && input.mfn.elections.length) return fail('MFN elections cannot be imported: record the clause, then elect from the security sheet');
+        if (key === 'mfn' && input.mfn.elections.length) return fail('不能通过 CSV 导入 MFN 选用记录：请先录入 MFN 条款，再于证券详情面板执行选用');
       }
-    } catch (err) { return fail(`Invalid financing terms: ${err.message}`); }
+    } catch (err) { return fail(`融资条款格式无效：${err.message}`); }
     if (repeats(input)) repeated += 1;
     creates.push(input);
   });
 
-  /* Every figure typed into the app is in today's units, a row dated before
-     a recorded split included - the issue and edit sheets say so beside the
-     date, and the preview says it here: a historical spreadsheet imported
-     after a 2-for-1 landed at half the intended shares without a word. */
   const latest = [...splits].sort((a, b) => b.date.localeCompare(a.date))[0] || null;
   const presplit = latest ? creates.filter((c) => c.date && c.date < latest.date).length : 0;
   return { creates, newClasses: [...newClasses], errors, repeated, presplit: presplit ? { rows: presplit, split: latest } : null };
@@ -848,30 +760,24 @@ export function buildSecurityPlan(rows, mapping, { classes = [], stakeholders = 
 
 /* ---------- Templates ---------- */
 
-/* Every holder the securities template names, in the order that template
-   introduces them. The two files are handed out side by side and the wizard
-   says to import this one first, so a name here that is missing there fails a
-   row of the user's very first import against the app's own examples. */
 export const STAKEHOLDER_TEMPLATE = [
-  ['Name', 'Email', 'Type'],
-  ['Ada Chen', 'ada@example.com', 'Founder'],
-  ['Nova Ventures', '', 'Investor'],
-  ['Sam Rivera', 'sam@example.com', 'Employee'],
-  ['Priya Nair', 'priya@example.com', 'Employee'],
+  ['姓名/名称', '电子邮箱', '类型'],
+  ['陈明雅', 'chenmingya@example.com', '创始人'],
+  ['新星创投', '', '投资人'],
+  ['周子昂', 'zhouziang@example.com', '员工'],
+  ['苏婉清', 'suwanqing@example.com', '员工'],
 ];
 
 export const SECURITY_TEMPLATE = [
-  ['Stakeholder', 'Type', 'Share class', 'Quantity', 'Price per share', 'Strike price',
-    'Principal', 'Valuation cap', 'Discount', 'Interest rate', 'SAFE cap type', 'Date',
-    'Vesting months', 'Cliff months', 'Vesting start', 'Expires', 'Maturity date', '83(b) filed', 'Plan',
-    'Pro-rata rights JSON', 'MFN JSON', 'Dividend events JSON', 'Economic basis JSON'],
-  // Founder restricted stock, with the election that keeps it off the needs-attention list.
-  ['Ada Chen', 'Shares', 'Common Stock', '4000000', '0.0001', '', '', '', '', '', '', '2023-05-20', '48', '12', '', '', '', '2023-06-02', '', '', '', '', ''],
-  // A blank plan takes the company's one plan; a name picks one of several; "none" is outside every plan.
-  ['Sam Rivera', 'Option', '', '120000', '', '0.09', '', '', '', '', '', '2024-07-01', '48', '12', '', '2034-07-01', '', '', '', '', '', '', ''],
-  ['Priya Nair', 'RSU', 'Common Stock', '20000', '', '', '', '', '', '', '', '2026-01-15', '48', '12', '', '', '', '', '', '', '', '', ''],
-  ['Nova Ventures', 'SAFE', '', '', '', '', '250000', '8000000', '20', '', 'post', '2025-11-05', '', '', '', '', '', '', '', '', '', '', ''],
-  ['Nova Ventures', 'Note', '', '', '', '', '150000', '10000000', '15', '8', '', '2026-02-01', '', '', '', '', '2027-08-01', '', '', '', '', '', ''],
+  ['股东/持股人', '证券类型', '股份类别', '股数/数量', '每股发行价', '行权价',
+    '本金/投资额', '估值上限', '折扣（%）', '年利率（%）', 'SAFE 上限口径', '日期',
+    '归属期（月）', '悬崖期（月）', '归属起始日', '到期日', '债券到期日', '83(b) 申报日期', '激励计划',
+    '优先认购权 JSON', 'MFN JSON', '股息事件 JSON', '经济基数 JSON'],
+  ['陈明雅', '股份', '普通股', '4000000', '0.0001', '', '', '', '', '', '', '2023-05-20', '48', '12', '', '', '', '2023-06-02', '', '', '', '', ''],
+  ['周子昂', '期权', '', '120000', '', '0.09', '', '', '', '', '', '2024-07-01', '48', '12', '', '2034-07-01', '', '', '', '', '', '', ''],
+  ['苏婉清', 'RSU', '普通股', '20000', '', '', '', '', '', '', '', '2026-01-15', '48', '12', '', '', '', '', '', '', '', '', ''],
+  ['新星创投', 'SAFE', '', '', '', '', '250000', '8000000', '20', '', 'post', '2025-11-05', '', '', '', '', '', '', '', '', '', '', ''],
+  ['新星创投', '可转债', '', '', '', '', '150000', '10000000', '15', '8', '', '2026-02-01', '', '', '', '', '2027-08-01', '', '', '', '', '', ''],
 ];
 
 /**

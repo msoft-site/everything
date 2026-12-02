@@ -25,16 +25,16 @@ import { shares, sharesLabel, pct, sharePrice, money, moneyWhole, moneyUSD, date
 import { todayISO } from '../lib/util.js';
 
 const FILTERS = [
-  { value: 'all', label: 'All' },
-  { value: 'shares', label: 'Shares' },
-  { value: 'option', label: 'Options' },
-  { value: 'rsu', label: 'RSUs' },
-  { value: 'warrant', label: 'Warrants' },
-  { value: 'convertible', label: 'SAFEs & notes' },
+  { value: 'all', label: '全部' },
+  { value: 'shares', label: '股份' },
+  { value: 'option', label: '期权' },
+  { value: 'rsu', label: 'RSU' },
+  { value: 'warrant', label: '认股权证' },
+  { value: 'convertible', label: 'SAFE 与可转债' },
 ];
 
 const KIND_LABEL = {
-  shares: 'Shares', option: 'Options', rsu: 'RSU', warrant: 'Warrant', safe: 'SAFE', note: 'Note',
+  shares: '股份', option: '期权', rsu: 'RSU', warrant: '认股权证', safe: 'SAFE', note: '可转债',
 };
 
 /* The day nothing was left: an award forfeited in stages - a departure, then
@@ -46,7 +46,7 @@ const fullyCancelledOn = (award) => cancellationHistory(award).at(-1)?.date || '
    read as a contradiction. The departure note keeps the same tense. */
 const cancelledNote = (award, today) => {
   const on = fullyCancelledOn(award);
-  return `${on > today ? 'Cancels' : 'Cancelled'} ${dateLong(on)}`;
+  return `${on > today ? '将于' : '已于'} ${dateLong(on)} ${on > today ? '作废' : '作废'}`;
 };
 
 /* The exercise certificates an award or warrant has that are dated after
@@ -117,11 +117,11 @@ export function securitiesView() {
     if (!items.length) {
       listWrap.append(el('div.card', {}, emptyState({
         icon: 'file-text',
-        title: db.securities.length ? 'Nothing matches this filter' : 'No securities yet',
+        title: db.securities.length ? '无符合筛选条件的证券' : '暂无证券记录',
         text: db.securities.length
-          ? 'Try another filter, or issue a new security.'
-          : 'Share certificates, option grants, RSU awards, SAFEs, and convertible notes all live here.',
-        cta: 'Issue security',
+          ? '尝试切换其他筛选条件，或签发新的证券。'
+          : '股份凭证、期权授予、RSU 奖励、SAFE 和可转债均会汇总于此。',
+        cta: '签发证券',
         onCta: () => openSecurityForm(),
       })));
       return;
@@ -130,19 +130,19 @@ export function securitiesView() {
     const today = todayISO();
     aheadIndex = indexAhead(today);
     const table = el('table.data', { style: { minWidth: '820px' } },
-      el('caption.visually-hidden', {}, 'Securities'),
+      el('caption.visually-hidden', {}, '证券明细'),
       el('thead', {}, el('tr', {},
-        el('th', { scope: 'col' }, 'Security'),
-        el('th.col-holder', { scope: 'col' }, 'Stakeholder'),
-        el('th', { scope: 'col' }, 'Date'),
-        el('th.num', { scope: 'col' }, 'Quantity / balance'),
-        el('th.num', { scope: 'col' }, 'Price / terms'),
-        el('th', { scope: 'col' }, 'Vesting'),
-        el('th.no-print', { scope: 'col' }, el('span.visually-hidden', {}, 'Actions'))
+        el('th', { scope: 'col' }, '证券'),
+        el('th.col-holder', { scope: 'col' }, '股东'),
+        el('th', { scope: 'col' }, '日期'),
+        el('th.num', { scope: 'col' }, '数量 / 余额'),
+        el('th.num', { scope: 'col' }, '价格 / 条款'),
+        el('th', { scope: 'col' }, '归属'),
+        el('th.no-print', { scope: 'col' }, el('span.visually-hidden', {}, '操作'))
       )),
       el('tbody', {}, items.map((s) => securityRow(s, today)))
     );
-    listWrap.append(el('div.table-wrap', { tabindex: 0, role: 'region', 'aria-label': 'Securities table' }, table));
+    listWrap.append(el('div.table-wrap', { tabindex: 0, role: 'region', 'aria-label': '证券明细表' }, table));
   }
 
   function securityRow(s, today) {
@@ -159,8 +159,8 @@ export function securitiesView() {
       const later = history.filter((c) => c.date > today);
       const ahead = later.reduce((a, c) => a + c.quantity, 0);
       return [
-        past > 0 ? el('div.small.muted', {}, `${shares(past)} cancelled`) : null,
-        ahead > 0 ? el('div.small.muted', {}, `${shares(ahead)} cancelled as of ${dateLong(later.map((c) => c.date).sort()[0])}`) : null,
+        past > 0 ? el('div.small.muted', {}, `已作废 ${shares(past)} 股`) : null,
+        ahead > 0 ? el('div.small.muted', {}, `将于 ${dateLong(later.map((c) => c.date).sort()[0])} 起作废 ${shares(ahead)} 股`) : null,
       ];
     };
 
@@ -188,30 +188,30 @@ export function securitiesView() {
            happen to them. The remainder is the holder's own certificate
            continuing on a new label. */
         const remainder = s.stakeholderId === transferred.stakeholderId;
-        const event = transferred.closedReason === 'repurchase' ? 'repurchase' : 'transfer';
+        const event = transferred.closedReason === 'repurchase' ? '回购' : '转让';
         // The consideration the transfer form records on the buyer's leg. The
         // price column above carries the inherited issue price - what the
         // preference returns - so what the buyer actually paid reads here.
         const paid = s.transferPricePerShare > 0
-          ? ` · ${sharePrice(s.transferPricePerShare)} per share paid`
+          ? ` · 受让价 ${sharePrice(s.transferPricePerShare)}/股`
           : '';
         note = el('div.small.muted', {}, remainder
-          ? `Remainder of ${transferred.label} after a ${event}`
-          : `Transferred from ${transferred.label}${paid}`);
+          ? `${transferred.label} ${event}后的剩余股份`
+          : `受让自 ${transferred.label}${paid}`);
       }
       else if (isAntiDilutionShares(s)) {
-        note = el('div.small.muted', {}, `Anti-dilution adjustment · ${cls?.name || 'preferred'}`);
+        note = el('div.small.muted', {}, `反稀释调整 · ${cls?.name || '优先股'}`);
       }
-      else if (exercised) note = el('div.small.muted', {}, `Exercised from ${exercised.label}`);
-      else if (settledFrom) note = el('div.small.muted', {}, `Settled from ${settledFrom.label}`);
-      else if (converted) note = el('div.small.muted', {}, `Converted from ${converted.label}`);
+      else if (exercised) note = el('div.small.muted', {}, `行权自 ${exercised.label}`);
+      else if (settledFrom) note = el('div.small.muted', {}, `交割自 ${settledFrom.label}`);
+      else if (converted) note = el('div.small.muted', {}, `转股自 ${converted.label}`);
       if (isClosed(s)) {
         // A repurchase has no buyer certificate to read its terms off, so
         // what the company took back and paid is said here.
         const bought = repurchaseTerms(s);
         taxNote = el('div.small.neg', {},
-          `${s.closedReason === 'repurchase' ? 'Repurchased' : 'Transferred'} ${dateLong(s.closedAt)}`
-          + (bought ? ` · ${shares(bought.quantity)} for ${money(bought.consideration)}` : ''));
+          `${dateLong(s.closedAt)} ${s.closedReason === 'repurchase' ? '已回购' : '已转让'}`
+          + (bought ? ` · ${shares(bought.quantity)} 股，对价 ${money(bought.consideration)}` : ''));
       } else {
         // The 83(b) clock on restricted stock: loud while the window is open,
         // quiet once it has lapsed unfiled. A closed certificate stops
@@ -225,12 +225,12 @@ export function securitiesView() {
              place to say "0 days left", which reads as gone rather than as
              the one day still left to file. */
           taxNote = el('div.small.warn', {}, st.daysLeft === 0
-            ? '83(b) due today'
-            : `83(b) due in ${st.daysLeft} day${st.daysLeft === 1 ? '' : 's'}`);
+            ? '83(b) 申报今日截止'
+            : `距离 83(b) 申报截止还有 ${st.daysLeft} 天`);
         } else if (st?.state === 'missed') {
           // An acknowledged miss is the same fact, minus the nagging.
           taxNote = el('div.small.muted', {},
-            st.acknowledged ? '83(b) never filed' : '83(b) not filed');
+            st.acknowledged ? '未提交 83(b) 申报' : '83(b) 申报已逾期未提交');
         }
       }
     } else if (s.kind === 'rsu') {
@@ -244,23 +244,23 @@ export function securitiesView() {
       qtyCell = el('div', {},
         el('div', {}, shares(outstanding)),
         cancelledLines(),
-        byToday > 0 ? el('div.small.muted', {}, `${shares(byToday)} settled`) : null,
-        ahead.quantity > 0 ? el('div.small.muted', {}, `${shares(Math.min(settled, ahead.quantity))} settled as of ${dateLong(ahead.date)}`) : null);
+        byToday > 0 ? el('div.small.muted', {}, `已交割 ${shares(byToday)} 股`) : null,
+        ahead.quantity > 0 ? el('div.small.muted', {}, `将于 ${dateLong(ahead.date)} 起交割 ${shares(Math.min(settled, ahead.quantity))} 股`) : null);
       // An RSU has no strike; what its terms say is where the units land.
-      priceCell = el('div.small.muted', {}, 'No strike');
+      priceCell = el('div.small.muted', {}, '无行权价');
       vestCell = el('div', {},
         outstanding > 0
           ? vestingMeter(rsuVested(s, today), outstanding, cls?.name || null)
-          : el('span.small.muted', {}, 'Nothing outstanding'),
+          : el('span.small.muted', {}, '无未交割余额'),
         hasLiquidityCondition(s)
-          ? el('div.small.muted', {}, 'Settles on a liquidity event')
+          ? el('div.small.muted', {}, '流动性事件触发交割')
           : null);
       if (status !== 'active') {
         note = el(`div.small.${status === 'cancelled' ? 'neg' : 'muted'}`, {},
           status === 'cancelled' && fullyCancelledOn(s)
             ? cancelledNote(s, today)
             : (status === 'settled' || status === 'partially-settled') && byToday === 0 && ahead.quantity > 0
-              ? `${rsuStatusLabel(s, today)} as of ${dateLong(ahead.date)}`
+              ? `${dateLong(ahead.date)} 起${rsuStatusLabel(s, today)}`
               : rsuStatusLabel(s, today));
       }
     } else if (s.kind === 'warrant') {
@@ -278,8 +278,8 @@ export function securitiesView() {
       qtyCell = el('div', {},
         el('div', {}, shares(warrantRemaining(s, store.securities, today))),
         cancelledLines(),
-        byToday > 0 ? el('div.small.muted', {}, `${shares(byToday)} exercised`) : null,
-        ahead.quantity > 0 ? el('div.small.muted', {}, `${shares(ahead.quantity)} exercised as of ${dateLong(ahead.date)}`) : null);
+        byToday > 0 ? el('div.small.muted', {}, `已行权 ${shares(byToday)} 股`) : null,
+        ahead.quantity > 0 ? el('div.small.muted', {}, `将于 ${dateLong(ahead.date)} 起行权 ${shares(ahead.quantity)} 股`) : null);
       priceCell = s.strike > 0 ? sharePrice(s.strike) : '-';
       vestCell = el('div', {},
         el('div.small.muted', {}, cls?.name || '-'),
@@ -287,9 +287,9 @@ export function securitiesView() {
         spent ? null : expiryNote(s.expires, today));
       if (spent) {
         note = exercised > 0 && !(s.cancelled > 0)
-          ? el('div.small.muted', {}, byToday > 0 ? 'Fully exercised' : `Fully exercised as of ${dateLong(ahead.date)}`)
+          ? el('div.small.muted', {}, byToday > 0 ? '已全部行权' : `将于 ${dateLong(ahead.date)} 全部行权`)
           : !exercised && s.cancelled > 0 ? el('div.small.neg', {}, cancelledNote(s, today))
-            : el('div.small.muted', {}, 'Nothing outstanding');
+            : el('div.small.muted', {}, '无剩余权利');
       }
     } else if (s.kind === 'option') {
       const outstanding = grantOutstanding(s);
@@ -301,13 +301,13 @@ export function securitiesView() {
       qtyCell = el('div', {},
         el('div', {}, shares(outstanding)),
         cancelledLines(),
-        byToday > 0 ? el('div.small.muted', {}, `${shares(byToday)} exercised`) : null,
-        ahead.quantity > 0 ? el('div.small.muted', {}, `${shares(Math.min(exercised, ahead.quantity))} exercised as of ${dateLong(ahead.date)}`) : null);
+        byToday > 0 ? el('div.small.muted', {}, `已行权 ${shares(byToday)} 股`) : null,
+        ahead.quantity > 0 ? el('div.small.muted', {}, `将于 ${dateLong(ahead.date)} 起行权 ${shares(Math.min(exercised, ahead.quantity))} 股`) : null);
       priceCell = s.strike > 0 ? sharePrice(s.strike) : '-';
       vestCell = el('div', {},
         outstanding > 0
           ? vestingMeter(grantVested(s, today), outstanding)
-          : el('span.small.muted', {}, 'Nothing outstanding'),
+          : el('span.small.muted', {}, '无剩余期权'),
         // An expiry only matters while there is still something to exercise;
         // the cutoff is the term or a post-termination window, whichever
         // closes first.
@@ -318,7 +318,7 @@ export function securitiesView() {
           status === 'cancelled' && fullyCancelledOn(s)
             ? cancelledNote(s, today)
             : (status === 'exercised' || status === 'partially-exercised') && byToday === 0 && ahead.quantity > 0
-              ? `${grantStatusLabel(s, today)} as of ${dateLong(ahead.date)}`
+              ? `${dateLong(ahead.date)} 起${grantStatusLabel(s, today)}`
               : grantStatusLabel(s, today));
       }
       if (isISO(s) && !isoOverByHolder.has(s.stakeholderId)) {
@@ -327,17 +327,17 @@ export function securitiesView() {
       const overYears = isoGrantOverYears(store.db, s, isoOverByHolder.get(s.stakeholderId) || []);
       if (overYears.length) {
         taxNote = el('div.small.warn', {},
-          `Over the ${moneyUSD(ISO_ANNUAL_LIMIT)} ISO limit in ${overYears.map((o) => o.year).join(', ')}`
-          + (overYears.some((o) => o.estimated) ? ' (measured at the strike)' : ''));
+          `${overYears.map((o) => o.year).join('、')} 年超出 ${moneyUSD(ISO_ANNUAL_LIMIT)} ISO 年度限额`
+          + (overYears.some((o) => o.estimated) ? '（按行权价估算）' : ''));
       }
     } else {
       qtyCell = moneyWhole(convertibleValue(s, today));
       const terms = [];
       if (s.valuationCap > 0) {
-        terms.push(`${moneyWhole(s.valuationCap)} ${s.kind === 'safe' ? `${s.safeType === 'post' ? 'post' : 'pre'}-money ` : ''}cap`);
+        terms.push(`${moneyWhole(s.valuationCap)} ${s.kind === 'safe' ? `${s.safeType === 'post' ? '投后' : '投前'}` : ''}估值上限`);
       }
-      if (s.discount > 0) terms.push(`${s.discount}% disc`);
-      if (s.kind === 'note' && s.interestRate > 0) terms.push(`${s.interestRate}% int`);
+      if (s.discount > 0) terms.push(`${s.discount}% 折扣`);
+      if (s.kind === 'note' && s.interestRate > 0) terms.push(`${s.interestRate}% 年利率`);
       priceCell = terms.join(' · ') || '-';
       // A post-money cap fixes the holder's percentage the day it's signed,
       // so it's reportable long before any round prices.
@@ -345,18 +345,18 @@ export function securitiesView() {
       const cert = isConverted(s) && store.security(s.convertedToId);
       vestCell = isConverted(s)
         ? el('div', {},
-          el('div.small.muted', {}, cert ? `Converted into ${cert.label}` : 'Converted'),
+          el('div.small.muted', {}, cert ? `已转为 ${cert.label}` : '已转股'),
           el('div.small.muted', {}, dateLong(s.convertedAt)))
         : el('div', {},
-          el('div.small.muted', {}, 'Converts at next round'),
+          el('div.small.muted', {}, '于下一轮融资时转股'),
           guaranteed !== null
-            ? el('div.small', { style: { marginTop: '2px' } }, `${pct(guaranteed)} post-money`)
+            ? el('div.small', { style: { marginTop: '2px' } }, `投后占比 ${pct(guaranteed)}`)
             : null,
           // A maturity that was dealt with says so, instead of warning forever.
           isMatured(s)
-            ? el('div.small.muted', {}, `Matured, settled ${dateLong(s.maturedAt)}`)
-            : expiryNote(s.maturityDate, today, { verb: 'Matures', past: 'Matured' }));
-      if (isConverted(s)) note = el('div.small.muted', {}, 'Converted');
+            ? el('div.small.muted', {}, `已到期，结清于 ${dateLong(s.maturedAt)}`)
+            : expiryNote(s.maturityDate, today, { verb: '到期日', past: '已到期' }));
+      if (isConverted(s)) note = el('div.small.muted', {}, '已转股');
     }
 
     /* Which plan an award draws from, said once the answer is not the only
@@ -365,7 +365,7 @@ export function securitiesView() {
        plan is the odd one worth marking. */
     const plans = plansOf(store.company);
     const planNote = (s.kind === 'option' || s.kind === 'rsu') && (plans.length > 1 || s.outsidePlan)
-      ? el('div.small.muted', {}, plans.find((p) => p.id === awardPlanId(s, plans))?.name || 'Outside any plan')
+      ? el('div.small.muted', {}, plans.find((p) => p.id === awardPlanId(s, plans))?.name || '计划外授予')
       : null;
     return el('tr', {},
       el('td', {}, el('div', {},
@@ -378,12 +378,12 @@ export function securitiesView() {
         // The paperclip makes documentation gaps visible at a glance.
         s.attachments?.length ? el('span.small.muted', {
           style: { display: 'inline-flex', alignItems: 'center', gap: '2px', marginLeft: '6px', verticalAlign: 'middle' },
-          title: `${s.attachments.length} attachment${s.attachments.length === 1 ? '' : 's'}`,
+          title: `${s.attachments.length} 个附件`,
         },
           el('span', { html: icon('paperclip', 12, 2), style: { display: 'inline-flex' } }),
           String(s.attachments.length),
           // The paperclip is decorative, so the count says what it counts.
-          el('span.visually-hidden', {}, s.attachments.length === 1 ? ' attachment' : ' attachments')) : null,
+          el('span.visually-hidden', {}, ' 个附件')) : null,
         note,
         taxNote)),
       el('td.col-holder', {}, holderCell(holder)),
@@ -393,34 +393,34 @@ export function securitiesView() {
       el('td', {}, vestCell),
       el('td.no-print', { style: { textAlign: 'right', whiteSpace: 'nowrap' } },
         s.kind === 'option' ? el('button.icon-btn', {
-          html: icon('more', 16, 2), 'aria-label': `Lifecycle actions for ${s.label}`,
-          title: 'Exercise or cancel',
+          html: icon('more', 16, 2), 'aria-label': `操作 ${s.label}`,
+          title: '行权或作废',
           'aria-haspopup': 'dialog',
           onclick: () => openGrantActions(s),
         }) : null,
         s.kind === 'warrant' ? el('button.icon-btn', {
-          html: icon('more', 16, 2), 'aria-label': `Lifecycle actions for ${s.label}`,
-          title: 'Exercise or cancel warrant', 'aria-haspopup': 'dialog',
+          html: icon('more', 16, 2), 'aria-label': `操作 ${s.label}`,
+          title: '行权或作废认股权证', 'aria-haspopup': 'dialog',
           onclick: () => openWarrantActions(store.security(s.id)),
         }) : null,
         s.kind === 'rsu' ? el('button.icon-btn', {
-          html: icon('more', 16, 2), 'aria-label': `Lifecycle actions for ${s.label}`,
-          title: 'Settle or cancel',
+          html: icon('more', 16, 2), 'aria-label': `操作 ${s.label}`,
+          title: '交割或作废',
           'aria-haspopup': 'dialog',
           onclick: () => openRsuActions(s),
         }) : null,
         s.kind === 'shares' && !isClosed(s) ? el('button.icon-btn', {
-          html: icon('refresh', 16, 2), 'aria-label': `Transfer ${s.label}`,
-          title: 'Transfer or repurchase',
+          html: icon('refresh', 16, 2), 'aria-label': `转让或回购 ${s.label}`,
+          title: '转让或回购',
           'aria-haspopup': 'dialog',
           onclick: () => openTransferForm(s),
         }) : null,
         el('button.icon-btn', {
-          html: icon('pencil', 16, 2), 'aria-label': `Edit ${s.label}`,
+          html: icon('pencil', 16, 2), 'aria-label': `编辑 ${s.label}`,
           onclick: () => openSecurityForm({ existing: s }),
         }),
         el('button.icon-btn', {
-          html: icon('trash', 16, 2), 'aria-label': `Delete ${s.label}`,
+          html: icon('trash', 16, 2), 'aria-label': `删除 ${s.label}`,
           onclick: () => removeSecurity(s),
         }))
     );
@@ -433,8 +433,8 @@ export function securitiesView() {
        failed write. */
     const issued = store.certificatesFrom(s.id);
     if (issued.length) {
-      toast(`${s.label} was ${s.kind === 'rsu' ? 'settled' : 'exercised'} into ${issued.map((c) => c.label).join(', ')}. `
-        + 'Delete those certificates first, or cancel what is left of the award instead', { icon: 'alert' });
+      toast(`${s.label} 已${s.kind === 'rsu' ? '交割' : '行权'}并生成 ${issued.map((c) => c.label).join('、')}。`
+        + '请先删除这些股份凭证，或改为作废该授予的剩余部分', { icon: 'alert' });
       return;
     }
     /* Likewise a certificate a transfer drew successors off: they were sized
@@ -459,8 +459,7 @@ export function securitiesView() {
        a conversion - it puts the instrument back among the convertibles. */
     const became = store.convertedInto(s);
     if (became) {
-      toast(`${s.label} was converted into ${became.label}. Delete that certificate first, `
-        + `which makes the ${s.kind === 'safe' ? 'SAFE' : 'note'} an outstanding convertible again`, { icon: 'alert' });
+      toast(`${s.label} 已转股为 ${became.label}。请先删除该股份凭证，即可使该 ${s.kind === 'safe' ? 'SAFE' : '可转债'} 恢复为未转股状态`, { icon: 'alert' });
       return;
     }
     /* A conversion certificate is the shares a SAFE or note became. Deleting
@@ -469,7 +468,7 @@ export function securitiesView() {
     const source = s.kind === 'shares' && s.fromConvertibleId
       ? store.security(s.fromConvertibleId) : null;
     const reopens = source && source.convertedToId === s.id
-      ? ` ${source.label} goes back to being an outstanding ${source.kind === 'safe' ? 'SAFE' : 'note'}, converting at the next round.`
+      ? ` ${source.label} 将恢复为未转股的 ${source.kind === 'safe' ? 'SAFE' : '可转债'}，并在下一轮融资时参与转股。`
       : '';
     /* A settlement certificate is the units arriving as shares. Deleting it
        hands the units back to the award - the store's rule - which is worth
@@ -477,7 +476,7 @@ export function securitiesView() {
     const award = s.kind === 'shares' && s.fromRsuId && !s.fromTransferId
       ? store.security(s.fromRsuId) : null;
     const unsettles = award?.kind === 'rsu'
-      ? ` The ${shares(s.quantity)} units it settled go back onto ${award.label} as unsettled.`
+      ? ` 其交割的 ${shares(s.quantity)} 股将退回 ${award.label} 变为未交割状态。`
       : '';
     /* An exercise certificate works the other way round - the store's rule,
        said before the press as the RSU one is: the exercise stays on the
@@ -487,7 +486,7 @@ export function securitiesView() {
     const grant = s.kind === 'shares' && s.fromOptionId && !s.fromTransferId
       ? store.security(s.fromOptionId) : null;
     const uncertifies = grant?.kind === 'option'
-      ? ` The exercise of ${shares(s.quantity)} options stays recorded on ${grant.label}; the certificate can be issued for it again from the grant’s actions.`
+      ? ` ${shares(s.quantity)} 股的行权记录仍保留在 ${grant.label} 上；您可在该期权的操作菜单中重新签发凭证。`
       : '';
     /* A warrant's exercise is its certificate - there is no counter on the
        warrant - so deleting the certificate undoes the exercise: the rights
@@ -495,8 +494,8 @@ export function securitiesView() {
     const warrant = s.kind === 'shares' && s.fromWarrantId && !s.fromTransferId
       ? store.security(s.fromWarrantId) : null;
     const unexercises = warrant?.kind === 'warrant'
-      ? ` It is the record of ${warrant.label}’s exercise: the ${shares(s.quantity)} rights go back onto the warrant, `
-        + `${warrant.expires && warrant.expires < todayISO() ? 'lapsed unexercised' : 'outstanding again'}.`
+      ? ` 这是 ${warrant.label} 的行权记录：${shares(s.quantity)} 股认股权将退回原认股权证，`
+        + `${warrant.expires && warrant.expires < todayISO() ? '并恢复为已过期未行权状态' : '并恢复为未行权状态'}。`
       : '';
     /* A transfer leg is one half of an event: deleting it undoes the transfer,
        so the other leg goes with it and the certificate they came off reopens
@@ -508,23 +507,22 @@ export function securitiesView() {
     for (const leg of siblings) {
       const onward = store.successorsOf(leg.id);
       if (onward.length) {
-        toast(successorsStand(leg, onward, { subject: `${leg.label}, issued by the same transfer,` }), { icon: 'alert' });
+        toast(successorsStand(leg, onward, { subject: `同一笔转让签发的 ${leg.label}` }), { icon: 'alert' });
         return;
       }
       if (isClosed(leg)) {
-        toast(`${leg.label}, issued by the same transfer, was since repurchased, so the transfer can’t be undone here. `
-          + 'Restore the point taken before it instead', { icon: 'alert' });
+        toast(`同一笔转让签发的 ${leg.label} 后续已被回购，无法在此撤销该笔转让。请改为从设置中恢复此前创建的恢复点`, { icon: 'alert' });
         return;
       }
     }
-    const event = transfer?.source.closedReason === 'repurchase' ? 'repurchase' : 'transfer';
+    const event = transfer?.source.closedReason === 'repurchase' ? '回购' : '转让';
     const undoes = transfer
-      ? ` ${s.label} came off ${transfer.source.label} in a ${event} on ${dateLong(transfer.source.closedAt)}. `
-        + `Deleting it undoes that ${event}: `
+      ? ` ${s.label} 源自 ${dateLong(transfer.source.closedAt)} 对 ${transfer.source.label} 的${event}。`
+        + `删除它将撤销该次${event}：`
         + (siblings.length
-          ? `${siblings.map((c) => c.label).join(' and ')} ${siblings.length === 1 ? 'goes' : 'go'} with it, and `
+          ? `${siblings.map((c) => c.label).join(' 与 ')} 将一并删除，且 `
           : '')
-        + `${transfer.source.label} reopens with its ${sharesLabel(transfer.source.quantity)}.`
+        + `${transfer.source.label} 将以原有 ${sharesLabel(transfer.source.quantity)} 重新生效。`
       : '';
     // Every record about to go, and the paper behind each of them.
     const going = transfer ? transfer.legs : [s];
@@ -534,21 +532,20 @@ export function securitiesView() {
     let deleteFiles = false;
     if (attachments.length) {
       const choice = await attachmentChoiceDialog({
-        title: `Delete ${s.label}?`,
+        title: `删除 ${s.label}？`,
         count: attachments.length,
         message: reopens || unsettles || uncertifies || unexercises || undoes
-          ? `${going.length > 1 ? 'These records carry' : 'This record carries'} ${attachments.length} `
-            + `attachment${attachments.length === 1 ? '' : 's'} in local storage.${reopens}${unsettles}${uncertifies}${unexercises}${undoes} `
-            + `Undo restores the record${going.length > 1 ? 's' : ''}, but never a deleted file.`
+          ? `${going.length > 1 ? '这些记录' : '该记录'}在本地存储中关联了 ${attachments.length} 个附件。${reopens}${unsettles}${uncertifies}${unexercises}${undoes} `
+            + '撤销操作可恢复记录本身，但无法恢复已删除的文件。'
           : null,
       });
       if (!choice) return;
       deleteFiles = choice === 'delete';
     } else {
       const ok = await confirmDialog({
-        title: `Delete ${s.label}?`,
-        message: `This removes the security and changes your cap table.${reopens}${unsettles}${uncertifies}${unexercises}${undoes}`,
-        confirmLabel: 'Delete',
+        title: `删除 ${s.label}？`,
+        message: `此操作将移除该证券并改变您的股权架构表。${reopens}${unsettles}${uncertifies}${unexercises}${undoes}`,
+        confirmLabel: '删除',
       });
       if (!ok) return;
     }
@@ -556,56 +553,56 @@ export function securitiesView() {
       const { undo, removed, reopened } = await store.deleteSecurity(s.id);
       if (deleteFiles) await store.deleteAttachmentFiles(attachments);
       store.logActivity(reopened
-        ? `${removed.map((c) => c.label).join(', ')} deleted; the ${event} of ${reopened.label} was undone`
-        : `${s.label} deleted`, 'trash');
+        ? `已删除 ${removed.map((c) => c.label).join('、')}；已撤销 ${reopened.label} 的${event}`
+        : `已删除 ${s.label}`, 'trash');
       toast(reopened
-        ? `${event === 'repurchase' ? 'Repurchase' : 'Transfer'} undone · ${reopened.label} reopened`
-        : 'Security deleted', {
+        ? `已撤销${event} · ${reopened.label} 已恢复生效`
+        : '已删除证券', {
         icon: 'trash',
         /* The store's own reason when it declined - the cap table moved on, the
            company changed - rather than a connection message for both. */
         action: {
-          label: 'Undo',
+          label: '撤销',
           // Logged, so the feed does not go on saying the record was deleted.
           onClick: () => undo()
-            .then(() => store.logActivity(`${removed.map((c) => c.label).join(', ')} restored`, 'refresh'))
-            .catch((err) => toast(isRefusal(err) ? err.message : 'Couldn’t undo. Check your connection',
+            .then(() => store.logActivity(`已恢复 ${removed.map((c) => c.label).join('、')}`, 'refresh'))
+            .catch((err) => toast(isRefusal(err) ? err.message : '无法撤销，请检查网络连接',
               { icon: isRefusal(err) ? 'alert' : 'wifiOff' })),
         },
       });
     } catch (err) {
       console.error(err);
-      toast(isRefusal(err) ? err.message : 'Couldn’t delete. Check your connection',
+      toast(isRefusal(err) ? err.message : '无法删除，请检查网络连接',
         { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
     }
   }
 
   const seg = segmented(FILTERS, {
-    label: 'Filter securities', value: filter, extraClass: 'seg-scroll',
+    label: '筛选证券', value: filter, extraClass: 'seg-scroll',
     onSelect: (value) => {
       filter = value;
       render();
       status.textContent = shown
-        ? `${shown} ${shown === 1 ? 'security' : 'securities'} shown`
+        ? `已显示 ${shown} 项证券`
         // The card below says the same: on an empty company there is nothing to filter.
-        : store.securities.length ? 'Nothing matches this filter' : 'No securities yet';
+        : store.securities.length ? '无符合筛选条件的证券' : '暂无证券记录';
     },
   });
 
   const root = el('div', {},
-    viewHead('Securities', 'Every instrument on your cap table',
+    viewHead('证券管理', '股权架构表上的全部证券工具',
       el('div.row', { style: { flexWrap: 'wrap' } },
         seg,
         // Only where there is something to export: a table without negotiated terms has an empty report.
         financingTermsRows(store.db).length > 1
           ? el('button.btn.btn-ghost', {
             onclick: () => downloadFile(`financing-terms-${todayISO()}.csv`, toCSV(financingTermsRows(store.db)), 'text/csv'),
-          }, 'Export financing terms')
+          }, '导出融资条款')
           : null,
         el('button.btn.btn-primary', {
           html: icon('plus', 15, 2.2),
           onclick: () => openSecurityForm(),
-        }, ' Issue security'))),
+        }, ' 签发证券'))),
     listWrap,
     status
   );

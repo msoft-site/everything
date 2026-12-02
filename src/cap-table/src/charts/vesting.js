@@ -24,12 +24,12 @@ import { monthColumns as columns, monthAxis as axis } from './months.js';
 export function monthlyVestingChart(forecast) {
   const { rows, peak } = forecast;
   const max = peak?.vesting || 0;
-  const summary = `Shares vesting per month over ${rows.length} months: `
-    + rows.map((r) => `${monthLabel(r.month)} ${shares(r.vesting)}`).join(', ');
+  const summary = `未来 ${rows.length} 个月每月归属股数：`
+    + rows.map((r) => `${monthLabel(r.month)} ${shares(r.vesting)} 股`).join('，');
   return el('div.month-chart', { role: 'img', 'aria-label': summary },
     columns(rows, {
       fillOf: (r) => (max > 0 ? r.vesting / max : 0),
-      describe: (r) => `${monthLabel(r.month)}: ${shares(r.vesting)} vesting`,
+      describe: (r) => `${monthLabel(r.month)}：归属 ${shares(r.vesting)} 股`,
     }),
     axis(rows));
 }
@@ -40,21 +40,21 @@ export function monthlyVestingChart(forecast) {
  */
 export function cumulativeVestingChart(forecast) {
   const { rows, granted } = forecast;
-  const summary = `Cumulative vested against ${shares(granted)} on a vesting schedule: `
-    + rows.map((r) => `${monthLabel(r.month)} ${pct(granted > 0 ? r.vested / granted : 0, 0)}`).join(', ');
+  const summary = `按归属计划统计累计已归属股数（总计 ${shares(granted)} 股）：`
+    + rows.map((r) => `${monthLabel(r.month)} ${pct(granted > 0 ? r.vested / granted : 0, 0)}`).join('，');
   return el('div', {},
     el('div.month-chart', { role: 'img', 'aria-label': summary },
       columns(rows, {
         track: true,
         fillOf: (r) => (granted > 0 ? r.vested / granted : 0),
-        describe: (r) => `${monthLabel(r.month)}: ${shares(r.vested)} of ${shares(granted)} vested `
-          + `(${pct(granted > 0 ? r.vested / granted : 0, 0)})`,
+        describe: (r) => `${monthLabel(r.month)}：已归属 ${shares(r.vested)} / ${shares(granted)} 股`
+          + `（${pct(granted > 0 ? r.vested / granted : 0, 0)}）`,
       }),
       axis(rows)),
     /* Two encodings, so they are named: the fill is vested, the track behind
        it is everything still on a schedule. */
     el('div.dilution-legend', { style: { marginTop: '10px' } },
-      el('span.key', {}, el('i', { style: { background: 'var(--accent)' } }), 'Vested'),
+      el('span.key', {}, el('i', { style: { background: 'var(--accent)' } }), '已归属'),
       el('span.key', {}, el('i', { style: { background: 'var(--surface-3)' } }),
-        `On a schedule (${sharesCompact(granted)})`)));
+        `纳入归属计划总额（${sharesCompact(granted)} 股）`)));
 }

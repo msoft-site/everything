@@ -32,30 +32,30 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
    basis other than invested capital) is refused at the boundary instead of
    riding along unread. */
 function object(x, keys, label) {
-  if (!x || typeof x !== 'object' || Array.isArray(x)) fail(`${label}: expected an object.`);
-  for (const key of Object.keys(x)) if (!keys.includes(key)) fail(`${label}: unsupported field ${key}.`);
+  if (!x || typeof x !== 'object' || Array.isArray(x)) fail(`${label}：需要为对象格式。`);
+  for (const key of Object.keys(x)) if (!keys.includes(key)) fail(`${label}：不支持字段 ${key}。`);
 }
 function text(x, label) {
-  if (typeof x !== 'string' || !x.trim() || x.length > 2000) fail(`${label}: enter a nonempty reference (up to 2000 characters).`);
+  if (typeof x !== 'string' || !x.trim() || x.length > 2000) fail(`${label}：请输入非空文本（最多 2000 个字符）。`);
 }
 /** A real calendar day as YYYY-MM-DD; "2025-02-30" is refused, not rolled over. */
-export function termDate(x, label = 'Effective date') {
+export function termDate(x, label = '生效日期') {
   if (typeof x !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x) || !Number.isFinite(Date.parse(x))
-    || new Date(x).toISOString().slice(0, 10) !== x) fail(`${label}: enter a valid date.`);
+    || new Date(x).toISOString().slice(0, 10) !== x) fail(`${label}：请输入有效的日期。`);
   return x;
 }
 function number(x, min, max, label) {
-  if (typeof x !== 'number' || !Number.isFinite(x) || x < min || x > max) fail(`${label}: expected a number from ${min} to ${max}.`);
+  if (typeof x !== 'number' || !Number.isFinite(x) || x < min || x > max) fail(`${label}：请输入 ${min} 到 ${max} 之间的数值。`);
 }
 function choice(x, choices, label) {
-  if (!choices.includes(x)) fail(`${label}: unsupported convention ${x}.`);
+  if (!choices.includes(x)) fail(`${label}：不支持的规则选项 ${x}。`);
 }
 function list(x, label) {
-  if (!Array.isArray(x) || x.length > 200) fail(`${label}: expected up to 200 entries.`);
+  if (!Array.isArray(x) || x.length > 200) fail(`${label}：最多支持 200 条记录。`);
 }
 function refs(x, label) {
   list(x, label);
-  if (!x.length) fail(`${label}: select at least one.`);
+  if (!x.length) fail(`${label}：请至少选择一项。`);
   x.forEach((v) => text(v, label));
 }
 function unique(x, label) {
@@ -63,16 +63,16 @@ function unique(x, label) {
   const ids = new Set();
   for (const e of x) {
     text(e?.id, label);
-    if (ids.has(e.id)) fail(`${label}: duplicate ID ${e.id}.`);
+    if (ids.has(e.id)) fail(`${label}：存在重复 ID ${e.id}。`);
     ids.add(e.id);
   }
 }
 /** A dated window: a start, and an optional end no earlier than it. `label` names what the window is of. */
-function window(x, label = 'Eligibility') {
+function window(x, label = '有效期') {
   termDate(x.start);
   if (x.end) {
     termDate(x.end);
-    if (x.end < x.start) fail(`${label} end precedes its start.`);
+    if (x.end < x.start) fail(`${label}结束日期不能早于开始日期。`);
   }
 }
 
@@ -103,16 +103,16 @@ export const PRO_RATA_BASES = ['fixed', 'pre-round-fd', 'yc-post-money', 'yc-ori
  */
 export function validateProRata(raw) {
   if (raw === undefined) return undefined;
-  unique(raw, 'Pro-rata rights');
+  unique(raw, '优先认购权');
   for (const r of raw) {
-    object(r, ['id', 'agreement', 'start', 'end', 'basis', 'fraction', 'limit', 'financings'], 'Pro-rata right');
-    text(r.agreement, 'Agreement');
+    object(r, ['id', 'agreement', 'start', 'end', 'basis', 'fraction', 'limit', 'financings'], '优先认购权');
+    text(r.agreement, '协议依据');
     window(r);
-    refs(r.financings, 'Applicable financings');
-    choice(r.basis, PRO_RATA_BASES, 'Ownership basis');
-    if (r.basis === 'fixed') number(r.fraction, 0, 1, 'Participation fraction');
-    else if (r.fraction !== undefined) fail('Only a fixed right can specify a fraction.');
-    if (r.limit !== undefined) number(r.limit, 0, 1e15, 'Participation limit');
+    refs(r.financings, '适用融资轮次');
+    choice(r.basis, PRO_RATA_BASES, '持股计算口径');
+    if (r.basis === 'fixed') number(r.fraction, 0, 1, '固定参投比例');
+    else if (r.fraction !== undefined) fail('仅固定比例型优先认购权可指定参投比例。');
+    if (r.limit !== undefined) number(r.limit, 0, 1e15, '参投金额上限');
   }
   return clone(raw);
 }
@@ -134,29 +134,29 @@ const MFN_FIELDS = ['valuationCap', 'discount', 'safeType'];
  */
 export function validateMFN(raw) {
   if (raw === undefined) return undefined;
-  object(raw, ['agreement', 'start', 'end', 'scope', 'eligibleKinds', 'elections'], 'MFN');
-  text(raw.agreement, 'MFN agreement');
+  object(raw, ['agreement', 'start', 'end', 'scope', 'eligibleKinds', 'elections'], '最惠国条款（MFN）');
+  text(raw.agreement, 'MFN 协议依据');
   window(raw);
-  refs(raw.scope, 'MFN scope');
-  raw.scope.forEach((f) => choice(f, MFN_FIELDS, 'MFN scope'));
-  refs(raw.eligibleKinds, 'MFN source kinds');
-  raw.eligibleKinds.forEach((k) => choice(k, ['safe', 'note'], 'MFN source kind'));
-  unique(raw.elections, 'MFN elections');
+  refs(raw.scope, 'MFN 适用范围');
+  raw.scope.forEach((f) => choice(f, MFN_FIELDS, 'MFN 适用范围'));
+  refs(raw.eligibleKinds, 'MFN 可比对证券类型');
+  raw.eligibleKinds.forEach((k) => choice(k, ['safe', 'note'], 'MFN 可比对证券类型'));
+  unique(raw.elections, 'MFN 选用记录');
   for (const e of raw.elections) {
-    object(e, ['id', 'date', 'sourceId', 'sourceDate', 'terms', 'agreement', 'financings'], 'MFN election');
-    text(e.sourceId, 'MFN source');
-    text(e.agreement, 'Election evidence');
+    object(e, ['id', 'date', 'sourceId', 'sourceDate', 'terms', 'agreement', 'financings'], 'MFN 选用记录');
+    text(e.sourceId, 'MFN 来源证券');
+    text(e.agreement, '选用凭证');
     termDate(e.date);
     termDate(e.sourceDate);
-    refs(e.financings, 'Election financings');
-    object(e.terms, MFN_FIELDS, 'Elected terms');
-    if (!Object.keys(e.terms).length) fail('Select elected terms.');
+    refs(e.financings, '选用适用融资轮次');
+    object(e.terms, MFN_FIELDS, '选用条款');
+    if (!Object.keys(e.terms).length) fail('请选择要采纳的条款。');
     if (e.sourceDate < raw.start || (raw.end && e.sourceDate > raw.end) || e.date < e.sourceDate) {
-      fail('MFN source or election is outside eligible dates.');
+      fail('MFN 来源证券或选用日期超出有效期限。');
     }
     for (const [k, v] of Object.entries(e.terms)) {
-      if (!raw.scope.includes(k)) fail(`${k} is outside this MFN scope.`);
-      if (k === 'safeType') choice(v, ['pre', 'post'], 'SAFE convention');
+      if (!raw.scope.includes(k)) fail(`字段 ${k} 超出此 MFN 条款的适用范围。`);
+      if (k === 'safeType') choice(v, ['pre', 'post'], 'SAFE 估值口径');
       else number(v, 0, k === 'discount' ? 99 : 1e15, k);
     }
   }
@@ -178,33 +178,33 @@ export function validateMFN(raw) {
  */
 export function validatePreferred(raw) {
   if (raw === undefined) return undefined;
-  unique(raw, 'Preferred amendments');
+  unique(raw, '优先股修订条款');
   let previous = '';
   for (const t of raw) {
-    object(t, ['id', 'date', 'agreement', 'cap', 'dividends'], 'Preferred amendment');
+    object(t, ['id', 'date', 'agreement', 'cap', 'dividends'], '优先股修订条款');
     termDate(t.date);
-    text(t.agreement, 'Amendment agreement');
-    if (t.date <= previous) fail('Preferred amendments must have distinct, increasing effective dates.');
+    text(t.agreement, '修订协议依据');
+    if (t.date <= previous) fail('优先股修订条款的生效日期必须互不相同且严格递增。');
     previous = t.date;
     if (t.cap !== undefined) {
-      object(t.cap, ['multiple', 'basis', 'includesPreference', 'includesDividends'], 'Participation cap');
-      number(t.cap.multiple, 0, 1000, 'Participation cap');
-      choice(t.cap.basis, ['invested'], 'Cap basis');
+      object(t.cap, ['multiple', 'basis', 'includesPreference', 'includesDividends'], '参与分配上限');
+      number(t.cap.multiple, 0, 1000, '参与分配上限');
+      choice(t.cap.basis, ['invested'], '上限计算基数');
       for (const k of ['includesPreference', 'includesDividends']) {
-        if (typeof t.cap[k] !== 'boolean') fail(`Specify cap ${k}.`);
+        if (typeof t.cap[k] !== 'boolean') fail(`请明确指定上限选项 ${k}。`);
       }
     }
     if (t.dividends !== undefined) {
       const d = t.dividends;
-      object(d, ['rate', 'start', 'end', 'cumulative', 'convention', 'dayCount', 'atConversion', 'atLiquidation'], 'Dividends');
-      number(d.rate, 0, 1, 'Annual dividend rate');
+      object(d, ['rate', 'start', 'end', 'cumulative', 'convention', 'dayCount', 'atConversion', 'atLiquidation'], '股息条款');
+      number(d.rate, 0, 1, '年股息率');
       // Its own words: the pro-rata wording named an eligibility this window does not have.
-      window(d, 'Dividend accrual');
-      if (typeof d.cumulative !== 'boolean') fail('Specify cumulative or non-cumulative dividends.');
-      choice(d.convention, ['simple', 'compound'], 'Dividend convention');
-      choice(d.dayCount, ['actual/365'], 'Dividend day count');
-      choice(d.atConversion, ['forfeit', 'cash'], 'Dividends on conversion');
-      choice(d.atLiquidation, ['add', 'multiply'], 'Dividends on liquidation');
+      window(d, '股息计提期');
+      if (typeof d.cumulative !== 'boolean') fail('请明确指定累积或非累积股息。');
+      choice(d.convention, ['simple', 'compound'], '股息计息方式');
+      choice(d.dayCount, ['actual/365'], '计息天数惯例');
+      choice(d.atConversion, ['forfeit', 'cash'], '转股时股息处理');
+      choice(d.atLiquidation, ['add', 'multiply'], '清算时股息处理');
     }
   }
   return clone(raw);
@@ -213,13 +213,13 @@ export function validatePreferred(raw) {
 /** Dated dividend cash events on a certificate: declarations and payments. */
 export function validateDividendEvents(raw) {
   if (raw === undefined) return undefined;
-  unique(raw, 'Dividend cash events');
+  unique(raw, '股息现金事件');
   for (const e of raw) {
-    object(e, ['id', 'date', 'amount', 'type', 'evidence'], 'Dividend event');
+    object(e, ['id', 'date', 'amount', 'type', 'evidence'], '股息事件');
     termDate(e.date);
-    number(e.amount, 0, 1e15, 'Dividend amount');
-    choice(e.type, ['payment', 'declared'], 'Dividend event type');
-    text(e.evidence, 'Dividend evidence');
+    number(e.amount, 0, 1e15, '股息金额');
+    choice(e.type, ['payment', 'declared'], '股息事件类型');
+    text(e.evidence, '股息凭证');
   }
   return clone(raw);
 }
@@ -231,8 +231,8 @@ export function validateDividendEvents(raw) {
  */
 export function validateBasis(raw) {
   if (raw === undefined) return undefined;
-  object(raw, ['principal', 'date'], 'Original economic basis');
-  number(raw.principal, 0, 1e15, 'Original investment');
+  object(raw, ['principal', 'date'], '原始经济基数');
+  number(raw.principal, 0, 1e15, '原始投资金额');
   termDate(raw.date);
   return clone(raw);
 }
@@ -252,21 +252,21 @@ export const ALLOCATION_TOLERANCE = 0.5;
  */
 export function validateFinancing(raw) {
   if (raw === undefined) return undefined;
-  object(raw, ['id', 'roundMode', 'elections', 'mfnElections'], 'Financing assumptions');
-  text(raw.id, 'Financing ID');
-  choice(raw.roundMode, ['fixed', 'additional'], 'Round size convention');
-  list(raw.elections, 'Participation elections');
+  object(raw, ['id', 'roundMode', 'elections', 'mfnElections'], '融资假设');
+  text(raw.id, '融资编号');
+  choice(raw.roundMode, ['fixed', 'additional'], '融资规模口径');
+  list(raw.elections, '优先认购参投选择');
   const ids = new Set();
   for (const e of raw.elections) {
-    object(e, ['rightId', 'amount'], 'Participation election');
-    text(e.rightId, 'Right ID');
-    number(e.amount, 0, 1e15, 'Elected check');
-    if (ids.has(e.rightId)) fail('Duplicate participation election.');
+    object(e, ['rightId', 'amount'], '优先认购参投选择');
+    text(e.rightId, '权利 ID');
+    number(e.amount, 0, 1e15, '认购金额');
+    if (ids.has(e.rightId)) fail('存在重复的优先认购参投选择。');
     ids.add(e.rightId);
   }
-  list(raw.mfnElections, 'Selected MFN elections');
-  raw.mfnElections.forEach((id) => text(id, 'MFN election ID'));
-  if (new Set(raw.mfnElections).size !== raw.mfnElections.length) fail('Duplicate MFN election.');
+  list(raw.mfnElections, '已选 MFN 记录');
+  raw.mfnElections.forEach((id) => text(id, 'MFN 选用 ID'));
+  if (new Set(raw.mfnElections).size !== raw.mfnElections.length) fail('存在重复的 MFN 选用记录。');
   return clone(raw);
 }
 
@@ -277,9 +277,9 @@ export function validateFinancing(raw) {
  * stand unchanged at its position, so the only edit is appending. Rights,
  * amendments, elections and dividend events are all kept this way.
  */
-export function appendOnly(before = [], after = [], label = 'Term history') {
+export function appendOnly(before = [], after = [], label = '条款历史') {
   if (before.some((e, i) => JSON.stringify(e) !== JSON.stringify(after[i]))) {
-    fail(`${label} is permanent. Append a dated amendment instead of rewriting history.`);
+    fail(`${label}为永久记录，请追加新的带日期修订条款，而不要改写历史记录。`);
   }
 }
 
@@ -295,11 +295,11 @@ export function assertUniqueTermIds(securities) {
   const elections = new Set();
   for (const s of securities) {
     for (const r of s.proRata || []) {
-      if (rights.has(r.id)) fail(`Pro-rata right ID ${r.id} is already recorded on another instrument.`);
+      if (rights.has(r.id)) fail(`优先认购权 ID ${r.id} 已登记在其他证券上。`);
       rights.add(r.id);
     }
     for (const e of s.mfn?.elections || []) {
-      if (elections.has(e.id)) fail(`MFN election ID ${e.id} is already recorded on another instrument.`);
+      if (elections.has(e.id)) fail(`MFN 选用 ID ${e.id} 已登记在其他证券上。`);
       elections.add(e.id);
     }
   }
@@ -356,9 +356,9 @@ export function mfnCandidates(db, security) {
  */
 export function electMFN(db, security, { id, sourceId, date, agreement, financings }) {
   const source = mfnCandidates(db, security).find((s) => s.id === sourceId);
-  if (!source) fail('Select a later instrument within this MFN scope and eligibility period.');
+  if (!source) fail('请选择在此 MFN 条款适用范围和有效期内的后续发行证券。');
   const terms = Object.fromEntries(security.mfn.scope.map((k) => [k, source[k] ?? (k === 'safeType' ? 'pre' : 0)]));
-  if (security.kind !== 'safe' && 'safeType' in terms) fail('A note cannot elect a SAFE convention.');
+  if (security.kind !== 'safe' && 'safeType' in terms) fail('可转债不能选用 SAFE 估值口径。');
   const election = { id, sourceId, sourceDate: source.date, date, agreement, financings, terms };
   validateMFN({ ...security.mfn, elections: [...security.mfn.elections, election] });
   return election;
@@ -381,20 +381,20 @@ export function electedDb(db, assumptions, date) {
   for (const s of db.securities) {
     for (const e of s.mfn?.elections || []) {
       if (!selected.has(e.id)) continue;
-      if (found.has(e.id)) fail(`Ambiguous MFN election: ${e.id}. Election IDs must identify one recorded election.`);
+      if (found.has(e.id)) fail(`MFN 选用 ID 不唯一：${e.id}。每个 ID 必须唯一标识一条已登记的选用记录。`);
       found.add(e.id);
     }
   }
   const applied = [];
   const securities = db.securities.map((s) => {
     const elections = (s.mfn?.elections || []).filter((e) => selected.has(e.id));
-    if (elections.length > 1) fail(`${s.label}: select only one MFN election per scenario.`);
+    if (elections.length > 1) fail(`${s.label}：每个情景中每项证券只能选择一条 MFN 选用记录。`);
     if (!elections.length) return s;
     const e = elections[0];
     selected.delete(e.id);
     if (s.convertedAt || e.date > date || e.sourceDate <= s.date
       || (!e.financings.includes('*') && !e.financings.includes(assumptions.id))) {
-      fail(`${s.label}: MFN election is not applicable on this date or financing.`);
+      fail(`${s.label}：该 MFN 选用记录不适用于当前日期或本次融资。`);
     }
     applied.push({
       securityId: s.id, ...clone(e),
@@ -402,7 +402,7 @@ export function electedDb(db, assumptions, date) {
     });
     return { ...s, ...e.terms };
   });
-  if (selected.size) fail(`Unknown MFN election: ${[...selected].join(', ')}.`);
+  if (selected.size) fail(`未知的 MFN 选用记录：${[...selected].join('、')}。`);
   return { db: { ...db, securities }, applied };
 }
 
@@ -441,7 +441,7 @@ export function dividendAccrual(security, cls, asOf) {
      payment read as exceeding the balance whenever it was entered first. */
   const events = (security.dividendEvents || []).filter((e) => e.date <= asOf)
     .sort((a, b) => a.date.localeCompare(b.date) || (a.type === b.type ? 0 : a.type === 'declared' ? -1 : 1));
-  if (events.some((e) => e.date < basis.date)) fail(`${security.label}: a dividend event predates its original investment.`);
+  if (events.some((e) => e.date < basis.date)) fail(`${security.label}：存在早于原始投资日期的股息事件。`);
 
   // Every date the terms or the balance change on, in order.
   const dates = new Set([basis.date, asOf]);
@@ -469,7 +469,7 @@ export function dividendAccrual(security, cls, asOf) {
         balance += e.amount;
         declared += e.amount;
       } else {
-        if (e.amount > balance + CENT_ROUNDING) fail(`${security.label}: dividend payment exceeds the balance on ${from}.`);
+        if (e.amount > balance + CENT_ROUNDING) fail(`${security.label}：${from} 的股息支付金额超出了当日应计余额。`);
         balance = Math.max(0, balance - e.amount);
         paid += e.amount;
       }
@@ -537,8 +537,8 @@ export function financingTermsRows(db) {
   const json = (v) => (v === undefined ? '' : JSON.stringify(v));
   const holder = (id) => db.stakeholders.find((h) => h.id === id)?.name || '';
   return [
-    ['Record type', 'Record ID', 'Label', 'Holder', 'Pro-rata rights JSON', 'MFN JSON', 'Preferred terms JSON',
-      'Dividend events JSON', 'Economic basis JSON', 'Financing evidence JSON'],
+    ['记录类型', '记录 ID', '名称/编号', '持股人', '优先认购权 JSON', 'MFN JSON', '优先股条款 JSON',
+      '股息事件 JSON', '经济基数 JSON', '融资凭证 JSON'],
     ...db.classes.filter((c) => c.preferredTerms?.length)
       .map((c) => ['class', c.id, c.name, '', '', '', json(c.preferredTerms), '', '', '']),
     ...db.securities.filter((s) => s.proRata || s.mfn || s.dividendEvents || s.economicBasis || s.financingEvidence)

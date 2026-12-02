@@ -28,8 +28,8 @@ import { pickBackupFile } from '../ui/backupfile.js';
 function splitSummary(splits) {
   if (!splits.length) return null;
   const latest = splits.reduce((a, sp) => (a && a.date >= sp.date ? a : sp), null);
-  const one = `${latest.num}-for-${latest.den} split ${dateLong(latest.date)}`;
-  return splits.length === 1 ? one : `${splits.length} splits, latest ${one}`;
+  const one = `${dateLong(latest.date)} ${latest.num} 拆 ${latest.den} 股`;
+  return splits.length === 1 ? one : `共 ${splits.length} 次拆股，最近一次：${one}`;
 }
 
 export function settingsView() {
@@ -41,11 +41,11 @@ export function settingsView() {
 
   /* Appearance */
   const themeSeg = segmented([
-    { value: 'light', label: ' Light', html: icon('sun', 14, 2) },
-    { value: 'dark', label: ' Dark', html: icon('moon', 14, 2) },
-    { value: 'system', label: ' System', html: icon('monitor', 14, 2) },
+    { value: 'light', label: ' 浅色', html: icon('sun', 14, 2) },
+    { value: 'dark', label: ' 深色', html: icon('moon', 14, 2) },
+    { value: 'system', label: ' 跟随系统', html: icon('monitor', 14, 2) },
   ], {
-    label: 'Theme',
+    label: '主题外观',
     value: store.settings.theme || currentTheme(),
     onSelect: (value) => {
       applyTheme(value);
@@ -55,7 +55,7 @@ export function settingsView() {
         /* The choice took effect here and is lost on the next load, where
            the stored setting wins - every other save in this view says so
            when it fails, and this one swallowed it. */
-        toast('Couldn’t save the theme, so it goes back to the saved one on your next visit. Check your connection',
+        toast('无法保存主题设置，下次访问将恢复为已保存的主题，请检查网络连接',
           { icon: 'wifiOff' });
       });
     },
@@ -73,17 +73,17 @@ export function settingsView() {
     try {
       const backup = await store.exportBackup({
         onProgress: ({ read, loaded, total }) => {
-          label.textContent = loaded ? ` Preparing ${loaded} of ${total}` : ` Reading ${read} of ${total}`;
+          label.textContent = loaded ? ` 正在准备 ${loaded} / ${total}` : ` 正在读取 ${read} / ${total}`;
         },
       });
       downloadFile(`captable-export-${todayISO()}.json`, JSON.stringify(backup, null, 2), 'application/json');
-      toast('Export downloaded');
+      toast('已下载导出文件');
     } catch (err) {
       console.error(err);
-      toast(isRefusal(err) ? err.message : 'Couldn’t export. Check your connection',
+      toast(isRefusal(err) ? err.message : '无法导出，请检查网络连接',
         { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
     } finally {
-      label.textContent = ' Export';
+      label.textContent = ' 导出';
       button.disabled = false;
     }
   }
@@ -97,29 +97,29 @@ export function settingsView() {
    * slot - never "the world", which is exactly one company now.
    */
   function chooseImportTarget(data) {
-    const current = store.company.name || store.activeCompany?.label || 'the current company';
+    const current = store.company.name || store.activeCompany?.label || '当前公司';
     let target = 'current';
     const seg = segmented([
       /* Not the company's name: in half of a phone-width sheet the name
          ellipsized to "Replace Acme Robo…", and the sentence above already
          says which company this is. */
-      { value: 'current', label: 'Replace this company' },
-      { value: 'new', label: 'A new company' },
+      { value: 'current', label: '替换当前公司' },
+      { value: 'new', label: '新建公司并导入' },
     ], {
-      label: 'Import into', value: target, wide: true,
+      label: '导入目标', value: target, wide: true,
       onSelect: (value) => { target = value; },
     });
 
-    const targetField = field('Import into', seg);
+    const targetField = field('导入目标', seg);
     /* The slot is created and switched to before the file lands in it, so a
        retry after a failed import has to fill that slot rather than mint a
        second empty company - and the choice above is settled by then, since
        the new slot is now the current one either way. */
     let createdCompany = false;
     const createdNote = el('p.field-hint', { hidden: true },
-      'The new company is ready but still empty. Retry to import the file into it.');
+      '新公司已创建但尚无数据，请重试以将文件导入该公司。');
 
-    const goBtn = el('button.btn.btn-primary.btn-block', { style: { padding: '12px' } }, 'Import');
+    const goBtn = el('button.btn.btn-primary.btn-block', { style: { padding: '12px' } }, '导入');
     goBtn.addEventListener('click', async () => {
       goBtn.disabled = true;
       try {
@@ -138,10 +138,10 @@ export function settingsView() {
           /* Built for the company that was current when the dialog opened;
              the store has switched to the new, empty one by now, which no
              import replaces and no restore point is taken for. */
-          intro.textContent = 'The file goes into the new company, which is the current one now. Nothing is replaced.';
+          intro.textContent = '文件将导入新建的公司（现已设为当前公司），不会替换任何现有数据。';
         }
         await store.importAll(data, {
-          label: 'Before importing a backup',
+          label: '导入备份前',
           operation: 'importBackup',
           source: 'backup',
           settings: { onboarded: true, sampleData: false },
@@ -150,12 +150,11 @@ export function settingsView() {
         // doesn't read as a success.
         const holders = store.stakeholders.length;
         const secs = store.securities.length;
-        toast(`Import complete · ${holders} stakeholder${holders === 1 ? '' : 's'}, `
-          + `${secs} securit${secs === 1 ? 'y' : 'ies'}`);
+        toast(`导入完成 · ${holders} 位股东，${secs} 项证券`);
         modal.close();
       } catch (err) {
         console.error(err);
-        toast(isRefusal(err) ? err.message : 'Couldn’t import. Check your connection',
+        toast(isRefusal(err) ? err.message : '无法导入，请检查网络连接',
           { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
         goBtn.disabled = false;
       }
@@ -165,14 +164,14 @@ export function settingsView() {
       /* Said of the company being replaced, not of the current one: with
          the file going into a new company nothing here is replaced, and
          the promised restore point of the current company is never taken. */
-      `Importing replaces one company’s data with the file’s contents. This company is ${current}${/[.!?]$/.test(current) ? '' : '.'}`
+      `导入将使用文件内容替换一家公司的数据。当前公司为「${current}」。`
       /* Promised only when one will be taken: the store snapshots nothing
          for a company that holds nothing, as the CSV wizard already says. */
       + (store.hasData
-        ? ' Replacing it takes a restore point first, so that can be undone from Settings.'
+        ? ' 替换前系统会自动创建恢复点，您随时可在设置中撤销还原。'
         : ''));
     const modal = openModal({
-      title: 'Import backup',
+      title: '导入备份',
       content: el('div', {},
         intro,
         targetField,
@@ -193,9 +192,9 @@ export function settingsView() {
     const headline = (point) => {
       const { company, securities, stakeholders } = point.data;
       return [
-        `${shares(sharesOutstanding(securities))} outstanding`,
-        `${shares(fullyDiluted(securities, company))} fully diluted`,
-        `${stakeholders.length} holder${stakeholders.length === 1 ? '' : 's'}`,
+        `已发行 ${shares(sharesOutstanding(securities))} 股`,
+        `完全稀释 ${shares(fullyDiluted(securities, company))} 股`,
+        `${stakeholders.length} 位股东`,
       ].join(' · ');
     };
 
@@ -203,8 +202,7 @@ export function settingsView() {
       const points = store.restorePoints;
       if (!points.length) {
         list.replaceChildren(el('p.field-hint', {},
-          'None yet. One is taken automatically before a round closes, a split is '
-          + 'recorded, a backup or a CSV is imported, or data is deleted.'));
+          '暂无恢复点。系统会在融资交割、记录拆股、导入备份或 CSV、或清空数据前自动创建恢复点。'));
         return;
       }
       list.replaceChildren(el('div.settings-card', {}, points.map((point) => row(
@@ -213,28 +211,27 @@ export function settingsView() {
         el('div.row', {},
           el('button.btn.btn-ghost', {
             // Named like the delete beside it: one "Restore" per row otherwise.
-            'aria-label': `Restore the point from ${lowerFirst(point.label)}`,
+            'aria-label': `恢复快照：${point.label}`,
             onclick: () => restore(point),
-          }, 'Restore'),
+          }, '恢复'),
           el('button.icon-btn', {
             html: icon('trash', 16, 2),
-            'aria-label': `Delete the restore point from ${lowerFirst(point.label)}`,
+            'aria-label': `删除恢复点：${point.label}`,
             onclick: () => removePoint(point),
           }))))));
     }
 
     async function restore(point) {
       const ok = await confirmDialog({
-        title: `Restore ${lowerFirst(point.label)}?`,
-        message: 'Everything in this company - profile, share classes, stakeholders, '
-          + 'securities, scenarios, and history - goes back to that snapshot.'
+        title: `恢复「${point.label}」？`,
+        message: '当前公司的全部数据（公司资料、股份类别、股东、证券、方案及历史记录）都将回退至该快照状态。'
           /* Promised only when one will be taken: the store snapshots nothing
              for a company that holds nothing, which is the state a restore
              is most often asked from - right after a wipe. */
           + (store.hasData
-            ? ' A restore point of the current state is taken first, so this is itself reversible.'
+            ? ' 恢复前会先为当前状态创建恢复点，因此本次操作本身也可撤销。'
             : ''),
-        confirmLabel: 'Restore',
+        confirmLabel: '恢复',
         danger: false,
       });
       if (!ok) return;
@@ -242,8 +239,8 @@ export function settingsView() {
         await store.restoreFromPoint(point.id);
         // The log is part of what was just restored, so this entry lands on
         // top of the restored history - which is exactly where it belongs.
-        store.logActivity(`Restored the “${point.label}” snapshot`, 'refresh');
-        toast('Restore complete');
+        store.logActivity(`已恢复快照「${point.label}」`, 'refresh');
+        toast('恢复完成');
         modal.close();
       } catch (err) {
         console.error(err);
@@ -251,16 +248,16 @@ export function settingsView() {
            connection otherwise. Shown as it came, a failed write put the
            platform's error text on screen under a connection icon, and a
            refusal wore the connection icon too. */
-        toast(isRefusal(err) ? err.message : 'Couldn’t restore. Check your connection',
+        toast(isRefusal(err) ? err.message : '无法恢复，请检查网络连接',
           { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
       }
     }
 
     async function removePoint(point) {
       const ok = await confirmDialog({
-        title: 'Delete this restore point?',
-        message: 'The snapshot is removed. Whatever it held cannot be gone back to afterwards.',
-        confirmLabel: 'Delete',
+        title: '删除此恢复点？',
+        message: '该快照将被移除，之后无法再回退到该时间点的数据。',
+        confirmLabel: '删除',
       });
       if (!ok) return;
       try {
@@ -275,22 +272,20 @@ export function settingsView() {
         const left = [...list.querySelectorAll('.icon-btn')];
         const next = left[at >= 0 ? Math.min(at, left.length - 1) : left.length - 1];
         (next || modal.panel).focus({ preventScroll: true });
-        toast('Restore point deleted', { icon: 'trash' });
+        toast('已删除恢复点', { icon: 'trash' });
       } catch (err) {
         console.error(err);
-        toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+        toast('无法删除，请检查网络连接', { icon: 'wifiOff' });
       }
     }
 
     renderList();
     const modal = openModal({
-      title: 'Restore points',
+      title: '恢复点',
       wide: true,
       content: el('div', {},
         el('p.confirm-message', {},
-          `Cap Table keeps the last few snapshots of this company, taken automatically `
-          + 'before an operation that rewrites everything at once. They live in your '
-          + 'own local storage beside the data, and they are not part of an export.'),
+          '股权架构表会在执行全量改写操作前自动保留最近几次公司快照。这些快照保存在您的本地存储中，不会包含在导出文件里。'),
         list),
     });
   }
@@ -298,39 +293,39 @@ export function settingsView() {
   async function removeCompany(c) {
     const active = c.id === store.activeCompanyId;
     const ok = await confirmDialog({
-      title: `Delete ${c.label || 'this company'}?`,
+      title: `删除「${c.label || '此公司'}」？`,
       /* Which one, when two share a name: the creation time tells them apart,
          and when both were created in the same minute, whether it is the one
          on screen does. */
-      message: `${active ? 'This is the company you are in now, created' : 'Created'} ${timeAgo(c.createdAt)}. Its cap table, permanent audit history, and attached files are permanently removed from local storage. Export its data and History JSON first if you need to retain them.`,
-      confirmLabel: 'Delete company',
+      message: `${active ? '这是您当前正在使用的公司，创建于' : '创建于'} ${timeAgo(c.createdAt)}。其股权架构表、永久审计日志及附件文件都将从本地存储中永久删除。如需保留，请先导出公司数据与审计历史 JSON。`,
+      confirmLabel: '删除公司',
     });
     if (!ok) return;
     try {
       await store.deleteCompany(c.id);
-      toast('Company deleted', { icon: 'trash' });
+      toast('已删除公司', { icon: 'trash' });
     } catch (err) {
       console.error(err);
-      toast(isRefusal(err) ? err.message : 'Couldn’t delete. Check your connection',
+      toast(isRefusal(err) ? err.message : '无法删除，请检查网络连接',
         { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
     }
   }
 
   async function wipeAll() {
     const ok = await confirmDialog({
-      title: 'Delete everything here?',
-      message: 'This company’s profile, stakeholders, securities, and scenarios are removed from local storage. A restore point is taken first, so this can be undone from Settings. Permanent audit history is retained and records this deletion. Other companies are untouched.',
-      confirmLabel: 'Delete everything',
+      title: '清空当前公司的全部数据？',
+      message: '当前公司的资料、股东、证券与融资/退出方案将从本地存储中清除。系统会先自动创建恢复点，您可随时在设置中撤销还原。永久审计日志仍将保留并记录此次清除操作；其他公司不受影响。',
+      confirmLabel: '全部清除',
     });
     if (!ok) return;
     try {
       await store.wipeAll();
     } catch (err) {
       console.error(err);
-      toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+      toast('无法清除，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
-    toast('All data deleted', { icon: 'trash' });
+    toast('已清除全部数据', { icon: 'trash' });
     // A wipe resets the first-run flag, and onboarding is only checked at boot -
     // so without this the guided setup ambushes the user on their next visit
     // instead of picking up where the deletion left them. Same follow-on the
@@ -346,15 +341,15 @@ export function settingsView() {
        saves whatever is in its boxes, so arriving after the swap it would
        write this profile into the company being opened. */
     const openedFor = store.loadedCompanyId;
-    const nameInput = el('input.input', { type: 'text', value: c.name, maxlength: 120, required: true, 'aria-label': 'Company name' });
-    const typeInput = el('input.input', { type: 'text', value: c.entityType, maxlength: 40, 'aria-label': 'Entity type' });
-    const jurInput = el('input.input', { type: 'text', value: c.jurisdiction, maxlength: 60, 'aria-label': 'Jurisdiction' });
-    const dateInput = el('input.input', { type: 'date', value: c.incorporated, 'aria-label': 'Incorporation date' });
+    const nameInput = el('input.input', { type: 'text', value: c.name, maxlength: 120, required: true, 'aria-label': '公司名称' });
+    const typeInput = el('input.input', { type: 'text', value: c.entityType, maxlength: 40, 'aria-label': '实体类型' });
+    const jurInput = el('input.input', { type: 'text', value: c.jurisdiction, maxlength: 60, 'aria-label': '注册地' });
+    const dateInput = el('input.input', { type: 'date', value: c.incorporated, 'aria-label': '成立日期' });
     /* The currency every figure in the app is read back in. A company keeps
        one: nothing here converts between currencies, and figures already
        recorded are not restated when the code changes - they were always
        entered in the company's own money. */
-    const currencySelect = el('select.select', { 'aria-label': 'Currency' },
+    const currencySelect = el('select.select', { 'aria-label': '记账币种' },
       CURRENCIES.map((cur) => el('option', {
         value: cur.code, selected: cur.code === c.currency,
       }, `${cur.code} · ${cur.label}`)),
@@ -363,7 +358,7 @@ export function settingsView() {
       CURRENCIES.some((cur) => cur.code === c.currency)
         ? null
         : el('option', { value: c.currency, selected: true }, c.currency));
-    const saveBtn = el('button.btn.btn-primary.btn-block', { type: 'submit', style: { padding: '12px' } }, 'Save profile');
+    const saveBtn = el('button.btn.btn-primary.btn-block', { type: 'submit', style: { padding: '12px' } }, '保存资料');
     const form = el('form', {
       onsubmit: async (e) => {
         e.preventDefault();
@@ -371,7 +366,7 @@ export function settingsView() {
           // Said, not only flagged: a name of spaces satisfies `required` and landed here.
           flagInvalid(nameInput);
           nameInput.focus();
-          toast('Give the company a name', { icon: 'alert' });
+          toast('请填写公司名称', { icon: 'alert' });
           return;
         }
         saveBtn.disabled = true;
@@ -383,30 +378,29 @@ export function settingsView() {
             currency: currencySelect.value,
             incorporated: dateInput.value,
           }, { companyId: openedFor });
-          toast('Company profile saved');
+          toast('公司资料已保存');
           modal.close();
         } catch (err) {
           console.error(err);
           const moved = err instanceof CompanyChangedError;
-          toast(moved ? err.message : 'Couldn’t save. Check your connection',
+          toast(moved ? err.message : '无法保存，请检查网络连接',
             { icon: moved ? 'alert' : 'wifiOff' });
           if (moved) modal.close();
           else saveBtn.disabled = false;
         }
       },
     },
-      field('Company name', nameInput),
+      field('公司名称', nameInput),
       el('div.form-grid', {},
-        field('Entity type', typeInput),
-        field('Jurisdiction', jurInput)),
+        field('实体类型', typeInput),
+        field('注册地', jurInput)),
       el('div.form-grid', {},
-        field('Incorporation date', dateInput),
-        field('Currency', el('div.select-wrap', {}, currencySelect))),
+        field('成立日期', dateInput),
+        field('记账币种', el('div.select-wrap', {}, currencySelect))),
       el('p.field-hint', { style: { marginBottom: '12px' } },
-        'Every amount - prices, caps, valuations, proceeds - is read back in this currency. '
-        + 'Figures already recorded are never converted.'),
+        '应用中的所有金额（发行价、估值上限、估值、退出收益等）均按此币种显示；已录入的历史数值不会自动换算。'),
       saveBtn);
-    const modal = openModal({ title: 'Company profile', content: form });
+    const modal = openModal({ title: '公司资料', content: form });
   }
 
   /* 409A history: the numbers a valuation provider hands you, recorded so
@@ -420,9 +414,9 @@ export function settingsView() {
        needs-attention list and the dashboard tile use, so the three places
        name the same reasons for the same valuation. */
     const flag = !current ? null
-      : roundSince ? `A priced round closed on ${dateLong(roundSince.date)}, after this 409A was set`
-        + `${stale ? `, and it is ${months} months old` : ''}. Refresh before granting.`
-        : stale ? `This 409A is ${months} months old. Twelve months is the usual refresh trigger.`
+      : roundSince ? `自本次 409A 估值设定后，已于 ${dateLong(roundSince.date)} 完成新一轮定价融资`
+        + `${stale ? `，且该估值已满 ${months} 个月` : ''}。授予新期权前请先更新估值。`
+        : stale ? `该 409A 估值已满 ${months} 个月，通常每 12 个月需要更新一次。`
           : null;
 
     // Skip the one in force by id, not by position: history is sorted newest
@@ -432,20 +426,20 @@ export function settingsView() {
     const history = list.filter((v) => v.id !== current?.id);
     const recordBtn = el('button.btn.btn-ghost', {
       html: icon('plus', 15, 2.2), onclick: () => openValuationForm(),
-    }, ' Record');
+    }, ' 记录');
 
     return el('div.settings-card', {},
       current
-        ? row(`${sharePrice(current.fmvPerShare)} per share`,
-          `Set ${dateLong(current.date)}${current.note ? ` · ${current.note}` : ''}`,
+        ? row(`每股 ${sharePrice(current.fmvPerShare)}`,
+          `设定于 ${dateLong(current.date)}${current.note ? ` · ${current.note}` : ''}`,
           valuationActions(current))
         : null,
       flag ? el('div.settings-row', {},
         el('span.warn', { html: icon('alert', 15, 2), style: { display: 'inline-flex' } }),
         el('span.grow.small.warn', {}, flag)) : null,
       ...history.map((v) => row(
-        `${sharePrice(v.fmvPerShare)} per share`,
-        [dateLong(v.date), v.date > today ? 'not in force yet' : null, v.note || null]
+        `每股 ${sharePrice(v.fmvPerShare)}`,
+        [dateLong(v.date), v.date > today ? '尚未生效' : null, v.note || null]
           .filter(Boolean).join(' · '),
         valuationActions(v))),
       /* Recording one is a card-level action, so it gets a row of its own -
@@ -454,9 +448,9 @@ export function settingsView() {
          a labelled button's width left of the identical pair on every row
          underneath, so the same control sat in two places in one list. */
       list.length
-        ? row('Record a new 409A', 'Option strikes pre-fill from the one in force on the grant date', recordBtn)
-        : row('No 409A on file',
-          'Record the value your provider gave you so strikes can be checked against it',
+        ? row('记录新的 409A 估值', '期权行权价将自动预填为授予日生效的 409A 估值', recordBtn)
+        : row('暂无 409A 估值记录',
+          '记录估值机构提供的公允价值，以便核验期权行权价',
           recordBtn)
     );
   }
@@ -470,7 +464,7 @@ export function settingsView() {
     return el('div.row', {},
       valuationClipBtn(v),
       el('button.icon-btn', {
-        html: icon('trash', 16, 2), 'aria-label': `Delete the ${dateLong(v.date)} valuation`,
+        html: icon('trash', 16, 2), 'aria-label': `删除 ${dateLong(v.date)} 的估值记录`,
         onclick: () => removeValuation(v),
       }));
   }
@@ -484,12 +478,12 @@ export function settingsView() {
     return el('button.icon-btn', {
       html: icon('paperclip', 16, 2),
       'aria-label': count
-        ? `Attachments for the ${dateLong(v.date)} valuation, ${count} attached`
-        : `Attach the 409A report for the ${dateLong(v.date)} valuation`,
-      title: count ? `${count} attachment${count === 1 ? '' : 's'}` : 'Attach the 409A report',
+        ? `${dateLong(v.date)} 估值的附件，已上传 ${count} 个`
+        : `上传 ${dateLong(v.date)} 估值的 409A 报告`,
+      title: count ? `${count} 个附件` : '上传 409A 报告',
       style: count ? { color: 'var(--accent)' } : undefined,
       onclick: () => openAttachmentsModal({
-        title: `409A ${dateLong(v.date)} attachments`,
+        title: `409A 估值（${dateLong(v.date)}）附件`,
         getAttachments: () => store.company.valuations.find((x) => x.id === v.id)?.attachments || [],
         upload: (file) => store.attachToValuation(v.id, file),
         remove: (att) => store.removeValuationAttachment(v.id, att.id),
@@ -506,40 +500,40 @@ export function settingsView() {
          restores the record, and a deleted valuation has no undo. */
       const n = v.attachments.length;
       const choice = await attachmentChoiceDialog({
-        title: `Delete the ${dateLong(v.date)} valuation?`,
+        title: `删除 ${dateLong(v.date)} 的估值记录？`,
         count: n,
-        message: `Option strikes are no longer checked against it, and deleting it can’t be undone. `
-          + `${n === 1 ? 'Its 409A report sits' : `${n} files sit`} behind it in local storage.`,
+        message: `删除后无法撤销，且期权行权价将不再对照此估值进行核验。`
+          + `本地存储中还关联了 ${n === 1 ? '1 份 409A 报告' : `${n} 个附件文件`}。`,
       });
       if (!choice) return;
       deleteFiles = choice === 'delete';
     } else {
       const ok = await confirmDialog({
-        title: `Delete the ${dateLong(v.date)} valuation?`,
-        message: 'Option strikes are no longer checked against it.',
-        confirmLabel: 'Delete',
+        title: `删除 ${dateLong(v.date)} 的估值记录？`,
+        message: '删除后，期权行权价将不再对照此估值进行核验。',
+        confirmLabel: '删除',
       });
       if (!ok) return;
     }
     try {
       await store.deleteValuation(v.id);
       if (deleteFiles) await store.deleteAttachmentFiles(v.attachments);
-      toast('Valuation deleted', { icon: 'trash' });
+      toast('已删除估值记录', { icon: 'trash' });
     } catch (err) {
       console.error(err);
-      toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+      toast('无法删除，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
-  const username = store.user?.username || 'Local user';
+  const username = store.user?.username || '本地用户';
 
   const root = el('div', {},
-    viewHead('Settings', 'Company, appearance, and your data'),
+    viewHead('设置', '公司资料、外观与数据管理'),
 
     el('div.settings-section', {},
-      el('h2', {}, 'Company'),
+      el('h2', {}, '公司'),
       el('div.settings-card', {},
-        row(store.company.name || 'No company profile yet',
+        row(store.company.name || '尚未设置公司资料',
           store.company.name
             ? [
               store.company.entityType,
@@ -550,12 +544,12 @@ export function settingsView() {
                  classes view keeps the full history. */
               splitSummary(store.company.splits || []),
             ].filter(Boolean).join(' · ')
-            : 'Set the name, entity type, currency, and incorporation date',
-          el('button.btn.btn-ghost', { onclick: editCompany }, store.company.name ? 'Edit' : 'Set up'))
+            : '设置公司名称、实体类型、记账币种与成立日期',
+          el('button.btn.btn-ghost', { onclick: editCompany }, store.company.name ? '编辑' : '去设置'))
       )),
 
     el('div.settings-section', {},
-      el('h2', {}, 'Companies'),
+      el('h2', {}, '公司列表'),
       el('div.settings-card', {},
         /* Every row says when its company was created. Two companies can
            carry one name - a backup imported as a new company arrives under
@@ -563,82 +557,82 @@ export function settingsView() {
            and the delete confirm read identically, so the wrong one could be
            deleted for good with nothing to tell them apart. */
         ...store.companies.map((c) => row(
-          c.label || 'Untitled company',
+          c.label || '未命名公司',
           [
-            c.id === store.activeCompanyId ? 'Active' : null,
-            `created ${timeAgo(c.createdAt)}`,
-            c.id === store.activeCompanyId ? 'rename it by editing the company profile above' : null,
+            c.id === store.activeCompanyId ? '当前使用中' : null,
+            `创建于 ${timeAgo(c.createdAt)}`,
+            c.id === store.activeCompanyId ? '可在上方编辑公司资料中修改名称' : null,
           ].filter(Boolean).join(' · '),
           el('div.row', {},
             c.id !== store.activeCompanyId ? el('button.btn.btn-ghost', {
-              'aria-label': `Switch to ${c.label || 'the untitled company'}, created ${timeAgo(c.createdAt)}`,
+              'aria-label': `切换到${c.label || '未命名公司'}（创建于 ${timeAgo(c.createdAt)}）`,
               onclick: async () => {
                 try {
                   await store.switchCompany(c.id);
-                  toast(`Switched to ${c.label || 'the other company'}`);
+                  toast(`已切换到「${c.label || '目标公司'}」`);
                 } catch (err) {
                   console.error(err);
-                  toast(isRefusal(err) ? err.message : 'Couldn’t switch. Check your connection',
+                  toast(isRefusal(err) ? err.message : '无法切换，请检查网络连接',
                     { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
                 }
               },
-            }, 'Switch') : null,
+            }, '切换') : null,
             store.companies.length > 1 ? el('button.icon-btn', {
               html: icon('trash', 16, 2),
-              'aria-label': `Delete ${c.label || 'this company'}, ${c.id === store.activeCompanyId ? 'the company you are in now, ' : ''}created ${timeAgo(c.createdAt)}`,
+              'aria-label': `删除${c.label || '此公司'}（${c.id === store.activeCompanyId ? '当前所在公司，' : ''}创建于 ${timeAgo(c.createdAt)}）`,
               onclick: () => removeCompany(c),
             }) : null))),
-        row('New company', 'A separate cap table under this account',
-          el('button.btn.btn-ghost', { html: icon('plus', 15, 2.2), onclick: () => openNewCompanyForm() }, ' Create')))),
+        row('新建公司', '在此账号下创建独立的股权架构表',
+          el('button.btn.btn-ghost', { html: icon('plus', 15, 2.2), onclick: () => openNewCompanyForm() }, ' 创建')))),
 
     el('div.settings-section', {},
-      el('h2', {}, 'Fair market value (409A)'),
+      el('h2', {}, '公允市场价值 (409A)'),
       valuationsCard()),
 
     el('div.settings-section', {},
-      el('h2', {}, 'Appearance'),
+      el('h2', {}, '外观'),
       el('div.settings-card', {},
-        row('Theme', 'System follows your device setting', themeSeg))),
+        row('主题', '跟随系统将自动匹配您的设备设置', themeSeg))),
 
     el('div.settings-section', {},
-      el('h2', {}, 'Data'),
+      el('h2', {}, '数据管理'),
       el('div.settings-card', {},
-        row('Export', 'Download this company as JSON, with its history',
-          el('button.btn.btn-ghost', { html: icon('download', 15, 2), onclick: exportJSON }, el('span', {}, ' Export'))),
-        row('Import', 'Restore a previous export, here or into a new company',
-          el('button.btn.btn-ghost', { html: icon('upload', 15, 2), onclick: importJSON }, ' Import')),
-        row('Import from CSV', 'Add stakeholders and securities from a spreadsheet, without wiping anything',
-          el('button.btn.btn-ghost', { html: icon('upload', 15, 2), onclick: () => openCsvImport() }, ' Import CSV')),
-        row('Restore points',
+        row('导出', '将当前公司及历史记录下载为 JSON 文件',
+          el('button.btn.btn-ghost', { html: icon('download', 15, 2), onclick: exportJSON }, el('span', {}, ' 导出'))),
+        row('导入', '恢复此前导出的备份到当前公司或新公司',
+          el('button.btn.btn-ghost', { html: icon('upload', 15, 2), onclick: importJSON }, ' 导入')),
+        row('从 CSV 导入', '从电子表格批量添加股东和证券，不会覆盖现有数据',
+          el('button.btn.btn-ghost', { html: icon('upload', 15, 2), onclick: () => openCsvImport() }, ' 导入 CSV')),
+        row('恢复点',
           store.restorePoints.length
-            ? `${store.restorePoints.length} snapshot${store.restorePoints.length === 1 ? '' : 's'} · latest ${timeAgo(store.restorePoints[0].at)}`
-            : 'Snapshots taken before a round close, a split, an import, or a wipe',
+            ? `共 ${store.restorePoints.length} 个快照 · 最新于 ${timeAgo(store.restorePoints[0].at)}`
+            : '在融资交割、拆股、导入或清空前自动创建的快照',
           el('button.btn.btn-ghost', {
             html: icon('refresh', 15, 2), onclick: openRestorePoints,
-          }, ' Restore points')),
-        row('Delete all data', 'Clear this company’s records; permanent audit history is retained',
-          el('button.btn.btn-danger', { onclick: wipeAll }, 'Delete')))),
+          }, ' 恢复点')),
+        row('清除全部数据', '清除当前公司的记录；永久审计日志仍将保留',
+          el('button.btn.btn-danger', { onclick: wipeAll }, '清除')))),
 
     el('div.settings-section', {},
-      el('h2', {}, 'Account'),
+      el('h2', {}, '账号'),
       el('div.settings-card', {},
-        row(username, 'Signed in',
+        row(username, '已登录',
           // Inside Puter (env 'app') the platform owns the session - no sign-out.
           isPuterApp() ? null : el('button.btn.btn-ghost', {
             html: icon('logout', 15, 2), onclick: confirmSignOut,
-          }, ' Sign out')))),
+          }, ' 退出登录')))),
 
     el('p.small.muted', { style: { textAlign: 'center', margin: '10px 0 20px' } },
-      'Cap Table is a tool, not legal advice. Confirm anything that matters with your counsel.')
+      '股权架构表仅作管理工具使用，不构成法律意见。重要事项请咨询您的专业法律顾问。')
   );
   return root;
 }
 
 export async function confirmSignOut() {
   const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: 'Your data stays safe in local storage and reappears when you sign back in.',
-    confirmLabel: 'Sign out',
+    title: '确认退出登录？',
+    message: '您的数据会安全保存在本地存储中，重新登录后即可恢复显示。',
+    confirmLabel: '退出登录',
     danger: false,
   });
   if (!ok) return;

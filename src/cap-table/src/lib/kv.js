@@ -24,7 +24,7 @@
 
 export class KVConflictError extends Error {
   constructor(key) {
-    super(`The value at ${key} changed during the write.`);
+    super(`写入期间键 ${key} 对应的值已发生变更。`);
     this.name = 'KVConflictError';
     this.key = key;
   }
@@ -32,7 +32,7 @@ export class KVConflictError extends Error {
 
 export class KVReadError extends Error {
   constructor(key) {
-    super(`The revision stored at ${key} could not be read.`);
+    super(`无法读取键 ${key} 存储的修订版本。`);
     this.name = 'KVReadError';
     this.key = key;
   }
@@ -132,9 +132,9 @@ export async function readKV(key) {
  */
 export async function compareAndSetKV(key, expected, raw, { revision = crypto.randomUUID() } = {}) {
   if (typeof puter.kv.add !== 'function') {
-    throw Object.assign(new Error('This Puter SDK does not support safe concurrent saves. Reload to update it.'), { refused: true });
+    throw Object.assign(new Error('当前存储 SDK 不支持安全并发保存，请重新加载页面以更新。'), { refused: true });
   }
-  if (!revisionId(revision)) throw new TypeError('Invalid publication revision');
+  if (!revisionId(revision)) throw new TypeError('无效的发布版本号');
   const deleted = absent(raw);
   const proposed = { [marker]: revision, ...(deleted ? { deleted: true } : {}) };
   const payload = valueKey(key, revision);
@@ -158,7 +158,7 @@ export async function compareAndSetKV(key, expected, raw, { revision = crypto.ra
      is the same missing capability as no append at all - said as such,
      rather than as a read failure the forms report as a connection problem. */
   if (!Array.isArray(candidates)) {
-    throw Object.assign(new Error('This Puter SDK does not support safe concurrent saves. Reload to update it.'), { refused: true });
+    throw Object.assign(new Error('当前存储 SDK 不支持安全并发保存，请重新加载页面以更新。'), { refused: true });
   }
   if (!candidates.length) throw new KVReadError(key);
   const winner = pointer(candidates[0], key);

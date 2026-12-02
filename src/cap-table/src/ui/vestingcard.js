@@ -31,10 +31,10 @@ export function vestingForecastCard({ securities, scope = 'company', months = FO
 
   if (!forecast.granted) {
     return el('div.card', {},
-      el('h2.card-title', {}, 'Vesting forecast'),
+      el('h2.card-title', {}, '归属预测'),
       el('p.card-sub', {}, scope === 'company'
-        ? 'Nothing here vests. Founder restricted stock, option grants, and RSU awards with a schedule show their curve here.'
-        : 'Nothing this holder holds is still vesting.'));
+        ? '暂无处于归属计划中的证券。附带归属条件的创始人限制性股票、期权及 RSU 将在此展示归属曲线。'
+        : '该持股人当前没有仍在归属中的证券。'));
   }
 
   const chartWrap = el('div');
@@ -46,55 +46,51 @@ export function vestingForecastCard({ securities, scope = 'company', months = FO
       : cumulativeVestingChart(forecast));
     const { peak, vestingTotal, granted, vestedNow, rows } = forecast;
     const last = rows[rows.length - 1];
-    /* A peak is one month above the rest. The standard grant vests the same
-       count every month past its cliff, and the caption named the first of
-       twenty-four equal months as the peak - so a level schedule reads as
-       level, and one with several equal highs names the figure alone. */
     const highs = peak && peak.vesting > 0 ? rows.filter((r) => r.vesting === peak.vesting).length : 0;
     const shape = !highs ? ''
-      : highs === rows.length ? `, ${shares(peak.vesting)} a month`
-        : highs > 1 ? `, up to ${shares(peak.vesting)} a month`
-          : `, peaking at ${shares(peak.vesting)} in ${monthLabel(peak.month)}`;
+      : highs === rows.length ? `，每月 ${shares(peak.vesting)} 股`
+        : highs > 1 ? `，单月最高 ${shares(peak.vesting)} 股`
+          : `，峰值出现在 ${monthLabel(peak.month)}（${shares(peak.vesting)} 股）`;
     caption.textContent = mode === 'monthly'
-      ? `${shares(vestingTotal)} vests over the next ${rows.length} months${shape}`
-      : `${shares(vestedNow)} of ${shares(granted)} vested today (${pct(vestedNow / granted, 0)}); `
-        + `${shares(last.vested)} by ${monthLabel(last.month)} (${pct(last.vested / granted, 0)})`;
+      ? `未来 ${rows.length} 个月预计共归属 ${shares(vestingTotal)} 股${shape}`
+      : `截至今日已归属 ${shares(vestedNow)} / ${shares(granted)} 股（${pct(vestedNow / granted, 0)}）；`
+        + `至 ${monthLabel(last.month)} 预计累计归属 ${shares(last.vested)} 股（${pct(last.vested / granted, 0)}）`;
   };
 
   const seg = segmented([
-    { value: 'monthly', label: 'Per month' },
-    { value: 'cumulative', label: 'Cumulative' },
+    { value: 'monthly', label: '按月新增' },
+    { value: 'cumulative', label: '累计归属' },
   ], {
-    label: 'Vesting forecast view', value: mode,
+    label: '归属预测视图', value: mode,
     onSelect: (value) => { mode = value; renderChart(); },
   });
   renderChart();
 
   function exportCSV() {
     const label = scope === 'company' ? (store.company.name || 'company') : scope;
-    const slug = String(label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'forecast';
+    const slug = String(label).toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-').replace(/^-|-$/g, '') || 'forecast';
     const rows = [
-      [`${label} - vesting forecast from ${from}, ${forecast.rows.length} months`],
+      [`${label} - 自 ${from} 起未来 ${forecast.rows.length} 个月归属预测`],
       [],
-      ['Month', 'Vesting in month', 'Cumulative vested', 'Still unvested', 'On a vesting schedule'],
+      ['月份', '当月归属股数', '累计已归属股数', '尚未归属股数', '纳入归属计划总股数'],
       ...forecast.rows.map((r) => [r.month, r.vesting, r.vested, r.unvested, forecast.granted]),
     ];
     downloadFile(`vesting-forecast-${slug}-${from}.csv`, toCSV(rows), 'text/csv');
-    toast('Vesting forecast exported');
+    toast('归属预测表已导出');
   }
 
   return el('div.card', {},
     el('div.card-head', {},
       el('div', {},
-        el('h2.card-title', {}, 'Vesting forecast'),
+        el('h2.card-title', {}, '归属预测'),
         el('p.card-sub', {}, scope === 'company'
-          ? `Shares vesting month by month over the next ${forecast.rows.length} months`
-          : `What is still being earned over the next ${forecast.rows.length} months`)),
+          ? `未来 ${forecast.rows.length} 个月逐月归属股数`
+          : `未来 ${forecast.rows.length} 个月预计陆续归属的份额`)),
       el('div.no-print', {}, seg)),
     chartWrap,
     caption,
     el('div.row.row-end.no-print', { style: { marginTop: '10px' } },
       el('button.btn.btn-ghost', {
         html: icon('file-down', 15, 2), onclick: exportCSV,
-      }, ' Export schedule')));
+      }, ' 导出归属计划')));
 }

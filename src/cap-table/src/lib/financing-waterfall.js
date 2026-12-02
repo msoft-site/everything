@@ -41,11 +41,11 @@ const MAX_CLASSES = 12;
  */
 export function negotiatedWaterfall(db, { exitValue, asOf, awards = [], claims = [] }) {
   if (claims.some((c) => c.kind === 'safe')) {
-    throw new FinancingError('Advanced preferred terms with unconverted SAFEs are unsupported. Model and close their conversion first.');
+    throw new FinancingError('暂不支持在存在未转股 SAFE 时同时计算高级优先股条款。请先模拟并完成其转股交割。');
   }
   const exit = Math.max(0, Number(exitValue) || 0);
   const certs = db.securities.filter((s) => s.kind === 'shares' && !s.closedAt);
-  const holderName = (id) => db.stakeholders.find((h) => h.id === id)?.name || 'Unknown holder';
+  const holderName = (id) => db.stakeholders.find((h) => h.id === id)?.name || '未知持股人';
 
   /* Each class, with what it can claim off the top and how far each of its
      holders may participate. The cap is per holder, on the holder's own
@@ -88,7 +88,7 @@ export function negotiatedWaterfall(db, { exitValue, asOf, awards = [], claims =
     };
   }).filter((p) => p.shares > 0);
   if (stack.length > MAX_CLASSES) {
-    throw new FinancingError(`Advanced preferred elections support at most ${MAX_CLASSES} issued preferred classes. Reduce the scenario or review the agreement separately.`);
+    throw new FinancingError(`高级优先股选择计算最多支持 ${MAX_CLASSES} 个已发行优先股类别，请精简情景或单独审阅协议。`);
   }
 
   const preferredIds = new Set(stack.map((p) => p.classId));
@@ -159,7 +159,7 @@ export function negotiatedWaterfall(db, { exitValue, asOf, awards = [], claims =
       break;
     }
   }
-  if (!elected) throw new FinancingError('These preferred elections have no stable contractual solution. Review the participation and conversion clauses.');
+  if (!elected) throw new FinancingError('当前优先股条款不存在稳定的协议均衡解，请复核参与分配与转股条款。');
 
   /* Per-holder proceeds. */
   const rows = new Map();
@@ -202,7 +202,7 @@ export function negotiatedWaterfall(db, { exitValue, asOf, awards = [], claims =
 
   const distributed = [...rows.values()].reduce((a, r) => a + r.proceeds, 0);
   if (!Number.isFinite(distributed) || distributed > exit + Math.max(1e-6, exit * 1e-9)) {
-    throw new FinancingError('The waterfall did not reconcile. Review the terms.');
+    throw new FinancingError('退出瀑布分配未能平账，请复核相关条款。');
   }
   return {
     exitValue: exit,

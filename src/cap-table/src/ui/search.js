@@ -34,17 +34,17 @@ import { todayISO } from '../lib/util.js';
 
 /** Result groups, in the order they appear, wearing the nav's own icons. */
 const GROUPS = [
-  { type: 'stakeholder', label: 'Stakeholders' },
-  { type: 'security', label: 'Securities' },
-  { type: 'class', label: 'Share classes' },
-  { type: 'plan', label: 'Equity plans' },
-  { type: 'round', label: 'Saved rounds' },
-  { type: 'exit', label: 'Saved exits' },
-  { type: 'route', label: 'Go to' },
+  { type: 'stakeholder', label: '股东与持股人' },
+  { type: 'security', label: '证券' },
+  { type: 'class', label: '股份类别' },
+  { type: 'plan', label: '股权激励计划' },
+  { type: 'round', label: '已保存融资方案' },
+  { type: 'exit', label: '已保存退出方案' },
+  { type: 'route', label: '前往页面' },
 ];
 
 const KIND_LABEL = {
-  shares: 'Shares', option: 'Options', rsu: 'RSU', warrant: 'Warrant', safe: 'SAFE', note: 'Note',
+  shares: '股份', option: '期权', rsu: 'RSU', warrant: '认股权证', safe: 'SAFE', note: '可转债',
 };
 
 /* Enough rows per group to answer the question, without a group of two
@@ -97,58 +97,44 @@ function score(item, q) {
 }
 
 /* The word for a lifecycle state the row should not read as still live. */
-const GRANT_STATE = { cancelled: 'Cancelled', expired: 'Expired', exercised: 'Fully exercised' };
-const RSU_STATE = { cancelled: 'Cancelled', settled: 'Fully settled' };
+const GRANT_STATE = { cancelled: '已注销', expired: '已过期', exercised: '已全部行权' };
+const RSU_STATE = { cancelled: '已注销', settled: '已全部结算' };
 
-/**
- * What a security's row says about itself under its label - its size, and
- * where it stands once it has stopped being what its size says. A transferred
- * certificate read "3,800,000 shares" beside a holder who no longer had them,
- * and a converted SAFE read as money still waiting for a round.
- *
- * Exported for the tests; the dialog is the only other caller.
- */
 export function securitySummary(security, asOf, securities = store.securities) {
-  /* A cancellation dated ahead of today has not happened yet: "Cancels Nov 1"
-     rather than "Cancelled", the tense the departure note already keeps. */
   const cancelled = (s) => {
     const last = cancellationHistory(s).at(-1)?.date || s.cancelledDate;
-    return last && last > asOf ? `Cancels ${dateLong(last)}` : 'Cancelled';
+    return last && last > asOf ? `将于 ${dateLong(last)} 注销` : '已注销';
   };
   if (security.kind === 'option') {
     const status = grantStatus(security, asOf);
     const state = status === 'cancelled' ? cancelled(security) : GRANT_STATE[status];
-    return `${countLabel(grantOutstanding(security), 'option')}${state ? ` · ${state}` : ''}`;
+    return `${countLabel(grantOutstanding(security), '份期权')}${state ? ` · ${state}` : ''}`;
   }
   if (security.kind === 'rsu') {
     const status = rsuStatus(security, asOf);
     const state = status === 'cancelled' ? cancelled(security) : RSU_STATE[status];
-    return `${countLabel(rsuOutstanding(security), 'unit')}${state ? ` · ${state}` : ''}`;
+    return `${countLabel(rsuOutstanding(security), '份单位')}${state ? ` · ${state}` : ''}`;
   }
   if (security.kind === 'safe' || security.kind === 'note') {
-    // A note recorded as matured and settled is no longer money waiting on a round.
-    const state = isConverted(security) ? ' · Converted' : isMatured(security) ? ' · Matured' : '';
+    const state = isConverted(security) ? ' · 已转股' : isMatured(security) ? ' · 已到期' : '';
     return `${moneyCompact(convertibleValue(security, asOf))}${state}`;
   }
   if (security.kind === 'warrant') {
-    /* What is left of the rights, not what was issued: a warrant exercised
-       in full read "10,000 shares" beside a certificate holding them. An
-       expired warrant reads the rights that lapsed, as its attention item does. */
     const lapsed = security.expires && security.expires < asOf;
     const remaining = warrantRemaining(security, securities, lapsed ? security.expires : asOf);
     const exercised = warrantExercised(security, securities);
     const spent = security.quantity - (security.cancelled || 0) - exercised <= 0;
     const state = spent
-      ? (exercised > 0 && !(security.cancelled > 0) ? 'Fully exercised'
-        : !exercised && security.cancelled > 0 ? cancelled(security) : 'Nothing outstanding')
-      : lapsed ? 'Expired' : '';
-    return `${countLabel(remaining, 'share')}${state ? ` · ${state}` : ''}`;
+      ? (exercised > 0 && !(security.cancelled > 0) ? '已全部行权'
+        : !exercised && security.cancelled > 0 ? cancelled(security) : '无剩余额度')
+      : lapsed ? '已过期' : '';
+    return `${countLabel(remaining, '股')}${state ? ` · ${state}` : ''}`;
   }
   if (isClosed(security)) {
-    return `${countLabel(security.quantity, 'share')} · `
-      + `${security.closedReason === 'repurchase' ? 'Repurchased' : 'Transferred'} ${dateLong(security.closedAt)}`;
+    return `${countLabel(security.quantity, '股')} · `
+      + `${dateLong(security.closedAt)} ${security.closedReason === 'repurchase' ? '已回购' : '已转让'}`;
   }
-  return countLabel(security.quantity, 'share');
+  return countLabel(security.quantity, '股');
 }
 
 /**
@@ -167,7 +153,7 @@ function buildIndex({ routes, navigate, close }) {
       sub: [kind.label, holder.email,
         departureNote(holder, asOf),
         // Why a query on the old name landed here.
-        holder.formerNames?.length ? `Formerly ${holder.formerNames[0]}` : null].filter(Boolean).join(' · '),
+        holder.formerNames?.length ? `曾用名：${holder.formerNames[0]}` : null].filter(Boolean).join(' · '),
       icon: kind.icon,
       primary: [holder.name],
       // A name they went by before a rename still finds them.
@@ -200,11 +186,11 @@ function buildIndex({ routes, navigate, close }) {
     items.push({
       type: 'plan',
       title: plan.name,
-      sub: [planIsOpen(plan) ? 'Equity plan' : 'Equity plan · retired',
-        row ? `${shares(Math.max(0, row.available))} available of ${shares(row.authorized)}` : null].filter(Boolean).join(' · '),
+      sub: [planIsOpen(plan) ? '股权激励计划' : '股权激励计划 · 已停用',
+        row ? `可用 ${shares(Math.max(0, row.available))} 股 / 总额 ${shares(row.authorized)} 股` : null].filter(Boolean).join(' · '),
       icon: 'wallet',
       primary: [plan.name],
-      secondary: ['plan', 'equity plan', 'option pool'],
+      secondary: ['计划', '股权激励计划', '期权池', 'plan', 'equity plan', 'option pool'],
       // No detail view for a plan: its movements sheet is the record.
       run: () => openPlanLedger(plan),
     });
@@ -215,11 +201,11 @@ function buildIndex({ routes, navigate, close }) {
       type: 'class',
       title: cls.name,
       sub: cls.kind === 'preferred'
-        ? `Preferred · ${cls.liquidationMultiple}x${cls.participating ? ' participating' : ''}`
-        : 'Common',
+        ? `优先股 · ${cls.liquidationMultiple} 倍清算优先权${cls.participating ? '（参与分配）' : ''}`
+        : '普通股',
       icon: 'layers',
       primary: [cls.name],
-      secondary: [cls.kind === 'preferred' ? 'Preferred' : 'Common'],
+      secondary: [cls.kind === 'preferred' ? '优先股' : '普通股', cls.kind === 'preferred' ? 'Preferred' : 'Common'],
       run: () => openClassForm(cls),
     });
   }
@@ -228,10 +214,10 @@ function buildIndex({ routes, navigate, close }) {
     items.push({
       type: 'round',
       title: scenario.name,
-      sub: `${moneyCompact(scenario.preMoney)} pre · ${moneyCompact(scenario.investment)} in`,
+      sub: `投前 ${moneyCompact(scenario.preMoney)} · 融资 ${moneyCompact(scenario.investment)}`,
       icon: 'trending-up',
       primary: [scenario.name],
-      secondary: ['round', 'scenario'],
+      secondary: ['融资', '轮次', '方案', 'round', 'scenario'],
       // The saved terms load into the round model, which is where the
       // scenario means anything.
       run: () => navigate(`#/rounds?scenario=${encodeURIComponent(scenario.id)}`),
@@ -242,10 +228,10 @@ function buildIndex({ routes, navigate, close }) {
     items.push({
       type: 'exit',
       title: scenario.name,
-      sub: `${moneyCompact(scenario.exitValue)} sale price`,
+      sub: `退出估值 ${moneyCompact(scenario.exitValue)}`,
       icon: 'scale',
       primary: [scenario.name],
-      secondary: ['exit', 'scenario', 'waterfall'],
+      secondary: ['退出', '瀑布', '方案', 'exit', 'scenario', 'waterfall'],
       run: () => navigate(`#/exit?scenario=${encodeURIComponent(scenario.id)}`),
     });
   }
@@ -254,7 +240,7 @@ function buildIndex({ routes, navigate, close }) {
     items.push({
       type: 'route',
       title: route.label,
-      sub: route.sub || 'Go to this page',
+      sub: route.sub || '前往此页面',
       icon: route.icon,
       primary: [route.label],
       secondary: [route.hash.replace(/^#\//, '')],
@@ -325,32 +311,22 @@ export function openSearch({ routes = [], navigate = () => {} } = {}) {
     // A search field is the one control whose value the browser must not
     // "helpfully" capitalize or correct on a phone keyboard.
     autocapitalize: 'off',
-    placeholder: 'Search holders, securities, classes, pages',
-    'aria-label': 'Search the cap table',
+    placeholder: '搜索股东、证券编号、股份类别或页面',
+    'aria-label': '搜索股权架构表',
     role: 'combobox',
     'aria-expanded': 'true',
     'aria-controls': resultsId,
     'aria-autocomplete': 'list',
   });
-  /* Set on the element rather than passed to el(), which skips every false
-     attribute so that `disabled: false` and `checked: false` mean absent -
-     and so left this field spellchecked, red-underlining every holder's
-     surname and certificate label as it was typed. */
   input.spellcheck = false;
   const results = el('div.search-results', {
-    id: resultsId, role: 'listbox', 'aria-label': 'Search results',
+    id: resultsId, role: 'listbox', 'aria-label': '搜索结果',
   });
-  /* Beside the listbox, not inside it: a listbox may only own options, and
-     the empty message rendered as its one child was read as an empty list or
-     as nothing by screen readers while the combobox still said expanded. */
   const empty = el('p.search-empty', { hidden: true });
-  /* The count is announced rather than left to be discovered: the results
-     are below a field that keeps focus, so a screen reader user gets no
-     event from them changing. */
   const status = el('div.visually-hidden', { role: 'status', 'aria-live': 'polite' });
 
   const modal = openModal({
-    title: 'Search',
+    title: '搜索',
     content: el('div', {},
       el('div.search-field', {},
         el('span.search-ic', { html: icon('search', 17, 2), 'aria-hidden': 'true' }),
@@ -359,7 +335,7 @@ export function openSearch({ routes = [], navigate = () => {} } = {}) {
       empty,
       status,
       el('p.search-hint', {},
-        'Enter opens · arrow keys move · Escape closes')),
+        '回车键打开 · 方向键切换 · Esc 关闭')),
   });
 
   const index = buildIndex({ routes, navigate, close: modal.close });
@@ -390,8 +366,8 @@ export function openSearch({ routes = [], navigate = () => {} } = {}) {
       input.setAttribute('aria-expanded', 'false');
       results.hidden = true;
       empty.hidden = false;
-      empty.textContent = `Nothing matches “${query.trim()}”. Try a holder’s name, a certificate label, or a page.`;
-      status.textContent = 'No results';
+      empty.textContent = `未找到与“${query.trim()}”匹配的内容。可尝试输入股东姓名、证券编号或页面名称。`;
+      status.textContent = '无搜索结果';
       return;
     }
     input.setAttribute('aria-expanded', 'true');
@@ -404,7 +380,7 @@ export function openSearch({ routes = [], navigate = () => {} } = {}) {
         el('div.search-group-head', { id: headingId },
           el('span.grow', {}, group.label),
           group.total > group.items.length
-            ? el('span.small.muted', {}, `${group.items.length} of ${group.total}`)
+            ? el('span.small.muted', {}, `显示 ${group.items.length} / 共 ${group.total} 项`)
             : null));
       for (const item of group.items) {
         const node = el('div.search-row', {
@@ -418,9 +394,6 @@ export function openSearch({ routes = [], navigate = () => {} } = {}) {
             item.sub ? el('div.s', {}, item.sub) : null),
           el('span.search-row-go', { html: icon('arrowR', 15, 2), 'aria-hidden': 'true' }));
         const i = rows.length;
-        /* The press keeps focus in the field (a row is an option, not a
-           control that can hold focus), and the click does the work - one
-           listener each, so a mouse click can't activate the row twice. */
         node.addEventListener('mousedown', (e) => e.preventDefault());
         node.addEventListener('click', () => item.activate());
         node.addEventListener('mousemove', () => { if (i !== active) setActive(i, { scroll: false }); });
@@ -431,9 +404,9 @@ export function openSearch({ routes = [], navigate = () => {} } = {}) {
     }
 
     setActive(0, { scroll: false });
-    status.textContent = total === 1
-      ? '1 result'
-      : shown < total ? `${total} results, ${shown} shown` : `${total} results`;
+    status.textContent = shown < total
+      ? `共找到 ${total} 条结果，当前显示 ${shown} 条`
+      : `共找到 ${total} 条结果`;
   }
 
   input.addEventListener('input', render);

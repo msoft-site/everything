@@ -72,11 +72,11 @@ import { validateFinancing, validateProRata, electedDb, termDate, FinancingError
 import { negotiatedWaterfall } from './financing-waterfall.js';
 
 export const STAKEHOLDER_KINDS = [
-  { value: 'founder', label: 'Founder', icon: 'crown' },
-  { value: 'investor', label: 'Investor', icon: 'landmark' },
-  { value: 'employee', label: 'Employee', icon: 'briefcase' },
-  { value: 'advisor', label: 'Advisor', icon: 'compass' },
-  { value: 'entity', label: 'Company / fund', icon: 'building' },
+  { value: 'founder', label: '创始人', icon: 'crown' },
+  { value: 'investor', label: '投资人', icon: 'landmark' },
+  { value: 'employee', label: '员工', icon: 'briefcase' },
+  { value: 'advisor', label: '顾问', icon: 'compass' },
+  { value: 'entity', label: '公司/基金', icon: 'building' },
 ];
 
 export function stakeholderKindInfo(kind) {
@@ -89,9 +89,9 @@ export function stakeholderKindInfo(kind) {
 const VESTING_INTERVAL_MONTHS = { monthly: 1, quarterly: 3, annual: 12 };
 
 export const VESTING_FREQUENCIES = [
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'quarterly', label: 'Quarterly' },
-  { value: 'annual', label: 'Annual' },
+  { value: 'monthly', label: '按月' },
+  { value: 'quarterly', label: '按季' },
+  { value: 'annual', label: '按年' },
 ];
 
 /** The custom tranche list on a security, or null when it vests by months. */
@@ -223,9 +223,9 @@ function scheduledVestedQuantity(security, asOf) {
    control alone; 'double' also needs a termination, which an exit model
    assumes happens - that is the scenario the clause was written for. */
 export const ACCELERATION_TRIGGERS = [
-  { value: '', label: 'None' },
-  { value: 'single', label: 'Single trigger' },
-  { value: 'double', label: 'Double trigger' },
+  { value: '', label: '无' },
+  { value: 'single', label: '单触发' },
+  { value: 'double', label: '双触发' },
 ];
 
 export function hasAcceleration(security) {
@@ -900,7 +900,7 @@ export function exerciseVestingSchedule(grant, securities, quantity, { certifyin
     if (available[i] > allocated) tranches.push({ date: days[i], quantity: available[i] - allocated });
     allocated = available[i];
   }
-  if (allocated !== quantity) throw new Error('The remaining vesting schedule does not cover this exercise. Review the grant and its existing certificates.');
+  if (allocated !== quantity) throw new Error('剩余归属计划无法覆盖本次行权数量，请核查该授予及其现有凭证。');
   return { vestingTranches: tranches };
 }
 
@@ -1121,7 +1121,7 @@ export function isoOverLimitYears(db, stakeholderId) {
  */
 export function isoBasisNote(overYears) {
   return overYears.some((o) => o.estimated)
-    ? ', measured at the strike where no 409A covers the grant date'
+    ? '（授予日无 409A 估值时暂按行权价测算）'
     : '';
 }
 
@@ -1254,14 +1254,14 @@ export function poolRemaining(pool, securities) {
 
 /** The id a company's one pre-existing reserve is read under. */
 export const LEGACY_PLAN_ID = 'plan-legacy';
-export const LEGACY_PLAN_NAME = 'Equity Incentive Plan';
+export const LEGACY_PLAN_NAME = '股权激励计划';
 export const PLAN_NAME_MAX = 80;
 export const PLAN_REASON_MAX = 200;
 
 /** The award kinds a plan can be written for. */
 export const PLAN_AWARD_TYPES = [
-  { value: 'option', label: 'Option grants', noun: 'option grants' },
-  { value: 'rsu', label: 'RSU awards', noun: 'RSU awards' },
+  { value: 'option', label: '期权授予', noun: '期权授予' },
+  { value: 'rsu', label: 'RSU 授予', noun: 'RSU 授予' },
 ];
 
 /**
@@ -1272,17 +1272,17 @@ export const PLAN_AWARD_TYPES = [
  * with.
  */
 export const RECYCLING_EVENTS = [
-  { value: 'cancellation', label: 'Cancellation', hint: 'Unvested awards forfeited on a departure, or cancelled by hand.' },
-  { value: 'expiration', label: 'Expiration', hint: 'Vested options that lapsed unexercised when the grant’s window closed.' },
-  { value: 'exercise', label: 'Exercise', hint: 'Options the holder bought. Exercised options stay drawn from the plan unless this says otherwise.' },
-  { value: 'settlement', label: 'Settlement', hint: 'RSU units settled into shares. Settled units stay drawn from the plan unless this says otherwise.' },
-  { value: 'repurchase', label: 'Repurchase', hint: 'Shares from an exercise or settlement the company bought back.' },
-  { value: 'transfer', label: 'Transfer', hint: 'Shares from an exercise or settlement sold on to another holder.' },
+  { value: 'cancellation', label: '注销/没收', hint: '员工离职时没收的未归属授予，或手动注销的授予。' },
+  { value: 'expiration', label: '到期失效', hint: '行权窗口关闭后未行权而失效的已归属期权。' },
+  { value: 'exercise', label: '期权行权', hint: '持股人购买行权的期权。除非另有约定，已行权期权仍占用计划预留额度。' },
+  { value: 'settlement', label: 'RSU 结算', hint: '结算为股份的 RSU 单位。除非另有约定，已结算单位仍占用计划预留额度。' },
+  { value: 'repurchase', label: '股份回购', hint: '公司从行权或结算所得股份中回购的股份。' },
+  { value: 'transfer', label: '股份转让', hint: '行权或结算所得股份转让给其他持股人的部分。' },
 ];
 
 export const RECYCLING_RULES = [
-  { value: 'return', label: 'Return to this plan' },
-  { value: 'retire', label: 'Leave the reserve for good' },
+  { value: 'return', label: '退回本计划池' },
+  { value: 'retire', label: '永久退出预留池' },
 ];
 
 /**
@@ -1348,15 +1348,15 @@ export function planAccepts(plan, kind, date = '') {
 
 /* Why planAccepts said no, in a sentence that names the plan. */
 export function planRefusal(plan, kind, date = '') {
-  const noun = kind === 'rsu' ? 'RSU award' : 'option grant';
+  const noun = kind === 'rsu' ? 'RSU 授予' : '期权授予';
   const only = PLAN_AWARD_TYPES.filter((t) => planAwardTypes(plan).includes(t.value)).map((t) => t.noun);
-  if (!planAwardTypes(plan).includes(kind)) return `${plan.name} is written for ${only.join(' and ')} only.`;
-  if (date && plan.adopted && date < plan.adopted) return `${plan.name} was adopted on ${plan.adopted}, after this ${noun} is dated.`;
-  if (date && plan.expires && date > plan.expires) return `${plan.name} expired on ${plan.expires}, before this ${noun} is dated.`;
+  if (!planAwardTypes(plan).includes(kind)) return `${plan.name} 仅支持${only.join('和')}。`;
+  if (date && plan.adopted && date < plan.adopted) return `${plan.name} 于 ${plan.adopted} 生效，晚于此${noun}的日期。`;
+  if (date && plan.expires && date > plan.expires) return `${plan.name} 已于 ${plan.expires} 到期，早于此${noun}的日期。`;
   if (plan.status === 'retired') {
     return plan.retiredAt && (!date || date > plan.retiredAt)
-      ? `${plan.name} was retired on ${plan.retiredAt}${date ? ', before this ' + noun + ' is dated' : ''}.`
-      : `${plan.name} has been retired.`;
+      ? `${plan.name} 已于 ${plan.retiredAt} 停用${date ? `，早于此${noun}的日期` : ''}。`
+      : `${plan.name} 已停用。`;
   }
   return '';
 }
@@ -1725,12 +1725,12 @@ export function planCapacityError(db, securities) {
      types. Both are said when they differ, as the reserve refusals do. */
   const factor = hit.date ? unsplitFactor(db.company, hit.date) : 1;
   const today = factor === 1 ? hit.shortfall : Math.ceil(hit.shortfall / factor - 1e-9);
-  return `${hit.plan.name} would have ${hit.shortfall} more shares committed than reserved${hit.date ? ` on ${hit.date}` : ''}`
-    + `${today !== hit.shortfall ? ` (${today} in today’s shares)` : ''}. `
+  return `${hit.plan.name}${hit.date ? ` 在 ${hit.date}` : ''} 的已占用股数将超出预留额度 ${hit.shortfall} 股`
+    + `${today !== hit.shortfall ? `（按当前股数折合 ${today} 股）` : ''}。`
     /* "The award" named the wrong record when the write was a certificate
        edit that moved an exercise's return: the record being saved is what
        has to move, whatever kind it is. */
-    + 'Correct this record, or record the reserve available on that date first.';
+    + '请更正此记录，或先登记该日期可用的计划预留额度。';
 }
 
 /**
@@ -1874,8 +1874,8 @@ export function planLedger(db, planId) {
   let previous = 0;
   if (openingReserve !== 0) {
     previous = restate(openingReserve, -1);
-    rows.push({ date: '', order: 0, kind: 'opening', label: 'Reserve before recorded history',
-      detail: 'No original reserve date recorded', authorized: previous, committed: 0 });
+    rows.push({ date: '', order: 0, kind: 'opening', label: '历史记录前的期初预留',
+      detail: '未记录原始预留日期', authorized: previous, committed: 0 });
   }
   entries.forEach((e, i) => {
     const after = restate(Math.round(Number(e.after) || 0), i);
@@ -1885,26 +1885,26 @@ export function planLedger(db, planId) {
     const counterparty = e.planId ? planById(company, e.planId) : null;
     rows.push({
       date: e.date, order: 0, kind: e.kind || 'resize',
-      label: e.kind === 'adoption' ? 'Reserve at adoption'
-        : e.kind === 'split' ? (split ? `${split.num}-for-${split.den} split` : 'Split')
-          : e.kind === 'transfer' ? (delta < 0 ? `Transfer to ${counterparty?.name || 'another plan'}` : `Transfer from ${counterparty?.name || 'another plan'}`)
-            : e.kind === 'top-up' ? 'Round top-up' : e.kind === 'retirement' ? 'Retired' : 'Reserve resized',
-      detail: e.reason || (e.kind === 'split' ? 'Restated; the movement is the rounding it left' : ''),
+      label: e.kind === 'adoption' ? '设立期初预留'
+        : e.kind === 'split' ? (split ? `${split.num} 拆 ${split.den} 拆股/合股` : '拆股/合股')
+          : e.kind === 'transfer' ? (delta < 0 ? `划出至 ${counterparty?.name || '其他计划'}` : `从 ${counterparty?.name || '其他计划'} 划入`)
+            : e.kind === 'top-up' ? '融资扩容增补' : e.kind === 'retirement' ? '计划停用' : '预留额度调整',
+      detail: e.reason || (e.kind === 'split' ? '拆股重述后的取整差额' : ''),
       authorized: delta, committed: 0,
     });
   });
   for (const m of all.movements.filter((x) => x.planId === planId)) {
-    const detail = m.event === 'grant' ? 'Drawn from the plan'
-      : m.rule === 'retire' ? 'Stays drawn; nothing returns to the reserve'
-        : m.rule === 'pour-over' ? `Poured over from ${planById(company, m.counterpartyPlanId)?.name || 'another plan'}`
-          : m.counterpartyPlanId ? `Poured over into ${planById(company, m.counterpartyPlanId)?.name || 'another plan'}`
-            : 'Returned to the reserve';
+    const detail = m.event === 'grant' ? '从计划池中授予占用'
+      : m.rule === 'retire' ? '保持已占用，不退回预留池'
+        : m.rule === 'pour-over' ? `从 ${planById(company, m.counterpartyPlanId)?.name || '其他计划'} 转入`
+          : m.counterpartyPlanId ? `转出至 ${planById(company, m.counterpartyPlanId)?.name || '其他计划'}`
+            : '退回预留池';
     rows.push({
       /* A pour-in is its own kind of movement on the plan it lands in: the
          event happened on another plan's award, and labelled by that event
          a plan that never exercised anything showed an "Exercise" row. */
       date: m.date, order: 1, kind: m.rule === 'pour-over' ? 'pour-over' : m.event,
-      label: `${m.label}: ${EVENT_LABEL[m.event] || m.event}${m.undated ? ' (no certificate yet)' : ''}`,
+      label: `${m.label}：${EVENT_LABEL[m.event] || m.event}${m.undated ? '（尚无凭证）' : ''}`,
       detail, authorized: m.authorized, committed: m.committed, quantity: m.quantity, awardId: m.awardId, informational: m.rule === 'retire',
     });
   }
@@ -1927,8 +1927,8 @@ export function planLedger(db, planId) {
 }
 
 const EVENT_LABEL = {
-  grant: 'granted', cancellation: 'cancelled', expiration: 'expired', exercise: 'exercised',
-  settlement: 'settled', repurchase: 'repurchased', transfer: 'transferred',
+  grant: '授予', cancellation: '注销', expiration: '到期失效', exercise: '行权',
+  settlement: '结算', repurchase: '回购', transfer: '转让',
 };
 
 /** The date a plan can first be retired: the day of its latest award or reserve change. */
@@ -2132,7 +2132,7 @@ export function ownershipByStakeholder(db, { base = 'diluted', includePool = tru
     const holder = holders.get(stakeholderId) || null;
     rows.push({
       stakeholderId,
-      name: holder?.name || 'Unknown holder',
+      name: holder?.name || '未知持股人',
       kind: holder?.kind || 'other',
       shares: n,
       pct: total > 0 ? n / total : 0,
@@ -2141,7 +2141,7 @@ export function ownershipByStakeholder(db, { base = 'diluted', includePool = tru
   rows.sort((a, b) => b.shares - a.shares || a.name.localeCompare(b.name));
   if (pool > 0) {
     rows.push({
-      stakeholderId: null, name: 'Option pool (unallocated)', kind: 'pool',
+      stakeholderId: null, name: '期权池（未分配）', kind: 'pool',
       shares: pool, pct: total > 0 ? pool / total : 0,
       // Which plans the unallocated shares sit in - see poolRows.
       plans: poolRows(reserves, total),
@@ -2177,25 +2177,20 @@ export function ownershipByClass(db, { base = 'diluted', includePool = true } = 
   }
   if (base === 'diluted') {
     const granted = optionsDiluted(db.securities);
-    if (granted > 0) rows.push({ classId: 'options', name: 'Options granted', shares: granted, kind: 'options' });
+    if (granted > 0) rows.push({ classId: 'options', name: '已授予期权', shares: granted, kind: 'options' });
     total += granted;
-    /* Unsettled units, like option grants: they hold no shares in their class
-       yet, so they read as their own row rather than inflating the class they
-       will settle into. Left out entirely, they went missing from the base -
-       every class's percentage came out high, and the pool row shrank by the
-       units the award had drawn with nothing to show where they went. */
     const units = rsusDiluted(db.securities);
-    if (units > 0) rows.push({ classId: 'rsus', name: 'RSUs outstanding', shares: units, kind: 'rsus' });
+    if (units > 0) rows.push({ classId: 'rsus', name: '未结算 RSU', shares: units, kind: 'rsus' });
     total += units;
     // Warrants sit outside their underlying class until exercised, so they
     // read as their own row rather than inflating that class's issued count.
     const warrants = warrantsOutstanding(db.securities);
-    if (warrants > 0) rows.push({ classId: 'warrants', name: 'Warrants', shares: warrants, kind: 'warrants' });
+    if (warrants > 0) rows.push({ classId: 'warrants', name: '认股权证', shares: warrants, kind: 'warrants' });
     total += warrants;
     if (includePool) {
       const reserves = planBalances(db);
       const pool = reserves.total.unallocated;
-      if (pool > 0) rows.push({ classId: 'pool', name: 'Option pool (unallocated)', shares: pool, kind: 'pool', reserves });
+      if (pool > 0) rows.push({ classId: 'pool', name: '期权池（未分配）', shares: pool, kind: 'pool', reserves });
       total += pool;
     }
   }
@@ -2552,9 +2547,9 @@ export function poolForecast(db, plan = [], { from, months = POOL_FORECAST_MONTH
 
 /** Conversion-price protection a preferred class can carry. */
 export const ANTI_DILUTION_TERMS = [
-  { value: 'none', label: 'None' },
-  { value: 'broad', label: 'Broad-based weighted average' },
-  { value: 'ratchet', label: 'Full ratchet' },
+  { value: 'none', label: '无' },
+  { value: 'broad', label: '广义加权平均' },
+  { value: 'ratchet', label: '完全棘轮' },
 ];
 
 /** Whether a class's conversion price is protected against a down round. */
@@ -2812,14 +2807,14 @@ export function modelRound(db, inputs) {
  */
 function modelNegotiatedRound(db, inputs, rights) {
   const financing = validateFinancing(inputs.financing);
-  if (!financing) throw new FinancingError('Set a financing ID, round size convention and explicit participation/MFN elections.');
+  if (!financing) throw new FinancingError('请设置融资编号、融资规模口径以及明确的优先认购与 MFN 选择。');
   const asOf = inputs.asOf;
-  if (!asOf) throw new FinancingError('Select the financing model date.');
-  termDate(asOf, 'Model date');
+  if (!asOf) throw new FinancingError('请选择融资建模基准日期。');
+  termDate(asOf, '建模基准日期');
   db.securities.forEach((s) => validateProRata(s.proRata));
   const ids = new Set();
   for (const r of rights) {
-    if (ids.has(r.id)) throw new FinancingError('Pro-rata right IDs must be unique across instruments.');
+    if (ids.has(r.id)) throw new FinancingError('不同证券之间的优先认购权 ID 必须唯一。');
     ids.add(r.id);
   }
 
@@ -2827,7 +2822,7 @@ function modelNegotiatedRound(db, inputs, rights) {
   const electedTotal = financing.elections.reduce((a, e) => a + e.amount, 0);
   const investment = (Number(inputs.investment) || 0) + (financing.roundMode === 'additional' ? electedTotal : 0);
   if (electedTotal > investment + 1e-7) {
-    throw new FinancingError('Elected checks exceed the fixed round. Reduce elections or explicitly choose additional mode.');
+    throw new FinancingError('已选优先认购金额超出了固定融资总额。请调减认购金额，或明确切换为“追加规模”模式。');
   }
   const result = modelRoundBase(effective, { ...inputs, investment });
   if (!result?.pps) return result;
@@ -2853,9 +2848,9 @@ function modelNegotiatedRound(db, inputs, rights) {
     } else if (r.basis === 'yc-original') {
       /* The original YC right attaches to the financing after the one the
          SAFE converts in; in its own conversion round it is not yet live. */
-      if (source.kind !== 'safe') throw new FinancingError(`${r.id}: original YC rights must name a SAFE.`);
+      if (source.kind !== 'safe') throw new FinancingError(`${r.id}：原始 YC 优先认购权必须对应 SAFE 协议。`);
       if (!source.convertedAt || source.convertedAt >= asOf) {
-        if (elections.get(r.id)) throw new FinancingError(`${r.id}: original YC rights apply only after its conversion round.`);
+        if (elections.get(r.id)) throw new FinancingError(`${r.id}：原始 YC 优先认购权仅在其转股后的后续融资轮次适用。`);
         fraction = 0;
       } else {
         fraction = holderShares(source.stakeholderId) / result.fdPre;
@@ -2863,7 +2858,7 @@ function modelNegotiatedRound(db, inputs, rights) {
     } else {
       // yc-post-money: the SAFE's own conversion shares over the company capitalization.
       if (source.kind !== 'safe' || source.safeType !== 'post' || source.convertedAt) {
-        throw new FinancingError(`${r.id}: YC post-money side-letter rights require a live post-money SAFE.`);
+        throw new FinancingError(`${r.id}：YC 投后附函优先认购权需要对应未转股的投后 SAFE。`);
       }
       fraction = (result.conversions.find((c) => c.securityId === source.id)?.shares || 0) / result.companyCap;
     }
@@ -2879,7 +2874,7 @@ function modelNegotiatedRound(db, inputs, rights) {
       cashRounding: elected - shares * result.pps,
     };
   });
-  if (elections.size) throw new FinancingError(`Unknown or ineligible participation right: ${[...elections.keys()].join(', ')}.`);
+  if (elections.size) throw new FinancingError(`未知或当前不适用的优先认购权：${[...elections.keys()].join('、')}。`);
 
   /* The new money's shares are the sum of each check rounded on its own - the
      certificates the close will write - so the post-round count and every
@@ -2894,7 +2889,7 @@ function modelNegotiatedRound(db, inputs, rights) {
   for (const a of allocations) {
     let row = dilution.find((r) => r.stakeholderId === a.stakeholderId);
     if (!row) {
-      row = { stakeholderId: a.stakeholderId, name: db.stakeholders.find((h) => h.id === a.stakeholderId)?.name || 'Unknown holder', before: 0, after: 0 };
+      row = { stakeholderId: a.stakeholderId, name: db.stakeholders.find((h) => h.id === a.stakeholderId)?.name || '未知持股人', before: 0, after: 0 };
       dilution.push(row);
     }
     row.after += a.shares / postFD;
@@ -2903,16 +2898,10 @@ function modelNegotiatedRound(db, inputs, rights) {
   const poolRow = dilution.findIndex((r) => r.stakeholderId === '__pool__');
   dilution.splice(poolRow < 0 ? dilution.length : poolRow, 0, {
     stakeholderId: '__new__',
-    name: allocations.some((a) => a.elected > 0) ? 'Other investors' : 'New investors',
+    name: allocations.some((a) => a.elected > 0) ? '其他投资人' : '新投资人',
     before: 0, after: remainingShares / postFD,
   });
   const problems = allocations.filter((a) => a.overallocated > 1e-6 || (a.elected > 0 && a.shares === 0));
-  /* What is left after the elected checks has to buy a whole share too: the
-     close writes it as one certificate, and one of no shares is refused. A
-     round whose elections left a few hundred dollars over at a four-figure
-     price read as closable - the total bought shares - and then could not
-     close: the open row bought nothing, and removing it left the checks short
-     of the round. Without elections the base figures already say so. */
   const leftover = allocations.some((a) => a.elected > 0) && remaining > 0 && remainingShares < 1;
   return {
     ...result,
@@ -2925,9 +2914,9 @@ function modelNegotiatedRound(db, inputs, rights) {
       cashRounding: investment - totalShares * result.pps,
     },
     ...(problems.length
-      ? { unsupported: 'Some elections exceed entitlement or buy less than one whole share. Adjust the highlighted allocations before closing.' }
+      ? { unsupported: '部分优先认购金额超出了应享额度，或按本轮股价不足以认购 1 整股。交割前请调整高亮项。' }
       : leftover
-        ? { unsupported: 'The money left for other investors after the elected checks buys no whole share at the round price. Raise the round, or lower the elected checks.' }
+        ? { unsupported: '扣除已选优先认购金额后，留给其他投资人的余额按本轮股价不足 1 整股。请调高融资额或调减认购额。' }
         : {}),
     modelInputs: { ...inputs, financing },
     modelDate: asOf,
@@ -3072,7 +3061,7 @@ function modelRoundBase(db, { preMoney, investment, poolPct = 0, asOf }) {
   }
   // Indexed once each: the table is one row per holder, re-modeled on every keystroke.
   const holders = new Map(db.stakeholders.map((h) => [h.id, h]));
-  const holderName = (id) => holders.get(id)?.name || 'Unknown holder';
+  const holderName = (id) => holders.get(id)?.name || '未知持股人';
   const beforePct = new Map(before.rows.map((r) => [r.stakeholderId, r.pct]));
   const dilution = [];
   for (const [id, n] of afterCounts) {
@@ -3085,13 +3074,13 @@ function modelRoundBase(db, { preMoney, investment, poolPct = 0, asOf }) {
   }
   dilution.sort((a, b) => b.after - a.after || a.name.localeCompare(b.name));
   dilution.push({
-    stakeholderId: '__new__', name: 'New investors',
+    stakeholderId: '__new__', name: '新投资人',
     before: 0, after: postFD > 0 ? investorShares / postFD : 0,
   });
   const poolAfter = existingPool + poolAdd;
   if (poolAfter > 0) {
     dilution.push({
-      stakeholderId: '__pool__', name: 'Option pool (unallocated)',
+      stakeholderId: '__pool__', name: '期权池（未分配）',
       before: before.rows.find((r) => r.kind === 'pool')?.pct || 0,
       after: postFD > 0 ? poolAfter / postFD : 0,
     });
@@ -3661,7 +3650,7 @@ export function upcomingEvents(db, { from, horizonMonths = 12 } = {}) {
   const until = addMonthsISO(from, horizonMonths);
   if (!until) return [];
   const events = [];
-  const holderName = (id) => db.stakeholders.find((h) => h.id === id)?.name || 'Unknown holder';
+  const holderName = (id) => db.stakeholders.find((h) => h.id === id)?.name || '未知持股人';
 
   const push = (event) => {
     if (!event.date || event.date < from || event.date > until) return;
@@ -3911,7 +3900,7 @@ export function attentionItems(db, { asOf } = {}) {
   if (!asOf) return [];
   const items = [];
   const holders = new Map((db.stakeholders || []).map((h) => [h.id, h]));
-  const holderName = (id) => holders.get(id)?.name || 'Unknown holder';
+  const holderName = (id) => holders.get(id)?.name || '未知持股人';
 
   for (const s of db.securities) {
     if (s.kind === 'option') {
@@ -3928,10 +3917,10 @@ export function attentionItems(db, { asOf } = {}) {
           stakeholderId: s.stakeholderId,
           date: cutoff,
           quantity: unexercised,
-          title: `${s.label} expired`,
+          title: `${s.label} 已到期失效`,
           detail: postTermination
-            ? `${holderName(s.stakeholderId)}’s post-termination window closed`
-            : `${holderName(s.stakeholderId)}’s grant reached the end of its term`,
+            ? `${holderName(s.stakeholderId)} 的离职后行权窗口已关闭`
+            : `${holderName(s.stakeholderId)} 的期权授予已超过有效期`,
         });
       }
     }
@@ -3946,8 +3935,8 @@ export function attentionItems(db, { asOf } = {}) {
         stakeholderId: s.stakeholderId,
         date: s.expires,
         quantity: warrantRemaining(s, db.securities, s.expires),
-        title: `${s.label} expired`,
-        detail: `${holderName(s.stakeholderId)}’s warrant lapsed unexercised`,
+        title: `${s.label} 已到期失效`,
+        detail: `${holderName(s.stakeholderId)} 的认股权证逾期未行权`,
       });
     }
 
@@ -3960,19 +3949,12 @@ export function attentionItems(db, { asOf } = {}) {
         stakeholderId: s.stakeholderId,
         date: s.maturityDate,
         amount: convertibleValue(s, s.maturityDate),
-        title: `${s.label} matured`,
-        detail: `Held by ${holderName(s.stakeholderId)}`,
+        title: `${s.label} 已到期`,
+        detail: `持有人：${holderName(s.stakeholderId)}`,
       });
     }
 
     if (s.kind === 'rsu' || s.kind === 'option') {
-      /* Measured on the schedule as granted, the way the cancel sheet's own
-         default is: what had vested by the day the holder left is theirs,
-         and so is anything already settled or exercised. Cleared by
-         cancelling the rest, which is what the sheet offers. An award
-         granted after the departure was never theirs to forfeit on it, and
-         a grant whose window has already closed is listed as expired above,
-         where the cancel offered takes everything unexercised with it. */
       const units = s.kind === 'rsu';
       const left = holders.get(s.stakeholderId)?.departed || '';
       const granted = s.grantDate || s.date || '';
@@ -3991,9 +3973,8 @@ export function attentionItems(db, { asOf } = {}) {
             stakeholderId: s.stakeholderId,
             date: left,
             quantity: outstanding - earned,
-            title: `${s.label} still vests after a departure`,
-            detail: `${holderName(s.stakeholderId)} departed with ${units ? 'units' : 'options'} unvested, `
-              + `and the ${units ? 'award' : 'grant'} still holds them`,
+            title: `${s.label} 在持股人离职后仍在继续归属`,
+            detail: `${holderName(s.stakeholderId)} 离职时仍有未归属${units ? ' RSU 单位' : '期权'}，该授予尚未注销`,
           });
         }
       }
@@ -4009,16 +3990,13 @@ export function attentionItems(db, { asOf } = {}) {
           stakeholderId: s.stakeholderId,
           date: st.deadline,
           quantity: qty(s),
-          title: `${s.label} has no 83(b) election on file`,
-          detail: `The 30-day window for ${holderName(s.stakeholderId)} closed`,
+          title: `${s.label} 未登记 83(b) 税项申报`,
+          detail: `${holderName(s.stakeholderId)} 的 30 天法定申报窗口已过`,
         });
       }
     }
   }
 
-  /* A plan past its expiration date with shares still reserved under it:
-     nothing more can be granted from them, yet they go on sitting in the
-     fully diluted count until the plan is retired or extended. */
   for (const plan of plansOf(db.company)) {
     if (!planIsOpen(plan) || !plan.expires || plan.expires >= asOf) continue;
     const row = planBalances(db).plans.find((r) => r.planId === plan.id);
@@ -4029,8 +4007,8 @@ export function attentionItems(db, { asOf } = {}) {
       planId: plan.id,
       date: plan.expires,
       quantity: row.available,
-      title: `${plan.name} expired`,
-      detail: 'Its unallocated shares still count as fully diluted; retire the plan or extend it',
+      title: `${plan.name} 已到期`,
+      detail: '其未分配预留股数仍计入完全稀释股本，请停用或延期该计划',
     });
   }
 
@@ -4038,8 +4016,6 @@ export function attentionItems(db, { asOf } = {}) {
     if (!(cls.authorized > 0)) continue;
     const issued = issuedInClass(db.securities, cls.id);
     if (issued <= cls.authorized) continue;
-    /* The day the count was passed: the open certificates in date order,
-       until their running total went over. */
     let running = 0;
     let since = '';
     for (const s of db.securities.filter((x) => x.kind === 'shares' && x.classId === cls.id && !x.closedAt)
@@ -4055,8 +4031,8 @@ export function attentionItems(db, { asOf } = {}) {
       quantity: issued - cls.authorized,
       issued,
       authorized: cls.authorized,
-      title: `${cls.name} holds more shares than it is authorized to issue`,
-      detail: 'That is what a charter amendment is for; raise the authorized shares under Share classes once it is signed',
+      title: `${cls.name} 已发行股数超出授权股数上限`,
+      detail: '通常需通过章程修订提高授权股数；签署后请在“股份类别”中更新授权股数',
     });
   }
 
@@ -4067,11 +4043,11 @@ export function attentionItems(db, { asOf } = {}) {
       id: 'fmv-stale',
       date: fmv.roundSince ? fmv.roundSince.date : fmv.current.date,
       title: fmv.roundSince
-        ? 'The 409A predates your latest priced round'
-        : `The 409A on file is ${fmv.months} months old`,
+        ? '当前 409A 估值早于最近一次定价融资'
+        : `当前 409A 估值已过去 ${fmv.months} 个月`,
       detail: fmv.roundSince
-        ? 'Strikes granted against it are being checked against a stale number'
-        : 'Twelve months is the usual refresh trigger',
+        ? '后续授予期权的行权价正在与过期的估值进行比对'
+        : '行业通常每 12 个月更新一次 409A 估值',
     });
   }
 
@@ -4745,7 +4721,7 @@ function exitWaterfallAt(db, { exitValue, asOf, changeOfControl = false, unveste
     id: a.id,
     label: a.label,
     kind: a.kind,
-    name: holder(a.stakeholderId)?.name || 'Unknown holder',
+    name: holder(a.stakeholderId)?.name || '未知持股人',
     shares: a.shares,
     strike: a.strike,
     inMoney: inMoney.has(a.id),
@@ -4754,22 +4730,15 @@ function exitWaterfallAt(db, { exitValue, asOf, changeOfControl = false, unveste
   })).sort((a, b) => b.proceeds - a.proceeds || String(a.label).localeCompare(String(b.label)));
   const distributed = [...rows.values()].reduce((a, r) => a + r.proceeds, 0);
   const list = [...rows.values()]
-    /* Half a dollar, not an epsilon: right at a breakeven the residual can
-       be a fraction of a dollar, and a row whose whole-dollar figure reads
-       "$0" beside "<0.01%" is just noise - it counted in the holders the
-       table said the proceeds were distributed across. */
     .filter((r) => r.proceeds >= 0.5)
     .map((r) => ({
       ...r,
-      name: holder(r.stakeholderId)?.name || 'Unknown holder',
+      name: holder(r.stakeholderId)?.name || '未知持股人',
       kind: holder(r.stakeholderId)?.kind || 'other',
       pct: distributed > 0 ? r.proceeds / distributed : 0,
     }))
     .sort((a, b) => b.proceeds - a.proceeds || a.name.localeCompare(b.name));
 
-  /* Each convertible's election, the way the preferred classes card reports
-     theirs: it has to be visible that a SAFE took its money back rather than
-     shares, and what the other leg would have paid. */
   const convertibleRows = claims.map((c) => {
     const cashedOut = c.kind === 'note' || cashOut.has(c.id);
     const n = cashedOut ? 0 : (safeShares.get(c.id) || 0);
@@ -4778,7 +4747,7 @@ function exitWaterfallAt(db, { exitValue, asOf, changeOfControl = false, unveste
       id: c.id,
       label: c.label,
       kind: c.kind,
-      name: holder(c.stakeholderId)?.name || 'Unknown holder',
+      name: holder(c.stakeholderId)?.name || '未知持股人',
       value: c.value,
       elected: c.kind === 'note' ? 'repaid' : (cashedOut ? 'cash' : 'converted'),
       shares: n,
@@ -4859,27 +4828,13 @@ export function* exitBreakevenPoints(db, { asOf, changeOfControl = false, unvest
   if (debt > 0) {
     yield ({
       type: 'debt-repaid',
-      name: 'Convertible notes repaid',
-      detail: 'Below this, note principal and interest is not covered in full',
+      name: '可转债本息全额清偿点',
+      detail: '低于此退出估值时，可转债本金与利息无法获得全额清偿',
       exitValue: debt,
     });
   }
-  /* An upper bracket each conversion is guaranteed to flip under. Once the
-     stack is cleared, a share is worth at least the residual spread over
-     every share that could take part - so past
-     totalPreference + preference * (allShares / shares), converting must
-     beat the preference. Doubled for slack: a fixed ceiling would silently
-     drop the breakeven of a class holding a tiny sliver of the shares. */
   const allShares = fullyDiluted(db.securities, 0, { includePool: false });
-  /* Bisect for the exit value where `flips(exit)` first becomes true. The
-     bracket has to be one the flip is guaranteed to have happened inside. */
   const search = function* (hi, flips) {
-    /* The brackets below are guarantees about the shares on the cap table
-       today; the shares a converting SAFE takes at the exit are not among
-       them, and a SAFE converting into a large part of the company - a cap
-       typed short by a few zeros is the usual way - pushed a class's flip
-       past its bracket. The point was then dropped from the card without a
-       word. Widened, a few times over, before giving up. */
     let high = hi;
     let found = flips(high);
     yield;
@@ -4900,24 +4855,16 @@ export function* exitBreakevenPoints(db, { asOf, changeOfControl = false, unvest
   };
 
   if (totalPreference > 0) {
-    /* The notes come off the top first, so the stack clears that much later.
-       And a SAFE taking its money back ranks ahead of common - with the
-       preferred for a post-money SAFE, ahead of every share for a pre-money
-       one - so with SAFEs outstanding common earns nothing until those are
-       paid too - or until the exit is rich enough that they convert instead.
-       Which of the two happens first is the waterfall's own election, so the
-       point is read off the waterfall rather than summed: the first exit that
-       leaves anything to share. */
     const safeClaims = claims.filter((c) => c.kind === 'safe').reduce((a, c) => a + c.value, 0);
     const cleared = safeClaims > 0
       ? yield* search(debt + totalPreference + safeClaims + 1, (exit) => at(exit)?.residual > 1e-6)
       : null;
     yield ({
       type: 'stack-cleared',
-      name: 'Preference stack cleared',
+      name: '优先清算权全额覆盖点',
       detail: safeClaims > 0
-        ? 'Below this, everything goes to notes, preferred, and SAFEs taking their money back, and common gets nothing'
-        : 'Below this, everything goes to notes and preferred, and common gets nothing',
+        ? '低于此退出估值时，全部收益分配给可转债、优先股及选择收回本金的 SAFE，普通股分配为 0'
+        : '低于此退出估值时，全部收益分配给可转债与优先股，普通股分配为 0',
       exitValue: cleared ?? debt + totalPreference,
     });
   }
@@ -4929,26 +4876,17 @@ export function* exitBreakevenPoints(db, { asOf, changeOfControl = false, unvest
     if (flip === null) continue;
     yield ({
       type: 'converts',
-      name: `${p.name} converts`,
-      detail: 'Above this, converting to common beats taking the preference',
+      name: `${p.name} 转为普通股拐点`,
+      detail: '高于此退出估值时，转为普通股的收益高于主张清算优先权',
       exitValue: flip,
       classId: p.classId,
     });
   }
 
-  /* Where each SAFE flips from money back to converting. Below its flip the
-     residual cannot pay the conversion what the money-back leg would, so the
-     election is worth marking whatever the SAFE's terms are - a cap, a
-     discount, or neither. */
-  // The liquidity capitalization, pool excluded - the basis exitWaterfallAt divides a cap by.
   const fdPre = fullyDiluted(db.securities, db.company, { includePool: false });
   const claimTotal = claims.reduce((a, c) => a + c.value, 0);
   for (const c of claims) {
     if (c.kind !== 'safe' || c.value <= 0) continue;
-    /* A bracket the flip has certainly happened inside. A cap fixes the price
-       above which converting must win, so the exit that reaches that price is
-       the anchor; without one, a multiple of everything ranking ahead of the
-       residual is enough. */
     const capPrice = Number(c.security.valuationCap) > 0
       ? conversionPrice(c.security, Number.MAX_SAFE_INTEGER, fdPre, fdPre)
       : 0;
@@ -4958,8 +4896,8 @@ export function* exitBreakevenPoints(db, { asOf, changeOfControl = false, unvest
     if (flip === null) continue;
     yield ({
       type: 'safe-converts',
-      name: `${c.label} converts`,
-      detail: 'Above this, converting beats taking the money back',
+      name: `${c.label} 转股拐点`,
+      detail: '高于此退出估值时，转为股份的收益高于直接收回本金',
       exitValue: flip,
       securityId: c.id,
     });

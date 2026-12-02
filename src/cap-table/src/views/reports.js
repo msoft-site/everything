@@ -35,9 +35,9 @@ import {
 import { toCSV, downloadFile, todayISO, round2, monthsBetween } from '../lib/util.js';
 
 const TABS = [
-  { value: 'expense', label: 'Stock comp expense' },
-  { value: 'rule701', label: 'Rule 701' },
-  { value: 'form3921', label: 'Form 3921' },
+  { value: 'expense', label: '股权激励费用' },
+  { value: 'rule701', label: 'Rule 701 合规' },
+  { value: 'form3921', label: 'Form 3921 申报' },
 ];
 
 /* Rule 701's figures are written in US dollars whatever the company banks
@@ -70,8 +70,8 @@ export function reportsView() {
   let exporter = null;
   const exportBtn = el('button.btn.btn-ghost', {
     html: icon('download', 15, 2), onclick: () => exporter?.(),
-  }, ' Export CSV');
-  const setExporter = (fn, reason = 'Nothing to export yet') => {
+  }, ' 导出 CSV');
+  const setExporter = (fn, reason = '暂无可导出的数据') => {
     exporter = fn;
     exportBtn.disabled = !fn;
     if (fn) exportBtn.removeAttribute('title');
@@ -80,7 +80,7 @@ export function reportsView() {
 
   const body = el('div');
   const tabs = segmented(TABS, {
-    label: 'Report', value: tab, extraClass: 'seg-scroll',
+    label: '报表类型', value: tab, extraClass: 'seg-scroll',
     onSelect: (value) => { tab = value; render(); },
   });
 
@@ -100,11 +100,11 @@ export function reportsView() {
      button, its tabs, its period pickers and its Edit button, the way no
      other printable page here does. */
   return el('div', {},
-    viewHead('Reports', 'Stock comp expense, Rule 701, and Form 3921', el('div.no-print', {}, exportBtn)),
+    viewHead('财务与合规报表', '股权激励费用、Rule 701 与 Form 3921', el('div.no-print', {}, exportBtn)),
     el('div.no-print', { style: { marginBottom: '14px' } }, tabs),
     body,
     el('p.small.muted', { style: { textAlign: 'center', margin: '18px 0 20px' } },
-      'Cap Table is a tool, not accounting, tax, or legal advice. Confirm anything that matters with your auditor and counsel.'));
+      '股权架构表仅作管理工具使用，不构成会计、税务或法律意见。重要事项请与您的审计师及法律顾问核实。'));
 }
 
 /* ---------- Shared pieces ---------- */
@@ -113,9 +113,9 @@ export function reportsView() {
 function assumptionsCard(rows) {
   const editBtn = el('button.btn.btn-ghost.no-print', {
     html: icon('pencil', 15, 2), onclick: () => openReportingForm(),
-    'aria-label': 'Edit reporting assumptions',
+    'aria-label': '编辑报表假设',
     dataset: { focusKey: 'reports:assumptions' },
-  }, ' Edit');
+  }, ' 编辑');
   return el('div.settings-card', { style: { marginBottom: '16px' } },
     rows.map(([title, sub], i) => el('div.settings-row', {},
       el('div.grow', {}, el('div.t', {}, title), sub ? el('div.s', {}, sub) : null),
@@ -131,9 +131,9 @@ function holderLink(stakeholderId, sub = null) {
   });
 }
 
-const holderName = (id) => store.stakeholder(id)?.name || 'Unknown holder';
+const holderName = (id) => store.stakeholder(id)?.name || '未知股东';
 
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const plural = (n, unit) => `${n} ${unit}`;
 
 /* replaceChildren() writes a null child out as the word "null"; append()
    skips it, the way every other view here builds optional cards. */
@@ -151,36 +151,36 @@ function expenseTab({ setExporter }) {
   const awards = db.securities.filter((s) => s.kind === 'option' || s.kind === 'rsu');
 
   const assumptions = assumptionsCard([
-    ['Option valuation', reporting.volatility > 0
+    ['期权估值假设', reporting.volatility > 0
       ? [
-        `${reporting.volatility}% volatility`,
-        `${reporting.riskFreeRate}% risk-free rate`,
+        `波动率 ${reporting.volatility}%`,
+        `无风险利率 ${reporting.riskFreeRate}%`,
         reporting.expectedTermYears > 0
-          ? `${reporting.expectedTermYears}-year expected term`
-          : 'expected term by the simplified method',
+          ? `预期期限 ${reporting.expectedTermYears} 年`
+          : '采用简化法计算预期期限',
       ].join(' · ')
-      : 'Volatility and risk-free rate not set'],
-    ['Attribution', `${reporting.attribution === 'graded' ? 'Graded, tranche by tranche' : 'Straight-line over each award'}`
-      + ` · fiscal year ends in ${MONTH_NAMES[reporting.fiscalYearEnd - 1]}`],
+      : '尚未设置波动率与无风险利率'],
+    ['费用摊销方式', `${reporting.attribution === 'graded' ? '分批加速摊销（按归属期）' : '直线法摊销（按授予总额）'}`
+      + ` · 财年截止于${MONTH_NAMES[reporting.fiscalYearEnd - 1]}`],
   ]);
 
   if (!awards.length) {
-    setExporter(null, 'Grant an option or RSU first');
+    setExporter(null, '请先授予期权或 RSU');
     return [assumptions, el('div.card', {}, emptyState({
       icon: 'chart',
-      title: 'No awards to expense yet',
-      text: 'Option grants and RSU awards are valued on their grant date and their cost spread over vesting. Grant one and the schedule appears here.',
-      cta: 'Issue security',
+      title: '暂无可计提费用的激励授予',
+      text: '期权授予和 RSU 奖励会在授予日确定公允价值，并在归属期内分摊确认费用。签发一笔授予后，明细将显示于此。',
+      cta: '签发证券',
       onCta: () => openSecurityForm(),
     }))];
   }
   if (!expenseReady(db)) {
-    setExporter(null, 'Set the valuation assumptions first');
+    setExporter(null, '请先设置估值假设');
     return [assumptions, el('div.card', {}, emptyState({
       icon: 'landmark',
-      title: 'Set your valuation assumptions',
-      text: 'An option is valued with Black-Scholes, which needs an expected volatility and a risk-free rate. Your auditor or 409A provider will have both.',
-      cta: 'Set assumptions',
+      title: '设置估值假设',
+      text: '期权采用 Black-Scholes 模型估值，需要设置预期波动率与无风险利率。您的审计师或 409A 估值机构可提供这两项参数。',
+      cta: '设置假设',
       onCta: () => openReportingForm(),
     }))];
   }
@@ -201,17 +201,17 @@ function expenseTab({ setExporter }) {
     /* Two words per caveat, with the whole sentence on hover and in the CSV:
        a column of full sentences stacked the table three lines tall per row. */
     const FLAG_LABEL = {
-      'strike-as-fmv': 'Strike as share price',
-      'term-assumed': `${DEFAULT_CONTRACT_YEARS}-year term assumed`,
-      unvalued: 'No 409A at grant',
-      'service-at-grant': 'Service starts at grant (assumed)',
+      'strike-as-fmv': '以行权价作股价',
+      'term-assumed': `默认 ${DEFAULT_CONTRACT_YEARS} 年期限`,
+      unvalued: '授予日无 409A',
+      'service-at-grant': '默认授予日起算服务期',
     };
     /* What the cumulative column is through: the period's end, which is
        ahead of today for the current fiscal year, behind it for an earlier
        one - and "to date" only when the two coincide. Said either way, since
        a past period's figure is not what has been recognized by today. */
-    const recognized = period.end > today ? 'Recognized by period end'
-      : period.end < today ? 'Recognized through period end' : 'Recognized to date';
+    const recognized = period.end > today ? '期末累计已确认'
+      : period.end < today ? '截至期末已确认' : '截至今日已确认';
     const rows = report.rows.map((r) => {
       const s = r.security;
       const caveats = r.flags.map((f, i) => el('div.small.muted', { title: r.notes[i] || null }, FLAG_LABEL[f] || f));
@@ -222,16 +222,16 @@ function expenseTab({ setExporter }) {
       for (const f of r.forfeitures) {
         const inPeriod = f.date >= period.start && f.date <= period.end;
         caveats.push(el(`div.small${inPeriod ? '.warn' : '.muted'}`, {},
-          `${shares(f.quantity)} forfeited ${dateLong(f.date)}`));
+          `${dateLong(f.date)} 失效 ${shares(f.quantity)} 股`));
       }
       return el('tr', {},
         el('td', {}, holderLink(r.stakeholderId)),
         el('td', { style: { minWidth: '170px' } },
-          el('div', {}, el('span.kind-pill', {}, s.kind === 'rsu' ? 'RSU' : 'Options'), ` ${s.label}`),
+          el('div', {}, el('span.kind-pill', {}, s.kind === 'rsu' ? 'RSU' : '期权'), ` ${s.label}`),
           caveats),
         el('td', { style: { whiteSpace: 'nowrap' } }, dateLong(r.granted)),
         el('td.num', {}, shares(r.units)),
-        el('td.num', {}, r.perUnit === null ? el('span.warn', {}, 'Not valued') : sharePrice(r.perUnit)),
+        el('td.num', {}, r.perUnit === null ? el('span.warn', {}, '未估值') : sharePrice(r.perUnit)),
         el('td.num', {}, money(r.fairValue)),
         el(`td.num${r.expense < -0.005 ? '.neg' : ''}`, {}, money(r.expense)),
         el('td.num', {}, money(r.cumulative)),
@@ -241,11 +241,11 @@ function expenseTab({ setExporter }) {
     fill(resultWrap,
       el('div.stat-grid', {},
         statTile({
-          label: `Expense · ${period.label}`, icon: 'coins',
+          label: `本期费用 · ${period.label}`, icon: 'coins',
           value: moneyCompact(t.expense),
           sub: forfeitedRows
-            ? `${money(t.expense)} · ${plural(forfeitedRows, 'forfeiture')} reversed this period`
-            : `${money(t.expense)} · ${dateLong(period.start)} to ${dateLong(period.end)}`,
+            ? `${money(t.expense)} · 本期有 ${plural(forfeitedRows, '笔失效冲回')}`
+            : `${money(t.expense)} · ${dateLong(period.start)} 至 ${dateLong(period.end)}`,
         }),
         /* The current fiscal year is the default period and runs past
            today, so the figure is what will have been recognized by its end,
@@ -255,48 +255,46 @@ function expenseTab({ setExporter }) {
           label: recognized, icon: 'check',
           value: moneyCompact(t.cumulative),
           sub: period.end > today
-            ? `Through ${dateLong(period.end)} · ${plural(Math.max(1, monthsBetween(today, period.end)), 'month')} still to come`
-            : `Through ${dateLong(period.end)}`,
+            ? `截至 ${dateLong(period.end)} · 距期末尚余 ${plural(Math.max(1, monthsBetween(today, period.end)), '个月')}`
+            : `截至 ${dateLong(period.end)}`,
         }),
         statTile({
-          label: 'Unrecognized cost', icon: 'clock',
+          label: '未确认费用', icon: 'clock',
           value: moneyCompact(t.unrecognized),
           sub: t.unrecognized > 0
-            ? `Over ${t.remainingYears.toFixed(1)} years, weighted average`
-            : report.rows.length ? 'Every award granted is fully recognized'
-              : `No awards granted by ${dateLong(period.end)}`,
+            ? `加权平均剩余 ${t.remainingYears.toFixed(1)} 年`
+            : report.rows.length ? '全部已授予激励费用已确认完毕'
+              : `截至 ${dateLong(period.end)} 尚无激励授予`,
         }),
         statTile({
-          label: 'Grant-date fair value', icon: 'pie',
+          label: '授予日公允价值', icon: 'pie',
           value: moneyCompact(t.fairValue),
-          sub: plural(report.rows.length, 'award') + ' granted by the period end',
+          sub: `截至期末共授予 ${plural(report.rows.length, '笔激励')}`,
         })),
-      el('div.table-wrap', { tabindex: 0, role: 'region', 'aria-label': 'Stock-based compensation table' },
+      el('div.table-wrap', { tabindex: 0, role: 'region', 'aria-label': '股权激励费用明细表' },
         el('table.data', { style: { minWidth: '900px' } },
-          el('caption.visually-hidden', {}, `Stock-based compensation, ${period.label}`),
+          el('caption.visually-hidden', {}, `股权激励费用明细（${period.label}）`),
           el('thead', {}, el('tr', {},
-            th('Holder'), th('Award'), th('Granted'), th('Units', true),
-            th('Fair value per unit', true), th('Grant-date value', true),
-            th(`Expense ${period.label}`, true), th(recognized, true), th('Unrecognized', true))),
+            th('持有人'), th('授予项目'), th('授予日'), th('股数', true),
+            th('单位公允价值', true), th('授予日总价值', true),
+            th(`${period.label} 费用`, true), th(recognized, true), th('未确认费用', true))),
           el('tbody', {}, rows.length ? rows : el('tr', {}, el('td.muted', { colSpan: 9 },
-            `No awards granted by ${dateLong(period.end)}`))),
+            `截至 ${dateLong(period.end)} 尚无激励授予`))),
           el('tfoot', {}, el('tr', {},
-            el('td', { colSpan: 5 }, 'Total'),
+            el('td', { colSpan: 5 }, '合计'),
             el('td.num', {}, money(t.fairValue)),
             el(`td.num${t.expense < -0.005 ? '.neg' : ''}`, {}, money(t.expense)),
             el('td.num', {}, money(t.cumulative)),
             el('td.num', {}, money(t.unrecognized)))))),
       el('p.small.muted', { style: { marginTop: '12px' } },
-        'Grant-date fair value is Black-Scholes for options, with the 409A in force on the grant date as the share price and no dividends, '
-        + 'and the 409A price itself for RSUs. The expected term follows the simplified method unless a term is set, and a grant with no '
-        + `expiration is taken to run ${DEFAULT_CONTRACT_YEARS} years. Cost is attributed from the grant date, and a cancellation forfeits `
-        + 'whatever had not vested, reversing its cost in that period. Not modeled: modifications and repricings, performance conditions, '
-        + `liquidity conditions on RSUs, and tax effects. Amounts in ${code}.`));
+        '授予日公允价值计算规则：期权采用 Black-Scholes 模型（以授予日生效的 409A 估值作标的股价，假设无股息），RSU 直接采用授予日 409A 估值。'
+        + `若未单独设定预期期限，则按简化法测算；未设到期日的授予默认按 ${DEFAULT_CONTRACT_YEARS} 年合同期计算。费用自授予日起开始分摊，作废或失效时将冲回未归属部分的累计费用。`
+        + `本表暂未包含条款修改/重新定价、业绩归属条件、RSU 流动性触发条件及税务影响。金额单位：${code}。`));
 
     // Nothing to hand anyone for a period with no awards: the file would be
     // a header and a row of zeros.
     setExporter(report.rows.length ? () => exportExpense(report, period, reporting) : null,
-      `No awards granted by ${dateLong(period.end)}`);
+      `截至 ${dateLong(period.end)} 尚无激励授予`);
   }
 
   /* Named after the caption it sits beside, the way the cap table's date
@@ -304,14 +302,14 @@ function expenseTab({ setExporter }) {
      select announced as "Fiscal year" alone had no name a voice-control user
      could read off the screen. */
   const yearSelect = el('select.select', {
-    'aria-label': 'Period, fiscal year',
+    'aria-label': '会计期间，财年',
     onchange: (e) => { fyYear = Number(e.target.value); renderResult(); },
   }, years.map((y) => el('option', { value: String(y), selected: y === fyYear }, `FY${y}`)));
   const quarterSeg = segmented([
-    { value: 0, label: 'Full year' },
+    { value: 0, label: '全年' },
     { value: 1, label: 'Q1' }, { value: 2, label: 'Q2' }, { value: 3, label: 'Q3' }, { value: 4, label: 'Q4' },
   ], {
-    label: 'Period', value: quarter, extraClass: 'seg-scroll',
+    label: '会计期间', value: quarter, extraClass: 'seg-scroll',
     onSelect: (value) => { quarter = value; renderResult(); },
   });
 
@@ -319,7 +317,7 @@ function expenseTab({ setExporter }) {
   return [
     assumptions,
     el('div.asof-bar.no-print', {},
-      el('span.small.muted.asof-label', {}, 'Period'),
+      el('span.small.muted.asof-label', {}, '会计期间'),
       el('div.select-wrap', {}, yearSelect),
       quarterSeg),
     resultWrap,
@@ -328,20 +326,20 @@ function expenseTab({ setExporter }) {
 
 function exportExpense(report, period, reporting) {
   const code = currencyCode();
-  const term = reporting.expectedTermYears > 0 ? `${reporting.expectedTermYears}-year expected term` : 'simplified-method expected term';
+  const term = reporting.expectedTermYears > 0 ? `预期期限 ${reporting.expectedTermYears} 年` : '简化法预期期限';
   const rows = [
-    [`${store.company.name || 'Company'} - stock-based compensation (ASC 718) - ${period.label} - ${period.start} to ${period.end} - amounts in ${code}`],
-    [`Assumptions: ${reporting.volatility}% volatility, ${reporting.riskFreeRate}% risk-free rate, ${term}, ${reporting.attribution === 'graded' ? 'graded' : 'straight-line'} attribution, forfeitures as they occur`],
+    [`${store.company.name || '公司'} - 股权激励费用 (ASC 718) - ${period.label} - ${period.start} 至 ${period.end} - 币种 ${code}`],
+    [`估值假设：波动率 ${reporting.volatility}%，无风险利率 ${reporting.riskFreeRate}%，${term}，${reporting.attribution === 'graded' ? '分批加速摊销' : '直线法摊销'}，失效按实际发生冲回`],
     [],
-    ['Holder', 'Award', 'Type', 'Grant date', 'Units', `Fair value per unit (${code})`, `Grant-date fair value (${code})`,
-      `Expense ${period.label} (${code})`, `Recognized through ${period.end} (${code})`, `Unrecognized (${code})`,
-      'Remaining years', 'Forfeited on', 'Notes'],
+    ['持有人', '授予项目', '类型', '授予日', '股数', `单位公允价值 (${code})`, `授予日公允价值 (${code})`,
+      `${period.label} 费用 (${code})`, `截至 ${period.end} 累计已确认 (${code})`, `未确认费用 (${code})`,
+      '剩余摊销年限', '失效日期', '备注'],
   ];
   for (const r of report.rows) {
     rows.push([
       holderName(r.stakeholderId),
       r.security.label,
-      r.security.kind === 'rsu' ? 'RSU' : (r.security.optionType === 'iso' ? 'Options (ISO)' : 'Options (NSO)'),
+      r.security.kind === 'rsu' ? 'RSU' : (r.security.optionType === 'iso' ? '期权 (ISO)' : '期权 (NSO)'),
       r.granted,
       r.units,
       r.perUnit === null ? '' : r.perUnit.toFixed(4),
@@ -360,7 +358,7 @@ function exportExpense(report, period, reporting) {
     ]);
   }
   const t = report.totals;
-  rows.push(['Total', '', '', '', '', '', t.fairValue.toFixed(2), round2(t.expense), t.cumulative.toFixed(2),
+  rows.push(['合计', '', '', '', '', '', t.fairValue.toFixed(2), round2(t.expense), t.cumulative.toFixed(2),
     t.unrecognized.toFixed(2), t.unrecognized > 0 ? t.remainingYears.toFixed(2) : '', '', '']);
   downloadFile(`stock-comp-${period.label.replace(/\s+/g, '-')}.csv`, toCSV(rows), 'text/csv');
 }
@@ -374,18 +372,18 @@ function rule701Tab({ setExporter }) {
   const asOf = () => asOfInput || today;
 
   const assumptions = assumptionsCard([
-    ['Total assets', reporting.totalAssets > 0
-      ? `${moneyWhole(reporting.totalAssets)} at the last fiscal year end · fiscal year ends in ${MONTH_NAMES[reporting.fiscalYearEnd - 1]}`
-      : `Not set, so the 15%-of-assets ceiling is skipped · fiscal year ends in ${MONTH_NAMES[reporting.fiscalYearEnd - 1]}`],
+    ['总资产', reporting.totalAssets > 0
+      ? `上一财年末总资产 ${moneyWhole(reporting.totalAssets)} · 财年截止于${MONTH_NAMES[reporting.fiscalYearEnd - 1]}`
+      : `尚未设置（将跳过总资产 15% 上限测试）· 财年截止于${MONTH_NAMES[reporting.fiscalYearEnd - 1]}`],
   ]);
 
   if (!compensatorySales(db).length) {
-    setExporter(null, 'No compensatory sales to report');
+    setExporter(null, '暂无可申报的薪酬性股权授予记录');
     return [assumptions, el('div.card', {}, emptyState({
       icon: 'landmark',
-      title: 'No compensatory sales yet',
-      text: 'Rule 701 counts option grants at their strike, RSU awards at the 409A price, and stock sold to employees and advisors. Grant one and the trailing twelve months appear here.',
-      cta: 'Issue security',
+      title: '暂无薪酬性股权授予',
+      text: 'Rule 701 统计授予员工和顾问的期权（按行权价）、RSU（按 409A 估值）以及直接售股。签发一笔后，滚动 12 个月的数据将显示于此。',
+      cta: '签发证券',
       onCta: () => openSecurityForm(),
     }))];
   }
@@ -396,104 +394,103 @@ function rule701Tab({ setExporter }) {
     const report = rule701Report(db, { asOf: asOf() });
     const { limits, passes } = report;
     const foreign = report.currency !== 'USD';
-    const via = passes.floor ? `Under the ${usd.format(RULE_701.floor)} floor`
-      : passes.assets ? 'Under 15% of total assets'
-        : passes.classShares ? 'Under 15% of the outstanding class'
-          : 'Over every ceiling';
+    const via = passes.floor ? `低于 ${usd.format(RULE_701.floor)} 豁免下限`
+      : passes.assets ? '低于总资产的 15%'
+        : passes.classShares ? '低于该类别已发行股本的 15%'
+          : '已超出全部上限';
 
     const check = (ok, text, detail) => el('div.activity-item', {},
       el(`span.activity-ic${ok === null ? '' : ok ? '.pos' : '.neg'}`, {
         html: icon(ok === null ? 'info' : ok ? 'check' : 'x', 15, 2.2),
       }),
       el('span.grow', {}, el('div', {}, text), detail ? el('div.small.muted', {}, detail) : null),
-      el(`span.activity-time${ok === false ? '.warn' : ''}`, {}, ok === null ? 'Not set' : ok ? 'Within' : 'Exceeded'));
+      el(`span.activity-time${ok === false ? '.warn' : ''}`, {}, ok === null ? '未设置' : ok ? '符合' : '已超出'));
 
     const salesRows = report.sales.map((s) => el('tr', {},
       el('td', {}, dateLong(s.date)),
       el('td', {}, holderLink(s.stakeholderId)),
       el('td', {},
-        el('span.kind-pill', {}, s.security.kind === 'option' ? 'Options' : s.security.kind === 'rsu' ? 'RSU' : 'Shares'),
+        el('span.kind-pill', {}, s.security.kind === 'option' ? '期权' : s.security.kind === 'rsu' ? 'RSU' : '股份'),
         ` ${s.security.label}`),
       el('td.num', {}, shares(s.shares)),
-      el('td.num', {}, s.price === null ? el('span.warn', {}, 'No 409A at grant') : money(s.price)),
-      el('td', {}, s.basis === 'strike' ? 'Strike at grant' : s.basis === 'fmv' ? '409A at grant' : 'Issue price')));
+      el('td.num', {}, s.price === null ? el('span.warn', {}, '授予日无 409A') : money(s.price)),
+      el('td', {}, s.basis === 'strike' ? '授予日行权价' : s.basis === 'fmv' ? '授予日 409A 估值' : '发行价')));
 
     const flagged = report.history.filter((h) => !h.compliant || h.disclosureRequired);
 
     fill(resultWrap,
       el('div.stat-grid', {},
         statTile({
-          label: 'Sales price, trailing 12 months', icon: 'coins',
+          label: '近 12 个月累计发售总额', icon: 'coins',
           value: moneyCompact(report.salesPrice),
-          sub: `${sharesLabel(report.sharesSold)} · ${dateLong(report.windowStart)} to ${dateLong(report.asOf)}`,
+          sub: `${sharesLabel(report.sharesSold)} · ${dateLong(report.windowStart)} 至 ${dateLong(report.asOf)}`,
         }),
         statTile({
-          label: 'Exemption', icon: 'shield',
-          value: report.compliant ? 'Within' : 'Exceeded',
+          label: '豁免合规状态', icon: 'shield',
+          value: report.compliant ? '符合' : '已超出',
           sub: via,
         }),
         statTile({
-          label: 'Disclosure threshold', icon: 'alert',
-          value: report.disclosureRequired ? 'Crossed' : usdCompact.format(Math.max(0, RULE_701.disclosure - report.salesPrice)),
+          label: '增强披露门槛', icon: 'alert',
+          value: report.disclosureRequired ? '已触发' : usdCompact.format(Math.max(0, RULE_701.disclosure - report.salesPrice)),
           sub: report.disclosureRequired
-            ? 'Financial statements and risk factors go to every recipient'
-            : `Of headroom under ${usdCompact.format(RULE_701.disclosure)} in any twelve months`,
+            ? '需向每位受让人提供财务报表与风险因素披露'
+            : `距离任意 12 个月 ${usdCompact.format(RULE_701.disclosure)} 门槛的剩余额度`,
         }),
         report.peak ? statTile({
-          label: 'Highest trailing total', icon: 'trending-up',
+          label: '历史滚动 12 个月峰值', icon: 'trending-up',
           value: moneyCompact(report.peak.salesPrice),
-          sub: `Twelve months ending ${dateLong(report.peak.date)}`,
+          sub: `截至 ${dateLong(report.peak.date)} 的 12 个月`,
         }) : null),
 
       el('div.card', { style: { marginBottom: '16px' } },
-        el('h2.card-title', {}, 'Ceilings'),
+        el('h2.card-title', {}, '合规上限测试'),
         el('p.card-sub', { style: { marginBottom: '6px' } },
-          'Any one of the three is enough. The outstanding class is measured at the last fiscal year end, as the rule directs'),
+          '满足以下任意一项即可。按规则要求，已发行股份类别按上一财年末口径计量'),
         el('div.activity-list', {},
-          check(passes.floor, `${usd.format(RULE_701.floor)} in any twelve months`,
-            `Aggregate sales price ${money(report.salesPrice)}`),
-          check(limits.assets === null ? null : passes.assets, '15% of total assets',
+          check(passes.floor, `任意 12 个月不超过 ${usd.format(RULE_701.floor)}`,
+            `累计发售总价 ${money(report.salesPrice)}`),
+          check(limits.assets === null ? null : passes.assets, '不超过总资产的 15%',
             limits.assets === null
-              ? 'Record total assets in the assumptions to test this ceiling'
-              : `${moneyWhole(limits.assets)} against ${money(report.salesPrice)} sold`),
-          check(passes.classShares, '15% of the outstanding class',
-            `${sharesLabel(limits.classShares)} against ${shares(report.sharesSold)} sold · `
-            + `${shares(report.classOutstanding)} outstanding on ${dateLong(report.measuredAt)}, warrants included, Rule 701 options excluded`)),
+              ? '请在报表假设中录入总资产以启用此项测试'
+              : `上限 ${moneyWhole(limits.assets)}，当前已发售 ${money(report.salesPrice)}`),
+          check(passes.classShares, '不超过该类别已发行股本的 15%',
+            `上限 ${sharesLabel(limits.classShares)}，当前已发售 ${shares(report.sharesSold)} 股 · `
+            + `截至 ${dateLong(report.measuredAt)} 已发行 ${shares(report.classOutstanding)} 股（含认股权证，不含 Rule 701 期权）`)),
         foreign ? el('p.small.warn', { style: { marginTop: '10px' } },
-          `Your figures are in ${report.currency}. The rule’s thresholds are in US dollars and are not converted here.`) : null,
+          `当前数据币种为 ${report.currency}，而 Rule 701 法定门槛以美元计价，此处未做汇率换算。`) : null,
         report.unpriced > 0 ? el('p.small.warn', { style: { marginTop: '10px' } },
-          `${plural(report.unpriced, 'RSU award')} in the window had no 409A in force on the grant date and ${report.unpriced === 1 ? 'is' : 'are'} counted at nothing above.`) : null),
+          `统计窗口内有 ${plural(report.unpriced, '笔 RSU')} 在授予日无有效 409A 估值，上述金额暂按 0 计入。`) : null),
 
-      el('div.table-wrap', { tabindex: 0, role: 'region', 'aria-label': 'Compensatory sales table' },
+      el('div.table-wrap', { tabindex: 0, role: 'region', 'aria-label': '薪酬性股权发售明细表' },
         el('table.data', { style: { minWidth: '720px' } },
-          el('caption.visually-hidden', {}, `Compensatory sales in the twelve months ending ${report.asOf}`),
+          el('caption.visually-hidden', {}, `截至 ${report.asOf} 的 12 个月薪酬性股权发售明细`),
           el('thead', {}, el('tr', {},
-            th('Date'), th('Holder'), th('Security'), th('Shares', true), th('Sales price', true), th('Measured at'))),
+            th('日期'), th('持有人'), th('证券'), th('股数', true), th('发售总价', true), th('计量依据'))),
           el('tbody', {}, salesRows.length ? salesRows : el('tr', {}, el('td.muted', { colSpan: 6 },
-            'No compensatory sales in this window'))),
+            '该统计窗口内无薪酬性股权发售记录'))),
           el('tfoot', {}, el('tr', {},
-            el('td', { colSpan: 3 }, 'Trailing twelve months'),
+            el('td', { colSpan: 3 }, '近 12 个月合计'),
             el('td.num', {}, shares(report.sharesSold)),
             el('td.num', {}, money(report.salesPrice)),
             el('td', {}, ''))))),
 
       flagged.length ? el('div.card', { style: { marginTop: '16px' } },
-        el('h2.card-title', {}, 'Windows that needed attention'),
+        el('h2.card-title', {}, '需关注的统计窗口'),
         el('p.card-sub', { style: { marginBottom: '6px' } },
-          'The rule binds on every consecutive twelve-month period, so each sale date closes one'),
+          'Rule 701 适用于任意连续 12 个月期间，因此每笔发售日都会形成一个滚动窗口'),
         el('div.activity-list', {}, flagged.map((h) => el('div.activity-item', {},
           el('span.activity-ic.neg', { html: icon('alert', 15, 2.2) }),
-          el('span.grow', {}, `Twelve months ending ${dateLong(h.date)} · ${money(h.salesPrice)} · ${sharesLabel(h.sharesSold)}`),
+          el('span.grow', {}, `截至 ${dateLong(h.date)} 的 12 个月 · ${money(h.salesPrice)} · ${sharesLabel(h.sharesSold)}`),
           el('span.activity-time.warn', {}, [
-            !h.compliant ? 'over every ceiling' : null,
-            h.disclosureRequired ? 'disclosure' : null,
+            !h.compliant ? '超出全部上限' : null,
+            h.disclosureRequired ? '需增强披露' : null,
           ].filter(Boolean).join(' · ')))))) : null,
 
       el('p.small.muted', { style: { marginTop: '12px' } },
-        'Options count at their strike on the grant date, not on exercise; RSUs at the 409A in force on the grant date; stock sold to employees '
-        + 'and advisors at its issue price. Founder stock and investor rounds are not compensatory, and SAFEs and notes have no share count '
-        + 'until a round prices them, so they are left out of the outstanding class. Over the disclosure threshold, option holders must '
-        + 'receive the disclosure a reasonable time before they exercise.'));
+        '期权按授予日行权价计量（而非行权日）；RSU 按授予日生效的 409A 估值计量；直接向员工及顾问出售的股份按发行价计量。'
+        + '创始人股份与机构融资轮次不计入薪酬性发售；SAFE 与可转债在定价融资前无明确股数，因此不计入已发行类别基数。'
+        + '一旦超出增强披露门槛，期权持有人必须在行权前的合理时间内收到财务与风险披露文件。'));
 
     setExporter(() => exportRule701(report));
   }
@@ -506,7 +503,7 @@ function rule701Tab({ setExporter }) {
     if (value && !/^(19|2\d)\d\d-\d\d-\d\d$/.test(value)) return;
     asOfInput = value && value !== today ? value : '';
     dateInput.value = asOf();
-    status.textContent = asOfInput ? `Twelve months ending ${dateLong(asOfInput)}` : 'Twelve months ending today';
+    status.textContent = asOfInput ? `截至 ${dateLong(asOfInput)} 的 12 个月` : '截至今日的 12 个月';
     /* The button hides itself once today is back in force, and a hidden
        control cannot hold focus: pressed by keyboard, it dropped focus on
        the document body. The date field it puts right is where focus goes. */
@@ -515,20 +512,20 @@ function rule701Tab({ setExporter }) {
     renderResult();
   };
   const dateInput = el('input.input.asof-input', {
-    type: 'date', value: asOf(), 'aria-label': 'Twelve months ending on this date',
+    type: 'date', value: asOf(), 'aria-label': '12 个月统计截止日期',
     onchange: (e) => setAsOf(e.target.value),
   });
   /* Built once and shown only while a past date is in force: deciding at
      build time left the way back invisible after the first date picked. */
   const todayBtn = el('button.btn.btn-ghost', {
     hidden: !asOfInput, onclick: () => setAsOf(''),
-  }, 'Back to today');
+  }, '回到今日');
 
   renderResult();
   return [
     assumptions,
     el('div.asof-bar.no-print', {},
-      el('span.small.muted.asof-label', {}, 'Twelve months ending'),
+      el('span.small.muted.asof-label', {}, '统计截止日（近 12 个月）'),
       dateInput,
       todayBtn),
     status,
@@ -540,31 +537,31 @@ function exportRule701(report) {
   const code = currencyCode();
   const { limits, passes } = report;
   const rows = [
-    [`${store.company.name || 'Company'} - Rule 701 - twelve months ending ${report.asOf} (${report.windowStart} to ${report.asOf}) - amounts in ${code}`],
-    [`Aggregate sales price ${report.salesPrice.toFixed(2)}; shares sold ${report.sharesSold}; `
-      + `${usd.format(RULE_701.floor)} floor ${passes.floor ? 'within' : 'exceeded'}; `
-      + `15% of total assets ${limits.assets === null ? 'not set' : `${limits.assets.toFixed(2)} ${passes.assets ? 'within' : 'exceeded'}`}; `
-      + `15% of outstanding class ${limits.classShares} shares (${report.classOutstanding} outstanding on ${report.measuredAt}) ${passes.classShares ? 'within' : 'exceeded'}; `
-      + `disclosure threshold ${usd.format(RULE_701.disclosure)} ${report.disclosureRequired ? 'crossed' : 'not crossed'}`],
+    [`${store.company.name || '公司'} - Rule 701 - 截至 ${report.asOf} 的 12 个月 (${report.windowStart} 至 ${report.asOf}) - 币种 ${code}`],
+    [`累计发售总价 ${report.salesPrice.toFixed(2)}；累计发售股数 ${report.sharesSold}；`
+      + `${usd.format(RULE_701.floor)} 豁免下限${passes.floor ? '符合' : '超出'}；`
+      + `总资产 15% 上限${limits.assets === null ? '未设置' : `${limits.assets.toFixed(2)}（${passes.assets ? '符合' : '超出'}）`}；`
+      + `已发行类别 15% 上限 ${limits.classShares} 股（${report.measuredAt} 已发行 ${report.classOutstanding} 股）${passes.classShares ? '符合' : '超出'}；`
+      + `增强披露门槛 ${usd.format(RULE_701.disclosure)} ${report.disclosureRequired ? '已触发' : '未触发'}`],
     [],
-    ['Date', 'Holder', 'Security', 'Type', 'Shares', `Sales price (${code})`, 'Measured at'],
+    ['日期', '持有人', '证券', '类型', '股数', `发售总价 (${code})`, '计量依据'],
   ];
   for (const s of report.sales) {
     rows.push([
       s.date,
       holderName(s.stakeholderId),
       s.security.label,
-      s.security.kind === 'option' ? 'Options' : s.security.kind === 'rsu' ? 'RSU' : 'Shares',
+      s.security.kind === 'option' ? '期权' : s.security.kind === 'rsu' ? 'RSU' : '股份',
       s.shares,
       s.price === null ? '' : s.price.toFixed(2),
-      s.basis === 'strike' ? 'Strike at grant' : s.basis === 'fmv' ? '409A at grant' : 'Issue price',
+      s.basis === 'strike' ? '授予日行权价' : s.basis === 'fmv' ? '授予日 409A 估值' : '发行价',
     ]);
   }
   if (report.history.length) {
-    rows.push([], ['Trailing twelve months ending on each sale date'],
-      ['Window ends', `Sales price (${code})`, 'Shares sold', 'Within a ceiling', 'Disclosure required']);
+    rows.push([], ['各发售日对应的滚动 12 个月窗口'],
+      ['窗口截止日', `发售总价 (${code})`, '发售股数', '是否符合上限', '是否需增强披露']);
     for (const h of report.history) {
-      rows.push([h.date, h.salesPrice.toFixed(2), h.sharesSold, h.compliant ? 'yes' : 'no', h.disclosureRequired ? 'yes' : 'no']);
+      rows.push([h.date, h.salesPrice.toFixed(2), h.sharesSold, h.compliant ? '是' : '否', h.disclosureRequired ? '是' : '否']);
     }
   }
   downloadFile(`rule-701-${report.asOf}.csv`, toCSV(rows), 'text/csv');
@@ -579,11 +576,11 @@ function form3921Tab({ setExporter }) {
   const all = form3921Report(db, { year: thisYear });
 
   if (!all.years.length && !all.undated.length) {
-    setExporter(null, 'No ISO exercises to report');
+    setExporter(null, '暂无需要申报的 ISO 行权记录');
     return el('div.card', {}, emptyState({
       icon: 'landmark',
-      title: 'No ISO exercises to report',
-      text: 'Form 3921 is filed for every exercise of an incentive stock option. Mark a grant as an ISO and record its exercises with a certificate, and the rows appear here.',
+      title: '暂无 ISO 行权记录',
+      text: '激励性股票期权 (ISO) 每次行权均需申报 Form 3921。将期权授予标记为 ISO 并签发对应的行权股份凭证后，申报明细将显示于此。',
     }));
   }
 
@@ -604,88 +601,87 @@ function form3921Tab({ setExporter }) {
 
     const rows = report.rows.map((r) => el('tr', {},
       el('td', {}, holderLink(r.stakeholderId, store.stakeholder(r.stakeholderId)?.email || null)),
-      el('td', {}, el('div', {}, r.grant.label), el('div.small.muted', {}, `Granted ${dateLong(r.grantDate)}`)),
-      el('td', {}, dateLong(r.exerciseDate), r.early ? el('div.small.muted', {}, 'Early exercise') : null),
+      el('td', {}, el('div', {}, r.grant.label), el('div.small.muted', {}, `授予于 ${dateLong(r.grantDate)}`)),
+      el('td', {}, dateLong(r.exerciseDate), r.early ? el('div.small.muted', {}, '提前行权') : null),
       el('td.num', {}, sharePrice(r.strike)),
-      el('td.num', {}, r.fmv === null ? el('span.warn', {}, 'No 409A on file') : sharePrice(r.fmv)),
+      el('td.num', {}, r.fmv === null ? el('span.warn', {}, '无 409A 估值') : sharePrice(r.fmv)),
       el('td.num', {}, shares(r.shares)),
       el('td', {}, r.certificate.label)));
 
     fill(resultWrap,
       el('div.stat-grid', {},
         statTile({
-          label: `ISO exercises in ${report.year}`, icon: 'file-text',
+          label: `${report.year} 年 ISO 行权笔数`, icon: 'file-text',
           value: String(report.rows.length),
-          sub: report.rows.length ? 'One Form 3921 per exercise, per holder' : 'Nothing to file for this year',
+          sub: report.rows.length ? '每位持有人每次行权对应一份 Form 3921' : '该年度暂无需要申报的记录',
         }),
         statTile({
-          label: 'Shares transferred', icon: 'table',
+          label: '行权转让股数', icon: 'table',
           value: shares(report.shares),
-          sub: 'Box 5, across every exercise',
+          sub: '第 5 栏（全部行权合计）',
         }),
         statTile({
-          label: 'Furnish Copy B by', icon: 'calendar',
+          label: '向持有人提供 Copy B 截止日', icon: 'calendar',
           value: dateLong(d.furnish),
-          sub: report.rows.length && furnishPast ? 'Past due for holders who have not received theirs' : 'To each holder who exercised',
+          sub: report.rows.length && furnishPast ? '尚未收到的持有人已逾期' : '发送给每位行权持有人',
         }),
         statTile({
-          label: 'File Copy A by', icon: 'landmark',
+          label: '向 IRS 申报 Copy A 截止日', icon: 'landmark',
           value: dateLong(d.filePaper),
-          sub: `On paper · ${dateLong(d.fileElectronic)} electronically`,
+          sub: `纸质申报 · 电子申报截止 ${dateLong(d.fileElectronic)}`,
         })),
 
       report.missingFmv > 0 ? el('div.card', { style: { marginBottom: '16px' } },
         el('div.row', { style: { justifyContent: 'space-between', flexWrap: 'wrap' } },
           el('div.grow', {},
             el('div', { style: { fontWeight: 560 } },
-              `${plural(report.missingFmv, 'exercise')} had no 409A in force on the exercise date`),
-            el('div.small.muted', {}, 'Box 4 wants the fair market value per share that day. Record the valuation that covered it.')),
-          el('button.btn.btn-ghost.no-print', { html: icon('scale', 15, 2), onclick: () => openValuationForm() }, ' Record a 409A'))) : null,
+              `有 ${plural(report.missingFmv, '笔行权')} 在行权日缺少有效的 409A 估值`),
+            el('div.small.muted', {}, '第 4 栏需填写行权当日的每股公允市场价值，请补录覆盖该日期的 409A 估值。')),
+          el('button.btn.btn-ghost.no-print', { html: icon('scale', 15, 2), onclick: () => openValuationForm() }, ' 记录 409A 估值'))) : null,
 
-      el('div.table-wrap', { tabindex: 0, role: 'region', 'aria-label': 'Form 3921 table' },
+      el('div.table-wrap', { tabindex: 0, role: 'region', 'aria-label': 'Form 3921 申报明细表' },
         el('table.data', { style: { minWidth: '780px' } },
-          el('caption.visually-hidden', {}, `Form 3921 rows for ${report.year}`),
+          el('caption.visually-hidden', {}, `${report.year} 年 Form 3921 明细`),
           el('thead', {}, el('tr', {},
-            th('Holder'), th('Grant · box 1'), th('Exercised · box 2'), th('Exercise price · box 3', true),
-            th('FMV at exercise · box 4', true), th('Shares · box 5', true), th('Certificate'))),
+            th('持有人'), th('授予 · 第 1 栏'), th('行权 · 第 2 栏'), th('行权价 · 第 3 栏', true),
+            th('行权日 FMV · 第 4 栏', true), th('股数 · 第 5 栏', true), th('股份凭证'))),
           el('tbody', {}, rows.length ? rows : el('tr', {}, el('td.muted', { colSpan: 7 },
-            `No ISO exercises recorded in ${report.year}`))),
+            `${report.year} 年暂无 ISO 行权记录`))),
           rows.length ? el('tfoot', {}, el('tr', {},
-            el('td', { colSpan: 5 }, `${plural(report.rows.length, 'exercise')}`),
+            el('td', { colSpan: 5 }, `共 ${plural(report.rows.length, '笔行权')}`),
             el('td.num', {}, shares(report.shares)),
             el('td', {}, ''))) : null)),
 
       report.undated.length ? el('div.card', { style: { marginTop: '16px' } },
-        el('h2.card-title', {}, 'Exercises with no certificate'),
+        el('h2.card-title', {}, '尚未签发凭证的行权记录'),
         el('p.card-sub', { style: { marginBottom: '6px' } },
-          'These were recorded on the grant alone, so nothing dates them or says what was paid. Issue the certificate and they join the year it belongs to'),
+          '以下行权仅记录在期权授予上，尚无具体行权日期与实付金额。签发股份凭证后即可归入对应年度申报'),
         el('div.activity-list', {}, report.undated.map((u) => el('div.activity-item', {},
           el('span.activity-ic.neg', { html: icon('alert', 15, 2.2) }),
-          el('span.grow', {}, `${u.grant.label} · ${shares(u.quantity)} exercised by ${holderName(u.grant.stakeholderId)}`),
+          el('span.grow', {}, `${u.grant.label} · ${holderName(u.grant.stakeholderId)} 已行权 ${shares(u.quantity)} 股`),
           /* The one action that resolves the row: the grant's own edit sheet
              has no exercise fields, so "Open" led nowhere. */
           el('button.btn.btn-ghost.no-print', {
-            title: 'Issue the certificate for this exercise',
+            title: '为此笔行权签发股份凭证',
             onclick: () => openCertifyForm(u.grant),
-          }, 'Issue certificate'))))) : null,
+          }, '签发凭证'))))) : null,
 
       el('p.small.muted', { style: { marginTop: '12px' } },
-        'Box 3 is the strike the certificate was issued at and box 4 the 409A in force on the exercise date. Box 6 is left blank when the '
-        + 'corporation itself transferred the shares. The company’s EIN and each holder’s taxpayer number and address come from your payroll '
-        + 'records. NSO exercises are not reported on Form 3921; their spread runs through payroll instead.'));
+        '第 3 栏为凭证签发时的行权价，第 4 栏为行权日生效的 409A 估值；若由公司直接转让股份，第 6 栏留空。'
+        + '公司 EIN 及每位持有人的纳税人识别号与地址需从薪酬/人事档案中补充。NSO 行权不通过 Form 3921 申报，其行权价差直接计入薪酬所得。'));
 
-    setExporter(report.rows.length ? () => exportForm3921(report) : null, `No ISO exercises recorded in ${report.year}`);
+    setExporter(report.rows.length ? () => exportForm3921(report) : null, `${report.year} 年暂无 ISO 行权记录`);
   }
 
   const yearSelect = el('select.select', {
-    'aria-label': 'Calendar year',
+    'aria-label': '日历年度',
     onchange: (e) => { year3921 = Number(e.target.value); renderResult(); },
-  }, years.map((y) => el('option', { value: String(y), selected: y === year3921 }, String(y))));
+  }, years.map((y) => el('option', { value: String(y), selected: y === year3921 }, `${y} 年`)));
 
   renderResult();
   return [
     el('div.asof-bar.no-print', {},
-      el('span.small.muted.asof-label', {}, 'Calendar year'),
+      el('span.small.muted.asof-label', {}, '日历年度'),
       el('div.select-wrap', {}, yearSelect)),
     resultWrap,
   ];
@@ -694,17 +690,17 @@ function form3921Tab({ setExporter }) {
 function exportForm3921(report) {
   const code = currencyCode();
   const rows = [
-    [`${store.company.name || 'Company'} - Form 3921 - ISO exercises in ${report.year} - amounts in ${code}`],
-    [`Furnish Copy B to holders by ${report.deadlines.furnish}; file Copy A by ${report.deadlines.filePaper} on paper or ${report.deadlines.fileElectronic} electronically`],
+    [`${store.company.name || '公司'} - Form 3921 - ${report.year} 年 ISO 行权明细 - 币种 ${code}`],
+    [`向持有人提供 Copy B 截止日：${report.deadlines.furnish}；向 IRS 申报 Copy A 截止日：纸质 ${report.deadlines.filePaper} / 电子 ${report.deadlines.fileElectronic}`],
     [],
-    ['Holder', 'Email', 'Box 1 Date option granted', 'Box 2 Date option exercised',
-      `Box 3 Exercise price per share (${code})`, `Box 4 Fair market value per share on exercise date (${code})`,
-      'Box 5 Number of shares transferred', 'Grant', 'Certificate', 'Early exercise'],
+    ['持有人', '邮箱', '第 1 栏 期权授予日', '第 2 栏 期权行权日',
+      `第 3 栏 每股行权价 (${code})`, `第 4 栏 行权日每股公允价值 (${code})`,
+      '第 5 栏 转让股数', '期权授予', '股份凭证', '是否提前行权'],
   ];
   for (const r of report.rows) {
     const holder = store.stakeholder(r.stakeholderId);
     rows.push([
-      holder?.name || 'Unknown holder',
+      holder?.name || '未知股东',
       holder?.email || '',
       r.grantDate,
       r.exerciseDate,
@@ -713,7 +709,7 @@ function exportForm3921(report) {
       r.shares,
       r.grant.label,
       r.certificate.label,
-      r.early ? 'yes' : 'no',
+      r.early ? '是' : '否',
     ]);
   }
   downloadFile(`form-3921-${report.year}.csv`, toCSV(rows), 'text/csv');

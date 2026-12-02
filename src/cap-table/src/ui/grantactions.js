@@ -49,28 +49,29 @@ const invalid = (input, message) => {
  * The refusal names the day either way. See exerciseRoom.
  */
 const ROOM_WORDS = {
-  option: { verb: 'exercised', event: 'exercise' },
-  unit: { verb: 'settled', event: 'settlement' },
+  option: { verb: '行权', event: '行权', noun: '份期权' },
+  unit: { verb: '结算', event: '结算', noun: '份 RSU' },
 };
 function roomMessage({ room, on }, when, noun) {
-  const { verb, event } = ROOM_WORDS[noun];
+  const { verb, event, noun: label } = ROOM_WORDS[noun];
   if (on > when) {
-    return `${room > 0 ? `Only ${countLabel(room, noun)} can be` : 'Nothing can be'} ${verb} on ${dateLong(when)} `
-      + `without putting the ${event} of ${dateLong(on)} ahead of its vesting`;
+    return room > 0
+      ? `${dateLong(when)} 最多仅可${verb} ${countLabel(room, label)}，否则将导致 ${dateLong(on)} 的${event}超出当日已归属额度`
+      : `${dateLong(when)} 无法${verb}，否则将导致 ${dateLong(on)} 的${event}超出当日已归属额度`;
   }
   return room > 0
-    ? `Only ${countLabel(room, noun)} ${room === 1 ? 'was' : 'were'} vested and un${verb} on ${dateLong(when)}`
-    : `Nothing was vested on ${dateLong(when)}`;
+    ? `截至 ${dateLong(when)}，仅有 ${countLabel(room, label)}已归属且未${verb}`
+    : `截至 ${dateLong(when)} 尚未有任何份额归属`;
 }
 
 /* ---------- Action sheet ---------- */
 
 const STATUS_LABEL = {
-  active: 'Active',
-  'partially-exercised': 'Partially exercised',
-  exercised: 'Fully exercised',
-  cancelled: 'Cancelled',
-  expired: 'Expired',
+  active: '有效',
+  'partially-exercised': '部分行权',
+  exercised: '已全部行权',
+  cancelled: '已注销',
+  expired: '已过期',
 };
 
 export function grantStatusLabel(grant, asOf) {
@@ -78,21 +79,19 @@ export function grantStatusLabel(grant, asOf) {
 }
 
 const RSU_STATUS_LABEL = {
-  active: 'Active',
-  'partially-settled': 'Partially settled',
-  settled: 'Fully settled',
-  cancelled: 'Cancelled',
+  active: '有效',
+  'partially-settled': '部分结算',
+  settled: '已全部结算',
+  cancelled: '已注销',
 };
 
 export function rsuStatusLabel(award, asOf) {
   return RSU_STATUS_LABEL[rsuStatus(award, asOf)];
 }
 
-/* What each kind of award calls its own units, and what leaving the award
-   is called. The cancellation form is shared, so its copy comes from here. */
 const WORDS = {
-  option: { unit: 'options', one: 'option', gone: 'exercised', goneVerb: 'exercised' },
-  rsu: { unit: 'units', one: 'unit', gone: 'settled', goneVerb: 'settled' },
+  option: { unit: '期权', one: '份期权', gone: '行权', goneVerb: '行权' },
+  rsu: { unit: 'RSU 单位', one: '份单位', gone: '结算', goneVerb: '结算' },
 };
 
 /** Units of an award that already became shares and can never be cancelled. */
@@ -165,46 +164,42 @@ export function openGrantActions(grant) {
   const overYears = isoGrantOverYears(store.db, grant);
   const content = el('div', {},
     el('p.small.muted', { style: { marginBottom: '10px' } },
-      `${fmtShares(remaining)} outstanding · ${fmtShares(grantExercised(grant))} exercised · ${isISO(grant) ? 'ISO' : 'NSO'} · ${STATUS_LABEL[status]}`),
+      `有效 ${fmtShares(remaining)} 份 · 已行权 ${fmtShares(grantExercised(grant))} 份 · ${isISO(grant) ? 'ISO' : 'NSO'} · ${STATUS_LABEL[status]}`),
     overYears.length ? el('p.small.warn', { style: { marginBottom: '10px' } },
-      `This holder’s ISOs first exercisable in ${overYears.map((o) => o.year).join(', ')} exceed the ${moneyUSD(ISO_ANNUAL_LIMIT)} limit${isoBasisNote(overYears)}; the excess is treated as an NSO by law.`) : null,
+      `该持股人在 ${overYears.map((o) => o.year).join('、')} 年度首次可行权的 ISO 总额超过了 ${moneyUSD(ISO_ANNUAL_LIMIT)} 法定上限${isoBasisNote(overYears)}，超出部分依法视为 NSO。`) : null,
     row({
       ic: 'coins',
-      title: 'Record exercise',
+      title: '记录行权',
       sub: exercisable > 0
         ? (grant.earlyExercise && exercisable > vestedFree
-          ? `${fmtShares(vestedFree)} vested · up to ${fmtShares(exercisable)} with early exercise`
-          : `${fmtShares(exercisable)} vested and unexercised`)
-        : (grant.earlyExercise ? 'Nothing is left to exercise' : 'Nothing vested is left to exercise'),
+          ? `已归属 ${fmtShares(vestedFree)} 份 · 提前行权最高可行权 ${fmtShares(exercisable)} 份`
+          : `已归属未行权 ${fmtShares(exercisable)} 份`)
+        : (grant.earlyExercise ? '暂无剩余可行权份额' : '暂无已归属的可行权份额'),
       disabled: exercisable <= 0,
       onclick: () => openExerciseForm(grant),
     }),
-    /* Only while there is something to paper: an exercise recorded without
-       its certificate has left the exercisable balance, so the row above can
-       never issue it, and nothing dates it for Form 3921 until this does. */
     uncertified > 0 ? row({
       ic: 'file-text',
-      title: 'Issue exercise certificate',
-      sub: `${fmtShares(uncertified)} exercised options have no certificate yet`,
+      title: '补发行权持股凭证',
+      sub: `尚有 ${fmtShares(uncertified)} 份已行权期权未签发持股凭证`,
       onclick: () => openCertifyForm(grant),
     }) : null,
     row({
       ic: 'x',
-      title: 'Cancel grant',
-      // Where they go is the grant's plan's rule to say - see forfeitureDestination.
+      title: '注销期权',
       sub: cancellable > 0
         ? (status === 'expired'
-          ? `Lapsed options ${forfeitureDestination(grant, 'expiration').they}`
-          : `Unvested options ${forfeitureDestination(grant, 'cancellation').they}`)
+          ? `逾期期权注销后${forfeitureDestination(grant, 'expiration').they}`
+          : `未归属期权注销后${forfeitureDestination(grant, 'cancellation').they}`)
         : remaining > 0
-          ? 'Everything left is already exercised'
-          : 'This grant is already fully cancelled',
+          ? '剩余份额已全部行权'
+          : '该笔授予已全部注销',
       disabled: cancellable <= 0,
       onclick: () => openCancelForm(grant),
     })
   );
 
-  const modal = openModal({ title: `${grant.label} actions`, content });
+  const modal = openModal({ title: `${grant.label} 操作`, content });
   return modal;
 }
 
@@ -234,52 +229,38 @@ export function openExerciseForm(grant) {
 
   const qtyInput = numInput({
     value: amountValue(vestedFree > 0 ? vestedFree : exercisable),
-    'aria-label': 'Options exercised',
+    'aria-label': '行权份数',
   });
   const granted = grant.grantDate || grant.date || '';
   const dateInput = el('input.input', {
-    type: 'date', value: latest, 'aria-label': 'Exercise date',
+    type: 'date', value: latest, 'aria-label': '行权日期',
     ...(granted ? { min: granted } : {}),
     ...(cutoff ? { max: cutoff } : {}),
   });
   const issueCheck = el('input', { type: 'checkbox', checked: true });
-  /* The class the grant's plan says its options exercise into, when the
-     plan names one that is still on file; otherwise plan shares are common,
-     so common is the default - but only the first one. Marking every common
-     class selected leaves the browser holding the last, which on a cap table
-     with a founders' class is the wrong one. */
   const defaultClassId = exerciseClassId(grant);
   const classSelect = store.classes.length
-    ? el('select.select', { 'aria-label': 'Share class for the new certificate' },
+    ? el('select.select', { 'aria-label': '新持股凭证对应的股份类别' },
       store.classes.map((c) => el('option', { value: c.id, selected: c.id === defaultClassId }, c.name)))
     : null;
 
-  /* Cost is the smaller of the two numbers that matter; the spread is the
-     other one, and the one that surprises people. Both are shown, with the
-     409A they come from named, and neither is a tax calculation. */
   const costLine = el('p.field-hint', {});
   const spreadBlock = el('div');
-  // A status region, as the issue sheet's typed warnings are: it appears under a field that keeps focus.
   const earlyLine = el('p.field-hint.warn', { role: 'status', style: { display: 'none' } },
-    'This exercises unvested options: the certificate reverse-vests on the grant’s schedule, and an 83(b) election is due within 30 days of issuance.');
+    '本次操作包含未归属期权的提前行权：签发的持股凭证将沿用原归属计划（反向归属），且须在签发后 30 天内考虑提交 83(b) 申报。');
   const syncCost = () => {
     const n = parseNum(qtyInput.value) ?? 0;
     const when = dateInput.value || latest;
-    // The strike is a share price; the cost is money and rounds like money.
     costLine.textContent = n > 0 && grant.strike > 0
-      ? `Exercise cost at ${sharePrice(grant.strike)} per share: ${money(n * grant.strike)}`
+      ? `按行权价 ${sharePrice(grant.strike)}/股计算，行权总价：${money(n * grant.strike)}`
       : '';
     spreadBlock.replaceChildren(...(n > 0 ? spreadLines(store.db, grant, n, when) : []));
-    // Only where the grant allows buying ahead: on any other grant the
-    // submit below refuses the count, and the line promised a certificate.
     earlyLine.style.display = grant.earlyExercise && n > vestedFreeOn(when) ? '' : 'none';
   };
   qtyInput.addEventListener('input', syncCost);
   dateInput.addEventListener('change', syncCost);
   syncCost();
 
-  /* The certificate's class past its authorized count, said here as the
-     round close says it - the classes table only says so afterwards. */
   const overrun = authorizedWarning();
   const syncOverrun = () => {
     if (!classSelect || !issueCheck.checked) { overrun.sync(store.db, '', 0); return; }
@@ -289,70 +270,55 @@ export function openExerciseForm(grant) {
   classSelect?.addEventListener('change', syncOverrun);
   const certBlock = el('div', {},
     classSelect
-      ? field('Share class', el('div.select-wrap', {}, classSelect),
-        'The certificate is issued at the strike price')
+      ? field('股份类别', el('div.select-wrap', {}, classSelect),
+        '持股凭证将按原期权行权价签发')
       : el('p.field-hint', { style: { marginBottom: '12px' } },
-        'A Common Stock class is created for the certificate; set its authorized count under Share classes.'),
+        '系统将自动创建“普通股”类别用于签发凭证，后续可在“股份类别”中设置授权股数。'),
     overrun.node);
   const syncCert = () => { certBlock.style.display = issueCheck.checked ? '' : 'none'; syncOverrun(); };
   issueCheck.addEventListener('change', syncCert);
   syncCert();
 
   const saveBtn = el('button.btn.btn-primary.btn-block', { type: 'submit', style: { padding: '12px' } },
-    'Record exercise');
+    '确认记录行权');
 
   const form = el('form', {
     onsubmit: async (e) => {
       e.preventDefault();
       const n = parseNum(qtyInput.value) ?? 0;
-      if (parseNum(qtyInput.value) === null && qtyInput.value.trim()) return invalid(qtyInput, 'The option count must be a number, like 1,000');
-      if (!(n > 0)) return invalid(qtyInput, 'Enter how many options were exercised');
-      /* Whole options, here and on the settle and cancel forms below: the
-         store rounds a fraction on the way in, so "10.5" exercised 11 and
-         issued a certificate for 11 under a toast naming the exercise done. */
-      if (!Number.isInteger(n)) return invalid(qtyInput, 'Options are exercised in whole numbers');
-      /* Against what the grant has left, whatever the date. The vested
-         balance is a matter of the exercise date, and is checked against it
-         below: measured on today instead, an exercise dated ahead - which
-         the store takes, as the settle sheet does - was refused for
-         outrunning today's smaller balance. */
+      if (parseNum(qtyInput.value) === null && qtyInput.value.trim()) return invalid(qtyInput, '期权份数必须为数字，例如 1,000');
+      if (!(n > 0)) return invalid(qtyInput, '请输入行权期权份数');
+      if (!Number.isInteger(n)) return invalid(qtyInput, '期权行权份数必须为整数');
       const left = Math.max(0, grantOutstanding(grant) - alreadyExercised);
-      if (n > left) return invalid(qtyInput, `Only ${countLabel(left, 'option')} ${left === 1 ? 'is' : 'are'} left to exercise`);
+      if (n > left) return invalid(qtyInput, `仅剩 ${countLabel(left, '份期权')}可供行权`);
       const when = dateInput.value || latest;
       if (when < (grant.grantDate || grant.date || when)) {
-        return invalid(dateInput, 'The exercise date can’t precede the grant');
+        return invalid(dateInput, '行权日期不能早于授予日期');
       }
-      // The store refuses this too; said here it names the day it ended.
       if (cutoff && when > cutoff) {
-        return invalid(dateInput, `These options could not be exercised after ${dateLong(cutoff)}`);
+        return invalid(dateInput, `该笔期权的行权窗口已于 ${dateLong(cutoff)} 截止`);
       }
-      // The rule the store enforces, said with the date in it: without this,
-      // a backdated exercise fails deep in the commit and surfaces as a
-      // connection problem.
       const room = roomOn(when);
       if (!grant.earlyExercise && n > room.room) return invalid(qtyInput, roomMessage(room, when, 'option'));
 
       saveBtn.disabled = true;
       try {
-        // The class may need creating first (harmless on its own), but the
-        // grant update and the certificate land in one commit - a failed
-        // write must never record the exercise and lose its certificate.
         let classId = null;
         if (issueCheck.checked) {
           classId = classSelect?.value;
           if (!classId) classId = (await ensureShareClass()).id;
         }
         const cert = await store.exerciseOption(grant.id, { quantity: n, date: when, classId });
-        const holder = store.stakeholder(grant.stakeholderId)?.name || 'the holder';
+        const holder = store.stakeholder(grant.stakeholderId)?.name || '持有人';
         const certLabel = cert?.label || null;
         store.logActivity(certLabel
-          ? `${holder} exercised ${countLabel(n, 'option')} from ${grant.label} into ${certLabel}`
-          : `${holder} exercised ${countLabel(n, 'option')} from ${grant.label}`, 'coins');
-        toast(certLabel ? `Exercise recorded · ${certLabel} issued` : 'Exercise recorded');
+          ? `${holder} 对 ${grant.label} 行权 ${countLabel(n, '份期权')}，签发 ${certLabel}`
+          : `${holder} 对 ${grant.label} 行权 ${countLabel(n, '份期权')}`, 'coins');
+        toast(certLabel ? `已记录行权 · 已签发 ${certLabel}` : '已记录行权');
         modal.close();
       } catch (err) {
         console.error(err);
-        toast(isRefusal(err) ? err.message : 'Couldn’t save. Check your connection',
+        toast(isRefusal(err) ? err.message : '保存失败，请检查网络连接',
           { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
         saveBtn.disabled = false;
       }
@@ -360,22 +326,22 @@ export function openExerciseForm(grant) {
   },
     el('p.confirm-message', {},
       grant.earlyExercise && exercisable > vestedFree
-        ? `${fmtShares(vestedFree)} of ${grant.label} are vested and unexercised; early exercise allows up to ${fmtShares(exercisable)}.`
-        : `${fmtShares(exercisable)} of ${grant.label} are vested and unexercised.`),
+        ? `${grant.label} 现有 ${fmtShares(vestedFree)} 份已归属未行权；支持提前行权，最高可行权 ${fmtShares(exercisable)} 份。`
+        : `${grant.label} 现有 ${fmtShares(exercisable)} 份已归属未行权。`),
     el('div.form-grid', {},
-      field('Options exercised', qtyInput),
-      field('Exercise date', dateInput)),
+      field('行权份数', qtyInput),
+      field('行权日期', dateInput)),
     costLine,
     spreadBlock,
     earlyLine,
     isISO(grant) ? el('p.field-hint', { style: { marginBottom: '12px' } },
-      'This is an ISO exercise: the company must file Form 3921 for the calendar year it happens in.') : null,
+      '本次为 ISO 行权：公司须就该公历年度向税务机关申报 Form 3921。') : null,
     el('label.check-row', { style: { margin: '4px 0 12px' } }, issueCheck,
-      el('span', {}, 'Also issue the share certificate')),
+      el('span', {}, '同步签发持股凭证')),
     certBlock,
     saveBtn);
 
-  const modal = openModal({ title: `Exercise ${grant.label}`, content: form });
+  const modal = openModal({ title: `${grant.label} 行权`, content: form });
 }
 
 /**
@@ -402,27 +368,27 @@ export function openCertifyForm(grant) {
   const roomOn = (when, n) => exerciseRoom(grant, store.securities, when, { certifying: n });
   const vestedFreeOn = (when, n) => roomOn(when, n).room;
 
-  const qtyInput = numInput({ value: amountValue(uncertified), 'aria-label': 'Options to certify' });
+  const qtyInput = numInput({ value: amountValue(uncertified), 'aria-label': '补发凭证对应期权份数' });
   const dateInput = el('input.input', {
-    type: 'date', value: latest, 'aria-label': 'Exercise date',
+    type: 'date', value: latest, 'aria-label': '行权日期',
     ...(granted ? { min: granted } : {}),
     ...(cutoff ? { max: cutoff } : {}),
   });
   const defaultClassId = exerciseClassId(grant);
   const classSelect = store.classes.length
-    ? el('select.select', { 'aria-label': 'Share class for the certificate' },
+    ? el('select.select', { 'aria-label': '持股凭证股份类别' },
       store.classes.map((c) => el('option', { value: c.id, selected: c.id === defaultClassId }, c.name)))
     : null;
 
   const costLine = el('p.field-hint', {});
   const spreadBlock = el('div');
   const earlyLine = el('p.field-hint.warn', { role: 'status', style: { display: 'none' } },
-    'Not all of these options were vested on this date, so the certificate reverse-vests on the grant’s schedule, and its 83(b) window is measured from the exercise date.');
+    '该日期时部分期权尚未归属，因此签发的持股凭证将沿用原归属计划（反向归属），其 83(b) 窗口期自该行权日起算。');
   const syncCost = () => {
     const n = parseNum(qtyInput.value) ?? 0;
     const when = dateInput.value || latest;
     costLine.textContent = n > 0 && grant.strike > 0
-      ? `Issued at the strike of ${sharePrice(grant.strike)} per share: ${money(n * grant.strike)} paid`
+      ? `按行权价 ${sharePrice(grant.strike)}/股签发，对应已付行权款 ${money(n * grant.strike)}`
       : '';
     spreadBlock.replaceChildren(...(n > 0 ? spreadLines(store.db, grant, n, when) : []));
     earlyLine.style.display = grant.earlyExercise && n > 0 && n > vestedFreeOn(when, n) ? '' : 'none';
@@ -440,130 +406,113 @@ export function openCertifyForm(grant) {
   syncOverrun();
 
   const saveBtn = el('button.btn.btn-primary.btn-block', { type: 'submit', style: { padding: '12px' } },
-    'Issue certificate');
+    '签发持股凭证');
 
   const form = el('form', {
     onsubmit: async (e) => {
       e.preventDefault();
       const n = parseNum(qtyInput.value) ?? 0;
-      if (!(n > 0)) return invalid(qtyInput, 'Enter how many exercised options the certificate covers');
-      if (!Number.isInteger(n)) return invalid(qtyInput, 'A certificate covers a whole number of shares');
+      if (!(n > 0)) return invalid(qtyInput, '请输入本凭证涵盖的已行权期权份数');
+      if (!Number.isInteger(n)) return invalid(qtyInput, '持股凭证股数必须为整数');
       if (n > uncertified) {
-        return invalid(qtyInput, `Only ${fmtShares(uncertified)} exercised options are without a certificate`);
+        return invalid(qtyInput, `仅有 ${fmtShares(uncertified)} 份已行权期权尚未签发凭证`);
       }
       const when = dateInput.value || latest;
       if (granted && when < granted) {
-        return invalid(dateInput, 'The exercise date can’t precede the grant');
+        return invalid(dateInput, '行权日期不能早于授予日期');
       }
       if (cutoff && when > cutoff) {
-        return invalid(dateInput, `These options could not be exercised after ${dateLong(cutoff)}`);
+        return invalid(dateInput, `该笔期权的行权窗口已于 ${dateLong(cutoff)} 截止`);
       }
       const { room, on } = roomOn(when, n);
       if (!grant.earlyExercise && n > room) {
         return invalid(dateInput, on > when
-          ? `${room > 0 ? `Only ${fmtShares(room)} of these options can be dated` : 'These options can’t be dated'} `
-            + `${dateLong(when)} without putting the exercise of ${dateLong(on)} ahead of its vesting`
+          ? (room > 0
+            ? `${dateLong(when)} 最多仅可补录 ${fmtShares(room)} 份，否则将导致 ${dateLong(on)} 的行权超出当日已归属额度`
+            : `不能将行权日定为 ${dateLong(when)}，否则将导致 ${dateLong(on)} 的行权超出当日已归属额度`)
           : (room > 0
-            ? `Only ${fmtShares(room)} of these options were vested on ${dateLong(when)}`
-            : `Nothing was vested on ${dateLong(when)}`));
+            ? `截至 ${dateLong(when)}，仅有 ${fmtShares(room)} 份已归属`
+            : `截至 ${dateLong(when)} 尚未有任何份额归属`));
       }
 
       saveBtn.disabled = true;
       try {
         const classId = classSelect?.value || (await ensureShareClass()).id;
         const cert = await store.certifyExercise(grant.id, { quantity: n, date: when, classId });
-        const holder = store.stakeholder(grant.stakeholderId)?.name || 'the holder';
+        const holder = store.stakeholder(grant.stakeholderId)?.name || '持有人';
         store.logActivity(
-          `${cert.label} issued to ${holder} for ${countLabel(n, 'option')} exercised from ${grant.label}`, 'file-text');
-        toast(`${cert.label} issued`);
+          `已向 ${holder} 补发 ${cert.label}（对应 ${grant.label} 已行权 ${countLabel(n, '份期权')}）`, 'file-text');
+        toast(`已签发 ${cert.label}`);
         modal.close();
       } catch (err) {
         console.error(err);
-        toast(isRefusal(err) ? err.message : 'Couldn’t save. Check your connection',
+        toast(isRefusal(err) ? err.message : '保存失败，请检查网络连接',
           { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
         saveBtn.disabled = false;
       }
     },
   },
     el('p.confirm-message', {},
-      `${fmtShares(uncertified)} of ${grant.label}’s exercised options have no certificate. `
-      + 'Issue one dated the day they were exercised. The exercise itself is already recorded and does not change.'),
+      `${grant.label} 尚有 ${fmtShares(uncertified)} 份已行权期权未签发持股凭证。`
+      + '请按实际行权日期补发凭证；原期权已记录的行权总数不会改变。'),
     el('div.form-grid', {},
-      field('Options covered', qtyInput),
-      field('Exercise date', dateInput)),
+      field('涵盖期权份数', qtyInput),
+      field('行权日期', dateInput)),
     costLine,
     spreadBlock,
     earlyLine,
     isISO(grant) ? el('p.field-hint', { style: { marginBottom: '12px' } },
-      'This is an ISO exercise: once dated, it joins the Form 3921 return for that calendar year.') : null,
+      '本次为 ISO 行权：补录行权日期后将自动纳入该年度 Form 3921 税务报表。') : null,
     classSelect
-      ? field('Share class', el('div.select-wrap', {}, classSelect),
-        'The certificate is issued at the strike price')
+      ? field('股份类别', el('div.select-wrap', {}, classSelect),
+        '持股凭证将按原期权行权价签发')
       : el('p.field-hint', { style: { marginBottom: '12px' } },
-        'A Common Stock class is created for the certificate; set its authorized count under Share classes.'),
+        '系统将自动创建“普通股”类别用于签发凭证，后续可在“股份类别”中设置授权股数。'),
     overrun.node,
     saveBtn);
 
-  const modal = openModal({ title: `Certify ${grant.label} exercise`, content: form });
+  const modal = openModal({ title: `补发 ${grant.label} 行权凭证`, content: form });
 }
 
-/**
- * The spread on an exercise, in words: the FMV in force on the date, the
- * bargain element, and what that element is for this grant type - ordinary
- * income on an NSO, an AMT preference item on an ISO. Plus, for an ISO, the
- * date a qualifying disposition becomes possible, which is worth seeing
- * before the decision rather than after it.
- *
- * Returns an array of nodes so callers can drop it into a sheet or a
- * statement row unchanged.
- */
 export function spreadLines(db, grant, quantity, date) {
   const e = exerciseEconomics(db, grant, { quantity, date });
   if (!e.fmv) {
     return [el('p.field-hint', {},
-      'No 409A is on file for this date, so the spread can’t be estimated. '
-      + 'Record the valuation your provider gave you under Settings.')];
+      '该日期尚无在档 409A 估值，无法测算行权价差。请前往“设置”登记评估机构出具的 409A 估值。')];
   }
   const lines = [
     el('p.field-hint', {},
-      `Fair market value on ${dateLong(date)}: ${sharePrice(e.fmv.fmvPerShare)} per share `
-      + `(409A set ${dateLong(e.fmv.date)}).`),
+      `${dateLong(date)} 公允市场价值（FMV）：${sharePrice(e.fmv.fmvPerShare)}/股`
+      + `（409A 生效日 ${dateLong(e.fmv.date)}）。`),
   ];
   if (e.spread > 0) {
     lines.push(el('p.field-hint', {},
-      `Bargain spread: ${money(e.spread)} (${sharePrice(e.spreadPerShare)} per share `
-      + `× ${fmtShares(e.quantity)}). `
+      `行权价差（Bargain Spread）：${money(e.spread)}（每股 ${sharePrice(e.spreadPerShare)} × ${fmtShares(e.quantity)} 股）。`
       + (e.iso
-        ? 'On an ISO this is an AMT preference item at exercise, not ordinary income.'
-        : 'On an NSO this is ordinary income at exercise, subject to withholding.')));
+        ? 'ISO 行权价差在行权时计入替代性最低税（AMT）调整项，不计入普通应税所得。'
+        : 'NSO 行权价差在行权时即作为普通薪资所得计税并须代扣代缴。')));
   } else if (e.spread < 0) {
     lines.push(el('p.field-hint', {},
-      'The strike is above the fair market value on this date, so there is no bargain '
-      + 'element to report.'));
+      '行权价高于当日公允市场价值，不存在正向价差。'));
   } else {
     lines.push(el('p.field-hint', {},
-      'The strike equals the fair market value on this date, so there is no bargain element.'));
+      '行权价等于当日公允市场价值，价差为零。'));
   }
   if (e.iso && e.qualifyingDate) {
     lines.push(el('p.field-hint', {},
-      `A qualifying disposition needs the shares held until ${dateLong(e.qualifyingDate)}: `
-      + 'two years from the grant and one year from the exercise, whichever is later.'));
+      `享受 ISO 合格处置（Qualifying Disposition）税收优惠须持股至 ${dateLong(e.qualifyingDate)}（授予满 2 年且行权满 1 年，取较晚者）。`));
   }
   lines.push(el('p.field-hint', { style: { marginBottom: '12px' } },
-    'Estimates from the 409A on file and the arithmetic above. Cap Table records inputs, '
-    + 'not a tax position: no rates, brackets, or withholding are applied.'));
+    '以上仅基于在档 409A 估值作算术测算，不构成税务意见，未套用具体税率、税档或预扣规则。'));
   return lines;
 }
 
 /* ---------- RSU awards ---------- */
 
-/** The lifecycle menu for one RSU award: settle, cancel. */
 export function openRsuActions(award) {
   const today = todayISO();
   const remaining = rsuOutstanding(award);
   const settled = rsuSettled(award);
-  // An RSU has no early settlement: nothing but vested units can be settled -
-  // measured on the day the settle sheet opens on.
   const settleable = exerciseRoom(award, store.securities, openingDate(award)).room;
   const cancellable = Math.max(0, remaining - settled);
 
@@ -580,68 +529,51 @@ export function openRsuActions(award) {
 
   const content = el('div', {},
     el('p.small.muted', { style: { marginBottom: '10px' } },
-      `${fmtShares(remaining)} outstanding · ${fmtShares(settled)} settled · ${rsuStatusLabel(award, today)}`),
-    /* A liquidity condition is the reason a fully vested award still holds no
-       shares, so it is said here rather than left to be inferred from a
-       settlement button that looks available. */
+      `有效 ${fmtShares(remaining)} 份 · 已结算 ${fmtShares(settled)} 份 · ${rsuStatusLabel(award, today)}`),
     hasLiquidityCondition(award) ? el('p.small.warn', { style: { marginBottom: '10px' } },
-      'These units settle only on a liquidity event. Record the settlement when that happens.') : null,
+      '该笔 RSU 附带流动性事件触发条件，请于流动性事件发生后再记录结算。') : null,
     row({
       ic: 'coins',
-      title: 'Record settlement',
+      title: '记录结算',
       sub: settleable > 0
-        ? `${fmtShares(settleable)} vested and unsettled`
-        : 'Nothing vested is left to settle',
+        ? `已归属待结算 ${fmtShares(settleable)} 份`
+        : '暂无已归属可结算份额',
       disabled: settleable <= 0,
       onclick: () => openSettleForm(award),
     }),
     row({
       ic: 'x',
-      title: 'Cancel units',
+      title: '注销 RSU',
       sub: cancellable > 0
-        ? `Unvested units ${forfeitureDestination(award, 'cancellation').they}`
+        ? `未归属单位注销后${forfeitureDestination(award, 'cancellation').they}`
         : remaining > 0
-          ? 'Everything left is already settled'
-          : 'This award is already fully cancelled',
+          ? '剩余单位已全部结算'
+          : '该笔授予已全部注销',
       disabled: cancellable <= 0,
       onclick: () => openCancelForm(award),
     })
   );
 
-  const modal = openModal({ title: `${award.label} actions`, content });
+  const modal = openModal({ title: `${award.label} 操作`, content });
   return modal;
 }
 
-/**
- * Settle vested units into shares. Unlike an exercise there is nothing to
- * pay and nothing optional about the certificate: settlement *is* the shares
- * arriving, so the form asks how many and when, and the store writes both
- * halves in one commit.
- */
 export function openSettleForm(award) {
-  // Today, or the award's own date for one not yet in effect - see openingDate.
   const today = openingDate(award);
   const already = rsuSettled(award);
-  /* Vested on the settlement date, net of the units settled by then rather
-     than of every settlement on file - see exerciseRoom. */
   const roomOn = (when) => exerciseRoom(award, store.securities, when);
   const settleableOn = (when) => roomOn(when).room;
   const settleable = settleableOn(today);
 
-  const qtyInput = numInput({ value: amountValue(settleable), 'aria-label': 'Units settled' });
-  // Floored at the award date, as the exercise picker is at the grant's: the
-  // submit refuses an earlier day either way, but the picker should not offer it.
+  const qtyInput = numInput({ value: amountValue(settleable), 'aria-label': '结算份数' });
   const granted = award.grantDate || award.date || '';
   const dateInput = el('input.input', {
-    type: 'date', value: today, 'aria-label': 'Settlement date',
+    type: 'date', value: today, 'aria-label': '结算日期',
     ...(granted ? { min: granted } : {}),
   });
   const cls = store.shareClass(award.classId);
-  /* The award names the class it settles into, so this is a read-out rather
-     than a picker - changing it would settle a promise of one class into
-     another. */
   const classSelect = store.classes.length
-    ? el('select.select', { 'aria-label': 'Share class settled into' },
+    ? el('select.select', { 'aria-label': '结算对应股份类别' },
       store.classes.map((c) => el('option', {
         value: c.id, selected: c.id === award.classId,
       }, c.name)))
@@ -652,8 +584,8 @@ export function openSettleForm(award) {
     const n = parseNum(qtyInput.value) ?? 0;
     const on = settleableOn(dateInput.value || today);
     summary.textContent = n > 0
-      ? `${countLabel(n, 'share')} ${n === 1 ? 'is' : 'are'} issued at no cost; ${countLabel(Math.max(0, rsuOutstanding(award) - already - n), 'unit')} ${Math.max(0, rsuOutstanding(award) - already - n) === 1 ? 'stays' : 'stay'} outstanding.`
-      : `${countLabel(on, 'unit')} ${on === 1 ? 'was' : 'were'} vested and unsettled on this date.`;
+      ? `将零对价签发 ${countLabel(n, '股')}；尚余 ${countLabel(Math.max(0, rsuOutstanding(award) - already - n), '份单位')}未结算。`
+      : `截至该日期有 ${countLabel(on, '份单位')}已归属待结算。`;
   };
   qtyInput.addEventListener('input', syncSummary);
   dateInput.addEventListener('change', syncSummary);
@@ -666,22 +598,19 @@ export function openSettleForm(award) {
   syncOverrun();
 
   const saveBtn = el('button.btn.btn-primary.btn-block', { type: 'submit', style: { padding: '12px' } },
-    'Record settlement');
+    '确认记录结算');
 
   const form = el('form', {
     onsubmit: async (e) => {
       e.preventDefault();
       const n = parseNum(qtyInput.value) ?? 0;
-      if (parseNum(qtyInput.value) === null && qtyInput.value.trim()) return invalid(qtyInput, 'The unit count must be a number, like 1,000');
-      if (!(n > 0)) return invalid(qtyInput, 'Enter how many units settled');
-      if (!Number.isInteger(n)) return invalid(qtyInput, 'Units settle in whole numbers');
+      if (parseNum(qtyInput.value) === null && qtyInput.value.trim()) return invalid(qtyInput, '结算份数必须为数字，例如 1,000');
+      if (!(n > 0)) return invalid(qtyInput, '请输入本次结算份数');
+      if (!Number.isInteger(n)) return invalid(qtyInput, 'RSU 结算份数必须为整数');
       const when = dateInput.value || today;
       if (when < (award.grantDate || award.date || when)) {
-        return invalid(dateInput, 'The settlement date can’t precede the award');
+        return invalid(dateInput, '结算日期不能早于授予日期');
       }
-      // The rule the store enforces, said with the date in it - otherwise a
-      // backdated settlement fails deep in the commit and surfaces as a
-      // connection problem.
       const room = roomOn(when);
       if (n > room.room) return invalid(qtyInput, roomMessage(room, when, 'unit'));
 
@@ -690,37 +619,35 @@ export function openSettleForm(award) {
         const cert = await store.settleRSU(award.id, {
           quantity: n, date: when, classId: classSelect?.value || award.classId,
         });
-        const holder = store.stakeholder(award.stakeholderId)?.name || 'the holder';
+        const holder = store.stakeholder(award.stakeholderId)?.name || '持有人';
         store.logActivity(
-          `${countLabel(n, 'unit')} of ${award.label} settled for ${holder} into ${cert.label}`, 'coins');
-        toast(`Settlement recorded · ${cert.label} issued`);
+          `已为 ${holder} 结算 ${award.label} 共 ${countLabel(n, '份单位')}，签发 ${cert.label}`, 'coins');
+        toast(`已记录结算 · 已签发 ${cert.label}`);
         modal.close();
       } catch (err) {
         console.error(err);
-        toast(isRefusal(err) ? err.message : 'Couldn’t save. Check your connection',
+        toast(isRefusal(err) ? err.message : '保存失败，请检查网络连接',
           { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
         saveBtn.disabled = false;
       }
     },
   },
     el('p.confirm-message', {},
-      `${fmtShares(settleable)} of ${award.label} are vested and unsettled. Settling issues `
-      + `a certificate in ${cls?.name || 'the award’s share class'} and links it back to this award.`),
+      `${award.label} 现有 ${fmtShares(settleable)} 份已归属待结算。结算将签发 ${cls?.name || '对应股份类别'} 的持股凭证并关联至本授予记录。`),
     el('div.form-grid', {},
-      field('Units settled', qtyInput),
-      field('Settlement date', dateInput)),
+      field('结算份数', qtyInput),
+      field('结算日期', dateInput)),
     summary,
     classSelect
-      ? field('Settles into', el('div.select-wrap', {}, classSelect),
-        'The class the award promised. Changing it settles into a different class.')
+      ? field('结算对应股份类别', el('div.select-wrap', {}, classSelect),
+        '原授予约定的股份类别，修改后将签发至所选类别。')
       : null,
     overrun.node,
     el('p.field-hint', { style: { marginBottom: '12px' } },
-      'Withholding, sell-to-cover, and net settlement are not modeled: this records the '
-      + 'shares the holder received.'),
+      '本工具不测算代扣税、卖股缴税（Sell-to-Cover）或净额结算，此处记录的是持有人实际获得的股数。'),
     saveBtn);
 
-  const modal = openModal({ title: `Settle ${award.label}`, content: form });
+  const modal = openModal({ title: `结算 ${award.label}`, content: form });
 }
 
 /* ---------- Cancel an award ---------- */
@@ -765,17 +692,17 @@ async function undoCancel(grant, { n, previously, history, words }) {
   const now = store.security(grant.id);
   const current = Math.max(0, Math.round(Number(now?.cancelled) || 0));
   if (!now || current !== previously + n) {
-    toast(`${grant.label} has changed since - nothing was undone`, { icon: 'alert' });
+    toast(`${grant.label} 此后已发生变更，未执行撤销`, { icon: 'alert' });
     return;
   }
   try {
     await store.updateSecurity(grant.id, { cancelled: 0, cancelledDate: '', cancellations: history });
     store.logActivity(
-      `${countLabel(n, words.one)} put back on ${grant.label}`, 'refresh');
-    toast(grant.kind === 'rsu' ? 'Units restored' : 'Cancellation undone', { icon: 'refresh' });
+      `已恢复 ${grant.label} 的 ${countLabel(n, words.one)}`, 'refresh');
+    toast(grant.kind === 'rsu' ? '已恢复 RSU 单位' : '已撤销注销', { icon: 'refresh' });
   } catch (err) {
     console.error(err);
-    toast(isRefusal(err) ? err.message : 'Couldn’t undo. Check your connection',
+    toast(isRefusal(err) ? err.message : '撤销失败，请检查网络连接',
       { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
   }
 }
@@ -813,141 +740,92 @@ export function openCancelForm(grant, { quantity = null, date = null } = {}) {
   const leaverDay = uncovered && holder?.departed && holder.departed >= granted && holder.departed <= today
     ? cancelDayFor(grant, holder.departed) : '';
   const dateInput = el('input.input', {
-    // Otherwise today, held to the award's own date - see openingDate.
-    type: 'date', value: date || leaverDay || openingDate(grant), 'aria-label': 'Cancellation date',
-    // Same floor as the settlement and exercise pickers.
+    type: 'date', value: date || leaverDay || openingDate(grant), 'aria-label': '注销日期',
     ...(granted ? { min: granted } : {}),
   });
-  const qtyInput = numInput({ 'aria-label': `${words.unit} cancelled` });
+  const qtyInput = numInput({ 'aria-label': `注销${words.unit}数量` });
   const summary = el('p.field-hint', {});
-  /* Where the cancelled units go is the award's plan's rule to say: back
-     into that plan's reserve, out of the reserve for good, or into a
-     successor plan. An award outside every plan returns them nowhere. */
   const plans = plansOf(store.company);
   const plan = plans.find((p) => p.id === awardPlanId(grant, plans)) || null;
-  /* An expiration when the forfeiture is dated the day the window closed, a
-     cancellation on any other day - the reading the plan's ledger makes of
-     it (see forfeitureEvent in lib/captable.js) - so a lapsed grant whose
-     date is moved off the cutoff is told the rule the movement will follow. */
   const forfeiture = () => (cutoff && (dateInput.value || today) === cutoff ? 'expiration' : 'cancellation');
-  /* Where the cancelled units go, as a verb phrase ("return to Plan A",
-     "pour over into Plan B", "stay drawn from Plan A"): the same words the
-     actions menu and the departure review use. Built here as a noun phrase
-     and glued onto "go", a pour-over read "go poured over into Plan B". */
   const destination = () => forfeitureDestination(grant, forfeiture()).they;
 
-  /* The default is the unvested balance on the cancellation date - the
-     standard leaver outcome - and it moves when that date moves.
-
-     Unless the caller named the balance. The needs-attention list opens this
-     on a grant whose exercise window has already closed, where the answer is
-     everything still unexercised rather than whatever happens to be unvested
-     today - and on a grant that vested in full before it lapsed, the unvested
-     default is zero, so the row that offered to return 100,000 options to the
-     pool opened a form that returned none. A named count stands rather than
-     following the date, since that is what it was computed against. */
   let qtyEdited = quantity !== null;
   if (qtyEdited) qtyInput.value = amountValue(Math.max(0, Math.round(quantity)));
   const unvestedOn = (when) => {
-    /* Measured against the original schedule, and never proposing to cancel
-       what the holder already has: options they bought, or units that already
-       settled into shares. */
     const vested = vestedQuantity({ ...grant, cancelledDate: '', vestingStoppedAt: '' }, when);
     return Math.max(0, remaining - Math.max(vested, claimed(grant)));
   };
-  /* The opening sentence names the destination too, and follows the date
-     with the summary: built once, it went on saying "return to" under a
-     summary that had switched to "stay drawn from" the moment a lapse was
-     moved off the cutoff day. */
   const intro = el('p.confirm-message', {});
   const syncDefaults = () => {
     const when = dateInput.value || today;
     if (!qtyEdited) qtyInput.value = amountValue(unvestedOn(when));
     const n = Math.min(remaining, Math.max(0, parseNum(qtyInput.value) ?? 0));
     summary.textContent = n > 0
-      ? `${countLabel(n, words.one)} ${destination()}; ${fmtShares(remaining - n)} ${remaining - n === 1 ? 'stays' : 'stay'} outstanding.`
-      : 'Nothing is cancelled.';
+      ? `将注销 ${countLabel(n, words.one)}（${destination()}）；尚余 ${fmtShares(remaining - n)} 份有效。`
+      : '当前未设置注销数量。';
     intro.textContent = lapsed
-      ? `${grant.label}’s exercise window closed on ${dateLong(cutoff)}, so everything still unexercised lapses. `
-        + `Lapsed options leave the fully diluted count and ${destination()}.`
-      : `Cancelled ${words.unit} leave the fully diluted count and ${destination()}. Partial cancellations remove the last unvested installments; the remaining ${words.unit} keep their vesting schedule.`;
+      ? `${grant.label} 的行权窗口已于 ${dateLong(cutoff)} 截止，所有未行权份额均已失效。`
+        + `失效期权将移出完全稀释股本，并${destination()}。`
+      : `注销后的${words.unit}将移出完全稀释股本，并${destination()}。部分注销将优先扣减末期未归属份额，剩余${words.unit}维持原归属计划。`;
   };
   qtyInput.addEventListener('input', () => { qtyEdited = true; syncDefaults(); });
   dateInput.addEventListener('change', syncDefaults);
   syncDefaults();
 
   const saveBtn = el('button.btn.btn-danger.btn-block', { type: 'submit', style: { padding: '12px' } },
-    grant.kind === 'rsu' ? 'Cancel units' : 'Cancel grant');
+    grant.kind === 'rsu' ? '确认注销 RSU' : '确认注销期权');
 
   const form = el('form', {
     onsubmit: async (e) => {
       e.preventDefault();
-      /* Read fresh at submit, not as the sheet opened: a toast's Undo is
-         pressable while the sheet is up (Cmd/Ctrl-Z reaches it), and it
-         rewrites the very history this write appends to. Built from the
-         record as opened, the save put the undone cancellation back beside
-         the new one, and the new toast's Undo took only the new one off. */
       const now = store.security(grant.id);
       if (!now || now.kind !== grant.kind) {
-        toast(`${grant.label} is no longer on the cap table`, { icon: 'alert' });
+        toast(`${grant.label} 已不在股权架构表中`, { icon: 'alert' });
         modal.close();
         return;
       }
       const held = grantOutstanding(now);
       const when = dateInput.value || today;
-      // Same guard the exercise form applies: a lifecycle event can't
-      // precede the award it happens to.
       if (when < (now.grantDate || now.date || when)) {
-        return invalid(dateInput, 'The cancellation date can’t precede the grant');
+        return invalid(dateInput, '注销日期不能早于授予日期');
       }
       const n = parseNum(qtyInput.value) ?? 0;
-      if (!(n > 0)) return invalid(qtyInput, `Enter how many ${words.unit} are cancelled`);
-      if (!Number.isInteger(n)) return invalid(qtyInput, `Only whole ${words.unit} can be cancelled`);
+      if (!(n > 0)) return invalid(qtyInput, `请输入注销的${words.unit}数量`);
+      if (!Number.isInteger(n)) return invalid(qtyInput, `注销的${words.unit}数量必须为整数`);
       if (n > held) {
-        return invalid(qtyInput, `${grant.label} only has ${fmtShares(held)} ${words.unit} outstanding`);
+        return invalid(qtyInput, `${grant.label} 当前仅有 ${fmtShares(held)} 份有效${words.unit}`);
       }
       const gone = claimed(now);
       if (held - n < gone) {
         return invalid(qtyInput,
-          `${fmtShares(gone)} ${words.unit} were already ${words.goneVerb} and can’t be cancelled`);
+          `已有 ${fmtShares(gone)} 份${words.unit}完成${words.goneVerb}，无法注销`);
       }
       const previously = Math.max(0, Math.round(Number(now.cancelled) || 0));
-      /* A forfeiture cannot remove units that were already earned and
-         exercised. Check the entire history, including this cancellation;
-         a partial forfeiture leaves surviving installments vesting. */
       const stop = now.cancelledDate && now.cancelledDate < when ? now.cancelledDate : when;
       const ceiling = vestingCeiling({ ...now, cancelled: previously + n, cancelledDate: stop,
         cancellations: [...cancellationHistory(now), { quantity: n, date: when }].sort((a, b) => a.date.localeCompare(b.date)) });
       if (!now.earlyExercise && gone > ceiling && ceiling < vestingCeiling(now)) {
-        return invalid(dateInput, `${fmtShares(gone)} ${words.unit} were already ${words.goneVerb}, `
-          + `but only ${fmtShares(ceiling)} had vested by ${dateLong(when)}`);
+        return invalid(dateInput, `已有 ${fmtShares(gone)} 份${words.unit}完成${words.goneVerb}，`
+          + `但截至 ${dateLong(when)} 仅归属 ${fmtShares(ceiling)} 份`);
       }
 
       saveBtn.disabled = true;
       try {
-        /* Appended, not overwritten: a grant cancelled twice forfeited each
-           part on its own day, and a snapshot between the two dates has to
-           show only the first. */
         const history = cancellationHistory(now);
         await store.updateSecurity(grant.id, {
           cancellations: [...history, { quantity: n, date: when }],
         });
-        const holder = store.stakeholder(grant.stakeholderId)?.name || 'holder';
+        const holder = store.stakeholder(grant.stakeholderId)?.name || '持有人';
         store.logActivity(
-          `${fmtShares(n)} ${words.unit} cancelled on ${grant.label} (${holder}); they ${destination()}`, 'x');
-        /* A cancellation permanently changes the diluted count and the pool,
-           and no form puts it back - the edit sheet has no cancelled field.
-           The bulk "cancel expired grants" path takes a restore point; one
-           grant at a time had nothing at all, so a mistyped count or a
-           misclicked row was final. */
-        // A partial cancellation leaves the grant standing, so the toast says the count.
-        toast(grant.kind === 'rsu' ? 'Units cancelled' : n < held ? `${countLabel(n, 'option')} cancelled` : 'Grant cancelled', {
-          action: { label: 'Undo', onClick: () => undoCancel(grant, { n, previously, history, words }) },
+          `已注销 ${grant.label}（${holder}）的 ${fmtShares(n)} 份${words.unit}，${destination()}`, 'x');
+        toast(grant.kind === 'rsu' ? 'RSU 单位已注销' : n < held ? `已注销 ${countLabel(n, '份期权')}` : '期权已全部注销', {
+          action: { label: '撤销', onClick: () => undoCancel(grant, { n, previously, history, words }) },
         });
         modal.close();
       } catch (err) {
         console.error(err);
-        toast(isRefusal(err) ? err.message : 'Couldn’t save. Check your connection',
+        toast(isRefusal(err) ? err.message : '保存失败，请检查网络连接',
           { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
         saveBtn.disabled = false;
       }
@@ -955,11 +833,11 @@ export function openCancelForm(grant, { quantity = null, date = null } = {}) {
   },
     intro,
     el('div.form-grid', {},
-      field('Cancellation date', dateInput),
-      field(grant.kind === 'rsu' ? 'Units cancelled' : 'Options cancelled', qtyInput)),
+      field('注销日期', dateInput),
+      field(grant.kind === 'rsu' ? '注销份数' : '注销期权份数', qtyInput)),
     summary,
     el('div', { style: { height: '12px' } }),
     saveBtn);
 
-  const modal = openModal({ title: `Cancel ${grant.label}`, content: form });
+  const modal = openModal({ title: `注销 ${grant.label}`, content: form });
 }

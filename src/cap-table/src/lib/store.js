@@ -112,7 +112,7 @@ const LEGACY_KEYS = {
  */
 export class CorruptDataError extends Error {
   constructor(key) {
-    super(`The data stored at ${key} could not be read.`);
+    super(`无法读取存储在 ${key} 中的数据。`);
     this.name = 'CorruptDataError';
     this.key = key;
   }
@@ -129,7 +129,7 @@ export class CorruptDataError extends Error {
  */
 export class StaleWriteError extends Error {
   constructor(key) {
-    super('This cap table changed somewhere else, so nothing was saved.');
+    super('此股权架构表已在其他位置被修改，本次更改未保存。');
     this.name = 'StaleWriteError';
     this.key = key;
   }
@@ -164,7 +164,7 @@ export class ListFullError extends Error {
  */
 export class CompanyChangedError extends Error {
   constructor() {
-    super('The open company changed, so nothing was saved.');
+    super('当前打开的公司已切换，本次更改未保存。');
     this.name = 'CompanyChangedError';
   }
 }
@@ -198,22 +198,12 @@ export const MAX_STAKEHOLDERS = 10_000;
 export const MAX_SECURITIES = 25_000;
 const fmtCount = (n) => n.toLocaleString('en-US');
 const roomFor = (what, have, adding, max) => (have + adding > max
-  ? `This company would hold ${fmtCount(have + adding)} ${what}, more than the ${fmtCount(max)} it can keep.`
+  ? `该公司将包含 ${fmtCount(have + adding)} 条${what}，超过了允许保留的上限（${fmtCount(max)} 条）。`
   : null);
 /** How many earlier names a stakeholder record keeps. */
 const FORMER_NAMES_MAX = 10;
 const HIRING_MAX = 100;
-/* How many saved round scenarios, and how many saved exits, a company keeps.
-   Each is a chip on its strip and a row in the search index, and every one
-   of them is rebuilt on each store change while its view is up; a backup
-   carrying ten thousand made the round page a half-second render. Only a
-   file can bring that many: they are refused at the import, like the record
-   ceilings, and the strip refuses a new one past the cap. */
 export const SCENARIOS_MAX = 200;
-/* What a certificate's financing evidence may hold. The app writes a few
-   fields a few levels deep; a file can carry anything, and one nested past
-   what the journal's clone can walk blew the stack there - after the import
-   had accepted it - and was read as a connection problem. */
 const EVIDENCE_DEPTH_MAX = 8;
 const EVIDENCE_CHARS_MAX = 50_000;
 function boundedEvidence(raw) {
@@ -222,9 +212,9 @@ function boundedEvidence(raw) {
     if (d > EVIDENCE_DEPTH_MAX) return Infinity;
     return Math.max(d, ...Object.values(v).map((x) => depth(x, d + 1)));
   };
-  if (depth(raw, 1) > EVIDENCE_DEPTH_MAX) throw new FinancingError('Financing evidence nests too deeply.');
+  if (depth(raw, 1) > EVIDENCE_DEPTH_MAX) throw new FinancingError('融资凭证数据嵌套层级过深。');
   const text = JSON.stringify(raw);
-  if (text.length > EVIDENCE_CHARS_MAX) throw new FinancingError('Financing evidence is too large.');
+  if (text.length > EVIDENCE_CHARS_MAX) throw new FinancingError('融资凭证数据体积过大。');
   return JSON.parse(text);
 }
 
@@ -275,37 +265,19 @@ const ATTACHMENTS_MAX = 20;
  */
 export function successorsStand(source, legs, { subject = source.label } = {}) {
   const repurchase = source.closedReason === 'repurchase';
-  const labels = legs.map((c) => c.label).join(', ');
-  /* A leg that has since closed itself - a buyer's shares bought back - is
-     history rather than a live leg, and deleting it deletes it alone (see
-     Store.transferOf), so the message must not promise that it undoes the
-     transfer. */
+  const labels = legs.map((c) => c.label).join('、');
   const open = legs.some((c) => !c.closedAt);
   if (legs.length === 1) {
-    return `${subject} was ${repurchase ? 'repurchased, leaving' : 'transferred into'} ${labels}. `
-      + `Delete that certificate first${open ? `, which undoes the ${repurchase ? 'repurchase' : 'transfer'}` : ''}.`;
+    return `${subject} 已通过${repurchase ? '回购生成剩余凭证' : '转让生成凭证'} ${labels}。请先删除该凭证${open ? `，以撤销本次${repurchase ? '回购' : '转让'}` : ''}。`;
   }
-  return `${subject} was transferred into ${labels}. `
-    + (open ? 'Delete one of those certificates first, which undoes the transfer.' : 'Delete those certificates first.');
+  return `${subject} 已通过转让生成凭证 ${labels}。`
+    + (open ? '请先删除其中任意一张凭证以撤销本次转让。' : '请先删除这些后续凭证。');
 }
 
-/**
- * Why a leg a repurchase has since closed in full cannot go on its own while
- * the certificate it came off still stands closed. A transfer closes its
- * source against the legs it issued, and deleting a leg undoes the transfer
- * by reopening the source at its full size (see Store.transferOf) - so a
- * closed leg deleted alone left the source closed against fewer shares than
- * it held, and the next delete of a sibling reopened it whole: the 40 shares
- * the company had paid to retire were outstanding again. The way back is the
- * restore point the repurchase took, which is the answer the sibling already
- * gets. Shared with the securities list, which says it before the press.
- */
 export function retiredLegStands(leg, source, { holder = null, inPart = false } = {}) {
-  const event = source.closedReason === 'repurchase' ? 'repurchase' : 'transfer';
-  const subject = holder ? `${holder}’s ${leg.label}` : leg.label;
-  return `${subject} came off ${source.label} in a ${event} and was since repurchased in ${inPart ? 'part' : 'full'}, so it can’t be `
-    + `deleted on its own: ${source.label} would stay closed against fewer shares than it held. `
-    + 'Restore the point taken before the repurchase instead.';
+  const event = source.closedReason === 'repurchase' ? '回购' : '转让';
+  const subject = holder ? `${holder} 的 ${leg.label}` : leg.label;
+  return `${subject} 源于 ${source.label} 的${event}，且随后已被${inPart ? '部分' : '全部'}回购，因此无法单独删除（否则 ${source.label} 将对应少于其原持股数的状态）。请改为恢复该次回购前创建的快照。`;
 }
 
 /* Every figure is held inside a range arithmetic stays exact in: a count is
@@ -366,32 +338,17 @@ const isISODate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.p
 const wholeCount = (value, empty) => {
   const n = Number(value);
   if (!(n > 0)) throw new Error(empty);
-  if (!Number.isSafeInteger(n)) throw new Error('Enter the quantity in whole shares.');
+  if (!Number.isSafeInteger(n)) throw new Error('请输入整数股数。');
   return n;
 };
-/**
- * The day a reserve shortfall names. An award with no date - a record kept
- * from before dates were required - draws before every recorded day, and
- * the sweep reports its day as nothing; said as "on ," the refusal read as
- * a typo.
- */
-const drawnDay = (hit) => (hit.date ? `on ${hit.date}` : 'with no recorded date');
-const heldDay = (hit) => (hit.date ? 'as of that day' : 'on any day');
-/**
- * A figure the reserve sweep read on a day, in the shares a resize or a
- * transfer is typed in: today's. The sweep reads each day in its own units,
- * and a day before a split is in that day's shares, so the floor it quoted
- * for a June day since split 3-for-1 - "800 committed" - sent the user to
- * type 800 into a table where those shares are 2,400, and be refused again.
- * The smallest count in today's shares that reads at least the day's; the
- * same count when nothing has split since, or the day is not recorded.
- */
+const drawnDay = (hit) => (hit.date ? `在 ${hit.date}` : '在未记录日期时');
+const heldDay = (hit) => (hit.date ? '截至当日' : '在任意日期');
 const inTodaysShares = (company, hit, count) => {
   const f = hit.date ? unsplitFactor(company, hit.date) : 1;
   return f === 1 ? count : Math.ceil(count / f - 1e-9);
 };
-/** "80 shares committed under it on 2024-06-01" - and what those are today, when that differs. */
-const restatedNote = (day, today) => (today === day ? '' : `, ${fmtCount(today)} in today’s shares`);
+/** "80 股" - and what those are today, when that differs. */
+const restatedNote = (day, today) => (today === day ? '' : `（按当前股数折合 ${fmtCount(today)} 股）`);
 
 export class Store extends EventTarget {
   settings = { theme: 'system' };
@@ -477,7 +434,7 @@ export class Store extends EventTarget {
     return {
       name: '',
       entityType: 'C-Corp',
-      jurisdiction: 'Delaware',
+      jurisdiction: '特拉华州',
       /* Every figure on a cap table is money, and not every company banks in
          dollars. USD is the default, so datasets written before the field
          existed read back exactly as they always did - and nothing is ever
@@ -601,7 +558,7 @@ export class Store extends EventTarget {
   static poolResized(company, size, date, { kind = 'resize', reason = '' } = {}) {
     const plans = company.plans || [];
     if (plans.length > 1) {
-      throw refusal('This company has several equity plans. Resize each plan’s reserve under Share classes.');
+      throw refusal('该公司包含多个股权激励计划，请在“股份类别”下分别调整各计划的预留池规模。');
     }
     if (!plans.length) {
       if (int(size) === 0) return company;
@@ -625,7 +582,7 @@ export class Store extends EventTarget {
   static planResized(company, planId, size, date, { kind = 'resize', reason = '', mirror = true, ...extra } = {}) {
     const plans = company.plans || [];
     const plan = plans.find((p) => p.id === planId);
-    if (!plan) throw refusal('That plan is gone.');
+    if (!plan) throw refusal('该股权激励计划已不存在。');
     const before = planReserve(plan);
     // A transfer can spend recycled inflows as well as the plan's own reserve.
     // Keep the resulting debit: clamping it to zero would create shares.
@@ -777,7 +734,7 @@ export class Store extends EventTarget {
       })
       .sort((a, b) => a.date.localeCompare(b.date));
     if (splits.length > MAX_STOCK_SPLITS) {
-      throw new ListFullError(`A company can keep at most ${MAX_STOCK_SPLITS} stock splits.`);
+      throw new ListFullError(`一家公司最多保留 ${MAX_STOCK_SPLITS} 次拆股/合股记录。`);
     }
     return splits;
   }
@@ -846,7 +803,7 @@ export class Store extends EventTarget {
     return (Array.isArray(raw) ? raw : [])
       .filter((c) => {
         if (c?.preferredTerms !== undefined && !str(c.name)) {
-          throw new FinancingError('A class with financing terms must have a name.');
+          throw new FinancingError('带有融资条款的股份类别必须填写名称。');
         }
         return c && typeof c === 'object' && str(c.name);
       })
@@ -863,23 +820,15 @@ export class Store extends EventTarget {
           seniority: int(c.seniority),
           createdAt: num(c.createdAt, Date.now()),
         };
-        /* Conversion-price protection, and the conversion price a down round
-           has already lowered. Both are opt-in and only meaningful on
-           preferred, so a class written before they existed - or a common
-           class - carries neither and means exactly what it always did. */
         if (preferred && (c.antiDilution === 'broad' || c.antiDilution === 'ratchet')) {
           cls.antiDilution = c.antiDilution;
         }
         const converted = preferred ? Math.max(0, num(c.conversionPrice)) : 0;
-        // Equal to the issue price is the unadjusted state, which is absence.
         if (converted > 0 && converted !== cls.pricePerShare) cls.conversionPrice = converted;
-        /* Dated participation-cap and dividend amendments. Refused, not
-           dropped, when they cannot stand: a class that lost its cap on
-           import would pay out more than its charter allows. */
         if (c.preferredTerms !== undefined) {
-          if (!preferred) throw new FinancingError('Preferred terms require a preferred class.');
+          if (!preferred) throw new FinancingError('优先股条款仅适用于优先股类别。');
           cls.preferredTerms = validatePreferred(c.preferredTerms);
-          if (!c.participating && cls.preferredTerms.some((t) => t.cap)) throw new FinancingError('Participation caps require participating preferred.');
+          if (!c.participating && cls.preferredTerms.some((t) => t.cap)) throw new FinancingError('参与分配上限仅适用于参与分配型优先股。');
         }
         return cls;
       });
@@ -948,7 +897,7 @@ export class Store extends EventTarget {
       .map((t) => ({ date: str(t.date).slice(0, 10), quantity: int(t.quantity) }))
       .sort((a, b) => a.date.localeCompare(b.date));
     if (tranches.length > MAX_VESTING_TRANCHES) {
-      throw new ListFullError(`A vesting schedule can hold at most ${MAX_VESTING_TRANCHES} tranches. Combine or remove a tranche first.`);
+      throw new ListFullError(`归属计划最多支持 ${MAX_VESTING_TRANCHES} 个分期节点，请先合并或删除部分节点。`);
     }
     return tranches;
   }
@@ -1054,10 +1003,10 @@ export class Store extends EventTarget {
     };
     for (const s of Array.isArray(raw) ? raw : []) {
       if (!s || typeof s !== 'object' || !holderIds.has(rid(s.stakeholderId))) {
-        if (s?.proRata || s?.mfn || s?.dividendEvents || s?.economicBasis) throw new FinancingError('A security with financing terms must name an existing holder.');
+        if (s?.proRata || s?.mfn || s?.dividendEvents || s?.economicBasis) throw new FinancingError('带有融资条款的证券必须关联一位已存在的股东。');
         continue;
       }
-      if ((s.proRata || s.mfn || s.dividendEvents || s.economicBasis) && !['shares', 'option', 'rsu', 'warrant', 'safe', 'note'].includes(s.kind)) throw new FinancingError('Unsupported security kind with financing terms.');
+      if ((s.proRata || s.mfn || s.dividendEvents || s.economicBasis) && !['shares', 'option', 'rsu', 'warrant', 'safe', 'note'].includes(s.kind)) throw new FinancingError('不支持为该类证券附加融资条款。');
       const classId = rid(s.classId);
       const base = {
         id: idOf(s.id),
@@ -1066,57 +1015,46 @@ export class Store extends EventTarget {
         date: str(s.date).slice(0, 10),
         createdAt: num(s.createdAt, Date.now()),
       };
-      /* Negotiated terms and the evidence a modeled close leaves behind. Each
-         is validated strictly - see financing.js - and a record whose terms
-         cannot stand fails the whole sanitize, so an import that would lose a
-         right is refused rather than taken without it. */
       if (s.proRata !== undefined) base.proRata = validateProRata(s.proRata);
       if (s.mfn !== undefined) {
-        if (s.kind !== 'safe' && s.kind !== 'note') throw new FinancingError('MFN terms require a SAFE or note.');
+        if (s.kind !== 'safe' && s.kind !== 'note') throw new FinancingError('MFN 条款仅适用于 SAFE 或可转债。');
         base.mfn = validateMFN(s.mfn);
-        if (base.mfn.elections.some((e) => e.sourceDate <= base.date)) throw new FinancingError('MFN sources must be later than the original instrument.');
-        if (s.kind !== 'safe' && base.mfn.scope.includes('safeType')) throw new FinancingError('Notes cannot elect a SAFE convention.');
+        if (base.mfn.elections.some((e) => e.sourceDate <= base.date)) throw new FinancingError('MFN 来源证券的日期必须晚于原证券。');
+        if (s.kind !== 'safe' && base.mfn.scope.includes('safeType')) throw new FinancingError('可转债不能选用 SAFE 估值口径。');
       }
       if (s.dividendEvents !== undefined) {
-        if (s.kind !== 'shares') throw new FinancingError('Dividend events require a share certificate.');
+        if (s.kind !== 'shares') throw new FinancingError('股息事件仅适用于股份凭证。');
         base.dividendEvents = validateDividendEvents(s.dividendEvents);
       }
       if (s.economicBasis !== undefined) {
-        if (s.kind !== 'shares') throw new FinancingError('Original dividend basis requires shares.');
+        if (s.kind !== 'shares') throw new FinancingError('原始股息经济基数仅适用于股份凭证。');
         base.economicBasis = validateBasis(s.economicBasis);
       }
       if (s.roundId !== undefined) {
-        if (typeof s.roundId !== 'string' || !s.roundId || s.roundId.length > 2000) throw new FinancingError('Invalid financing ID.');
+        if (typeof s.roundId !== 'string' || !s.roundId || s.roundId.length > 2000) throw new FinancingError('无效的融资编号。');
         base.roundId = s.roundId;
       }
       if (s.cashInvested !== undefined) {
-        if (!Number.isFinite(s.cashInvested) || s.cashInvested < 0) throw new FinancingError('Invalid confirmed investment.');
+        if (!Number.isFinite(s.cashInvested) || s.cashInvested < 0) throw new FinancingError('无效的确认投资金额。');
         base.cashInvested = s.cashInvested;
       }
       if (s.financingEvidence !== undefined) {
-        if (!s.roundId || !s.financingEvidence || typeof s.financingEvidence !== 'object' || Array.isArray(s.financingEvidence)) throw new FinancingError('Invalid financing evidence.');
+        if (!s.roundId || !s.financingEvidence || typeof s.financingEvidence !== 'object' || Array.isArray(s.financingEvidence)) throw new FinancingError('无效的融资凭证数据。');
         base.financingEvidence = boundedEvidence(s.financingEvidence);
       }
       if ((s.kind === 'option' || s.kind === 'rsu') && s.vestingStoppedAt) {
-        base.vestingStoppedAt = termDate(s.vestingStoppedAt, 'Vesting stop date');
+        base.vestingStoppedAt = termDate(s.vestingStoppedAt, '归属终止日期');
       } else if (s.kind === 'option' && s.exerciseBy) {
-        // Older departures stored the service date on the holder and only
-        // the exercise deadline on the grant. Preserve that service stop
-        // even when the forfeiture left some unvested options outstanding.
         const departed = stakeholders.find((h) => h.id === base.stakeholderId)?.departed;
         if (departed && departed >= (s.grantDate || base.date)) base.vestingStoppedAt = departed;
       }
-      // Attachment references ride on every kind of security.
       const attachments = Store.sanitizeAttachments(s.attachments);
       if (attachments.length) base.attachments = attachments;
-      /* What the splits that rounded this record left behind, so a date
-         before one of them reads the holding it actually had. Only a
-         quantity-bearing kind ever collects any. */
       const preSplit = Store.sanitizeSplitHistory(s.preSplit);
       if (preSplit.length) base.preSplit = preSplit;
       if (s.kind === 'shares') {
         if (!classIds.has(classId) || int(s.quantity) <= 0) {
-          if (s.economicBasis || s.dividendEvents || s.proRata) throw new FinancingError('A security with financing terms must have a valid class, holder and positive quantity.');
+          if (s.economicBasis || s.dividendEvents || s.proRata) throw new FinancingError('带有融资条款的证券必须具有有效的股份类别、持股人和正整数股数。');
           continue;
         }
         /* A certificate in a class with dividend terms accrues on its
@@ -1219,14 +1157,14 @@ export class Store extends EventTarget {
         if (str(s.date83b)) cert.date83b = str(s.date83b).slice(0, 10);
         if (cert.dividendEvents?.length) {
           const cls = classes.find((c) => c.id === cert.classId);
-          if (cls?.kind !== 'preferred' || !cls.preferredTerms?.some((t) => t.dividends)) throw new FinancingError('Record preferred dividend terms before entering dividend cash events.');
+          if (cls?.kind !== 'preferred' || !cls.preferredTerms?.some((t) => t.dividends)) throw new FinancingError('请先在优先股类别中记录股息条款，再录入股息现金事件。');
           const last = cert.dividendEvents.reduce((date, e) => e.date > date ? e.date : date, cert.date);
           dividendAccrual(cert, cls, last);
         }
         out.push(cert);
       } else if (s.kind === 'option') {
         if (int(s.quantity) <= 0) {
-          if (s.proRata !== undefined) throw new FinancingError('An award with financing terms must have a positive quantity.');
+          if (s.proRata !== undefined) throw new FinancingError('带有融资条款的授予必须填写正整数股数。');
           continue;
         }
         const quantity = int(s.quantity);
@@ -1239,29 +1177,18 @@ export class Store extends EventTarget {
           strike: Math.max(0, num(s.strike)),
           grantDate: str(s.grantDate).slice(0, 10) || base.date,
           vestingMonths: months(s.vestingMonths),
-          // A cliff past the end of the schedule is nonsense - it would mean
-          // the grant vests fully before its own cliff is reached.
           cliffMonths: Math.min(months(s.vestingMonths), int(s.cliffMonths)),
-          // Exercised and cancelled options are disjoint: you can't cancel
-          // what has already been bought.
           exercised: Math.min(quantity - cancelled, int(s.exercised)),
         };
         if (cancelled > 0) {
           grant.cancelled = cancelled;
-          // The first forfeiture dates the cancellation history.
           grant.cancelledDate = forfeits[0].date;
           if (forfeits.length > 1) grant.cancellations = forfeits;
         }
         if (str(s.expires)) grant.expires = str(s.expires).slice(0, 10);
-        // The post-termination exercise deadline a departure set.
         if (str(s.exerciseBy)) grant.exerciseBy = str(s.exerciseBy).slice(0, 10);
-        // ISO is opt-in; absent means NSO, so records written before the
-        // field existed keep meaning exactly what they meant.
         if (s.optionType === 'iso') grant.optionType = 'iso';
-        // Early exercise is a plan/agreement term the user asserts.
         if (s.earlyExercise === true) grant.earlyExercise = true;
-        // Same schedule shapes as certificates: custom tranches win, and a
-        // time-based schedule may step quarterly or annually.
         const grantTranches = Store.sanitizeTranches(s.vestingTranches);
         if (grantTranches.length) {
           grant.vestingTranches = grantTranches;
@@ -1274,17 +1201,15 @@ export class Store extends EventTarget {
         if (!grantTranches.length && grant.vestingMonths > 0 && str(s.vestingStart)) {
           const start = str(s.vestingStart).slice(0, 10);
           if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !Number.isFinite(Date.parse(start))
-            || new Date(start).toISOString().slice(0, 10) !== start) throw new Error('Invalid vesting start date.');
+            || new Date(start).toISOString().slice(0, 10) !== start) throw new Error('无效的归属起始日期。');
           grant.vestingStart = start;
         }
         if (grantTranches.length || grant.vestingMonths > 0) Store.#applyAcceleration(grant, s);
         planOf(grant, s);
         out.push(grant);
       } else if (s.kind === 'rsu') {
-        /* A unit is a promise of a share in a particular class, so the class
-           is as load-bearing as it is on a warrant. */
         if (!classIds.has(classId) || int(s.quantity) <= 0) {
-          if (s.proRata !== undefined) throw new FinancingError('An award with financing terms must have a valid class and positive quantity.');
+          if (s.proRata !== undefined) throw new FinancingError('带有融资条款的授予必须具有有效的股份类别和正整数股数。');
           continue;
         }
         const quantity = int(s.quantity);
@@ -1297,8 +1222,6 @@ export class Store extends EventTarget {
           grantDate: str(s.grantDate).slice(0, 10) || base.date,
           vestingMonths: months(s.vestingMonths),
           cliffMonths: Math.min(months(s.vestingMonths), int(s.cliffMonths)),
-          // Settled and forfeited units are disjoint: what became shares can
-          // never be handed back to the pool.
           settled: Math.min(quantity - cancelled, int(s.settled)),
         };
         if (cancelled > 0) {
@@ -1306,11 +1229,7 @@ export class Store extends EventTarget {
           award.cancelledDate = forfeits[0].date;
           if (forfeits.length > 1) award.cancellations = forfeits;
         }
-        // Opt-in, like every other flag here: an award written before the
-        // field existed settles on vesting alone, which is what it meant.
         if (s.liquidityCondition === true) award.liquidityCondition = true;
-        // The same schedule shapes as grants: custom tranches win, and a
-        // time-based schedule may step quarterly or annually.
         const awardTranches = Store.sanitizeTranches(s.vestingTranches);
         if (awardTranches.length) {
           award.vestingTranches = awardTranches;
@@ -1323,7 +1242,7 @@ export class Store extends EventTarget {
         if (!awardTranches.length && award.vestingMonths > 0 && str(s.vestingStart)) {
           const start = str(s.vestingStart).slice(0, 10);
           if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !Number.isFinite(Date.parse(start))
-            || new Date(start).toISOString().slice(0, 10) !== start) throw new Error('Invalid vesting start date.');
+            || new Date(start).toISOString().slice(0, 10) !== start) throw new Error('无效的归属起始日期。');
           award.vestingStart = start;
         }
         if (awardTranches.length || award.vestingMonths > 0) Store.#applyAcceleration(award, s);
@@ -1331,7 +1250,7 @@ export class Store extends EventTarget {
         out.push(award);
       } else if (s.kind === 'warrant') {
         if (!classIds.has(classId) || int(s.quantity) <= 0) {
-          if (s.proRata !== undefined) throw new FinancingError('An award with financing terms must have a valid class and positive quantity.');
+          if (s.proRata !== undefined) throw new FinancingError('带有融资条款的授予必须具有有效的股份类别和正整数股数。');
           continue;
         }
         const warrant = {
@@ -1351,7 +1270,7 @@ export class Store extends EventTarget {
         out.push(warrant);
       } else if (s.kind === 'safe' || s.kind === 'note') {
         if (num(s.principal) <= 0) {
-          if (s.mfn || s.proRata) throw new FinancingError('A convertible with rights needs a positive principal.');
+          if (s.mfn || s.proRata) throw new FinancingError('带有条款权利的可转债/SAFE 必须填写大于 0 的本金。');
           continue;
         }
         const conv = {
@@ -2463,11 +2382,11 @@ export class Store extends EventTarget {
         missing.push(id);
       }
     }
-    const standIns = Store.sanitizeStakeholders(missing.map((id) => ({ id, name: 'Unknown holder', kind: 'entity' })));
+    const standIns = Store.sanitizeStakeholders(missing.map((id) => ({ id, name: '未知持股人', kind: 'entity' })));
     const securities = Store.sanitizeSecurities(rawSecurities, { classes, stakeholders: [...stakeholders, ...standIns], plans });
     const held = new Set(securities.map((s) => s.stakeholderId));
     const recovered = standIns.filter((h) => held.has(h.id))
-      .map((h, i) => (i ? { ...h, name: `Unknown holder ${i + 1}` } : h));
+      .map((h, i) => (i ? { ...h, name: `未知持股人 ${i + 1}` } : h));
     return {
       stakeholders: recovered.length ? [...stakeholders, ...recovered] : stakeholders,
       securities,
@@ -2521,7 +2440,7 @@ export class Store extends EventTarget {
     }
     const latestHead = (await journal.head()).value;
     if (latestHead.latest !== observedHead.latest) {
-      if (attempt >= 3) throw new AuditRecoveryError('The company is changing in another session. Try loading it again.');
+      if (attempt >= 3) throw new AuditRecoveryError('该公司正在其他会话中被修改，请稍后重试加载。');
       return this.#loadCompany(attempt + 1);
     }
     /* Sanitized into locals and assigned together. A sanitizer that refuses
@@ -2620,7 +2539,7 @@ export class Store extends EventTarget {
        queued ahead of the switch has run by now, and the switch would have
        pointed the registry - and every later write - at a company whose keys
        were going, with its data loaded on screen as the current one. */
-    if (!add && !companies.some((c) => c.id === id)) throw refusal('That company is gone.');
+    if (!add && !companies.some((c) => c.id === id)) throw refusal('该公司已不存在。');
     this.companies = companies;
     this.activeCompanyId = id;
     try {
@@ -2629,8 +2548,6 @@ export class Store extends EventTarget {
     } catch (err) {
       this.activeCompanyId = prevId;
       this.companies = prevCompanies;
-      // Best-effort: the registry on disk may name the company that failed
-      // to load, and the next boot should find the one actually in memory.
       await this.#saveRegistry().catch(() => {});
       throw err;
     }
@@ -2640,7 +2557,7 @@ export class Store extends EventTarget {
   /** Load a different company. State swaps wholesale; views re-render. */
   async switchCompany(id) {
     if (id === this.activeCompanyId) return;
-    if (!this.companies.some((c) => c.id === id)) throw refusal('That company is gone.');
+    if (!this.companies.some((c) => c.id === id)) throw refusal('该公司已不存在。');
     await this.#activate(id);
   }
 
@@ -2658,7 +2575,7 @@ export class Store extends EventTarget {
   async deleteCompany(id) {
     const target = this.companies.find((c) => c.id === id);
     if (!target) return;
-    if (this.companies.length <= 1) throw refusal('At least one company must remain.');
+    if (this.companies.length <= 1) throw refusal('至少需要保留一家公司。');
     const remaining = this.companies.filter((c) => c.id !== id);
     /* The files behind its attachments, read before its keys go. Every KV
        key of the company is removed below, but the signed agreements and
@@ -2859,35 +2776,25 @@ export class Store extends EventTarget {
    */
   async resizePool({ size, date }) {
     const when = str(date).slice(0, 10);
-    if (!when) throw refusal('Pick an effective date.');
-    if (!isISODate(when)) throw refusal('Pick a valid effective date.');
-    if (when > todayISO()) throw refusal('The pool can’t be resized as of a future date.');
+    if (!when) throw refusal('请选择生效日期。');
+    if (!isISODate(when)) throw refusal('请选择有效的生效日期。');
+    if (when > todayISO()) throw refusal('不能将期权池调整日期设为未来日期。');
     const n = num(size, NaN);
-    if (!Number.isInteger(n) || n < 0) throw refusal('Enter the pool size in whole shares.');
+    if (!Number.isInteger(n) || n < 0) throw refusal('请输入整数形式的期权池股数。');
     if (this.company.plans.length > 1) {
-      throw refusal('This company has several equity plans. Resize each plan’s reserve under Share classes.');
+      throw refusal('该公司存在多个股权激励计划，请前往“股份类别”页面分别调整各计划预留股数。');
     }
     return this.#commit('resizePool', ['company'], ({ securities }) => {
-      /* Not below what the plan has granted - checked here, against the
-         awards as they stand when the queue gets here and as another tab
-         stored them, not only in the sheet at the moment it opened. A grant
-         deleted with its Undo toast still up, the sheet opened, the Undo
-         pressed and the smaller size saved left a pool of one share under
-         261,000 granted options; this commit writes only the company, so
-         the stale-write guard never looked at a grant another tab issued.
-         Zero stays a deliberate "no pool", as the sheet reads it. */
       const granted = Math.max(poolDrawn(this.securities), poolDrawn(securities));
       if (n > 0 && n < granted) {
-        throw new Error(`The pool can’t be smaller than the ${granted.toLocaleString('en-US')} shares already granted.`);
+        throw new Error(`期权池规模不能小于已授予的 ${granted.toLocaleString('en-US')} 股。`);
       }
       const next = Store.poolResized(this.company, n, when);
-      // Zero is exempt above, and here: a deliberate "no pool" on any date.
       if (n > 0) {
         this.#assertReserveHolds(next, [this.securities, securities], (hit, company) => {
           const day = hit.reserve + hit.shortfall;
           const today = inTodaysShares(company, hit, day);
-          return `The pool had ${fmtCount(day)} shares granted from it ${drawnDay(hit)}${restatedNote(day, today)}, `
-            + `so it can’t be smaller than ${today === day ? 'that' : fmtCount(today)} ${heldDay(hit)}.`;
+          return `期权池${drawnDay(hit)}已授予 ${fmtCount(day)} 股${restatedNote(day, today)}，因此${heldDay(hit)}不能小于 ${fmtCount(today)} 股。`;
         });
       }
       this.company = next;
@@ -2932,94 +2839,52 @@ export class Store extends EventTarget {
    */
   #planFields(input, existing = null) {
     const name = str(input.name).slice(0, PLAN_NAME_MAX);
-    if (!name) throw new Error('Name the plan.');
+    if (!name) throw new Error('请输入计划名称。');
     const twin = this.#planNamed(name, existing?.id);
-    if (twin) throw new Error(`A plan named "${twin.name}" is already on file.`);
-    /* A new plan is adopted on a date. A plan that came over from the one
-       pool has none recorded (see legacyPlan), and stays editable without
-       one until someone fills it in - but a date once recorded is not
-       cleared by an edit, which would quietly lift the refusal of awards
-       dated before it. */
+    if (twin) throw new Error(`已存在名为“${twin.name}”的股权激励计划。`);
     const adopted = str(input.adopted ?? existing?.adopted).slice(0, 10);
-    if (!adopted && (!existing || existing.adopted)) throw new Error('Pick the plan’s adoption date.');
-    if (adopted && !isISODate(adopted)) throw new Error('Pick a valid adoption date.');
+    if (!adopted && (!existing || existing.adopted)) throw new Error('请选择计划生效日期。');
+    if (adopted && !isISODate(adopted)) throw new Error('请选择有效的生效日期。');
     const classId = rid(input.classId ?? existing?.classId ?? '');
-    /* A class picked now has to be on file. One the plan already names and
-       the edit leaves alone may have been deleted since - the exercise sheets
-       fall back to common when it is - and refusing it here locked a retired
-       plan out of reopening, and out of every edit that never touched it. */
-    if (classId && classId !== (existing?.classId || '') && !this.shareClass(classId)) throw new Error('That share class is gone.');
+    if (classId && classId !== (existing?.classId || '') && !this.shareClass(classId)) throw new Error('该股份类别已不存在。');
     const types = Array.isArray(input.awardTypes) ? input.awardTypes : (existing?.awardTypes || ['option', 'rsu']);
     const awardTypes = [...new Set(types.filter((t) => t === 'option' || t === 'rsu'))];
-    if (!awardTypes.length) throw new Error('Pick at least one kind of award the plan is written for.');
+    if (!awardTypes.length) throw new Error('请至少选择一种该计划支持的授予类型。');
     const expires = str(input.expires ?? existing?.expires ?? '').slice(0, 10);
-    if (expires && !isISODate(expires)) throw new Error('Pick a valid expiration date.');
-    if (expires && expires <= adopted) throw new Error('The plan’s expiration date must be after its adoption date.');
+    if (expires && !isISODate(expires)) throw new Error('请选择有效的到期日期。');
+    if (expires && expires <= adopted) throw new Error('计划到期日期必须晚于生效日期。');
     const recycling = Store.sanitizeRecycling({ ...(existing?.recycling || {}), ...(input.recycling || {}) });
     for (const { value: event, label } of RECYCLING_EVENTS) {
       const rule = recycling[event];
       if (rule === 'return' || rule === 'retire') continue;
-      if (existing && rule === existing.id) throw new Error('A plan can’t pour shares over into itself.');
-      if (!this.plan(rule)) throw new Error(`The plan named for ${label.toLowerCase()}s is gone.`);
+      if (existing && rule === existing.id) throw new Error('计划不能将股份转入自身。');
+      if (!this.plan(rule)) throw new Error(`为“${label}”指定的目标计划已不存在。`);
     }
     return { name, adopted, classId, awardTypes, expires, recycling };
   }
 
-  /**
-   * Whether every plan still covers what is committed under it once the
-   * company record changes - a recycling rule turned from returning shares
-   * to retiring them, a pour-over redirected. Only a plan the change pushes
-   * further below zero is refused: imported awards may already outrun a
-   * reserve, and that is the share classes page's to name, not this edit's
-   * to fix.
-   *
-   * Held day by day, as a resize or an award is (see reserveShortfall), not
-   * to today's balance alone. A rule applies to every forfeiture on record,
-   * so turning returns into retirements re-commits shares on the days they
-   * came back - and a plan whose reserve was raised since read fine today
-   * while a grant funded by a 2022 return now sat in a 2022 shortfall that
-   * every later transfer or resize dated inside it was refused for.
-   */
   #assertReservesHold(before, after, lists) {
     for (const securities of lists) {
       const hit = reserveShortfall({ ...this.db, company: before, securities }, { ...this.db, company: after, securities });
       if (!hit) continue;
       const today = inTodaysShares(after, hit, hit.shortfall);
-      throw new Error(`${hit.plan.name} would have ${fmtCount(hit.shortfall)} more shares committed than reserved`
-        + `${hit.date ? ` on ${hit.date}` : ''}${restatedNote(hit.shortfall, today)}. `
-        + `Resize its reserve${hit.date ? ' as of that day' : ''} first.`);
+      throw new Error(`${hit.plan.name}${hit.date ? ` 在 ${hit.date}` : ''} 的已占用股数将超出预留额度 ${fmtCount(hit.shortfall)} 股${restatedNote(hit.shortfall, today)}。请先${hit.date ? '调整当日的' : '调整其'}预留额度。`);
     }
   }
 
-  /**
-   * Adopt an equity incentive plan: its reserve is dated the adoption. The
-   * first plan a company adopts takes on the awards already on file that
-   * never said which plan they draw from - the way every award drew the one
-   * pool - unless `assignExisting` is off, in which case they are marked as
-   * outside every plan, which is the other thing they could be.
-   */
   async addPlan(input, { assignExisting = true } = {}) {
     const first = !this.company.plans.length;
-    /* The second plan is the first moment an award naming no plan could be
-       read two ways. Under one plan every such award drew it - a record
-       written before plans existed reads that way from the moment it is
-       loaded - but only in memory: the stored copy still names nothing, and
-       reloaded against two plans it fell outside both, or was refused by
-       the import that carried it. So adopting the second plan writes the
-       awards down with the plan they have been drawing all along. */
     const second = this.company.plans.length === 1;
     const keys = first || second ? ['company', 'securities'] : ['company'];
     return this.#commit('addPlan', keys, () => {
       const plans = this.company.plans;
       if (plans.length >= MAX_PLANS) {
-        throw new ListFullError(`This company already holds ${MAX_PLANS} equity plans, the most it can keep.`);
+        throw new ListFullError(`该公司已达到股权激励计划上限（${MAX_PLANS} 个）。`);
       }
       const fields = this.#planFields(input);
-      if (fields.adopted > todayISO()) throw new Error('A plan can’t be adopted as of a future date.');
+      if (fields.adopted > todayISO()) throw new Error('计划生效日期不能晚于今天。');
       const reserve = num(input.reserve, 0);
-      if (!Number.isInteger(reserve) || reserve < 0) throw new Error('Enter the reserve in whole shares.');
-      // Resolve recycling targets against all existing plans, not an isolated
-      // new record that would discard every successor reference.
+      if (!Number.isInteger(reserve) || reserve < 0) throw new Error('请输入整数形式的预留股数。');
       const plan = Store.sanitizePlans([...plans, { ...fields, id: uid(), status: 'active', reserve: 0, reserveHistory: [], createdAt: Date.now() }]).at(-1);
       let company = Store.sanitizeCompany({ ...this.company, plans: [...plans, plan] });
       if (reserve > 0) company = Store.planResized(company, plan.id, reserve, fields.adopted, { kind: 'adoption' });
@@ -3028,24 +2893,22 @@ export class Store extends EventTarget {
         if (unassigned.length && assignExisting) {
           for (const a of unassigned) {
             if (!planAccepts(plan, a.kind, securityDate(a))) {
-              // The remedy follows the cause: an expired plan is not fixed by an earlier adoption.
               const expired = plan.expires && securityDate(a) > plan.expires;
-              throw new Error(`${a.label}: ${planRefusal(plan, a.kind, securityDate(a))} `
+              throw new Error(`${a.label}：${planRefusal(plan, a.kind, securityDate(a))} `
                 + (expired
-                  ? 'Set the plan’s expiration after its latest award, or leave the existing awards outside it.'
-                  : 'Adopt the plan on or before its earliest award, or leave the existing awards outside it.'));
+                  ? '请将计划到期日设在最晚授予日之后，或将现有授予保留在计划之外。'
+                  : '请将计划生效日设在最早授予日当天或之前，或将现有授予保留在计划之外。'));
             }
           }
           const drawn = poolDrawn(unassigned);
           if (reserve < drawn) {
-            throw new Error(`The reserve can’t be smaller than the ${fmtCount(drawn)} shares already granted under the awards it takes on.`);
+            throw new Error(`预留股数不能小于所承接授予已占用的 ${fmtCount(drawn)} 股。`);
           }
           this.securities = this.securities.map((a) => (unassigned.includes(a) ? { ...a, planId: plan.id } : a));
         } else if (unassigned.length) {
           this.securities = this.securities.map((a) => (unassigned.includes(a) ? { ...a, outsidePlan: true } : a));
         }
       } else if (plans.length === 1) {
-        // Said in the record now, before there are two plans to choose between.
         const only = plans[0];
         this.securities = this.securities.map((a) => ((a.kind === 'option' || a.kind === 'rsu') && !a.planId && !a.outsidePlan
           ? { ...a, planId: only.id } : a));
@@ -3055,50 +2918,36 @@ export class Store extends EventTarget {
     }, keys, ['securities']);
   }
 
-  /**
-   * Edit a plan's terms. The dates and kinds an amendment moves are held to
-   * the awards already granted under it: the adoption cannot move past an
-   * award or the first reserve change, the expiration cannot fall before an
-   * award, and a kind in use cannot be dropped. A rule change that would
-   * leave a plan with more committed than reserved is refused too. `status:
-   * 'active'` reopens a retired plan.
-   */
   async updatePlan(id, patch) {
-    /* A plan no longer written for option grants cannot hold a planned one:
-       the roles naming it take the default plan, as they do when it is
-       retired. Written only when the kinds move, so a rename stays one key. */
     const dropsOptions = Array.isArray(patch.awardTypes) && !patch.awardTypes.includes('option');
     const keys = dropsOptions && this.hiring.some((h) => h.planId === id) ? ['company', 'hiring'] : ['company'];
     return this.#commit('updatePlan', keys, ({ securities }) => {
       const before = this.plan(id);
-      if (!before) throw new Error('That plan is gone.');
+      if (!before) throw new Error('该计划已不存在。');
       const fields = this.#planFields({ ...before, ...patch }, before);
-      /* The awards as this session and storage hold them, one record per id:
-         a grant issued in another tab is in the stored list alone, and one
-         this session just issued is in memory alone. */
       const awards = [...new Map([...this.securities, ...securities]
         .filter((a) => (a.kind === 'option' || a.kind === 'rsu') && a.planId === id)
         .map((a) => [a.id, a])).values()];
       const dates = awards.map((a) => securityDate(a)).filter(Boolean).sort();
       if (fields.adopted !== before.adopted) {
-        if (fields.adopted > todayISO()) throw new Error('A plan can’t be adopted as of a future date.');
+        if (fields.adopted > todayISO()) throw new Error('计划生效日期不能晚于今天。');
         if (dates.length && fields.adopted > dates[0]) {
           const first = awards.find((a) => securityDate(a) === dates[0]);
-          throw new Error(`${first.label} was granted on ${dates[0]} under this plan, so it can’t have been adopted after that.`);
+          throw new Error(`${first.label} 于 ${dates[0]} 在本计划下授予，因此计划生效日不能晚于该日期。`);
         }
         const entries = (before.reserveHistory || []).map((e) => e.date).filter(Boolean).sort();
         if (entries.length && fields.adopted > entries[0]) {
-          throw new Error(`This plan’s reserve was first set on ${entries[0]}, so it can’t have been adopted after that.`);
+          throw new Error(`本计划预留股数首次设立于 ${entries[0]}，因此生效日不能晚于该日期。`);
         }
       }
-      for (const { value: kind, noun } of [{ value: 'option', noun: 'option grants' }, { value: 'rsu', noun: 'RSU awards' }]) {
+      for (const { value: kind, noun } of [{ value: 'option', noun: '期权授予' }, { value: 'rsu', noun: 'RSU 授予' }]) {
         const held = awards.filter((a) => a.kind === kind).length;
         if (held && !fields.awardTypes.includes(kind)) {
-          throw new Error(`${fmtCount(held)} ${held === 1 ? noun.slice(0, -1) : noun} ${held === 1 ? 'draws' : 'draw'} from this plan, so it can’t stop being written for them.`);
+          throw new Error(`已有 ${fmtCount(held)} 项${noun}占用本计划额度，因此不能移除对该类型的支持。`);
         }
       }
       if (fields.expires && dates.length && fields.expires < dates[dates.length - 1]) {
-        throw new Error(`An award under this plan is dated ${dates[dates.length - 1]}, so the plan can’t have expired before that.`);
+        throw new Error(`本计划下存在日期为 ${dates[dates.length - 1]} 的授予，因此计划到期日不能早于该日期。`);
       }
       const next = { ...before, ...fields };
       if (patch.status === 'active' && before.status === 'retired') {
@@ -3127,16 +2976,16 @@ export class Store extends EventTarget {
     const keys = ['company', 'hiring'];
     return this.#commit('deletePlan', keys, ({ securities }) => {
       const plan = this.plan(id);
-      if (!plan) throw new Error('That plan is gone.');
+      if (!plan) throw new Error('该股权激励计划已不存在。');
       const drawing = [...this.securities, ...securities].filter((a) => a.planId === id);
       if (drawing.length) {
         const n = new Set(drawing.map((a) => a.id)).size;
-        throw new Error(`${fmtCount(n)} ${n === 1 ? 'award draws' : 'awards draw'} from ${plan.name}. Move them to another plan, or retire the plan instead.`);
+        throw new Error(`尚有 ${fmtCount(n)} 项授予来源于 ${plan.name}，请先将其移至其他计划，或选择停用此计划。`);
       }
       const pours = this.company.plans.find((p) => p.id !== id && Object.values(p.recycling || {}).includes(id));
-      if (pours) throw new Error(`${pours.name} pours shares over into ${plan.name}. Change its recycling rules first.`);
+      if (pours) throw new Error(`${pours.name} 的回流规则指向 ${plan.name}，请先修改其回流规则。`);
       const linked = this.company.plans.find((p) => p.id !== id && (p.reserveHistory || []).some((e) => e.planId === id));
-      if (linked) throw new Error(`Shares were transferred between ${plan.name} and ${linked.name}, so it can’t be deleted. Retire it instead.`);
+      if (linked) throw new Error(`${plan.name} 与 ${linked.name} 之间存在预留份额划转记录，无法删除，请改为停用。`);
       const aggregate = int(this.company.poolAuthorized);
       const reserve = planReserve(plan);
       const plans = this.company.plans.filter((p) => p.id !== id);
@@ -3162,132 +3011,105 @@ export class Store extends EventTarget {
    */
   async resizePlanReserve(id, { size, date, reason = '' }) {
     const when = str(date).slice(0, 10);
-    if (!when) throw refusal('Pick an effective date.');
-    if (!isISODate(when)) throw refusal('Pick a valid effective date.');
-    if (when > todayISO()) throw refusal('A reserve can’t be resized as of a future date.');
+    if (!when) throw refusal('请选择生效日期。');
+    if (!isISODate(when)) throw refusal('请选择有效的生效日期。');
+    if (when > todayISO()) throw refusal('不能将预留股数调整日期设为未来日期。');
     const n = num(size, NaN);
-    if (!Number.isInteger(n) || n < 0) throw refusal('Enter the reserve in whole shares.');
+    if (!Number.isInteger(n) || n < 0) throw refusal('请输入整数形式的预留股数。');
     return this.#commit('resizePlanReserve', ['company'], ({ securities }) => {
       const plan = this.plan(id);
-      if (!plan) throw new Error('That plan is gone.');
+      if (!plan) throw new Error('该计划已不存在。');
       if (plan.adopted && when < plan.adopted) {
-        throw new Error(`${plan.name} was adopted on ${plan.adopted}, so its reserve can’t change before that.`);
+        throw new Error(`${plan.name} 于 ${plan.adopted} 生效，因此不能在该日期前调整预留股数。`);
       }
       const floor = Math.max(0, ...[this.securities, securities].map((list) => {
         const row = planBalances({ company: this.company, securities: list }).plans.find((r) => r.planId === id);
         return row ? row.reserve - row.available : 0;
       }));
       if (n < floor) {
-        throw new Error(`${plan.name}’s reserve can’t be smaller than the ${fmtCount(floor)} shares already committed under it.`);
+        throw new Error(`${plan.name} 的预留股数不能小于已占用的 ${fmtCount(floor)} 股。`);
       }
       const next = Store.planResized(this.company, id, n, when, { kind: 'resize', reason });
       this.#assertReserveHolds(next, [this.securities, securities], (hit, company) => {
         const day = hit.reserve + hit.shortfall;
         const today = inTodaysShares(company, hit, day);
-        return `${hit.plan.name} had ${fmtCount(day)} shares committed under it ${drawnDay(hit)}${restatedNote(day, today)}, `
-          + `so its reserve can’t be smaller than ${today === day ? 'that' : fmtCount(today)} ${heldDay(hit)}.`;
+        return `${hit.plan.name}${drawnDay(hit)}已占用 ${fmtCount(day)} 股${restatedNote(day, today)}，因此${heldDay(hit)}预留股数不能小于 ${fmtCount(today)} 股。`;
       });
       this.company = next;
     }, ['company'], ['securities']);
   }
 
-  /* What a plan can spare on a day and today, whichever is less. */
   #reserveToSpare(planId, when, lists, company = this.company) {
     return Math.min(...lists.map((list) => {
       const db = { company, classes: this.classes, stakeholders: this.stakeholders, securities: list };
       const now = planBalances(db).plans.find((r) => r.planId === planId)?.available ?? 0;
       const then = planBalances(dbAsOf(db, when)).plans.find((r) => r.planId === planId)?.available ?? 0;
-      // Transfer quantities use today's units; dbAsOf uses the units of the
-      // historical day. Compare like units, without rounding room upward.
       return Math.min(now, Math.floor(then / unsplitFactor(company, when)));
     }));
   }
 
-  /**
-   * Move unallocated shares from one plan's reserve to another's as of a
-   * date, in one commit: two linked entries under one transfer id and one
-   * sequence number, so each plan's history names the other and the same
-   * shares are never counted twice. Held to what the source had available on
-   * the day and still has today; the destination must be open.
-   */
   async transferReserve({ fromPlanId, toPlanId, quantity, date, reason = '' }) {
     const when = str(date).slice(0, 10);
-    if (!when) throw refusal('Pick the transfer date.');
-    if (!isISODate(when)) throw refusal('Pick a valid transfer date.');
-    if (when > todayISO()) throw refusal('A transfer can’t be dated in the future.');
+    if (!when) throw refusal('请选择划转日期。');
+    if (!isISODate(when)) throw refusal('请选择有效的划转日期。');
+    if (when > todayISO()) throw refusal('不能将划转日期设为未来日期。');
     const q = num(quantity, NaN);
-    if (!Number.isInteger(q) || q <= 0) throw refusal('Enter how many shares move, in whole shares.');
-    if (fromPlanId === toPlanId) throw refusal('Pick two different plans.');
+    if (!Number.isInteger(q) || q <= 0) throw refusal('请输入整数形式的划转股数。');
+    if (fromPlanId === toPlanId) throw refusal('请选择两个不同的计划。');
     return this.#commit('transferReserve', ['company'], ({ securities }) => {
       const from = this.plan(fromPlanId);
       const to = this.plan(toPlanId);
-      if (!from || !to) throw new Error('That plan is gone.');
-      if (!planIsOpen(to)) throw new Error(`${to.name} has been retired, so shares can’t move into it.`);
-      /* Nor into a plan past its expiration: nothing can be granted from
-         them there, and they would go on sitting in the fully diluted count
-         under the plan-expired item until someone moved them back. */
-      if (to.expires && to.expires < when) throw new Error(`${to.name} expired on ${to.expires}, so shares can’t move into it on ${when}.`);
+      if (!from || !to) throw new Error('该计划已不存在。');
+      if (!planIsOpen(to)) throw new Error(`${to.name} 已停用，无法向其划入股份。`);
+      if (to.expires && to.expires < when) throw new Error(`${to.name} 已于 ${to.expires} 到期，无法在 ${when} 向其划入股份。`);
       for (const plan of [from, to]) {
-        if (plan.adopted && when < plan.adopted) throw new Error(`${plan.name} was adopted on ${plan.adopted}, after this transfer date.`);
+        if (plan.adopted && when < plan.adopted) throw new Error(`${plan.name} 于 ${plan.adopted} 生效，晚于此次划转日期。`);
       }
       const room = this.#reserveToSpare(fromPlanId, when, [this.securities, securities]);
       if (q > room) {
         throw new Error(room > 0
-          ? `${from.name} has ${fmtCount(room)} ${room === 1 ? 'share' : 'shares'} available to move as of ${when}.`
-          : `${from.name} has nothing available to move as of ${when}.`);
+          ? `截至 ${when}，${from.name} 仅有 ${fmtCount(room)} 股可供划转。`
+          : `截至 ${when}，${from.name} 没有可供划转的剩余股数。`);
       }
       const transferId = uid();
       const seq = Store.nextPoolSeq(this.company);
       const link = { kind: 'transfer', reason, transferId, seq, mirror: false };
       let company = Store.planResized(this.company, fromPlanId, planReserve(from) - q, when, { ...link, counterpartyId: toPlanId });
       company = Store.planResized(company, toPlanId, planReserve(to) + q, when, { ...link, counterpartyId: fromPlanId });
-      /* Room on the day and today is not room on every day between: a grant
-         drawn in September and returned in January left both ends clear
-         while a June transfer overdrew September. */
       this.#assertReserveHolds(company, [this.securities, securities], (hit, after) => {
         const today = inTodaysShares(after, hit, hit.shortfall);
-        return `${hit.plan.name} would have ${fmtCount(hit.shortfall)} more shares committed than reserved${hit.date ? ` on ${hit.date}` : ''}`
-          + `${today === hit.shortfall ? '' : `${restatedNote(hit.shortfall, today)},`} after this transfer. Move fewer shares, or date the transfer later.`;
+        return `此次划转后，${hit.plan.name}${hit.date ? ` 在 ${hit.date}` : ''} 的已占用股数将超出预留额度 ${fmtCount(hit.shortfall)} 股${restatedNote(hit.shortfall, today)}。请减少划转股数，或推迟划转日期。`;
       });
       this.company = company;
       return { transferId, quantity: q };
     }, ['company'], ['securities']);
   }
 
-  /**
-   * Retire a plan as of a date: no new awards after it, and its unallocated
-   * shares leave the fully diluted count. Its awards and history stay. The
-   * date cannot precede the plan's latest award or reserve change. Its
-   * available shares can be poured over into a successor in the same commit
-   * (`pourOverTo`), and the rules that returned shares to it can be pointed
-   * at a successor (`recycleTo`) so a later forfeiture lands there instead.
-   */
   async retirePlan(id, { date, pourOverTo = null, recycleTo = null, reason = '' }) {
     const when = str(date).slice(0, 10);
-    if (!when) throw refusal('Pick the retirement date.');
-    if (!isISODate(when)) throw refusal('Pick a valid retirement date.');
-    if (when > todayISO()) throw refusal('A plan can’t be retired as of a future date.');
-    // The hiring plan is always written - see deletePlan.
+    if (!when) throw refusal('请选择停用日期。');
+    if (!isISODate(when)) throw refusal('请选择有效的停用日期。');
+    if (when > todayISO()) throw refusal('不能将计划停用日期设为未来日期。');
     const keys = ['company', 'hiring'];
     return this.#commit('retirePlan', keys, ({ securities }) => {
       const plan = this.plan(id);
-      if (!plan) throw new Error('That plan is gone.');
-      if (!planIsOpen(plan)) throw new Error(`${plan.name} is already retired.`);
-      if (plan.adopted && when < plan.adopted) throw new Error(`${plan.name} was adopted on ${plan.adopted}, after this date.`);
+      if (!plan) throw new Error('该计划已不存在。');
+      if (!planIsOpen(plan)) throw new Error(`${plan.name} 已经处于停用状态。`);
+      if (plan.adopted && when < plan.adopted) throw new Error(`${plan.name} 于 ${plan.adopted} 生效，晚于此日期。`);
       const last = planLastActivity({ company: this.company, securities: [...this.securities, ...securities] }, id);
       if (last && last > when) {
-        throw new Error(`${plan.name} has an award or a reserve change dated ${last}, so it can’t be retired before that.`);
+        throw new Error(`${plan.name} 存在日期为 ${last} 的授予或预留变更记录，不能在此之前停用。`);
       }
       const successorNamed = (planId, what) => {
         const to = this.plan(planId);
-        if (!to) throw new Error(`The plan to ${what} is gone.`);
-        if (to.id === id) throw new Error('Pick another plan as the successor.');
-        if (!planIsOpen(to)) throw new Error(`${to.name} has been retired, so it can’t take this plan’s shares.`);
+        if (!to) throw new Error(`用于${what}的目标计划已不存在。`);
+        if (to.id === id) throw new Error('请选择另一个计划作为承接计划。');
+        if (!planIsOpen(to)) throw new Error(`${to.name} 已停用，无法承接此计划的股份。`);
         return to;
       };
       let company = this.company;
       if (recycleTo) {
-        successorNamed(recycleTo, 'send returns to');
+        successorNamed(recycleTo, '接收退回股份');
         const recycling = Object.fromEntries(RECYCLING_EVENTS.map(({ value }) => [value,
           plan.recycling[value] === 'return' ? recycleTo : plan.recycling[value]]));
         company = Store.sanitizeCompany({ ...company,
@@ -3296,16 +3118,13 @@ export class Store extends EventTarget {
       }
       let pouredOver = 0;
       if (pourOverTo) {
-        const to = successorNamed(pourOverTo, 'pour the reserve into');
-        if (to.adopted && when < to.adopted) throw new Error(`${to.name} was adopted on ${to.adopted}, after this date.`);
-        // Nor past its expiration, as transferReserve refuses: nothing can be granted from the shares there.
-        if (to.expires && to.expires < when) throw new Error(`${to.name} expired on ${to.expires}, so shares can’t move into it on ${when}.`);
-        // Rules apply to historical events too. Measure the remaining reserve
-        // after redirecting them, so old returns do not also move in this transfer.
+        const to = successorNamed(pourOverTo, '转入剩余预留');
+        if (to.adopted && when < to.adopted) throw new Error(`${to.name} 于 ${to.adopted} 生效，晚于此日期。`);
+        if (to.expires && to.expires < when) throw new Error(`${to.name} 已于 ${to.expires} 到期，无法在 ${when} 向其划入股份。`);
         pouredOver = Math.max(0, this.#reserveToSpare(id, when, [this.securities, securities], company));
         if (pouredOver > 0) {
           const link = {
-            kind: 'transfer', reason: reason || `Poured over on the retirement of ${plan.name}`, transferId: uid(),
+            kind: 'transfer', reason: reason || `停用 ${plan.name} 时自动转入`, transferId: uid(),
             seq: Store.nextPoolSeq(company), mirror: false,
           };
           company = Store.planResized(company, id, planReserve(plan) - pouredOver, when, { ...link, counterpartyId: to.id });
@@ -3339,36 +3158,18 @@ export class Store extends EventTarget {
       const named = planId && plans.some((p) => p.id === planId);
       if (named || s.outsidePlan === true) continue;
       const { planId: resolved, candidates } = resolvePlan({ ...s, planId: '' }, plans);
-      if (!resolved && candidates.length > 1) out.push({ label: str(s.label) || 'an award', candidates });
+      if (!resolved && candidates.length > 1) out.push({ label: str(s.label) || '某项授予', candidates });
     }
     return out;
   }
 
-  /* ---------- 409A valuations ---------- */
-
-  /**
-   * Record and remove valuations by mapping the list inside apply(), like
-   * every other list edit here. The callers used to rebuild the list from
-   * the store at call time and hand it to updateCompany whole - so a delete
-   * that failed and rolled back, with a new 409A recorded during its round
-   * trip, saw the new one committed from a list snapshotted while the
-   * deleted valuation was optimistically gone. The toast said the deleted
-   * one was still there; it was not.
-   */
   async addValuation(input) {
     return this.#commit('addValuation', ['company'], () => {
       const [valuation] = Store.sanitizeValuations([{ ...input, id: uid() }]);
-      if (!valuation) throw new Error('A valuation needs a date and a price per share.');
-      /* Checked here rather than left to the sanitizer's slice. The history
-         is kept newest first and cut at the end, so a 41st valuation silently
-         dropped the oldest - the one Form 3921 reads a grant-date fair market
-         value out of, and the one an RSU priced against - and a valuation
-         backfilled behind the limit was dropped the moment it was written,
-         with an id handed back for a record that was never there. */
+      if (!valuation) throw new Error('估值记录需要填写日期和每股公允价值。');
       if (this.company.valuations.length >= VALUATIONS_MAX) {
         throw new ListFullError(
-          `This company already holds ${VALUATIONS_MAX} valuations, the most it can keep. `
-          + 'Delete one from the 409A history before recording another.');
+          `该公司已达到 409A 估值记录上限（${VALUATIONS_MAX} 条）。请先在 409A 历史记录中删除一条再新增。`);
       }
       this.company = Store.sanitizeCompany({
         ...this.company, valuations: [valuation, ...this.company.valuations],
@@ -3385,8 +3186,6 @@ export class Store extends EventTarget {
     }, ['company']);
   }
 
-  /* ---------- Share classes ---------- */
-
   shareClass(id) {
     return this.classes.find((c) => c.id === id) || null;
   }
@@ -3394,11 +3193,7 @@ export class Store extends EventTarget {
   async addClass(input) {
     return this.#commit('addClass', ['classes'], () => {
       const cls = Store.sanitizeClasses([{ ...input, id: uid(), createdAt: Date.now() }])[0];
-      /* The sanitizer drops a record with no name, and the slot it left was
-         being appended as it was: a `null` in the live list that every later
-         lookup tripped over until a reload dropped it. The forms refuse a
-         blank first; the record refuses it too. */
-      if (!cls) throw refusal('Give the share class a name.');
+      if (!cls) throw refusal('请输入股份类别名称。');
       this.classes = [...this.classes, cls];
       return cls;
     }, ['classes']);
@@ -3406,32 +3201,16 @@ export class Store extends EventTarget {
 
   async updateClass(id, patch) {
     return this.#commit('updateClass', ['classes', 'securities'], () => {
-      /* A record that is gone by the time the write runs - deleted in another
-         tab, or left on screen across a company switch - is a refusal, not a
-         no-op: the map below found nothing to change, the unchanged list was
-         written, and the form reported the edit saved. */
-      if (!this.shareClass(id)) throw new Error('That share class is gone.');
-      /* Dated amendments are written against the class's preference as it
-         stood; the app has no convention for re-reading them over a changed
-         multiple or rank, so those fields freeze once amendments exist. */
+      if (!this.shareClass(id)) throw new Error('该股份类别已不存在。');
       const current = this.shareClass(id);
       if (current.preferredTerms?.length
         && ['kind', 'liquidationMultiple', 'participating', 'seniority'].some((k) => k in patch && patch[k] !== current[k])) {
-        throw new FinancingError('Changing the underlying preference or seniority after dated terms exist is unsupported. Keep the original class terms and review the charter amendment.');
+        throw new FinancingError('存在带日期的优先股修订条款后，不支持修改底层优先清算权或清偿顺位。请保留原条款并核查章程修订案。');
       }
-      if ('preferredTerms' in patch) appendOnly(current.preferredTerms, patch.preferredTerms, 'Preferred amendments');
-      // `|| c`: a patch the sanitizer rejects keeps the record rather than
-      // leaving undefined in the array (which would crash every render).
+      if ('preferredTerms' in patch) appendOnly(current.preferredTerms, patch.preferredTerms, '优先股修订条款');
       this.classes = this.classes.map((c) => (c.id === id
         ? Store.sanitizeClasses([{ ...c, ...patch, id, kind: patch.kind ?? c.kind }])[0] || c
         : c));
-      /* The class's certificates are read against the amended terms the
-         moment they land, the check every certificate write runs (see
-         sanitizeSecurities). Without it an amendment dated before a
-         recorded payment, dropping the dividend terms, left that payment
-         exceeding a balance that no longer accrued: the exit model went
-         unsupported, every edit of the certificate was refused for it, and
-         amendments being append-only there was no way back. */
       if ('preferredTerms' in patch) {
         const amended = this.shareClass(id);
         for (const s of this.securities) {
@@ -3441,11 +3220,10 @@ export class Store extends EventTarget {
             dividendAccrual(s, amended, last);
           } catch (err) {
             if (!(err instanceof FinancingError)) throw err;
-            throw new FinancingError(`${err.message} Date the amendment after that certificate’s dividend events, or keep dividend terms in it.`);
+            throw new FinancingError(`${err.message} 请将修订生效日期设在该凭证的股息事件之后，或保留股息条款。`);
           }
         }
       }
-      // The class's certificates take their dividend basis the moment terms arrive - see sanitizeSecurities.
       this.securities = this.securities.map((s) => (s.kind === 'shares' && s.classId === id
         && !s.economicBasis && this.shareClass(id).preferredTerms?.length
         ? {
@@ -3459,47 +3237,24 @@ export class Store extends EventTarget {
     }, ['classes', 'securities']);
   }
 
-  /**
-   * Classes with issued shares - or warrants over them - can't be deleted;
-   * the UI disables it too. Without the warrant check the sanitizer would
-   * silently drop those warrants on the next load.
-   */
   async deleteClass(id) {
     return this.#commit('deleteClass', ['classes'], ({ securities }) => {
-      /* Checked inside apply(), against the securities as they stand when
-         the queue gets here: a security delete queued just ahead can fail
-         and roll its record back, and a check made at call time had already
-         waved the class through - leaving that warrant pointing at nothing.
-
-         And against the stored securities as well as this session's, because
-         this commit writes only the classes: the stale-write guard compares
-         the key it is about to write and would never look at a certificate
-         another tab issued after this one loaded. Deleted anyway, the class
-         took that certificate with it - the sanitizer drops a certificate
-         with no class on the next load, and the save after that makes it
-         permanent. */
       const referenced = [...this.securities, ...securities];
       if (referenced.some((s) => s.kind === 'shares' && s.classId === id)) {
-        throw new Error('This class has issued shares.');
+        throw new Error('该股份类别下仍有已发行股份。');
       }
       if (referenced.some((s) => s.kind === 'warrant' && s.classId === id)) {
-        throw new Error('Warrants are outstanding over this class.');
+        throw new Error('该股份类别下仍有未行权的认股权证。');
       }
       if (referenced.some((s) => s.kind === 'rsu' && s.classId === id)) {
-        throw new Error('RSU awards settle into this class.');
+        throw new Error('仍有 RSU 授予结算至该股份类别。');
       }
-      /* A plan's awards exercise and settle into its class. Deleted under
-         it, the plan pointed at nothing and the next exercise failed with
-         "Could not issue the exercise certificate". Point the plan at another
-         class first. */
       if (this.company.plans.some((p) => p.classId === id)) {
-        throw new Error('An equity plan settles its awards into this class.');
+        throw new Error('仍有股权激励计划将其授予结算至该股份类别。');
       }
       this.classes = this.classes.filter((c) => c.id !== id);
     }, ['classes'], ['securities']);
   }
-
-  /* ---------- Stakeholders ---------- */
 
   stakeholder(id) {
     return this.stakeholders.find((h) => h.id === id) || null;
@@ -3507,29 +3262,18 @@ export class Store extends EventTarget {
 
   async addStakeholder(input) {
     return this.#commit('addStakeholder', ['stakeholders'], () => {
-      const full = roomFor('stakeholders', this.stakeholders.length, 1, MAX_STAKEHOLDERS);
+      const full = roomFor('股东', this.stakeholders.length, 1, MAX_STAKEHOLDERS);
       if (full) throw new ListFullError(full);
       const holder = Store.sanitizeStakeholders([{ ...input, id: uid(), createdAt: Date.now() }])[0];
-      // As addClass: a nameless holder is refused, not appended as a hole.
-      if (!holder) throw refusal('Give the stakeholder a name.');
+      if (!holder) throw refusal('请输入股东姓名/名称。');
       this.stakeholders = [...this.stakeholders, holder];
       return holder;
     }, ['stakeholders']);
   }
 
-  /**
-   * A rename keeps the name being left behind. The activity log is free
-   * text, and the holder's page finds their history by the name in it - so
-   * correcting "Sam Rivera" to "Samuel Rivera" made every line about Sam
-   * vanish from Samuel's statement, with the log itself untouched. The old
-   * name rides along instead, and the page and the search read it too. A
-   * change of capitalization alone is the same name.
-   */
   async updateStakeholder(id, patch) {
     return this.#commit('updateStakeholder', ['stakeholders'], () => {
-      // A missing record refuses rather than saving nothing - see updateClass.
-      if (!this.stakeholder(id)) throw new Error('That stakeholder is gone.');
-      // `|| h`: same guard as updateClass/updateSecurity.
+      if (!this.stakeholder(id)) throw new Error('该股东已不存在。');
       this.stakeholders = this.stakeholders.map((h) => {
         if (h.id !== id) return h;
         const next = { ...h, ...patch, id };
@@ -3541,27 +3285,6 @@ export class Store extends EventTarget {
     }, ['stakeholders']);
   }
 
-  /**
-   * Why a stakeholder cannot be deleted right now, or null. The cascade is a
-   * bulk deleteSecurity and is refused for the same reason: a record another
-   * certificate was drawn off cannot go while that certificate stands.
-   * Records the cascade takes with it are not dependencies - what stops it is
-   * a sale, which left the shares in someone else's hands and the grant and
-   * exercise they came out of in this one's. Delete those and the shares stay
-   * outstanding while the pool they were drawn from reads as never drawn.
-   *
-   * And the other way round: a certificate this holder bought in a transfer
-   * is one leg of an event whose source, and whose other leg, belong to the
-   * seller. Cascaded away, the shares simply left the cap table with the
-   * source still closed against them - see transferOf. Deleting the leg
-   * itself undoes the transfer; a cascade that also rewrote another holder's
-   * certificates would not be what deleting a person means. A repurchase's
-   * remainder is the seller's own, and goes with the seller's closed source.
-   *
-   * Public so the stakeholders list can say this before its confirm dialog
-   * rather than after it - the securities list already checks its own
-   * deletes the same way.
-   */
   stakeholderDeleteRefusal(id) {
     const holder = this.stakeholder(id);
     const removed = this.securities.filter((s) => s.stakeholderId === id);
@@ -3569,38 +3292,26 @@ export class Store extends EventTarget {
     const blocking = removed
       .flatMap((s) => [
         ...(['option', 'rsu', 'warrant'].includes(s.kind) ? this.certificatesFrom(s.id) : []),
-        // A convertible whose conversion certificate someone else now holds.
         ...[this.convertedInto(s)].filter(Boolean),
         ...this.successorsOf(s.id),
       ])
       .filter((c) => !going.has(c.id));
     if (blocking.length) {
-      const labels = [...new Set(blocking.map((c) => c.label))].join(', ');
-      return `${holder?.name || 'This stakeholder'}’s records are what ${labels} came off. Delete those certificates first.`;
+      const labels = [...new Set(blocking.map((c) => c.label))].join('、');
+      return `${holder?.name || '该股东'} 的记录衍生了凭证 ${labels}，请先删除这些后续凭证。`;
     }
     const leg = removed.find((s) => this.transferOf(s) && !going.has(s.fromTransferId));
     if (leg) {
       const { source } = this.transferOf(leg);
-      const event = source.closedReason === 'repurchase' ? 'repurchase' : 'transfer';
-      return `${holder?.name || 'This stakeholder'} holds ${leg.label}, which came off ${source.label} `
-        + `in a ${event}. Delete that certificate first, which undoes the ${event}.`;
+      const event = source.closedReason === 'repurchase' ? '回购' : '转让';
+      return `${holder?.name || '该股东'} 持有的 ${leg.label} 来源于 ${source.label} 的${event}。请先删除该凭证以撤销本次${event}。`;
     }
-    /* And a leg since repurchased, in full or in part, whose source another
-       holder's records still close against - see retiredLegStands. The
-       cascade would take it, and any remainder of it this holder kept, with
-       nothing left to say where those shares went: the source stayed closed
-       against fewer shares than it held, and deleting its last standing leg
-       then "undid" the transfer at the source's full count, so the shares
-       the company had retired were outstanding again. A closed leg whose
-       successors stand with another holder is caught above; one whose
-       successors all go with this holder is the remainder a partial
-       repurchase left them, which #retiredLegOf does not see. */
     const retired = removed.find((s) => s.kind === 'shares' && s.fromTransferId && s.closedAt
       && !going.has(s.fromTransferId) && this.security(s.fromTransferId)?.kind === 'shares'
       && this.security(s.fromTransferId)?.closedAt);
     if (retired) {
       return retiredLegStands(retired, this.security(retired.fromTransferId), {
-        holder: holder?.name || 'This stakeholder', inPart: this.successorsOf(retired.id).length > 0,
+        holder: holder?.name || '该股东', inPart: this.successorsOf(retired.id).length > 0,
       });
     }
     return null;
@@ -3700,7 +3411,7 @@ export class Store extends EventTarget {
    * back. The wording is the one every undo refusal here uses.
    */
   #assertLineageStands(back, lineage) {
-    const changed = () => new Error('The cap table has changed since the delete.');
+    const changed = () => new Error('删除后股权架构表已发生变更，无法撤销。');
     /* Labels number from the highest one standing, so a record issued while
        the toast was up took the deleted record's label - and the undo put
        both back under it: two CS-3s, ambiguous in every message that names
@@ -3801,13 +3512,13 @@ export class Store extends EventTarget {
       undo: () => this.#commit('undo.deleteStakeholder', ['stakeholders', 'securities'], () => {
         // The removed records belong to the dataset they came from - not to
         // another company switched to, or to post-split units.
-        if (epoch !== this.#dataEpoch) throw new Error('The cap table has changed since the delete.');
+        if (epoch !== this.#dataEpoch) throw new Error('删除后股权架构表已发生变更，无法撤销。');
         const have = new Set(this.securities.map((s) => s.id));
         const back = removed.filter((s) => !have.has(s.id));
         // Nor to a cap table whose share classes have moved on - see
         // deleteSecurity's undo.
         if (back.some((s) => !this.#referencesResolve(s, { holder }))) {
-          throw new Error('The cap table has changed since the delete.');
+          throw new Error('删除后股权架构表已发生变更，无法撤销。');
         }
         if (holder && !this.stakeholders.some((h) => h.id === holder.id)) {
           this.stakeholders = [...this.stakeholders, holder];
@@ -3853,14 +3564,14 @@ export class Store extends EventTarget {
   async addSecurity(input) {
     return this.#commit('addSecurity', ['securities'], () => {
       this.#assertSecurityInput(input, { adding: true });
-      const full = roomFor('securities', this.securities.length, 1, MAX_SECURITIES);
+      const full = roomFor('证券', this.securities.length, 1, MAX_SECURITIES);
       if (full) throw new ListFullError(full);
       this.#assertPlanNamed(input);
-      if (input.mfn?.elections?.length) throw new FinancingError('Record the original instrument first, then elect eligible later terms.');
+      if (input.mfn?.elections?.length) throw new FinancingError('请先录入原证券，再从后续符合条件的证券中选用 MFN 条款。');
       const label = nextLabel(this.db, input.kind, input.classId);
       const sec = Store.sanitizeSecurities(
         [{ ...input, id: uid(), label, createdAt: Date.now() }], this)[0];
-      if (!sec) throw new Error('Invalid security.');
+      if (!sec) throw new Error('无效的证券记录。');
       this.#assertVestingSchedule(sec);
       this.#assertPlanFits(null, sec);
       assertUniqueTermIds([...this.securities, sec]);
@@ -3893,8 +3604,7 @@ export class Store extends EventTarget {
     const certified = (units ? certifiedByRsu : certifiedByGrant)(this.securities).get(award.id) || 0;
     const held = units ? rsuOutstanding(award) : grantOutstanding(award);
     if (certified > held) {
-      throw new Error(`${award.label} holds ${fmtCount(held)} ${units ? 'units' : 'options'}, `
-        + `but ${fmtCount(certified)} shares would be certified out of it.`);
+      throw new Error(`${award.label} 持有 ${fmtCount(held)} ${units ? '份 RSU' : '份期权'}，但签发凭证总数将达到 ${fmtCount(certified)} 股。`);
     }
     const counter = units ? rsuSettled(award) : grantExercised(award);
     if (!lift || counter >= certified) return;
@@ -3919,63 +3629,49 @@ export class Store extends EventTarget {
     const given = (key) => input[key] !== undefined && input[key] !== null && input[key] !== '';
     const whole = (key) => Number.isSafeInteger(Number(input[key]));
     if (given('quantity') && !(whole('quantity') && Number(input.quantity) > 0)) {
-      throw refusal('Enter the quantity in whole shares.');
+      throw refusal('请输入整数形式的股数。');
     }
+    const countLabels = { exercised: '已行权', settled: '已结算', cancelled: '已注销' };
     for (const key of ['exercised', 'settled', 'cancelled']) {
-      if (given(key) && !(whole(key) && Number(input[key]) >= 0)) throw refusal(`Enter the ${key} count in whole shares.`);
+      if (given(key) && !(whole(key) && Number(input[key]) >= 0)) throw refusal(`请输入整数形式的${countLabels[key]}股数。`);
     }
     const money = {
-      pricePerShare: 'price per share', strike: 'strike price', principal: 'principal', valuationCap: 'valuation cap',
-      discount: 'discount', interestRate: 'interest rate', transferPricePerShare: 'transfer price', repurchasePricePerShare: 'repurchase price',
+      pricePerShare: '每股价格', strike: '行权价', principal: '本金', valuationCap: '估值上限',
+      discount: '折扣', interestRate: '年利率', transferPricePerShare: '转让价格', repurchasePricePerShare: '回购价格',
     };
     for (const [key, label] of Object.entries(money)) {
       if (!given(key)) continue;
       const n = Number(input[key]);
-      if (!Number.isFinite(n)) throw refusal(`Enter the ${label} as a number.`);
-      if (n < 0) throw refusal(`The ${label} can’t be negative.`);
+      if (!Number.isFinite(n)) throw refusal(`请以数字格式输入${label}。`);
+      if (n < 0) throw refusal(`${label}不能为负数。`);
     }
     const dates = {
-      date: 'date', grantDate: 'grant date', vestingStart: 'vesting start date', expires: 'expiration date',
-      exerciseBy: 'exercise deadline', filed83b: '83(b) filing date', date83b: '83(b) date', maturityDate: 'maturity date',
-      cancelledDate: 'cancellation date', convertedAt: 'conversion date', closedAt: 'closing date', vestingStoppedAt: 'vesting stop date',
+      date: '日期', grantDate: '授予日期', vestingStart: '归属起始日', expires: '到期日',
+      exerciseBy: '行权截止日', filed83b: '83(b) 申报日期', date83b: '83(b) 基准日期', maturityDate: '债券到期日',
+      cancelledDate: '注销日期', convertedAt: '转股日期', closedAt: '交割/关闭日期', vestingStoppedAt: '归属终止日期',
     };
     for (const [key, label] of Object.entries(dates)) {
-      if (given(key) && !isISODate(str(input[key]))) throw refusal(`Pick a valid ${label}.`);
+      if (given(key) && !isISODate(str(input[key]))) throw refusal(`请选择有效的${label}。`);
     }
     if ((adding && !given('date') && !given('grantDate')) || (!adding && 'date' in input && !given('date'))) {
-      throw refusal('Pick a date.');
+      throw refusal('请选择日期。');
     }
   }
 
-  /**
-   * A plan reference an award arrives with has to name a plan on file. The
-   * sanitizer drops one that does not and resolves the award as unassigned,
-   * which is right for a backup written against plans since deleted - but a
-   * form or an import naming a plan that is gone is asking for something
-   * the store cannot do, and saying so beats saving the award under another
-   * plan in silence.
-   */
   #assertPlanNamed(input) {
     if (input?.kind !== 'option' && input?.kind !== 'rsu') return;
     const planId = rid(input.planId);
     if (planId && !this.plans.some((p) => p.id === planId)) {
-      throw new Error('That plan is gone. Pick another plan for this award, or leave it outside any plan.');
+      throw new Error('该股权激励计划已不存在，请为该授予选择其他计划或设为计划外授予。');
     }
   }
 
-  /**
-   * An award fits the plan it names: the plan is written for its kind, was
-   * adopted by its date, had not expired or been retired. Checked when the
-   * plan or the date moves (and on every new award), so a record imported in
-   * that state stays editable otherwise - the same rule every chronology
-   * check in this file follows.
-   */
   #assertPlanFits(before, after) {
     if ((after.kind !== 'option' && after.kind !== 'rsu') || !after.planId) return;
     const moved = !before || before.planId !== after.planId || securityDate(before) !== securityDate(after);
     if (!moved) return;
     const plan = this.plans.find((p) => p.id === after.planId);
-    if (!plan) throw new Error('That plan is gone.');
+    if (!plan) throw new Error('该股权激励计划已不存在。');
     if (!planAccepts(plan, after.kind, securityDate(after))) throw new Error(planRefusal(plan, after.kind, securityDate(after)));
   }
 
@@ -3997,26 +3693,23 @@ export class Store extends EventTarget {
   async updateSecurity(id, patch) {
     return this.#commit({ operation: 'updateSecurity', explanation: str(patch.auditReason).slice(0, 2000) }, ['securities'], () => {
       const before = this.security(id);
-      // A missing record refuses rather than saving nothing - see updateClass.
-      if (!before) throw new Error('That security is gone.');
+      if (!before) throw new Error('该证券已不存在。');
       this.#assertSecurityInput(patch);
-      if ('proRata' in patch) appendOnly(before.proRata, patch.proRata, 'Participation rights');
-      if ('dividendEvents' in patch) appendOnly(before.dividendEvents, patch.dividendEvents, 'Dividend events');
+      if ('proRata' in patch) appendOnly(before.proRata, patch.proRata, '优先认购权');
+      if ('dividendEvents' in patch) appendOnly(before.dividendEvents, patch.dividendEvents, '股息事件');
       if ('economicBasis' in patch && before.economicBasis
         && (patch.economicBasis?.principal !== before.economicBasis.principal || patch.economicBasis?.date !== before.economicBasis.date)) {
-        throw new FinancingError('Original dividend basis is permanent.');
+        throw new FinancingError('原始股息经济基数为永久记录，不可修改。');
       }
       if ('mfn' in patch && before.mfn) {
         const old = { ...before.mfn, elections: [] }; const next = { ...patch.mfn, elections: [] };
-        if (JSON.stringify(old) !== JSON.stringify(next)) throw new FinancingError('Original MFN scope is permanent.');
-        appendOnly(before.mfn.elections, patch.mfn?.elections, 'MFN elections');
+        if (JSON.stringify(old) !== JSON.stringify(next)) throw new FinancingError('原始 MFN 适用范围为永久记录，不可修改。');
+        appendOnly(before.mfn.elections, patch.mfn?.elections, 'MFN 选用记录');
       }
-      /* A new election is re-derived from its source as it stands: the terms
-         it records must be the source's, not typed in. */
       for (const e of (patch.mfn?.elections || []).slice(before.mfn?.elections.length || 0)) {
         const checked = electMFN(this.db, { ...before, mfn: { ...patch.mfn, elections: (before.mfn?.elections || []) } }, e);
         if (JSON.stringify(checked.terms) !== JSON.stringify(e.terms) || checked.sourceDate !== e.sourceDate) {
-          throw new FinancingError('MFN election terms must match the eligible source instrument.');
+          throw new FinancingError('MFN 选用条款必须与符合条件的来源证券完全一致。');
         }
       }
       if ('planId' in patch || 'outsidePlan' in patch) this.#assertPlanNamed({ kind: before.kind, planId: patch.planId });
@@ -4149,11 +3842,9 @@ export class Store extends EventTarget {
     if (!ahead) return;
     const { certificate, vested, exercised } = ahead;
     if (award.kind === 'rsu') {
-      throw new Error(`${certificate.label} was settled from ${award.label} on ${certificate.date}, `
-        + `when only ${vested} of the ${exercised} settled had vested. Only vested units can be settled.`);
+      throw new Error(`${certificate.label} 于 ${certificate.date} 从 ${award.label} 结算了 ${exercised} 份，但当日仅有 ${vested} 份已归属。仅允许对已归属的 RSU 进行结算。`);
     }
-    throw new Error(`${certificate.label} was exercised from ${award.label} on ${certificate.date}, `
-      + `when only ${vested} of the ${exercised} bought had vested. Only vested options can be exercised on this grant.`);
+    throw new Error(`${certificate.label} 于 ${certificate.date} 从 ${award.label} 行权了 ${exercised} 股，但当日仅有 ${vested} 股已归属。该期权授予仅允许对已归属期权行权。`);
   }
 
   /**
@@ -4241,87 +3932,42 @@ export class Store extends EventTarget {
       .filter((s) => s.kind === 'shares' && !s.fromTransferId && s.fromOptionId === grant.id && s.date && s.date > cutoff)
       .reduce((a, c) => (a && a.date <= c.date ? a : c), null);
     if (!late) return;
-    const clock = grant.exerciseBy && cutoff === grant.exerciseBy ? 'the exercise deadline' : 'the expiration';
-    throw new Error(`${late.label} was exercised from ${grant.label} on ${late.date}, after ${clock} of ${cutoff}.`);
+    const clock = grant.exerciseBy && cutoff === grant.exerciseBy ? '行权截止日' : '到期日';
+    throw new Error(`${late.label} 于 ${late.date} 从 ${grant.label} 行权，晚于${clock} ${cutoff}。`);
   }
 
-  /**
-   * An award cannot shrink below what has already left it. The sanitizer
-   * keeps an award's counters inside its total - exercised (or settled) is
-   * clamped to whatever survives cancellation - so a 1,000-option grant with
-   * 400 exercised into a certificate, resized to 300, read as 300 exercised
-   * while the certificate kept its 400 shares: a hundred shares outstanding
-   * that no grant says were ever bought, a Form 3921 row the grant's own
-   * counter contradicts, and 700 options handed back to the pool that were
-   * spent. A cancellation large enough to reach into the exercised balance
-   * did the same by the other route. The forms refuse both; the store held
-   * the record to nothing, and quietly wrote a number nobody typed.
-   *
-   * Nor below what was cancelled: the sanitizer clamps the forfeiture history
-   * into the new total, so a 1,000-option grant with 300 cancelled twice,
-   * resized to 500, read as 300 and 200 cancelled - a dated history rewritten
-   * to numbers nobody recorded, and 100 options that had returned to the
-   * pool on a day the record no longer names.
-   */
   #assertAwardCapacity(before, after) {
     if (before.kind !== 'option' && before.kind !== 'rsu') return;
     const units = before.kind === 'rsu';
     const was = units ? rsuSettled(before) : grantExercised(before);
     const now = units ? rsuSettled(after) : grantExercised(after);
-    const noun = units ? 'units' : 'options';
-    const gone = units ? 'settled' : 'exercised';
+    const noun = units ? '份 RSU' : '份期权';
+    const gone = units ? '已结算' : '已行权';
     if (int(after.quantity) < int(before.quantity)) {
       const returned = Math.max(0, Math.round(Number(before.cancelled) || 0));
       if (int(after.quantity) < was + returned) {
         const spent = [];
-        if (was > 0) spent.push(`${was} ${noun} ${gone}`);
-        if (returned > 0) spent.push(`${returned}${was > 0 ? '' : ` ${noun}`} cancelled`);
-        throw new Error(`${before.label} has ${spent.join(' and ')} already, so it can’t go below ${was + returned}.`);
+        if (was > 0) spent.push(`${gone} ${was} ${noun}`);
+        if (returned > 0) spent.push(`已注销 ${returned} ${noun}`);
+        throw new Error(`${before.label} 已有 ${spent.join('且')}，因此总数不能低于 ${was + returned}。`);
       }
     }
     if (now >= was) return;
     const left = (units ? rsuOutstanding(before) : grantOutstanding(before)) - was;
-    throw new Error(`${before.label} has ${was} ${noun} ${gone} already; only ${left} are left to cancel.`);
+    throw new Error(`${before.label} 已有 ${was} ${noun}${gone}，最多还可注销 ${left} ${noun}。`);
   }
 
-  /**
-   * An award cannot have handed out more than its schedule will ever vest.
-   * An exercise and a settlement are each checked against the balance vested
-   * on their own day, but a cancellation recorded afterwards and dated
-   * earlier walked over that: a departure entered late, with the deadline
-   * cleared, froze a grant's vesting at 250 options with 500 already
-   * exercised - a record saying the holder had bought twice what they would
-   * ever earn, and an expense report reversing the cost of options that had
-   * been paid for. A tranche list rewritten to vest less than has been
-   * exercised does the same. A grant with early exercise is exempt: buying
-   * ahead of the schedule is what the provision means. Refused only when the
-   * ceiling actually drops, so a record imported in that state stays
-   * editable otherwise.
-   */
   #assertClaimedWithinVesting(before, after) {
     if (after.kind !== 'option' && after.kind !== 'rsu') return;
-    /* The provision itself is load-bearing once it has been used. With it
-       turned off, an exercise certificate dated ahead of the schedule reads
-       as options bought before they could be - and the grant's next
-       cancellation freezes its vesting below what was bought, which the
-       check below then refuses with nothing left for the user to correct
-       but a flag they were allowed to clear. Only a flip this write makes:
-       a grant imported in that state stays editable. */
     if (after.kind === 'option' && before.earlyExercise && !after.earlyExercise) {
       const ahead = exerciseAheadOfVesting(after, this.securities);
       if (ahead) {
-        throw new Error(`${ahead.certificate.label} was exercised from ${after.label} on ${ahead.certificate.date} `
-          + `with ${ahead.exercised} exercised and ${ahead.vested} vested, so early exercise can’t be turned off while it stands.`);
+        throw new Error(`${ahead.certificate.label} 于 ${ahead.certificate.date} 从 ${after.label} 行权了 ${ahead.exercised} 股（当日已归属 ${ahead.vested} 股），在此凭证存在期间不能关闭提前行权选项。`);
       }
-      /* And the counter itself, which the certificates alone do not date: an
-         exercise recorded with the certificate box unticked sat above a
-         frozen ceiling with the flag off, the certificate for it could never
-         be issued, and every other path refuses exactly that state. */
       const claimedNow = grantExercised(after);
       const ceilingNow = vestingCeiling(after);
       if (claimedNow > ceilingNow) {
-        throw new Error(`${after.label} has ${claimedNow} options exercised, but its schedule only ever reaches ${ceilingNow}, `
-          + 'so early exercise can’t be turned off while they stand.');
+        throw new Error(`${after.label} 已行权 ${claimedNow} 股，但归属计划最多仅归属 ${ceilingNow} 股，因此不能关闭提前行权选项。`);
       }
     }
     if (after.kind === 'option' && after.earlyExercise) return;
@@ -4331,161 +3977,89 @@ export class Store extends EventTarget {
     if (claimed <= ceiling || ceiling >= vestingCeiling(before)) return;
     const frozen = vestingStopDate(after);
     const reason = frozen && vestingCeiling({ ...after, cancelledDate: '', vestingStoppedAt: '' }) > ceiling
-      ? `only ${ceiling} had vested when its vesting stopped on ${frozen}`
-      : `its vesting schedule only ever reaches ${ceiling}`;
-    throw new Error(`${after.label} has ${claimed} ${units ? 'units settled' : 'options exercised'}, but ${reason}.`);
+      ? `在 ${frozen} 归属终止时仅已归属 ${ceiling} 股`
+      : `其归属计划最终最多归属 ${ceiling} 股`;
+    throw new Error(`${after.label} ${units ? '已结算' : '已行权'} ${claimed} 股，但${reason}。`);
   }
 
   #assertVestingSchedule(security, existing = null) {
     if (security.vestingStoppedAt && security.vestingStoppedAt < (security.grantDate || security.date)
       && (security.vestingStoppedAt !== existing?.vestingStoppedAt
         || (security.grantDate || security.date) !== (existing?.grantDate || existing?.date))) {
-      throw new Error('Vesting cannot stop before the award was granted.');
+      throw new Error('归属终止日期不能早于授予日期。');
     }
     const scheduled = (security.vestingTranches || []).reduce((sum, t) => sum + t.quantity, 0);
     const limit = vestingScheduleLimit(existing, security.quantity);
     if (scheduled > limit) {
-      throw new Error(`The vesting tranches add up to ${scheduled}, more than the ${limit} this schedule can cover.`);
+      throw new Error(`自定义分期归属股数之和为 ${scheduled} 股，超出了该计划可覆盖的上限 ${limit} 股。`);
     }
   }
 
-  /**
-   * An award's date cannot move past the shares already drawn off it. An
-   * exercise and a settlement are both refused before the grant they come
-   * out of - the forms say so, and there is nothing to buy or settle before
-   * the award exists - but editing the award's date afterwards walked
-   * straight over that: a grant moved to 2026 kept a 2025 exercise
-   * certificate, which then reads as bought a year before it was granted,
-   * files Form 3921 with a grant date after its own exercise date, and
-   * disappears out of every historical snapshot where its own certificate is
-   * outstanding.
-   *
-   * Refused rather than reconciled: which record is wrong is the user's to
-   * say, and moving the certificate would move the shares' issue date and
-   * the tax year of the exercise with it.
-   */
   #assertAwardChronology(before, after) {
     if (before.kind === 'shares' && !before.fromTransferId && before.date !== after.date) {
       const award = this.security(before.fromOptionId || before.fromRsuId);
       const granted = award?.grantDate || award?.date;
       if (granted && after.date < granted) {
-        throw new Error(`The certificate date can’t precede its source award (${granted}).`);
+        throw new Error(`凭证日期不能早于源授予日期（${granted}）。`);
       }
-      /* Nor follow the day the right to exercise ended. An exercise is
-         refused after the expiration or the post-termination deadline, and a
-         window is refused that closes before an exercise already recorded -
-         but the certificate's own date could still be moved past the window
-         afterwards, leaving a grant expired with unexercised options on the
-         needs-attention list beside its own certificate saying they were
-         bought after the right to buy them had lapsed. */
       const cutoff = award?.kind === 'option' ? exerciseCutoff(award) : '';
       if (cutoff && after.date > cutoff) {
-        const clock = award.exerciseBy && cutoff === award.exerciseBy ? 'the exercise deadline' : 'the expiration';
-        throw new Error(`${before.label} can’t be dated after ${clock} of ${award.label}, ${cutoff}.`);
+        const clock = award.exerciseBy && cutoff === award.exerciseBy ? '行权截止日' : '到期日';
+        throw new Error(`${before.label} 的日期不能晚于 ${award.label} 的${clock}（${cutoff}）。`);
       }
-      /* A conversion certificate is the shares a SAFE or note became, and
-         the same rule holds: nothing converts before the instrument was
-         signed. Dated earlier, a snapshot between the two dates showed the
-         shares with no instrument in existence and read the cheque as never
-         having come in. */
       const source = before.fromConvertibleId ? this.security(before.fromConvertibleId) : null;
       if (source?.date && after.date < source.date) {
-        throw new Error(`The certificate date can’t precede the ${source.kind === 'safe' ? 'SAFE' : 'note'} `
-          + `it converted from (${source.date}).`);
+        throw new Error(`凭证日期不能早于其转股来源 ${source.kind === 'safe' ? 'SAFE' : '可转债'} 的发行日期（${source.date}）。`);
       }
       return;
     }
-    /* A maturity cannot have been settled before the note was signed: the
-       attention flow refuses the date, and so does the record - a settled
-       date before the note read back as "matured, settled" on a day the
-       instrument did not exist. Only a date this write sets or moves, so a
-       record imported in that state stays editable otherwise. */
     if (before.kind === 'note') {
       const settled = str(after.maturedAt);
       if (settled && settled !== str(before.maturedAt) && str(after.date) && settled < str(after.date)) {
-        throw new Error(`${before.label} was issued on ${after.date}, so its maturity can’t have been settled on ${settled}.`);
+        throw new Error(`${before.label} 发行于 ${after.date}，其到期结清日期不能早于发行日（${settled}）。`);
       }
     }
-    /* And the instrument cannot move past the round that converted it. A
-       note dated after its own conversion showed a snapshot between the two
-       with its shares outstanding and no note anywhere, and capital raised
-       swapped the cheque for shares x conversion price - the accrued
-       interest counted as money received. Only when the date moves: a
-       record already in that state (an import) stays editable otherwise. */
     if ((before.kind === 'safe' || before.kind === 'note') && before.date !== after.date) {
       const converted = str(after.convertedAt);
       if (converted && str(after.date) > converted) {
-        throw new Error(`${before.label} converted on ${converted}, so its date can’t move past it.`);
+        throw new Error(`${before.label} 已于 ${converted} 转股，其发行日期不能晚于转股日期。`);
       }
       return;
     }
     if (before.kind !== 'option' && before.kind !== 'rsu') return;
-    /* A post-termination deadline set or moved by hand cannot precede the
-       departure it follows from. The departure flow refuses one, and the
-       option sheet does, but the record took it: the lapse the attention
-       flow then dated on that deadline put a forfeiture before the
-       termination, and a snapshot between the two read options lapsed
-       after the window closed on a holder still employed. Only a deadline
-       this write sets or moves, so an imported record stays editable. */
     if (before.kind === 'option') {
       const deadline = str(after.exerciseBy).slice(0, 10);
       if (deadline && deadline !== str(before.exerciseBy).slice(0, 10)) {
         const holder = this.stakeholder(after.stakeholderId);
         if (holder?.departed && deadline < holder.departed) {
-          throw new Error(`${holder.name} departed on ${holder.departed}, so ${before.label}’s exercise deadline can’t precede it.`);
+          throw new Error(`${holder.name} 于 ${holder.departed} 离职，${before.label} 的行权截止日不能早于离职日期。`);
         }
       }
     }
     const moved = str(after.grantDate) || str(after.date);
     if (!moved || moved <= (str(before.grantDate) || str(before.date))) return;
-    /* Nor past a forfeiture already recorded on it, or the post-termination
-       deadline a departure set. Both flows refuse a date before the award -
-       a departure dated before a grant, a cancellation before its award -
-       and moving the award afterwards walked over that: a grant re-dated
-       past its own forfeiture read as expired with nothing ever vested, its
-       forfeiture predated it, and the expense report reversed a cost it had
-       never recognized. */
     const units = before.kind === 'rsu';
     const forfeited = cancellationHistory(after).find((c) => c.date && c.date < moved);
     if (forfeited) {
-      throw new Error(`${before.label} had ${forfeited.quantity} ${units ? 'units' : 'options'} cancelled on `
-        + `${forfeited.date}, so its date can’t move past it.`);
+      throw new Error(`${before.label} 已于 ${forfeited.date} 注销了 ${forfeited.quantity} ${units ? '份 RSU' : '份期权'}，授予日期不能晚于该注销日期。`);
     }
     const deadline = str(after.exerciseBy);
     if (deadline && deadline < moved) {
-      throw new Error(`${before.label}’s post-termination exercise deadline is ${deadline}, so its date can’t move past it.`);
+      throw new Error(`${before.label} 的离职后行权截止日为 ${deadline}，授予日期不能晚于该日期。`);
     }
-    /* Nor past the departure that set that deadline. The departure flow
-       refuses a grant dated after the termination date, and a grant that
-       forfeited nothing on it (fully vested by then) carried only the
-       deadline, which the check above lets the date walk up to: the holder
-       then read as departed a month before the grant existed, with that
-       departure's window on it. */
     const holder = deadline ? this.stakeholder(after.stakeholderId) : null;
     if (holder?.departed && holder.departed < moved) {
-      throw new Error(`${holder.name} departed on ${holder.departed}, which set ${before.label}’s exercise deadline, `
-        + 'so its date can’t move past it.');
+      throw new Error(`${holder.name} 于 ${holder.departed} 离职并设定了 ${before.label} 的行权截止日，授予日期不能晚于离职日期。`);
     }
     const drawn = this.securities.filter((s) => s.kind === 'shares'
       && !s.fromTransferId && s.date && s.date < moved
       && (before.kind === 'option' ? s.fromOptionId === before.id : s.fromRsuId === before.id));
     if (!drawn.length) return;
     const earliest = drawn.reduce((a, c) => (a.date <= c.date ? a : c));
-    const verb = before.kind === 'option' ? 'exercised' : 'settled';
-    throw new Error(`${earliest.label} was ${verb} out of this award on ${earliest.date}, `
-      + `so its date can’t move to ${moved}.`);
+    const verb = before.kind === 'option' ? '行权' : '结算';
+    throw new Error(`${earliest.label} 已于 ${earliest.date} 从本授予${verb}，因此授予日期不能改至 ${moved}。`);
   }
 
-  /**
-   * Nothing is forfeited from an award before the award exists. The cancel
-   * form refuses a cancellation dated before the grant and the departure flow
-   * refuses a termination dated before one, and the record itself is held to
-   * the same rule: a forfeiture dated before the award stopped its vesting
-   * clock on a day it had not started, so the award read as never vesting a
-   * single option, and a snapshot between the two dates rewound a forfeiture
-   * of options that did not exist yet. Only a forfeiture this write adds is
-   * checked, so an award imported already in that state stays editable.
-   */
   #assertForfeituresAfterAward(before, after) {
     if (after.kind !== 'option' && after.kind !== 'rsu') return;
     const granted = str(after.grantDate) || str(after.date);
@@ -4494,30 +4068,9 @@ export class Store extends EventTarget {
     const early = cancellationHistory(after)
       .find((c) => !had.has(`${c.date}:${c.quantity}`) && c.date && c.date < granted);
     if (!early) return;
-    throw new Error(`${after.label} was granted on ${granted}, so ${early.quantity} `
-      + `${after.kind === 'rsu' ? 'units' : 'options'} can’t be cancelled from it on ${early.date}.`);
+    throw new Error(`${after.label} 授予于 ${granted}，不能在 ${early.date} 注销 ${early.quantity} ${after.kind === 'rsu' ? '份 RSU' : '份期权'}。`);
   }
 
-  /**
-   * A certificate born of an exercise or a settlement is one number written
-   * twice: the shares on the certificate, and the award's counter saying how
-   * much of it has already become stock. Resizing the certificate alone
-   * leaves the award holding options it has spent - edit a 1,000-option
-   * grant's 100-share certificate to 900 and the grant still says 900 are
-   * exercisable, so it issues those too and 1,800 shares come out of a
-   * 1,000-option grant.
-   *
-   * The counter therefore moves with the certificate, and the edit is refused
-   * when the award has no room for it - refused rather than clamped, because
-   * quietly writing a different number than the one typed is how the two
-   * halves come apart in the first place. Transfer successors carry the award
-   * link for lineage but were never drawn off the award; they are the
-   * certificate's shares changing hands, and never move the counter.
-   *
-   * Vesting is not re-checked here against the counter: what the holder could
-   * have exercised on a given date is a question about each certificate's own
-   * date, and #assertExercisesBehindVesting asks it certificate by certificate.
-   */
   #reissueAgainstAward(before, after) {
     if (before.kind !== 'shares' || before.fromTransferId) return;
     const awardId = before.fromOptionId || before.fromRsuId;
@@ -4532,8 +4085,7 @@ export class Store extends EventTarget {
       (units ? rsuSettled(award) : grantExercised(award)) - int(before.quantity));
     if (size > held - elsewhere) {
       const left = held - elsewhere;
-      throw new Error(`${award.label} has ${left} ${units ? 'unit' : 'option'}${left === 1 ? '' : 's'} `
-        + `left to ${units ? 'settle' : 'exercise'}.`);
+      throw new Error(`${award.label} 仅剩余 ${left} ${units ? '份 RSU 可结算' : '份期权可行权'}。`);
     }
     this.securities = this.securities.map((s) => (s.id === awardId
       ? Store.sanitizeSecurities([{
@@ -4637,7 +4189,7 @@ export class Store extends EventTarget {
     for (const mark of reopened) {
       const now = this.security(mark.id);
       if (!now || (now.convertedAt && now.convertedToId !== mark.convertedToId)) {
-        throw new Error('The cap table has changed since the delete.');
+        throw new Error('删除后股权架构表已发生变更，无法撤销。');
       }
     }
   }
@@ -4696,7 +4248,7 @@ export class Store extends EventTarget {
     for (const { id, units } of taken) {
       const award = this.security(id);
       if (!award || award.kind !== 'rsu' || rsuSettled(award) + units > rsuOutstanding(award)) {
-        throw new Error('The cap table has changed since the delete.');
+        throw new Error('删除后股权架构表已发生变更，无法撤销。');
       }
     }
     if (!taken.length) return;
@@ -4755,30 +4307,16 @@ export class Store extends EventTarget {
       if (['option', 'rsu', 'warrant'].includes(target.kind)) {
         const issued = this.certificatesFrom(id);
         if (issued.length) {
-          throw new Error(`${target.label} was ${target.kind === 'rsu' ? 'settled' : 'exercised'} into `
-            + `${issued.map((c) => c.label).join(', ')}. Delete those certificates first.`);
+          throw new Error(`${target.label} 已${target.kind === 'rsu' ? '结算' : '行权'}并签发凭证 ${issued.map((c) => c.label).join('、')}，请先删除这些凭证。`);
         }
       }
       const successors = this.successorsOf(id);
       if (successors.length) throw new Error(successorsStand(target, successors));
-      /* A leg since repurchased in full while its source stands closed - see
-         retiredLegStands. The sibling that stays open gets the same answer
-         below; without this the closed leg went first and the sibling then
-         "undid" the transfer at the source's full size. */
       const retiredFrom = this.#retiredLegOf(target);
       if (retiredFrom) throw new Error(retiredLegStands(target, retiredFrom));
-      /* And a SAFE or note while the shares it became are on the table, for
-         the reason an award is held to its certificates. The certificate
-         carries only a reference back; with the instrument gone it read as
-         plain shares in the securities list, capital raised swapped the
-         cheque that actually came in for shares x conversion price - every
-         dollar of a note's accrued interest with it - and the issuance
-         history lost the financing the money had been counted under. The
-         way to undo a conversion is to delete the certificate, which puts
-         the instrument back among the outstanding convertibles. */
       const became = this.convertedInto(target);
       if (became) {
-        throw new Error(`${target.label} was converted into ${became.label}. Delete that certificate first.`);
+        throw new Error(`${target.label} 已转为股份凭证 ${became.label}，请先删除该凭证。`);
       }
       /* A transfer leg takes the whole transfer with it - see transferOf.
          Only while every other leg still stands as issued: one transferred
@@ -4792,11 +4330,10 @@ export class Store extends EventTarget {
           if (leg.id === target.id) continue;
           const onward = this.successorsOf(leg.id);
           if (onward.length) {
-            throw new Error(successorsStand(leg, onward, { subject: `${leg.label}, issued by the same transfer,` }));
+            throw new Error(successorsStand(leg, onward, { subject: `同次转让签发的 ${leg.label}` }));
           }
           if (leg.closedAt) {
-            throw new Error(`${leg.label}, issued by the same transfer, was since repurchased, so the transfer `
-              + `can’t be undone here. Restore the point taken before it instead.`);
+            throw new Error(`同次转让签发的 ${leg.label} 随后已被回购，因此无法在此撤销该次转让。请改为恢复转让前的快照。`);
           }
         }
         going = transfer.legs;
@@ -4822,31 +4359,21 @@ export class Store extends EventTarget {
       removed,
       reopened: reclosed ? this.security(reclosed.id) : null,
       undo: () => this.#commit('undo.deleteSecurity', ['securities'], () => {
-        // Nothing was removed (the record was already gone), so nothing goes back.
         if (!removed.length) return;
-        // Same dataset-identity guard as deleteStakeholder's undo.
-        if (epoch !== this.#dataEpoch) throw new Error('The cap table has changed since the delete.');
+        if (epoch !== this.#dataEpoch) throw new Error('删除后股权架构表已发生变更，无法撤销。');
         const have = new Set(this.securities.map((s) => s.id));
         const back = removed.filter((s) => !have.has(s.id));
         if (!back.length) return;
         if (back.some((s) => !this.#referencesResolve(s))) {
-          throw new Error('The cap table has changed since the delete.');
+          throw new Error('删除后股权架构表已发生变更，无法撤销。');
         }
         if (reclosed) {
-          /* The legs were sized and dated against the source as it stood. A
-             source resized, moved, transferred again, or gone in the meantime
-             is not the one they came off, so they stay gone. Or repriced:
-             the legs inherited the source's price, and a price edit carries
-             across a transfer family only while it stands closed (see
-             #repriceTransferFamily) - so a source repriced while reopened
-             was re-closed under legs still at the old price, the very
-             two-prices state that rule exists to prevent. */
           const source = this.security(reclosed.id);
           if (!source || source.closedAt || int(source.quantity) !== int(reclosed.quantity)
             || source.classId !== reclosed.classId || source.date !== reclosed.date
             || num(source.pricePerShare) !== num(reclosed.pricePerShare)
             || Store.#transferSourceTerms(source) !== Store.#transferSourceTerms(reclosed)) {
-            throw new Error('The cap table has changed since the delete.');
+            throw new Error('删除后股权架构表已发生变更，无法撤销。');
           }
           this.securities = this.securities.map((s) => (s.id === reclosed.id
             ? Store.sanitizeSecurities([{
@@ -4865,63 +4392,30 @@ export class Store extends EventTarget {
     };
   }
 
-  /**
-   * Record an option exercise and, when a class is given, issue the resulting
-   * certificate in the same commit. The exercise and its certificate are one
-   * real-world event: written as two commits, a failed second write keeps the
-   * exercise but drops the certificate - and the exercise form can never
-   * re-issue it, because those options no longer read as exercisable.
-   *
-   * An exercise past the vested balance is an early exercise: allowed only
-   * when the grant says so, and the certificate then carries the grant's
-   * remaining schedule as reverse vesting - which also starts its 30-day
-   * 83(b) window.
-   */
   async exerciseOption(grantId, { quantity, date, classId = null }) {
     return this.#commit('exerciseOption', ['securities'], () => {
       const grant = this.security(grantId);
-      if (!grant || grant.kind !== 'option') throw new Error('That option grant is gone.');
-      const qty = wholeCount(quantity, 'Nothing to exercise.');
-      /* The date is load-bearing, as it is on a settlement: it dates the
-         certificate, the vesting check below, and the Form 3921 year. An
-         empty one issued an undated certificate, and one before the grant
-         recorded an exercise of options that did not exist yet - the forms
-         refuse both, and so does the record, since a certificate's date is
-         already held to its award's when it is edited (#assertAwardChronology). */
+      if (!grant || grant.kind !== 'option') throw new Error('该期权授予已不存在。');
+      const qty = wholeCount(quantity, '没有可供行权的股数。');
       const when = str(date).slice(0, 10);
-      if (!when) throw new Error('Pick an exercise date.');
-      if (!isISODate(when)) throw new Error('Pick a valid exercise date.');
+      if (!when) throw new Error('请选择行权日期。');
+      if (!isISODate(when)) throw new Error('请选择有效的行权日期。');
       const granted = grant.grantDate || grant.date;
       if (granted && when < granted) {
-        throw new Error(`These options were granted on ${granted} and could not be exercised before it.`);
+        throw new Error(`该期权于 ${granted} 授予，不能在该日期之前行权。`);
       }
-      /* Nothing can be exercised after the right to do so ended: the
-         expiration, or the post-termination deadline a departure set. A
-         historical exercise dated on or before that day is still fine. */
       const cutoff = exerciseCutoff(grant);
       if (cutoff && when > cutoff) {
-        throw new Error(`These options could not be exercised after ${cutoff}.`);
+        throw new Error(`该期权不能在 ${cutoff} 之后行权。`);
       }
-      /* The invariant, enforced where the records are written: the sanitizer
-         clamps the grant's own counter, but the certificate below would still
-         carry the full quantity - phantom shares no view could explain. Held
-         to the certificates already issued out of the grant as well as to
-         its counter: a certificate that arrived naming the grant on its own
-         (a backup, the API) is an exercise the counter never saw, and read
-         off the counter alone the grant exercised its whole size on top of
-         it - 6,800 shares certified out of 4,800 options. */
       const taken = Math.max(grantExercised(grant), certifiedByGrant(this.securities).get(grant.id) || 0);
       if (qty > grantOutstanding(grant) - taken) {
-        throw new Error('That is more than this grant has left to exercise.');
+        throw new Error('行权数量超出了该期权剩余可行权股数。');
       }
-      /* Held to the vesting on the exercise date, net of what had been
-         exercised by then - not of the whole counter, which refused a valid
-         history entered out of date order. See exerciseRoom. */
       const early = qty > exerciseRoom(grant, this.securities, when).room;
       if (early && !grant.earlyExercise) {
-        throw new Error('Only vested options can be exercised on this grant.');
+        throw new Error('该期权授予仅允许对已归属期权行权。');
       }
-      // The counter catches up to the certificates before it counts this one.
       const exercised = taken + qty;
       this.securities = this.securities.map((s) => (s.id === grantId
         ? Store.sanitizeSecurities([{ ...s, exercised, id: s.id, kind: s.kind, label: s.label }], this)[0] || s
@@ -4931,18 +4425,8 @@ export class Store extends EventTarget {
     }, ['securities']);
   }
 
-  /**
-   * The certificate an exercise turns into, appended to the securities: the
-   * grant's holder, the strike as its price, and a link back to the grant so
-   * the diluted base nets the two. An early exercise carries the grant's
-   * remaining schedule as reverse vesting.
-   *
-   * One builder for both paths that issue one - the exercise itself, and a
-   * certificate issued later for an exercise recorded without one - so the
-   * two can never describe the same purchase differently.
-   */
   #exerciseCertificate(grant, { quantity, date, classId, early, certifying = 0 }) {
-    const full = roomFor('securities', this.securities.length, 1, MAX_SECURITIES);
+    const full = roomFor('证券', this.securities.length, 1, MAX_SECURITIES);
     if (full) throw new ListFullError(full);
     const input = {
       kind: 'shares', stakeholderId: grant.stakeholderId, classId,
@@ -4952,101 +4436,74 @@ export class Store extends EventTarget {
     };
     if (early) {
       Object.assign(input, exerciseVestingSchedule(grant, this.securities, quantity, { certifying }));
-      /* The reverse-vesting schedule the certificate carries is the
-         grant's, and so are the terms that accelerate it. Buying the
-         shares early is not an amendment striking the provision. */
       if (grant.accelTrigger) {
         input.accelTrigger = grant.accelTrigger;
         input.accelPct = grant.accelPct;
       }
     }
     const cert = Store.sanitizeSecurities([input], this)[0];
-    if (!cert) throw new Error('Could not issue the exercise certificate.');
+    if (!cert) throw new Error('无法签发行权股份凭证。');
     this.securities = [...this.securities, cert];
     return cert;
   }
 
-  /**
-   * Options a grant has exercised that no certificate accounts for yet: the
-   * counter, less the certificates issued out of it (originals at issued
-   * size, transfer successors skipped - the certifiedByGrant rule).
-   */
   uncertifiedExercises(grant) {
     if (!grant || grant.kind !== 'option') return 0;
     return Math.max(0, grantExercised(grant) - (certifiedByGrant(this.securities).get(grant.id) || 0));
   }
 
-  /**
-   * Issue the certificate for an exercise that was recorded without one.
-   *
-   * An exercise can be recorded on the grant alone - the shares not yet
-   * papered, or a cap table imported with the counters but not the
-   * certificates. Those options are already out of the grant's exercisable
-   * balance, so the exercise form cannot issue them, and Form 3921 lists
-   * them as exercises nothing dates. This is the way through: a certificate
-   * for up to the uncertified balance, dated the day the exercise was made,
-   * under the same rules an exercise is held to - not before the grant, not
-   * after the right to exercise ended, and early only where the grant allows
-   * it, in which case the certificate reverse-vests exactly as it would have
-   * had it been issued with the exercise. The counter does not move: the
-   * exercise already happened.
-   */
   async certifyExercise(grantId, { quantity, date, classId }) {
     return this.#commit('certifyExercise', ['securities'], () => {
       const grant = this.security(grantId);
-      if (!grant || grant.kind !== 'option') throw new Error('That option grant is gone.');
-      const qty = wholeCount(quantity, 'Nothing to certify.');
+      if (!grant || grant.kind !== 'option') throw new Error('该期权授予已不存在。');
+      const qty = wholeCount(quantity, '没有需要登记凭证的股数。');
       const when = str(date).slice(0, 10);
-      if (!when) throw new Error('Pick the exercise date.');
-      if (!isISODate(when)) throw new Error('Pick a valid exercise date.');
+      if (!when) throw new Error('请选择行权日期。');
+      if (!isISODate(when)) throw new Error('请选择有效的行权日期。');
       const granted = grant.grantDate || grant.date;
       if (granted && when < granted) {
-        throw new Error(`These options were granted on ${granted} and could not be exercised before it.`);
+        throw new Error(`该期权于 ${granted} 授予，不能在该日期之前行权。`);
       }
       const cutoff = exerciseCutoff(grant);
       if (cutoff && when > cutoff) {
-        throw new Error(`These options could not be exercised after ${cutoff}.`);
+        throw new Error(`该期权不能在 ${cutoff} 之后行权。`);
       }
       const uncertified = this.uncertifiedExercises(grant);
       if (qty > uncertified) {
         throw new Error(uncertified > 0
-          ? `Only ${uncertified} exercised options are still without a certificate.`
-          : 'Every exercise on this grant already has its certificate.');
+          ? `仅有 ${uncertified} 股已行权期权尚未签发凭证。`
+          : '该授予的所有行权记录均已签发凭证。');
       }
-      /* Vested on the exercise date, net of what had been exercised by then
-         - the position exerciseOption would have checked had this
-         certificate been issued with the exercise. The options being
-         certified leave the undated balance as they gain their day. */
       const early = qty > exerciseRoom(grant, this.securities, when, { certifying: qty }).room;
       if (early && !grant.earlyExercise) {
-        throw new Error('Only vested options can be exercised on this grant.');
+        throw new Error('该期权授予仅允许对已归属期权行权。');
       }
-      if (!str(classId)) throw new Error('Pick a share class for the certificate.');
+      if (!str(classId)) throw new Error('请为该凭证选择股份类别。');
       return this.#exerciseCertificate(grant, { quantity: qty, date: when, classId: str(classId), early, certifying: qty });
     }, ['securities']);
   }
 
   #assertWarrant(warrant, before = warrant) {
-    if (!warrant || warrant.kind !== 'warrant') throw new Error('The source warrant is gone.');
+    if (!warrant || warrant.kind !== 'warrant') throw new Error('源认股权证已不存在。');
     const exercised = warrantExercised(warrant, this.securities);
     const cancelled = cancellationHistory(warrant).reduce((n, c) => n + c.quantity, 0);
     if (int(warrant.quantity) < exercised + Math.max(cancelled, int(before.cancelled))) {
-      throw new Error('The warrant cannot cover fewer shares than were exercised or cancelled.');
+      throw new Error('认股权证数量不能少于已行权和已注销股数之和。');
     }
     if (warrant.expires && warrant.date && warrant.expires < warrant.date) {
-      throw new Error('The warrant expiration cannot precede its issue date.');
+      throw new Error('认股权证到期日不能早于发行日期。');
     }
     for (const c of cancellationHistory(warrant)) {
       if (c.date < warrant.date || (warrant.expires && c.date > warrant.expires)) {
-        throw new Error('A warrant cancellation must fall between its issue and expiration dates.');
+        throw new Error('认股权证注销日期必须位于发行日与到期日之间。');
       }
     }
     for (const c of this.certificatesFrom(warrant.id)) {
       if (c.fromTransferId) continue;
       if (c.date < warrant.date || (warrant.expires && c.date > warrant.expires)) {
-        throw new Error(`${c.label} must be dated within ${warrant.label}’s exercise window.`);
+        throw new Error(`${c.label} 的日期必须在 ${warrant.label} 的行权有效期内。`);
       }
-      if (c.classId !== warrant.classId) throw new Error('The exercise certificate must use its warrant’s share class.');
+      if (c.classId !== warrant.classId) throw new Error('行权凭证必须与认股权证使用相同的股份类别。');
     }
   }
 
@@ -5060,12 +4517,12 @@ export class Store extends EventTarget {
       const when = str(date).slice(0, 10);
       if (!Number.isSafeInteger(n) || n <= 0
         || n > int(warrant.quantity) - int(warrant.cancelled) - warrantExercised(warrant, this.securities)) {
-        throw new Error('Enter a whole number within the unexercised warrant balance.');
+        throw new Error('请输入不超过未行权认股权证余额的整数。');
       }
       if (!isISODate(when)) {
-        throw new Error('Pick a valid cancellation date.');
+        throw new Error('请选择有效的注销日期。');
       }
-      if (cancellationHistory(warrant).length >= 120) throw new Error('A warrant can hold at most 120 cancellation events.');
+      if (cancellationHistory(warrant).length >= 120) throw new Error('单张认股权证最多记录 120 条注销事件。');
       const next = Store.sanitizeSecurities([{
         ...warrant, cancellations: [...cancellationHistory(warrant), { quantity: n, date: when }],
       }], this)[0];
@@ -5075,28 +4532,27 @@ export class Store extends EventTarget {
     }, ['securities']);
     return { warrant, undo: () => this.#commit('undoWarrantCancellation', ['securities'], () => {
       if (epoch !== this.#dataEpoch || JSON.stringify(this.security(id)) !== JSON.stringify(warrant)) {
-        throw new Error('The warrant has changed since the cancellation.');
+        throw new Error('注销后该认股权证已发生变更，无法撤销。');
       }
       this.#assertWarrant(before);
       this.securities = this.securities.map((s) => s.id === id ? before : s);
     }, ['securities']) };
   }
 
-  /** Exercise and its fully paid share certificate are one atomic write. */
   async exerciseWarrant(id, { quantity, date }) {
     return this.#commit('exerciseWarrant', ['securities'], () => {
       const warrant = this.security(id);
       this.#assertWarrant(warrant);
       const n = Number(quantity);
       const when = str(date).slice(0, 10);
-      if (!Number.isSafeInteger(n) || n <= 0) throw new Error('Enter a positive whole number of warrant shares.');
+      if (!Number.isSafeInteger(n) || n <= 0) throw new Error('请输入正整数形式的认股权证行权股数。');
       if (n > int(warrant.quantity) - int(warrant.cancelled) - warrantExercised(warrant, this.securities)) {
-        throw new Error('That exceeds the unexercised warrant balance.');
+        throw new Error('行权数量超出了未行权认股权证余额。');
       }
-      const full = roomFor('securities', this.securities.length, 1, MAX_SECURITIES);
+      const full = roomFor('证券', this.securities.length, 1, MAX_SECURITIES);
       if (full) throw new ListFullError(full);
       if (!isISODate(when)) {
-        throw new Error('Pick a valid exercise date.');
+        throw new Error('请选择有效的行权日期。');
       }
       const cert = Store.sanitizeSecurities([{
         id: uid(), kind: 'shares', label: nextLabel(this.db, 'shares', warrant.classId),
@@ -5104,51 +4560,34 @@ export class Store extends EventTarget {
         quantity: n, pricePerShare: warrant.strike, date: when, createdAt: Date.now(),
         fromWarrantId: warrant.id,
       }], this)[0];
-      if (!cert) throw new Error('Could not issue the exercise certificate.');
+      if (!cert) throw new Error('无法签发行权股份凭证。');
       this.securities = [...this.securities, cert];
       this.#assertWarrant(warrant);
       return cert;
     }, ['securities']);
   }
 
-  /**
-   * Settle vested RSU units into shares: the award's counter and the
-   * certificate it produces land in one commit, for the same reason an
-   * exercise and its certificate do - written separately, a failed second
-   * write would leave units marked settled with no shares to show for them,
-   * and no way to re-issue the certificate.
-   *
-   * There is nothing to pay to settle a unit, so the certificate is issued at
-   * no cost. Withholding and sell-to-cover are deliberately not modeled;
-   * what is recorded here is the shares the holder received.
-   */
   async settleRSU(awardId, { quantity, date, classId = null }) {
     return this.#commit('settleRSU', ['securities'], () => {
       const award = this.security(awardId);
-      if (!award || award.kind !== 'rsu') throw new Error('That RSU award is gone.');
-      const qty = wholeCount(quantity, 'Nothing to settle.');
-      // Held to the certificates as well as the counter - see exerciseOption.
+      if (!award || award.kind !== 'rsu') throw new Error('该 RSU 授予已不存在。');
+      const qty = wholeCount(quantity, '没有可供结算的数量。');
       const already = Math.max(rsuSettled(award), certifiedByRsu(this.securities).get(award.id) || 0);
       if (qty > rsuOutstanding(award) - already) {
-        throw new Error('That is more than this award has left to settle.');
+        throw new Error('结算数量超出了该 RSU 剩余可结算数量。');
       }
       const when = str(date).slice(0, 10);
-      if (!when) throw new Error('Pick a settlement date.');
-      if (!isISODate(when)) throw new Error('Pick a valid settlement date.');
-      // Nothing settles before the award exists - the same rule an exercise follows.
+      if (!when) throw new Error('请选择结算日期。');
+      if (!isISODate(when)) throw new Error('请选择有效的结算日期。');
       const granted = award.grantDate || award.date;
       if (granted && when < granted) {
-        throw new Error(`These units were awarded on ${granted} and could not settle before it.`);
+        throw new Error(`该 RSU 于 ${granted} 授予，不能在该日期之前结算。`);
       }
-      /* Vesting is measured on the settlement date, so a backdated settlement
-         checks against that day's balance - net of the units settled by then,
-         not of every settlement on file - the same rule exerciseOption
-         enforces. See exerciseRoom. */
       if (qty > exerciseRoom(award, this.securities, when).room) {
-        throw new Error('Only vested units can be settled.');
+        throw new Error('仅允许对已归属的 RSU 进行结算。');
       }
       const cls = str(classId) || award.classId;
-      const full = roomFor('securities', this.securities.length, 1, MAX_SECURITIES);
+      const full = roomFor('证券', this.securities.length, 1, MAX_SECURITIES);
       if (full) throw new ListFullError(full);
       this.securities = this.securities.map((s) => (s.id === awardId
         ? Store.sanitizeSecurities([{
@@ -5161,7 +4600,7 @@ export class Store extends EventTarget {
         fromRsuId: award.id,
         id: uid(), label: nextLabel(this.db, 'shares', cls), createdAt: Date.now(),
       }], this)[0];
-      if (!cert) throw new Error('Could not issue the settlement certificate.');
+      if (!cert) throw new Error('无法签发 RSU 结算股份凭证。');
       this.securities = [...this.securities, cert];
       return cert;
     }, ['securities']);
@@ -5594,18 +5033,18 @@ export class Store extends EventTarget {
   async recordSplit({ num, den, date }) {
     const n = int(num);
     const d = int(den);
-    if (n <= 0 || d <= 0) throw refusal('Enter a valid split ratio.');
-    if (n === d) throw refusal('A 1-for-1 split changes nothing.');
+    if (n <= 0 || d <= 0) throw refusal('请输入有效的拆股/合股比例。');
+    if (n === d) throw refusal('1:1 的拆股比例不会产生任何变化。');
     const when = str(date).slice(0, 10);
-    if (!when) throw refusal('Pick an effective date.');
+    if (!when) throw refusal('请选择生效日期。');
     /* A day that exists, as every other dated write is held to: a split dated
        "garbage" sorted after every real date, so unsplitFactor read today as
        before it and every snapshot, today's included, showed a table a split
        factor away from the register. */
-    if (!isISODate(when)) throw refusal('Pick a valid effective date.');
+    if (!isISODate(when)) throw refusal('请选择有效的生效日期。');
     // A split restates every quantity, strike and price in the company, so
     // the way back is a snapshot rather than an undo closure.
-    return this.#guarded(`Before the ${n}-for-${d} split`,
+    return this.#guarded(`执行 ${n}:${d} 拆股前快照`,
       (commit) => commit(['company', 'classes', 'securities', 'hiring'], () => {
       const f = n / d;
       // Minted here so the records this split rounds can name it.
@@ -5671,7 +5110,7 @@ export class Store extends EventTarget {
       return { drift };
     }, ['company', 'classes', 'securities', 'hiring']), () => {
       if (this.company.splits.length >= MAX_STOCK_SPLITS) {
-        throw new ListFullError(`This company already holds ${MAX_STOCK_SPLITS} stock splits, the most it can keep. No split was applied.`);
+        throw new ListFullError(`该公司已记录 ${MAX_STOCK_SPLITS} 次拆股/合股，达到上限，本次拆股未执行。`);
       }
     }, { operation: 'recordSplit' });
   }
@@ -5696,21 +5135,21 @@ export class Store extends EventTarget {
     /* Named for what it is: the restore points sheet and its confirm read
        "Before transferring CS-6" for a repurchase, while every refusal that
        pointed the user at this very point called it the repurchase. */
-    const verb = to === 'company' ? 'repurchasing' : 'transferring';
-    return this.#guarded(label ? `Before ${verb} ${label}` : `Before a share ${to === 'company' ? 'repurchase' : 'transfer'}`,
+    const verb = to === 'company' ? '回购' : '转让';
+    return this.#guarded(label ? `${verb} ${label} 前快照` : `股份${verb}前快照`,
       (commit) => commit(['stakeholders', 'securities'], () => {
       const cert = this.security(certId);
-      if (!cert || cert.kind !== 'shares') throw new Error('That certificate is gone.');
-      if (cert.closedAt) throw new Error('This certificate was already transferred.');
-      const qty = wholeCount(quantity, 'Enter how many shares transfer.');
+      if (!cert || cert.kind !== 'shares') throw new Error('该持股凭证已不存在。');
+      if (cert.closedAt) throw new Error('该持股凭证已完成转让或回购。');
+      const qty = wholeCount(quantity, '请输入转让股数。');
       if (qty > cert.quantity) {
-        throw new Error(`${cert.label} only holds ${cert.quantity} shares.`);
+        throw new Error(`${cert.label} 仅持有 ${cert.quantity} 股。`);
       }
       const when = str(date).slice(0, 10);
-      if (!when) throw new Error('Pick a transfer date.');
-      if (!isISODate(when)) throw new Error('Pick a valid transfer date.');
+      if (!when) throw new Error('请选择转让日期。');
+      if (!isISODate(when)) throw new Error('请选择有效的转让日期。');
       if (cert.date && when < cert.date) {
-        throw new Error('The transfer can’t precede the certificate it moves.');
+        throw new Error('转让日期不能早于原持股凭证的签发日期。');
       }
 
       const repurchase = to === 'company';
@@ -5718,22 +5157,22 @@ export class Store extends EventTarget {
          a holder it may create count against the company's ceilings like
          every other record does. */
       const successors = (repurchase ? 0 : 1) + (cert.quantity - qty > 0 ? 1 : 0);
-      const room = roomFor('securities', this.securities.length, successors, MAX_SECURITIES)
-        || (!repurchase && to?.newHolder ? roomFor('stakeholders', this.stakeholders.length, 1, MAX_STAKEHOLDERS) : null);
+      const room = roomFor('证券', this.securities.length, successors, MAX_SECURITIES)
+        || (!repurchase && to?.newHolder ? roomFor('股东', this.stakeholders.length, 1, MAX_STAKEHOLDERS) : null);
       if (room) throw new ListFullError(room);
       let buyerId = null;
       if (!repurchase) {
         if (to?.newHolder) {
           const holder = Store.sanitizeStakeholders([{ ...to.newHolder, id: uid(), createdAt: Date.now() }])[0];
-          if (!holder) throw new Error('The receiving party needs a name.');
+          if (!holder) throw new Error('请输入受让方姓名/名称。');
           this.stakeholders = [...this.stakeholders, holder];
           buyerId = holder.id;
         } else {
           buyerId = to?.stakeholderId;
-          if (!this.stakeholder(buyerId)) throw new Error('Pick who receives the shares.');
+          if (!this.stakeholder(buyerId)) throw new Error('请选择受让股份的股东。');
         }
         if (buyerId === cert.stakeholderId) {
-          throw new Error('The shares already belong to this holder.');
+          throw new Error('该股份已登记在此股东名下。');
         }
       }
 
@@ -5756,7 +5195,7 @@ export class Store extends EventTarget {
           fromTransferId: cert.id,
           id: uid(), label: nextLabel(this.db, 'shares', cert.classId), createdAt: Date.now(),
         }], this)[0];
-        if (!sec) throw new Error('Could not issue the successor certificate.');
+        if (!sec) throw new Error('无法签发新的承继持股凭证。');
         this.securities = [...this.securities, sec];
         return sec;
       };
@@ -5875,13 +5314,13 @@ export class Store extends EventTarget {
    */
   async markDeparted(stakeholderId, { date, grants = [] }) {
     const name = this.stakeholder(stakeholderId)?.name;
-    return this.#guarded(name ? `Before ${name} departed` : 'Before a departure',
+    return this.#guarded(name ? `${name} 离职处理前快照` : '记录离职前快照',
       (commit) => commit(['stakeholders', 'securities'], () => {
       const holder = this.stakeholder(stakeholderId);
-      if (!holder) throw new Error('That stakeholder is gone.');
+      if (!holder) throw new Error('该股东已不存在。');
       const when = str(date).slice(0, 10);
-      if (!when) throw new Error('Pick a termination date.');
-      if (!isISODate(when)) throw new Error('Pick a valid termination date.');
+      if (!when) throw new Error('请选择离职日期。');
+      if (!isISODate(when)) throw new Error('请选择有效的离职日期。');
       this.stakeholders = this.stakeholders.map((h) => (h.id === stakeholderId
         ? Store.sanitizeStakeholders([{ ...h, departed: when }])[0] || h
         : h));
@@ -5895,18 +5334,18 @@ export class Store extends EventTarget {
            wrote a forfeiture dated before the grant it forfeits. */
         const granted = grant.grantDate || grant.date;
         if (granted && granted > when) {
-          throw new Error(`${grant.label} was granted on ${granted}, after this termination date.`);
+          throw new Error(`${grant.label} 的授予日期为 ${granted}，晚于本次离职日期。`);
         }
         const deadline = str(g.exerciseBy || '').slice(0, 10);
-        if (deadline && !isISODate(deadline)) throw new Error('Pick a valid exercise deadline.');
+        if (deadline && !isISODate(deadline)) throw new Error('请选择有效的行权截止日期。');
         if (deadline && deadline < when) {
-          throw new Error(`${grant.label}’s exercise deadline can’t precede the termination date.`);
+          throw new Error(`${grant.label} 的行权截止日期不能早于离职日期。`);
         }
         const cancelQty = int(g.cancelQty);
         // Same invariant the cancel form enforces: exercised options were
         // bought and can never be cancelled back.
         if (cancelQty > grantOutstanding(grant) - grantExercised(grant)) {
-          throw new Error(`${grant.label} doesn’t have ${cancelQty} option${cancelQty === 1 ? '' : 's'} left to cancel.`);
+          throw new Error(`${grant.label} 剩余可注销期权不足 ${cancelQty} 份。`);
         }
         const patch = { ...grant, exerciseBy: deadline, vestingStoppedAt: when };
         if (cancelQty > 0) {
@@ -5936,7 +5375,7 @@ export class Store extends EventTarget {
   async cancelLapsedGrants(ids = []) {
     const wanted = ids.map((id) => str(id)).filter(Boolean);
     if (!wanted.length) return { cancelled: 0, quantity: 0 };
-    return this.#guarded('Before cancelling lapsed grants',
+    return this.#guarded('注销逾期期权前快照',
       (commit) => commit(['securities'], () => {
         let cancelledCount = 0;
         let quantity = 0;
@@ -5950,7 +5389,7 @@ export class Store extends EventTarget {
              at the grant date, which froze its vesting on day one and read
              every option it held as never earned. */
           const when = exerciseCutoff(grant);
-          if (!when) throw new Error(`${grant.label} has no expiration or exercise deadline, so it has not lapsed.`);
+          if (!when) throw new Error(`${grant.label} 未设置到期日或行权截止日期，尚未失效。`);
           const next = Store.sanitizeSecurities([{
             ...grant,
             cancellations: [...cancellationHistory(grant), { quantity: left, date: when }],
@@ -5973,7 +5412,7 @@ export class Store extends EventTarget {
           cancelledCount += 1;
           quantity += left;
         }
-        if (!cancelledCount) throw new Error('Those grants have already been dealt with.');
+        if (!cancelledCount) throw new Error('这些期权授予均已处理完毕。');
         return { cancelled: cancelledCount, quantity };
       }, ['securities']), null, { operation: 'cancelLapsedGrants' });
   }
@@ -6001,7 +5440,7 @@ export class Store extends EventTarget {
        as a live convertible again beside its own conversion certificate, and
        a re-run would mint a second one. */
     const when = str(date).slice(0, 10);
-    if (!when) throw new Error('Pick a closing date.');
+    if (!when) throw new Error('请选择交割日期。');
     /* Certificates issued, convertibles flipped to converted, the pool
        resized - all in one commit, and none of it undoable record by record.
        The snapshot goes first. */
@@ -6028,7 +5467,7 @@ export class Store extends EventTarget {
        the investor half the shares its money bought, at twice the price,
        into a table already restated by the split. */
     if (this.company.splits.some((split) => split.date > when)) {
-      throw new FinancingError('Closing before a recorded stock split is unsupported. Model and close on or after the split, or restore the table before it.');
+      throw new FinancingError('不支持在已记录的拆股日期之前完成交割。请在拆股日期当天或之后进行模拟与交割，或先恢复至拆股前的快照。');
     }
     /* The same shape for a down round already on the books: its minted
        shares drop out of the day's snapshot, but the conversion price it
@@ -6037,25 +5476,25 @@ export class Store extends EventTarget {
        force - one such close minted a class's adjustment twice over. */
     const adjusted = adjustedAfter(this.db, when);
     if (adjusted) {
-      throw new FinancingError(`Closing before the anti-dilution adjustment of ${adjusted.date} is unsupported. Model and close on or after the round that adjusted ${adjusted.cls?.name || 'the class'}, or restore the table before it.`);
+      throw new FinancingError(`不支持在 ${adjusted.date} 反稀释调整之前完成交割。请在调整 ${adjusted.cls?.name || '该股份类别'} 的轮次当天或之后模拟并交割，或先恢复至该轮次前的快照。`);
     }
     let modeled = null;
     if (modeling) {
-      if (!modeling.id) throw new FinancingError('This financing has no ID.');
-      if (this.securities.some((sec) => sec.roundId === modeling.id)) throw new FinancingError('This financing has already been closed.');
-      if (modeling.basisDigest !== capTableDigest(this.db)) throw new FinancingError('The cap table changed. Explicitly refresh the scenario before closing.');
-      if (modeling.inputs?.asOf !== when) throw new FinancingError('The scenario was modeled as of a different date than the close.');
+      if (!modeling.id) throw new FinancingError('该融资方案缺少编号。');
+      if (this.securities.some((sec) => sec.roundId === modeling.id)) throw new FinancingError('该轮融资已完成交割。');
+      if (modeling.basisDigest !== capTableDigest(this.db)) throw new FinancingError('股权架构表已变更，请先刷新融资方案后再执行交割。');
+      if (modeling.inputs?.asOf !== when) throw new FinancingError('融资方案的基准日期与交割日期不一致。');
       modeled = modelRound(this.db, modeling.inputs);
-      if (!modeled?.pps || modeled.unsupported) throw new FinancingError(modeled?.unsupported || 'This scenario cannot be priced.');
+      if (!modeled?.pps || modeled.unsupported) throw new FinancingError(modeled?.unsupported || '当前融资方案无法定价。');
       if (modeled.financing && modeled.financing.id !== modeling.id) {
-        throw new FinancingError('The closing financing ID must match the modeled financing ID and its elections.');
+        throw new FinancingError('交割融资编号必须与所模拟的融资编号及其行权选择一致。');
       }
       const total = modeled.financing?.investment ?? (Number(modeling.inputs.investment) || 0);
       const same = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
       const checksReconcile = investors.every((i) => Number.isFinite(i.amount) && i.amount >= 0
         && Math.round(i.amount / modeled.pps) === i.quantity && same(i.pricePerShare, modeled.pps))
         && Math.abs(investors.reduce((a, i) => a + i.amount, 0) - total) <= ALLOCATION_TOLERANCE;
-      if (!checksReconcile) throw new FinancingError('Confirmed checks and share allocations do not reconcile to the model.');
+      if (!checksReconcile) throw new FinancingError('已确认的投资金额及股数分配与融资模型不一致。');
       for (const a of modeled.financing?.allocations || []) {
         if (!a.elected) continue;
         const confirmed = investors.filter((i) => i.rightIds?.includes(a.rightId));
@@ -6063,34 +5502,34 @@ export class Store extends EventTarget {
           || confirmed[0].newHolder
           || confirmed[0].quantity !== a.shares
           || confirmed[0].stakeholderId !== a.stakeholderId || Math.abs(confirmed[0].amount - a.elected) > ALLOCATION_TOLERANCE) {
-          throw new FinancingError('A confirmed pro-rata allocation is missing or changed. Refresh the scenario to change elections.');
+          throw new FinancingError('已确认的优先认购权（Pro-Rata）分配缺失或已变动，请刷新融资方案以调整选择。');
         }
       }
       const sameAdjustment = (x, e) => x.classId === e.classId && same(num(x.conversionPrice), e.conversionPriceAfter)
         && (x.holders || []).length === e.holders.length
         && e.holders.every((h) => (x.holders || []).some((y) => y.stakeholderId === h.stakeholderId && int(y.quantity) === h.quantity));
       if (adjustments.length !== modeled.antiDilution.length || modeled.antiDilution.some((e) => !adjustments.some((x) => sameAdjustment(x, e)))) {
-        throw new FinancingError('Anti-dilution allocations differ from the model.');
+        throw new FinancingError('反稀释调整分配与融资模型不一致。');
       }
       if (modeled.poolAdd > 0 && (!topUp || topUp.reserve !== topUpReserve(this.db, topUp.planId, modeled.poolAfter))) {
-        throw new FinancingError('The pool top-up differs from the model.');
+        throw new FinancingError('期权池扩容数量与融资模型不一致。');
       }
-      if (modeled.poolAdd <= 0 && (topUp || poolAuthorized !== null)) throw new FinancingError('This model does not call for a pool top-up.');
+      if (modeled.poolAdd <= 0 && (topUp || poolAuthorized !== null)) throw new FinancingError('当前融资模型无需进行期权池扩容。');
       const converting = modeled.conversions.filter((c) => c.shares > 0);
       // A historical snapshot can reopen a SAFE converted by a later
       // recorded round. The live close cannot skip that certificate or
       // convert the same instrument twice and still match this model.
       if (converting.some((c) => this.security(c.securityId)?.convertedAt)) {
-        throw new FinancingError('A modeled instrument is already converted in a recorded round. Restore that round before recording an earlier conversion.');
+        throw new FinancingError('模型中的某项可转证券已在已记录轮次中完成转股，请先恢复该轮次后再记录更早的转股。');
       }
       const sameConversion = (x, c) => x.securityId === c.securityId && x.quantity === c.shares && same(x.pricePerShare, c.price);
       if (conversions.length !== converting.length || converting.some((c) => !conversions.some((x) => sameConversion(x, c)))) {
-        throw new FinancingError('Conversion allocations differ from the dated model.');
+        throw new FinancingError('可转证券转股分配与基准日期模型不一致。');
       }
     }
       return modeled;
     };
-    return this.#guarded('Before closing a round', (commit) => commit(
+    return this.#guarded('融资轮次交割前快照', (commit) => commit(
       ['company', 'classes', 'stakeholders', 'securities'],
       () => {
         const modeled = checks();
@@ -6112,7 +5551,7 @@ export class Store extends EventTarget {
         const cls = newClass
           ? Store.sanitizeClasses([{ ...newClass, id: uid(), createdAt: Date.now() }])[0]
           : this.shareClass(classId);
-        if (!cls) throw new Error('Pick a share class for the round.');
+        if (!cls) throw new Error('请为本轮融资选择一个股份类别。');
         if (newClass) this.classes = [...this.classes, cls];
 
         // Labels number off the securities already committed in this apply,
@@ -6122,7 +5561,7 @@ export class Store extends EventTarget {
             ...input, kind: 'shares', classId: cls.id, date: when,
             id: uid(), label: nextLabel(this.db, 'shares', cls.id), createdAt: Date.now(),
           }], this)[0];
-          if (!sec) throw new Error('Could not issue a certificate for this round.');
+          if (!sec) throw new Error('无法为本轮融资签发持股凭证。');
           this.securities = [...this.securities, sec];
           return sec;
         };
@@ -6132,7 +5571,7 @@ export class Store extends EventTarget {
           let stakeholderId = inv.stakeholderId;
           if (inv.newHolder) {
             const holder = Store.sanitizeStakeholders([{ ...inv.newHolder, id: uid(), createdAt: Date.now() }])[0];
-            if (!holder) throw new Error('An investor is missing a name.');
+            if (!holder) throw new Error('请填写所有投资方的名称。');
             this.stakeholders = [...this.stakeholders, holder];
             stakeholderId = holder.id;
           }
@@ -6146,31 +5585,14 @@ export class Store extends EventTarget {
         for (const c of conversions) {
           const source = this.security(c.securityId);
           if (!source || !(c.quantity > 0)) continue;
-          /* An instrument a recorded round has already converted. Converted
-             on or before this closing date, that round is this one run again
-             or an earlier one: the shares exist, and nothing is written
-             twice. Converted after it, it is a later round's, and this close
-             cannot be the round it converts into. A model dated before that
-             round reads the instrument as live again - the base model reads
-             the table as of its date (see modelRound) - and prices the new
-             money over the shares it would convert into; written past it,
-             the investor took the shares a conversion that never happened
-             had paid for, while the review had listed the conversion. The
-             dated close refuses the same. */
           if (source.convertedAt) {
             if (source.convertedAt > when) {
-              throw new Error(`${source.label} converted on ${source.convertedAt}, after this closing date, so this round `
-                + 'cannot be the one it converts into. Model and close on or after that round, or restore the table before it.');
+              throw new Error(`${source.label} 已于 ${source.convertedAt} 完成转股（晚于本次交割日期），因此无法转入本轮。请在对应轮次当天或之后模拟并交割，或先恢复至此前快照。`);
             }
             continue;
           }
-          /* A SAFE converts into the round that priced it, so a round that
-             closed before the SAFE was signed cannot be that round. Refused
-             rather than skipped: the review named this instrument as
-             converting, and a close that quietly leaves one live is a
-             different round than the one confirmed. */
           if (source.date && source.date > when) {
-            throw new Error(`${source.label} was issued on ${source.date}, after this closing date.`);
+            throw new Error(`${source.label} 的签发日期为 ${source.date}，晚于本次交割日期。`);
           }
           const cert = issue({
             stakeholderId: source.stakeholderId,
@@ -6188,12 +5610,6 @@ export class Store extends EventTarget {
           issued.push(cert);
         }
 
-        /* Anti-dilution: a protected class's conversion price falls, which
-           mints shares for the holders who already own it. The certificates
-           carry no price - nothing was paid for them - so the class's
-           liquidation preference is untouched while its as-converted count
-           rises. The new conversion price is written on the class, because
-           the next round's weighted average measures from it. */
         for (const adjustment of adjustments) {
           const target = this.shareClass(adjustment.classId);
           if (!target || !(num(adjustment.conversionPrice) > 0)) continue;
@@ -6206,7 +5622,7 @@ export class Store extends EventTarget {
               ...(modeling ? { cashInvested: 0, ...evidence({ antiDilution: true }) } : {}),
               id: uid(), label: nextLabel(this.db, 'shares', target.id), createdAt: Date.now(),
             }], this)[0];
-            if (!sec) throw new Error('Could not issue an anti-dilution certificate.');
+            if (!sec) throw new Error('无法签发反稀释补偿持股凭证。');
             this.securities = [...this.securities, sec];
             issued.push(sec);
           }
@@ -6215,47 +5631,33 @@ export class Store extends EventTarget {
             : c));
         }
 
-        /* The top-up is dated the close, so the table before it reads the old
-           pool. It lands in the one plan the close names (`topUp: { planId,
-           reserve }`, the plan's new reserve); `poolAuthorized` is the older
-           spelling, which resizes a company's one plan. */
         if (topUp) {
           const plan = this.plan(topUp.planId);
-          if (!plan) throw new Error('Pick the plan the pool top-up goes into.');
-          if (!planIsOpen(plan)) throw new Error(`${plan.name} has been retired, so the round can’t top it up.`);
-          // Every dated reserve change is held to the plan's adoption - see resizePlanReserve.
+          if (!plan) throw new Error('请选择接收期权池扩容的激励计划。');
+          if (!planIsOpen(plan)) throw new Error(`${plan.name} 已停用，无法在本轮中进行扩容。`);
           if (plan.adopted && when < plan.adopted) {
-            throw new Error(`${plan.name} was adopted on ${plan.adopted}, after this closing date, so it can’t take the top-up.`);
+            throw new Error(`${plan.name} 的设立日期为 ${plan.adopted}（晚于本次交割日期），无法接收扩容。`);
           }
-          /* And not past its expiry, as transferReserve refuses: the plan takes
-             no award dated after that day (see planAccepts), so shares topped
-             up into it could never be granted while the unallocated count and
-             every dilution figure went on counting them as if they could. */
           if (plan.expires && when > plan.expires) {
-            throw new Error(`${plan.name} expired on ${plan.expires}, so the round can’t top it up on ${when}. Adopt a plan under Share classes first, or model the round with no top-up.`);
+            throw new Error(`${plan.name} 已于 ${plan.expires} 到期，无法在 ${when} 接收扩容。请先在“股份类别”下设立新计划，或在模型中取消期权池扩容。`);
           }
           const reserve = num(topUp.reserve, NaN);
-          if (!Number.isInteger(reserve)) throw new Error('Enter the top-up reserve in whole shares.');
-          if (reserve < planReserve(plan)) throw new Error('A top-up can’t make the plan’s reserve smaller. Resize the plan separately.');
-          this.company = Store.planResized(this.company, plan.id, reserve, when, { kind: 'top-up', reason: 'Round closed' });
+          if (!Number.isInteger(reserve)) throw new Error('请输入整数形式的期权池扩容后总预留股数。');
+          if (reserve < planReserve(plan)) throw new Error('轮次扩容不能缩减计划原有预留池，请单独调整计划规模。');
+          this.company = Store.planResized(this.company, plan.id, reserve, when, { kind: 'top-up', reason: '融资交割扩容' });
         } else if (poolAuthorized !== null) {
-          this.company = Store.poolResized(this.company, poolAuthorized, when, { kind: 'top-up', reason: 'Round closed' });
+          this.company = Store.poolResized(this.company, poolAuthorized, when, { kind: 'top-up', reason: '融资交割扩容' });
         }
         return { classId: cls.id, certificates: issued };
       },
       ['company', 'classes', 'stakeholders', 'securities']), () => {
         if (investors.some((inv) => !Number.isInteger(Number(inv.quantity)) || !(inv.quantity > 0))) {
-          throw refusal('Every investor must receive at least one whole share. Adjust the allocations before closing.');
+          throw refusal('每位投资方必须至少获配 1 股整数股份，请在交割前调整分配方案。');
         }
-        /* The record ceilings every other issuing path holds to - see roomFor.
-           A close writes a certificate per investor, per conversion and per
-           adjusted holder, and a holder per new investor; it was the one path
-           that could carry a company past the ceiling, after which its own
-           backup could no longer be re-imported. */
         const certificates = investors.length + conversions.length
           + adjustments.reduce((a, x) => a + (x.holders || []).length, 0);
-        const full = roomFor('securities', this.securities.length, certificates, MAX_SECURITIES)
-          || roomFor('stakeholders', this.stakeholders.length, investors.filter((inv) => inv.newHolder).length, MAX_STAKEHOLDERS);
+        const full = roomFor('证券', this.securities.length, certificates, MAX_SECURITIES)
+          || roomFor('股东', this.stakeholders.length, investors.filter((inv) => inv.newHolder).length, MAX_STAKEHOLDERS);
         if (full) throw new ListFullError(full);
         checks();
       }, { operation: 'closeRound' });
@@ -6270,7 +5672,7 @@ export class Store extends EventTarget {
      before these existed carries neither and reads as it always did. */
   static #scenarioTerms(s) {
     return {
-      ...(s.asOf !== undefined ? { asOf: termDate(s.asOf, 'Model date') } : {}),
+      ...(s.asOf !== undefined ? { asOf: termDate(s.asOf, '基准日期') } : {}),
       ...(s.financing !== undefined ? { financing: validateFinancing(s.financing) } : {}),
       ...(typeof s.basisDigest === 'string' && s.basisDigest ? { basisDigest: s.basisDigest.slice(0, 40) } : {}),
     };
@@ -6282,7 +5684,7 @@ export class Store extends EventTarget {
       .filter((s) => s && typeof s === 'object')
       .map((s) => ({
         id: idOf(s.id),
-        name: str(s.name).slice(0, 80) || 'Untitled round',
+        name: str(s.name).slice(0, 80) || '未命名轮次',
         preMoney: Math.max(0, num(s.preMoney)),
         investment: Math.max(0, num(s.investment)),
         poolPct: Math.min(0.9, Math.max(0, num(s.poolPct))),
@@ -6301,7 +5703,7 @@ export class Store extends EventTarget {
       const i = this.scenarios.findIndex((s) => s.id === scenario.id);
       // Revising one already on the strip is not an addition and stays allowed at the cap.
       if (i < 0 && this.scenarios.length >= SCENARIOS_MAX) {
-        throw new ListFullError(`This company already holds ${SCENARIOS_MAX} saved scenarios, the most it can keep. Delete one before saving another.`);
+        throw new ListFullError(`该公司已保存 ${SCENARIOS_MAX} 个融资方案，已达上限。请先删除一个方案后再保存。`);
       }
       this.scenarios = i >= 0
         ? this.scenarios.map((s, j) => (j === i ? scenario : s))
@@ -6326,7 +5728,7 @@ export class Store extends EventTarget {
     const epoch = this.#dataEpoch;
     return {
       undo: () => this.#commit('undo.deleteScenario', ['scenarios'], () => {
-        if (!removed || epoch !== this.#dataEpoch) throw new Error('The cap table has changed since the delete.');
+        if (!removed || epoch !== this.#dataEpoch) throw new Error('删除后股权架构表已发生变更，无法撤销。');
         if (this.scenarios.some((s) => s.id === removed.id)) return;
         this.scenarios = [...this.scenarios, removed];
       }, ['scenarios']),
@@ -6335,22 +5737,13 @@ export class Store extends EventTarget {
 
   /* ---------- Exit scenarios ---------- */
 
-  /**
-   * A saved exit is the whole model, not just its price. What happens to
-   * unvested awards at close, and whether the deal is a change of control,
-   * decide who is in the waterfall at all - a scenario saved with awards
-   * cancelled and reloaded with them participating pays out a completely
-   * different table at the same price. Scenarios saved before these were
-   * recorded read back on the view's own defaults, which is what they were
-   * modeled under.
-   */
   static sanitizeExits(raw) {
     const idOf = uniqueIds();
     return (Array.isArray(raw) ? raw : [])
       .filter((s) => s && typeof s === 'object' && num(s.exitValue) > 0)
       .map((s) => ({
         id: idOf(s.id),
-        name: str(s.name).slice(0, 80) || 'Untitled exit',
+        name: str(s.name).slice(0, 80) || '未命名退出方案',
         exitValue: Math.max(0, num(s.exitValue)),
         unvestedOptions: s.unvestedOptions === 'cancel' ? 'cancel' : 'participate',
         changeOfControl: !!s.changeOfControl,
@@ -6364,10 +5757,10 @@ export class Store extends EventTarget {
       const scenario = Store.sanitizeExits([{
         ...input, asOf: input.asOf || todayISO(), basisDigest: capTableDigest(this.db), id: input.id || uid(), updatedAt: Date.now(),
       }])[0];
-      if (!scenario) throw new Error('Enter an exit value first.');
+      if (!scenario) throw new Error('请先输入退出估值。');
       const i = this.exits.findIndex((s) => s.id === scenario.id);
       if (i < 0 && this.exits.length >= SCENARIOS_MAX) {
-        throw new ListFullError(`This company already holds ${SCENARIOS_MAX} saved exits, the most it can keep. Delete one before saving another.`);
+        throw new ListFullError(`该公司已保存 ${SCENARIOS_MAX} 个退出方案，已达上限。请先删除一个方案后再保存。`);
       }
       this.exits = i >= 0
         ? this.exits.map((s, j) => (j === i ? scenario : s))
@@ -6386,7 +5779,7 @@ export class Store extends EventTarget {
     const epoch = this.#dataEpoch;
     return {
       undo: () => this.#commit('undo.deleteExitScenario', ['exits'], () => {
-        if (!removed || epoch !== this.#dataEpoch) throw new Error('The cap table has changed since the delete.');
+        if (!removed || epoch !== this.#dataEpoch) throw new Error('删除后股权架构表已发生变更，无法撤销。');
         if (this.exits.some((s) => s.id === removed.id)) return;
         this.exits = [...this.exits, removed];
       }, ['exits']),
@@ -6444,27 +5837,18 @@ export class Store extends EventTarget {
   async saveHire(input) {
     return this.#commit('saveHire', ['hiring'], () => {
       const row = Store.sanitizeHiring([{ ...input, id: input.id || uid() }])[0];
-      if (!row) throw new Error('A planned grant needs a role and a size.');
+      if (!row) throw new Error('计划授予需填写岗位名称与授予规模。');
       if (row.planId) {
         const plan = this.plan(row.planId);
-        if (!plan) throw new Error('That plan is gone.');
-        if (!planIsOpen(plan)) throw new Error(`${plan.name} has been retired, so nothing more can be planned under it.`);
+        if (!plan) throw new Error('该股权激励计划已不存在。');
+        if (!planIsOpen(plan)) throw new Error(`${plan.name} 已停用，无法在其名下继续规划授予。`);
         // A planned grant is an option grant, so the plan has to be written for those.
         if (!planAccepts(plan, 'option')) throw new Error(planRefusal(plan, 'option'));
       }
       const rest = this.hiring.filter((h) => h.id !== row.id);
-      /* The plan is sorted by start month and role and cut at the end, so a
-         hundred-and-first row dropped whichever role now sorted last - and
-         that was rarely the one being saved: a role starting earlier in the
-         calendar pushed some other role off instead, quietly changing the
-         pool forecast and the top-up the round model asks for. Either way
-         saveHire returned the row it had just written and the plan said
-         "Role added". Editing a row already in the plan is not an addition
-         and stays allowed at the limit. */
       if (rest.length >= HIRING_MAX) {
         throw new ListFullError(
-          `The hiring plan already holds ${HIRING_MAX} roles, the most it can keep. `
-          + 'Delete one before planning another.');
+          `招聘期权计划已达到 ${HIRING_MAX} 个岗位的上限，请先删除一个岗位后再新增。`);
       }
       this.hiring = Store.sanitizeHiring([...rest, row]);
       return row;
@@ -6510,12 +5894,12 @@ export class Store extends EventTarget {
     try {
       await this.#commit('attachDocument', fields, () => {
         if (epoch !== this.#dataEpoch) {
-          throw new Error('The cap table changed while the file was uploading. Attach it again.');
+          throw new Error('文件上传期间股权架构表已变更，请重新上传附件。');
         }
         const attachments = attach(att);
         // Check inside the commit: later queue entries may switch company.
         if (!(attachments || []).some((a) => a.id === att.id)) {
-          throw new Error('The attachment could not be recorded on this record.');
+          throw new Error('无法将附件保存至当前记录。');
         }
       }, fields);
     } catch (err) {
@@ -6531,22 +5915,13 @@ export class Store extends EventTarget {
    *  reference to a file that failed to upload would be a dead link. */
   async attachToSecurity(securityId, file) {
     const sec = this.security(securityId);
-    if (!sec) throw refusal('That security is gone.');
-    /* Refused before the upload, not after: the sanitizer caps the list, and
-       the reference to a file that had already been written was the one it
-       cut - the toast said "Attachment added" over a record that never got
-       it, and the file sat in the user's cloud with nothing pointing at it. */
+    if (!sec) throw refusal('该证券记录已不存在。');
     if ((sec.attachments || []).length >= ATTACHMENTS_MAX) {
-      throw refusal(`A record holds up to ${ATTACHMENTS_MAX} attachments. Remove one first.`);
+      throw refusal(`单条记录最多支持 ${ATTACHMENTS_MAX} 个附件，请先移除一个后再上传。`);
     }
-    /* The list is read inside apply(), which runs when the write queue
-       reaches this commit. Two uploads started on one record each append to
-       the list the other one left - a list snapshotted before the commit
-       would be missing whatever landed in between, dropping a reference to
-       a file that uploaded fine, orphaning it with its toast already shown. */
     return this.#attachFile(securityId, file, ['securities'], (att) => {
       const sec = this.security(securityId);
-      if (!sec) throw new Error('That security is gone.');
+      if (!sec) throw new Error('该证券记录已不存在。');
       this.securities = this.securities.map((s) => (s.id === securityId
         ? Store.sanitizeSecurities(
           [{ ...s, attachments: [...(s.attachments || []), att] }], this)[0] || s
@@ -6558,29 +5933,24 @@ export class Store extends EventTarget {
   async removeSecurityAttachment(securityId, attachmentId, { deleteFile = true } = {}) {
     const att = (this.security(securityId)?.attachments || []).find((a) => a.id === attachmentId);
     if (!this.security(securityId)) return;
-    // Filtered inside apply() for the same reason the attach path appends
-    // there: a removal must not roll back an upload it overlapped with.
     await this.#commit('removeSecurityAttachment', ['securities'], () => {
       this.securities = this.securities.map((s) => (s.id === securityId
         ? Store.sanitizeSecurities(
           [{ ...s, attachments: (s.attachments || []).filter((a) => a.id !== attachmentId) }], this)[0] || s
         : s));
     }, ['securities']);
-    // The reference is gone either way; a failed file delete only leaves an
-    // orphan in the user's own cloud, never a dead link on the record.
     if (att && deleteFile) await this.deleteAttachmentFiles([att]);
   }
 
   async attachToValuation(valuationId, file) {
     const valuation = this.company.valuations.find((v) => v.id === valuationId);
-    if (!valuation) throw refusal('That valuation is gone.');
+    if (!valuation) throw refusal('该估值记录已不存在。');
     if ((valuation.attachments || []).length >= ATTACHMENTS_MAX) {
-      throw refusal(`A record holds up to ${ATTACHMENTS_MAX} attachments. Remove one first.`);
+      throw refusal(`单条记录最多支持 ${ATTACHMENTS_MAX} 个附件，请先移除一个后再上传。`);
     }
-    // Mapped inside apply(), like the security attachments above.
     return this.#attachFile(valuationId, file, ['company'], (att) => {
       if (!this.company.valuations.some((v) => v.id === valuationId)) {
-        throw new Error('That valuation is gone.');
+        throw new Error('该估值记录已不存在。');
       }
       this.company = Store.sanitizeCompany({
         ...this.company,
@@ -6676,7 +6046,7 @@ export class Store extends EventTarget {
       .map((p) => ({
         id: rid(p.id) || uid(),
         at: num(p.at, Date.now()),
-        label: str(p.label).slice(0, 80) || 'Snapshot',
+        label: str(p.label).slice(0, 80) || '快照',
         // Whether the dataset in the snapshot was the sample set - see
         // #capture. Points written before this field existed read as false.
         sampleData: p.sampleData === true,
@@ -6686,14 +6056,6 @@ export class Store extends EventTarget {
     return Store.trimRestorePoints(points);
   }
 
-  /**
-   * The securities in a file that name a holder or class the file does not
-   * carry. The sanitizer drops such a record, which is the right reading of
-   * a backup damaged in storage (see recoverHolders) and the wrong one of a
-   * file someone is importing: the import said done and the certificates
-   * were gone, with nothing to say so. An import refuses instead and names
-   * them, so the file gets fixed rather than the table.
-   */
   static importOrphans(raw, { classes = [], stakeholders = [] } = {}) {
     const classIds = new Set(classes.map((c) => c.id));
     const holderIds = new Set(stakeholders.map((h) => h.id));
@@ -6702,7 +6064,7 @@ export class Store extends EventTarget {
       if (!s || typeof s !== 'object' || !SECURITY_KINDS.has(s.kind)) continue;
       const needsClass = s.kind === 'shares' || s.kind === 'rsu' || s.kind === 'warrant';
       if (!holderIds.has(rid(s.stakeholderId)) || (needsClass && !classIds.has(rid(s.classId)))) {
-        out.push({ label: str(s.label).slice(0, 24) || 'An unlabelled security' });
+        out.push({ label: str(s.label).slice(0, 24) || '未命名证券' });
       }
     }
     return out;
@@ -6778,7 +6140,7 @@ export class Store extends EventTarget {
     const point = {
       id: uid(),
       at: Date.now(),
-      label: str(label).slice(0, 80) || 'Snapshot',
+      label: str(label).slice(0, 80) || '快照',
       /* Whether this dataset is the sample set. It is not part of the data,
          but it describes it: the banner over the whole app, the getting-
          started checklist, and the one-tap wipe all read it, and a restore
@@ -6854,22 +6216,17 @@ export class Store extends EventTarget {
    */
   async restoreFromPoint(id) {
     const point = this.restorePoints.find((p) => p.id === id);
-    if (!point) throw refusal('That restore point is gone.');
+    if (!point) throw refusal('该恢复点已不存在。');
     const data = point.data;
     const company = this.activeCompanyId;
     // Snapshot and restore as one queue entry, for the reason #guarded gives.
     const result = await this.#enqueue(async () => {
       if (this.activeCompanyId !== company) throw new CompanyChangedError();
       if (!this.restorePoints.some((p) => p.id === id)) {
-        throw refusal('That restore point is gone.');
+        throw refusal('该恢复点已不存在。');
       }
-      /* As in #guarded: a restore that fails puts the list back as it was.
-         With five points held, the snapshot taken here pushed the oldest off
-         the list - and when the oldest was the very point being restored, a
-         write that failed left the user with a snapshot of where they still
-         were and no way back to where they were going. */
       const pointsBefore = this.restorePoints;
-      const taken = await this.#captureNow('Before restoring an earlier point');
+      const taken = await this.#captureNow('恢复历史快照前备份');
       // What the snapshot's dataset was, restored with it - see #captureNow.
       const sample = point.sampleData === true;
       const fields = (this.settings.sampleData === true) !== sample
@@ -6890,8 +6247,7 @@ export class Store extends EventTarget {
           this.#dataEpoch += 1;
           return this.#committedName();
         }, fields, [], { operation: 'restoreFromPoint', source: 'restore', forceAudit: true,
-          // The point by its label and time, which is how the list of points names it; its id names nothing to a reader.
-          explanation: `Restored the snapshot "${point.label}" taken ${new Date(point.at).toISOString()}` });
+          explanation: `已恢复拍摄于 ${new Date(point.at).toISOString()} 的快照“${point.label}”` });
       } catch (err) {
         if (taken) {
           await this.#commitNow(['restorePoints'], () => {
@@ -7021,11 +6377,8 @@ export class Store extends EventTarget {
    * back was to delete them one at a time, which is no way back at all.
    */
   async importRecords({ stakeholders = [], classNames = [], securities = [] }) {
-    return this.#guarded('Before importing a CSV',
+    return this.#guarded('导入 CSV 前快照',
       (commit) => commit(['classes', 'stakeholders', 'securities'], () => {
-      /* Same reading the preview gives: a class name more than one class
-         answers to names none of them, so a row asking for it is refused
-         rather than issued into whichever was stored last. */
       const classByName = new Map();
       const ambiguousClasses = new Set();
       for (const c of this.classes) {
@@ -7033,25 +6386,19 @@ export class Store extends EventTarget {
         if (classByName.has(key)) ambiguousClasses.add(key);
         else classByName.set(key, c);
       }
-      // Keyed by the name as the sanitizer will store it, or a name distinct
-      // only past the cut created a twin under the same stored name.
       for (const name of classNames) {
         const key = str(name).slice(0, CLASS_NAME_MAX).toLowerCase();
         if (!key || classByName.has(key)) continue;
         const cls = Store.sanitizeClasses([{
           name,
-          // A heuristic, editable afterwards: series names read as preferred.
-          kind: /preferred|series/i.test(name) ? 'preferred' : 'common',
+          kind: /preferred|series|优先|轮/i.test(name) ? 'preferred' : 'common',
           id: uid(), createdAt: Date.now(),
         }])[0];
-        if (!cls) throw new Error(`Could not create the share class "${name}".`);
+        if (!cls) throw new Error(`无法创建股份类别“${name}”。`);
         this.classes = [...this.classes, cls];
         classByName.set(key, cls);
       }
 
-      /* Names two people share resolve to neither. Keyed by name alone the
-         later record simply overwrote the earlier one, and the securities
-         landed on whichever stakeholder happened to be stored last. */
       const holderByName = new Map();
       const ambiguous = new Set();
       for (const h of this.stakeholders) {
@@ -7063,54 +6410,47 @@ export class Store extends EventTarget {
       for (const input of stakeholders) {
         const key = str(input.name).slice(0, STAKEHOLDER_NAME_MAX).toLowerCase();
         if (!key || holderByName.has(key)) continue;
-        const full = roomFor('stakeholders', this.stakeholders.length, 1, MAX_STAKEHOLDERS);
+        const full = roomFor('股东', this.stakeholders.length, 1, MAX_STAKEHOLDERS);
         if (full) throw new ListFullError(full);
         const holder = Store.sanitizeStakeholders([{ ...input, id: uid(), createdAt: Date.now() }])[0];
-        if (!holder) throw new Error(`Could not create the stakeholder "${input.name}".`);
+        if (!holder) throw new Error(`无法创建股东“${input.name}”。`);
         this.stakeholders = [...this.stakeholders, holder];
         holderByName.set(key, holder);
         created += 1;
       }
 
       const issued = [];
-      const full = roomFor('securities', this.securities.length, securities.length, MAX_SECURITIES);
+      const full = roomFor('证券', this.securities.length, securities.length, MAX_SECURITIES);
       if (full) throw new ListFullError(full);
-      // One scan for the labels and one append for the records - see labelSequence.
       const label = labelSequence(this.db);
       for (const input of securities) {
         const key = str(input.stakeholderName).slice(0, STAKEHOLDER_NAME_MAX).toLowerCase();
         if (ambiguous.has(key)) {
-          throw new Error(`More than one stakeholder is named "${input.stakeholderName}".`);
+          throw new Error(`存在多个名为“${input.stakeholderName}”的股东，无法自动匹配。`);
         }
         const holder = holderByName.get(key);
-        if (!holder) throw new Error(`Unknown stakeholder "${input.stakeholderName}".`);
+        if (!holder) throw new Error(`未知股东“${input.stakeholderName}”。`);
         const { stakeholderName, className, price, ...rest } = input;
         const record = { ...rest, stakeholderId: holder.id };
-        // A plan named by the row has to be on file - see #assertPlanNamed.
         this.#assertPlanNamed(record);
-        // And an MFN election is derived from its source, never imported - see addSecurity.
-        if (record.mfn?.elections?.length) throw new FinancingError('Record the original instrument first, then elect eligible later terms.');
+        if (record.mfn?.elections?.length) throw new FinancingError('请先录入原证券，再从后续符合条件的证券中选用 MFN 条款。');
         if (input.kind === 'shares') record.pricePerShare = input.pricePerShare ?? 0;
         if (input.kind === 'shares' || input.kind === 'warrant' || input.kind === 'rsu') {
           const classKey = str(className).slice(0, CLASS_NAME_MAX).toLowerCase();
           if (ambiguousClasses.has(classKey)) {
-            throw new Error(`More than one share class is named "${className}".`);
+            throw new Error(`存在多个名为“${className}”的股份类别，无法自动匹配。`);
           }
           const cls = classByName.get(classKey);
-          if (!cls) throw new Error(`Unknown share class "${className}".`);
+          if (!cls) throw new Error(`未知股份类别“${className}”。`);
           record.classId = cls.id;
         }
-        /* Sanitized against the one holder and class the row resolved to,
-           not the whole cap table: the sanitizer indexes every holder and
-           class it is given, and handed all of them once per row it made a
-           5,000-row import quadratic in the holders already on the table. */
         const sec = Store.sanitizeSecurities([{
           ...record,
           id: uid(),
           label: label(input.kind, record.classId || null),
           createdAt: Date.now(),
         }], { classes: this.classes.filter((c) => c.id === record.classId), stakeholders: [holder], plans: this.company.plans })[0];
-        if (!sec) throw new Error(`Row for ${input.stakeholderName} could not be written.`);
+        if (!sec) throw new Error(`无法写入 ${input.stakeholderName} 对应的证券记录。`);
         this.#assertPlanFits(null, sec);
         issued.push(sec);
       }
@@ -7179,35 +6519,26 @@ export class Store extends EventTarget {
   static prepareImport(data) {
     const sourceArchive = data?.auditArchive ?? null;
     if (sourceArchive && (sourceArchive.app !== 'captable-audit' || sourceArchive.version !== 1 || !Array.isArray(sourceArchive.events))) {
-      throw refusal('This audit archive format is not supported. No data was imported.');
+      throw refusal('不支持此审计归档格式，未导入任何数据。');
     }
     const company = Store.sanitizeCompany(data?.company);
     const classes = Store.sanitizeClasses(data?.classes);
     const stakeholders = Store.sanitizeStakeholders(data?.stakeholders);
-    /* An award that names no plan takes the one plan that could hold it -
-       see resolvePlan. One that several could hold has to be told which,
-       in the file: guessing would draw a reserve nobody chose. */
     const unresolved = Store.unresolvedPlanAwards(data?.securities, company.plans);
     if (unresolved.length) {
-      const named = unresolved.slice(0, 3).map((u) => u.label).join(', ') + (unresolved.length > 3 ? ` and ${unresolved.length - 3} more` : '');
-      throw refusal(`${named} ${unresolved.length === 1 ? 'names' : 'name'} no plan, and more than one plan in the file could hold `
-        + `${unresolved.length === 1 ? 'it' : 'them'}. Set "planId" on ${unresolved.length === 1 ? 'it' : 'each'} in the file, `
-        + 'or "outsidePlan": true for an award outside any plan. No data was imported.');
+      const named = unresolved.slice(0, 3).map((u) => u.label).join('、') + (unresolved.length > 3 ? ` 等共 ${unresolved.length} 项` : '');
+      throw refusal(`${named} 未指定所属激励计划，且文件中存在多个可选计划。请在文件中为其设置 "planId"，或对计划外授予设置 "outsidePlan": true。本次未导入任何数据。`);
     }
     const securities = Store.sanitizeSecurities(data?.securities, { classes, stakeholders, plans: company.plans });
-    /* After the sanitizer, whose own refusal of a record with financing terms
-       names the terms; every other record it would have dropped is named here. */
     const orphans = Store.importOrphans(data?.securities, { classes, stakeholders });
     if (orphans.length) {
-      const named = orphans.slice(0, 3).map((o) => o.label).join(', ') + (orphans.length > 3 ? ` and ${orphans.length - 3} more` : '');
-      throw refusal(`${named} ${orphans.length === 1 ? 'names' : 'name'} a stakeholder or share class the file does not include. `
-        + 'Add them to the file, or remove the securities, and import again. No data was imported.');
+      const named = orphans.slice(0, 3).map((o) => o.label).join('、') + (orphans.length > 3 ? ` 等共 ${orphans.length} 项` : '');
+      throw refusal(`${named} 引用了文件中未包含的股东或股份类别。请先补全对应记录或移除这些证券后重新导入。本次未导入任何数据。`);
     }
-    // Refused before anything is taken or written - see MAX_SECURITIES.
-    const full = roomFor('stakeholders', 0, stakeholders.length, MAX_STAKEHOLDERS)
-      || roomFor('securities', 0, securities.length, MAX_SECURITIES)
-      || roomFor('saved scenarios', 0, (Array.isArray(data?.scenarios) ? data.scenarios : []).length, SCENARIOS_MAX)
-      || roomFor('saved exits', 0, (Array.isArray(data?.exits) ? data.exits : []).length, SCENARIOS_MAX);
+    const full = roomFor('股东', 0, stakeholders.length, MAX_STAKEHOLDERS)
+      || roomFor('证券', 0, securities.length, MAX_SECURITIES)
+      || roomFor('已保存融资方案', 0, (Array.isArray(data?.scenarios) ? data.scenarios : []).length, SCENARIOS_MAX)
+      || roomFor('已保存退出方案', 0, (Array.isArray(data?.exits) ? data.exits : []).length, SCENARIOS_MAX);
     if (full) throw new ListFullError(full);
     return {
       sourceArchive, company, classes, stakeholders, securities,
@@ -7218,20 +6549,13 @@ export class Store extends EventTarget {
     };
   }
 
-  async importAll(data, { label = 'Before replacing all data', settings = null, operation = 'importAll', source = 'app' } = {}) {
+  async importAll(data, { label = '替换全部数据前快照', settings = null, operation = 'importAll', source = 'app' } = {}) {
     const { sourceArchive: fileArchive, company, classes, stakeholders, securities, scenarios, exits, hiring, activity } = Store.prepareImport(data);
-    /* The file's history, less what this company's journal already holds -
-       see pruneProvenance. A backup of this company imported back into it
-       carries nothing new, and the event says so in place of the archive. */
     const provenance = fileArchive ? pruneProvenance(fileArchive, this.activeCompanyId) : { archive: null, dropped: 0 };
     const sourceArchive = provenance.archive?.events.length ? provenance.archive : null;
     const explanation = provenance.dropped
-      ? `${provenance.dropped === 1 ? 'One event' : `${provenance.dropped} events`} of the file’s history ${provenance.dropped === 1 ? 'was' : 'were'} already `
-        + `recorded in this company and ${provenance.dropped === 1 ? 'is' : 'are'} not repeated here.`
+      ? `文件历史中有 ${provenance.dropped} 条事件已存在于当前公司记录中，已跳过重复写入。`
       : '';
-    /* The settings that describe the new dataset (sample or not, onboarded
-       or not) land in the same commit as the dataset. Written afterwards as
-       a second step, they described whichever company was loaded by then. */
     const fields = settings ? [...DATA_FIELDS, 'settings'] : DATA_FIELDS;
     const result = await this.#guarded(label, (commit) => commit(
       fields,
@@ -7254,7 +6578,7 @@ export class Store extends EventTarget {
 
   async wipeAll() {
     await this.importAll({}, {
-      label: 'Before deleting all data',
+      label: '清空全部数据前快照',
       operation: 'wipeAll',
       settings: { sampleData: false, onboarded: false },
     });

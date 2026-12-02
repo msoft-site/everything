@@ -35,20 +35,20 @@ export function pickBackupFile(onData) {
     if (!file) return;
     if (file.size > BACKUP_MAX_BYTES) {
       // Rounded up to a tenth: a file just over the limit read "20 MB, larger than ... 20 MB".
-      toast(`That file is ${Math.ceil((file.size / 1_048_576) * 10) / 10} MB, larger than any Cap Table export (the limit is ${BACKUP_MAX_BYTES / 1_048_576} MB)`, { icon: 'alert' });
+      toast(`该文件大小为 ${Math.ceil((file.size / 1_048_576) * 10) / 10} MB，超出了股权架构表导出文件的上限（${BACKUP_MAX_BYTES / 1_048_576} MB）`, { icon: 'alert' });
       return;
     }
     let data;
     try {
       data = JSON.parse(await file.text());
     } catch {
-      toast('That file isn’t valid JSON', { icon: 'alert' });
+      toast('该文件不是有效的 JSON 文件', { icon: 'alert' });
       return;
     }
     // Checked before any confirm, not after: there is nothing here worth
     // asking someone to trade their cap table for.
     if (!looksLikeCapTableData(data)) {
-      toast('That file isn’t a Cap Table export', { icon: 'alert' });
+      toast('该文件不是股权架构表导出备份文件', { icon: 'alert' });
       return;
     }
     onData(data);

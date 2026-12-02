@@ -47,8 +47,8 @@ export const DEFAULT_REPORTING = Object.freeze({
 });
 
 export const ATTRIBUTION_METHODS = [
-  { value: 'straight', label: 'Straight-line' },
-  { value: 'graded', label: 'Graded' },
+  { value: 'straight', label: '直线法' },
+  { value: 'graded', label: '分批摊销法' },
 ];
 
 /** An option grant with no recorded expiration is taken to run this long. */
@@ -204,14 +204,14 @@ export function awardFairValue(db, award, reporting = reportingOf(db.company)) {
   const notes = [];
   const flags = [];
   if (hasVesting(award) && award.vestingStart && award.vestingStart !== granted) {
-    notes.push(`Vesting starts on ${award.vestingStart}. Expense attribution assumes service inception on the grant date, ${granted}; a separate accounting service period is not modeled.`);
+    notes.push(`归属起始日为 ${award.vestingStart}。费用摊销默认服务起始日为授予日 ${granted}，不单独建模会计服务期。`);
     flags.push('service-at-grant');
   }
   if (award.kind === 'rsu') {
     if (!fmv) {
       return {
         perUnit: null, spot: null, fmv: null,
-        notes: ['No 409A was in force on the grant date, so the units cannot be valued'],
+        notes: ['授予日无有效 409A 估值，无法计算该 RSU 的公允价值'],
         flags: ['unvalued'],
       };
     }
@@ -221,14 +221,14 @@ export function awardFairValue(db, award, reporting = reportingOf(db.company)) {
   let spot = fmv ? fmv.fmvPerShare : null;
   if (spot === null) {
     spot = strike;
-    notes.push('No 409A was in force on the grant date; the strike stands in for the share price');
+    notes.push('授予日无有效 409A 估值，暂以行权价代替公允股价');
     flags.push('strike-as-fmv');
   }
   /* The same test contractYears applies: an expiry on or before the grant
      date is no term at all, and falls back to the default just as an absent
      one does - so it says so just as an absent one does. */
   if (!(award.expires && award.expires > granted)) {
-    notes.push(`No usable expiration recorded; a ${DEFAULT_CONTRACT_YEARS}-year term is assumed`);
+    notes.push(`未记录有效到期日，默认按 ${DEFAULT_CONTRACT_YEARS} 年期限计算`);
     flags.push('term-assumed');
   }
   const years = expectedTermYears(award, reporting);
@@ -410,10 +410,10 @@ export function fiscalPeriod(fyYear, fiscalYearEnd = 12, quarter = 0) {
   const end = lastDayOf(year, endMonth);
   const start = endMonth === 12 ? `${year}-01-01` : `${year - 1}-${pad2(endMonth + 1)}-01`;
   const q = Math.round(Number(quarter) || 0);
-  if (q < 1 || q > 4) return { start, end, label: `FY${year}`, fyYear: year, quarter: 0 };
+  if (q < 1 || q > 4) return { start, end, label: `${year} 财年`, fyYear: year, quarter: 0 };
   const qStart = addMonthsISO(start, 3 * (q - 1));
   const qEnd = addDaysISO(addMonthsISO(qStart, 3), -1);
-  return { start: qStart, end: qEnd, label: `Q${q} FY${year}`, fyYear: year, quarter: q };
+  return { start: qStart, end: qEnd, label: `${year} 财年 Q${q}`, fyYear: year, quarter: q };
 }
 
 /** The most recent fiscal year end on or before a date. */

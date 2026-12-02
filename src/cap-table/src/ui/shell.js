@@ -29,32 +29,32 @@ import { settingsView, confirmSignOut } from '../views/settings.js';
    tab: false live in the More sheet there. The desktop sidebar shows all. */
 const ROUTES = [
   { hash: '#/', label: '首页', icon: 'home', view: dashboardView },
-  { hash: '#/cap-table', label: 'Cap table', icon: 'table', view: capTableView },
+  { hash: '#/cap-table', label: '股权架构表', icon: 'table', view: capTableView },
   { hash: '#/securities', label: '证券', icon: 'file-text', view: securitiesView },
   { hash: '#/stakeholders', label: '股东与持股人', icon: 'users', view: stakeholdersView },
-  { hash: '#/classes', label: 'Share classes', icon: 'layers', view: classesView, tab: false },
-  { hash: '#/rounds', label: 'Round modeling', icon: 'trending-up', view: roundsView, tab: false },
-  { hash: '#/exit', label: 'Exit scenarios', icon: 'scale', view: exitView, tab: false },
-  { hash: '#/attention', label: 'Needs attention', icon: 'alert', view: attentionView, tab: false },
+  { hash: '#/classes', label: '股份类别', icon: 'layers', view: classesView, tab: false },
+  { hash: '#/rounds', label: '融资模拟', icon: 'trending-up', view: roundsView, tab: false },
+  { hash: '#/exit', label: '退出情景', icon: 'scale', view: exitView, tab: false },
+  { hash: '#/attention', label: '待办事项', icon: 'alert', view: attentionView, tab: false },
   { hash: '#/reports', label: '报表', icon: 'landmark', view: reportsView, tab: false },
-  { hash: '#/history', label: 'History', icon: 'clock', view: historyView, tab: false },
+  { hash: '#/history', label: '变更历史', icon: 'clock', view: historyView, tab: false },
   { hash: '#/settings', label: '设置', icon: 'gear', view: settingsView, tab: false },
 ];
 
 /* One line about each destination, for the More sheet on a phone and for
    search results on every size. */
 const ROUTE_SUBS = {
-  '#/': 'Ownership, what is coming up, and recent activity',
-  '#/cap-table': 'Who owns what, on any date and either share basis',
-  '#/securities': 'Every certificate, grant, warrant, SAFE, and note',
-  '#/stakeholders': 'Everyone on the cap table',
-  '#/classes': 'Common, preferred, and the equity plans',
-  '#/rounds': 'Model dilution before you raise',
-  '#/exit': 'Who gets what if you sell',
-  '#/attention': 'Lapsed grants, matured notes, missed deadlines',
-  '#/reports': 'Stock comp expense, Rule 701, and Form 3921',
-  '#/history': 'Permanent transaction history, original values, and exports',
-  '#/settings': 'Company, appearance, and your data',
+  '#/': '股权概览、近期事项与最新动态',
+  '#/cap-table': '按任意日期及股本口径查看各股东持股比例',
+  '#/securities': '管理全部持股凭证、期权授予、认股权证、SAFE 与可转债',
+  '#/stakeholders': '查看股权架构表中的全部股东与持股人',
+  '#/classes': '管理普通股、优先股及股权激励计划',
+  '#/rounds': '融资前模拟新一轮估值与股权稀释',
+  '#/exit': '模拟公司并购或退出时的收益瀑布分配',
+  '#/attention': '逾期期权、到期可转债与临近截止事项',
+  '#/reports': '股份支付费用（ASC 718）、Rule 701 与 3921 税务报表',
+  '#/history': '永久审计流水、原始记录与数据导出',
+  '#/settings': '公司资料、外观主题与数据备份管理',
 };
 
 export function mountShell(appRoot) {
@@ -66,12 +66,12 @@ export function mountShell(appRoot) {
     el('span', { html: LOGO_HTML.replace('width="72" height="72"', 'width="26" height="26"'), style: { display: 'inline-flex' } }),
     topbarTitle,
     el('button.icon-btn', {
-      html: icon('search', 20, 2), 'aria-label': 'Search',
+      html: icon('search', 20, 2), 'aria-label': '搜索',
       'aria-haspopup': 'dialog',
       onclick: () => openGlobalSearch(),
     }),
     el('button.icon-btn', {
-      html: icon('plus', 20, 2), 'aria-label': 'Issue security',
+      html: icon('plus', 20, 2), 'aria-label': '签发证券',
       onclick: () => openSecurityForm(),
     })
   );
@@ -91,7 +91,7 @@ export function mountShell(appRoot) {
       main.scrollTop = 0;
       main.focus();
     },
-  }, 'Skip to main content');
+  }, '跳至主内容');
 
   /* Where each route was scrolled to when it was left, for the browser's
      Back and Forward: a long stakeholder list opened a holder and came back
@@ -170,12 +170,12 @@ export function mountShell(appRoot) {
     if (!store.settings.sampleData) return;
     sampleBanner.append(el('div.sample-banner', {},
       el('span.sample-banner-ic', { html: icon('sparkle', 14, 2.2) }),
-      el('span.grow', {}, 'Sample data: explore freely, nothing here is yours'),
+      el('span.grow', {}, '当前为示例数据，可自由体验，随时一键清除'),
       el('button', {
         onclick: async () => {
           const ok = await confirmDialog({
             title: '重新开始？',
-            message: 'All sample data is removed and you set up your own company from scratch.',
+            message: '这将清空所有示例数据，让您可以从零开始创建自己的公司股权架构表。',
             confirmLabel: '清除示例数据',
           });
           if (!ok) return;
@@ -183,7 +183,7 @@ export function mountShell(appRoot) {
             await wipeSampleData(store);
           } catch (err) {
             console.error(err);
-            toast('Couldn’t wipe. Check your connection', { icon: 'wifiOff' });
+            toast('清除失败，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           openOnboarding();
@@ -207,16 +207,16 @@ export function mountShell(appRoot) {
             console.error(err);
             // A company deleted in another tab is a refusal in the store's
             // words, not a connection problem - see isRefusal.
-            toast(isRefusal(err) ? err.message : 'Couldn’t switch. Check your connection',
+            toast(isRefusal(err) ? err.message : '切换失败，请检查网络连接',
               { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
           }
         },
       },
         el('span.more-ic', { html: icon('building', 18, 1.9) }),
         el('span.grow', {},
-          el('div.t', {}, c.label || 'Untitled company'),
+          el('div.t', {}, c.label || '未命名公司'),
           // With its creation time: two companies can carry one name - see the Companies card in Settings.
-          el('div.s', {}, [c.id === store.activeCompanyId ? 'Current company' : null, `created ${timeAgo(c.createdAt)}`]
+          el('div.s', {}, [c.id === store.activeCompanyId ? '当前公司' : null, `创建于 ${timeAgo(c.createdAt)}`]
             .filter(Boolean).join(' · '))),
         c.id === store.activeCompanyId
           ? el('span', { html: icon('check', 16, 2.2), style: { display: 'inline-flex', color: 'var(--accent)' } })
@@ -226,13 +226,13 @@ export function mountShell(appRoot) {
       },
         el('span.more-ic', { html: icon('plus', 18, 2) }),
         el('span.grow', {},
-          el('div.t', {}, 'New company'),
-          el('div.s', {}, 'A separate cap table under this account'))));
-    const modal = openModal({ title: '企业客户', content });
+          el('div.t', {}, '新建公司'),
+          el('div.s', {}, '在当前账户下创建独立的股权架构表'))));
+    const modal = openModal({ title: '切换公司', content });
   }
 
   /* Sidebar (desktop) */
-  const username = store.user?.username || 'Local user';
+  const username = store.user?.username || '本地用户';
   /* The shortcut is on the button, so it is discoverable rather than folklore.
      Cmd on Apple keyboards, Ctrl everywhere else. */
   const searchButton = el('button.sidebar-search', {
@@ -241,19 +241,19 @@ export function mountShell(appRoot) {
     onclick: () => openGlobalSearch(),
   },
     el('span', { html: icon('search', 16, 2), style: { display: 'inline-flex' } }),
-    el('span.grow', {}, 'Search'),
+    el('span.grow', {}, '搜索'),
     el('kbd', {}, /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K'));
   const sidebarNav = el('div', { style: { display: 'contents' } });
   const brandCompany = el('button.brand-company', {
     type: 'button',
     'aria-haspopup': 'dialog',
-    title: 'Switch company',
+    title: '切换公司',
     onclick: openCompanySwitcher,
   });
-  const sidebar = el('nav.sidebar', { 'aria-label': 'Main navigation' },
+  const sidebar = el('nav.sidebar', { 'aria-label': '主导航' },
     el('div.brand', {},
       el('span', { html: LOGO_HTML.replace('width="72" height="72"', 'width="30" height="30"'), style: { display: 'inline-flex' } }),
-      'Cap Table'
+      '股权架构表'
     ),
     brandCompany,
     searchButton,
@@ -262,7 +262,7 @@ export function mountShell(appRoot) {
     el('button.btn.btn-primary.sidebar-add', {
       html: icon('plus', 17, 2.2),
       onclick: () => openSecurityForm(),
-    }, ' Issue security'),
+    }, ' 签发证券'),
     el('div.sidebar-user', {},
       el('span.avatar', {}, username.charAt(0).toUpperCase()),
       el('span.name', { title: username }, username),
@@ -277,7 +277,7 @@ export function mountShell(appRoot) {
   );
 
   /* Tab bar (mobile / tablet) */
-  const tabbar = el('nav.tabbar', { 'aria-label': 'Main navigation' });
+  const tabbar = el('nav.tabbar', { 'aria-label': '主导航' });
 
   /* How many records need attention right now. The list lived on its own
      page and on the dashboard, and nowhere else: a note that matured or a
@@ -293,7 +293,7 @@ export function mountShell(appRoot) {
   };
   const countPill = (open) => el('span.nav-count', { 'aria-hidden': 'true' }, String(open));
   const countedName = (label, open) => (open > 0
-    ? `${label}, ${open} ${open === 1 ? 'item' : 'items'} to settle`
+    ? `${label}，有 ${open} 项待处理`
     : null);
 
   function renderNav() {
@@ -331,7 +331,7 @@ export function mountShell(appRoot) {
         html: icon('more', 21, moreActive ? 2.2 : 1.8),
         'aria-current': moreActive ? 'page' : null,
         'aria-haspopup': 'dialog',
-        'aria-label': open > 0 ? `More, ${open} ${open === 1 ? 'item needs' : 'items need'} attention` : null,
+        'aria-label': open > 0 ? `更多，有 ${open} 项待处理` : null,
         dataset: { route: 'more' },
         onclick: openMoreSheet,
       }, el('span', {}, '更多'), open > 0 ? el('span.tab-dot', { 'aria-hidden': 'true' }) : null)
@@ -380,10 +380,10 @@ export function mountShell(appRoot) {
        popup" with nothing to say the popup switches companies - the tooltip
        is a description, not the name. The name leads so it still matches
        the words on screen. */
-    brandCompany.setAttribute('aria-label', `${companyLabel || 'Set up company'}, switch company`);
+    brandCompany.setAttribute('aria-label', `${companyLabel || '设置公司'}，切换公司`);
     brandCompany.replaceChildren(
       el('span.grow', { style: { textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis' } },
-        companyLabel || 'Set up company'),
+        companyLabel || '设置公司'),
       el('span', { html: icon('chevDown', 13, 2.2), style: { display: 'inline-flex', flexShrink: '0' } }));
     brandCompany.style.display = companyLabel || store.companies.length > 1 ? 'flex' : 'none';
     clear(viewWrap);
@@ -392,8 +392,8 @@ export function mountShell(appRoot) {
     // A view rendering a specific record (a stakeholder, say) names itself;
     // everything else is titled by its route.
     const label = node.dataset?.viewTitle
-      || (route.label === '首页' ? (store.company.name || 'Cap Table') : route.label);
-    document.title = route.hash === '#/' && !node.dataset?.viewTitle ? 'Cap Table' : `${label} · Cap Table`;
+      || (route.label === '首页' ? (store.company.name || '股权架构表') : route.label);
+    document.title = route.hash === '#/' && !node.dataset?.viewTitle ? '股权架构表' : `${label} · 股权架构表`;
     topbarTitle.textContent = label;
     renderNav();
     renderSampleBanner();

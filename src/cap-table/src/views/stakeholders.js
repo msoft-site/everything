@@ -26,17 +26,15 @@ export function stakeholdersView({ navigate }) {
     if (!db.stakeholders.length) {
       listWrap.append(el('div.card', {}, emptyState({
         icon: 'users',
-        title: 'No stakeholders yet',
-        text: 'Founders, investors, employees, and advisors all live here. Add them, then issue securities to them.',
-        cta: 'Add stakeholder',
+        title: '暂无股东或持股人',
+        text: '创始人、投资人、员工及顾问均在此统一管理。先添加股东，再向其签发证券。',
+        cta: '添加股东',
         onCta: () => openStakeholderForm(),
       })));
       return;
     }
 
     const ownership = ownershipByStakeholder(db, { base: 'diluted', includePool: true });
-    // Indexed once: the sort below asks for holdings twice per comparison,
-    // and a linear find there is quadratic across a few hundred holders.
     const byHolder = new Map(ownership.rows.map((r) => [r.stakeholderId, r]));
     const holdings = (id) => byHolder.get(id);
     const heldByHolder = new Map();
@@ -49,58 +47,51 @@ export function stakeholdersView({ navigate }) {
     }
 
     const table = el('table.data', {},
-      el('caption.visually-hidden', {}, 'Stakeholders'),
+      el('caption.visually-hidden', {}, '股东与持股人列表'),
       el('thead', {}, el('tr', {},
-        el('th.col-holder', { scope: 'col' }, 'Name'),
-        el('th', { scope: 'col' }, 'Type'),
-        el('th.num', { scope: 'col' }, 'Securities'),
-        el('th.num', { scope: 'col' }, 'Fully diluted shares'),
-        el('th.num', { scope: 'col' }, 'Unvested'),
-        el('th.num', { scope: 'col' }, 'Ownership'),
-        el('th.no-print', { scope: 'col' }, el('span.visually-hidden', {}, 'Actions'))
+        el('th.col-holder', { scope: 'col' }, '姓名/名称'),
+        el('th', { scope: 'col' }, '类型'),
+        el('th.num', { scope: 'col' }, '持有证券数'),
+        el('th.num', { scope: 'col' }, '完全稀释股数'),
+        el('th.num', { scope: 'col' }, '未归属股数'),
+        el('th.num', { scope: 'col' }, '持股比例'),
+        el('th.no-print', { scope: 'col' }, el('span.visually-hidden', {}, '操作'))
       )),
       el('tbody', {}, [...store.stakeholders]
         .sort((a, b) => (holdings(b.id)?.shares || 0) - (holdings(a.id)?.shares || 0))
         .map((h) => {
           const own = holdings(h.id);
           const held = heldByHolder.get(h.id) || [];
-          // The record count also appears in the delete confirmation, so it
-          // includes future records even though ownership is as of today.
           const count = recordCounts.get(h.id) || 0;
           const unvested = unvestedTotal(held, today);
           const href = `#/stakeholders/${encodeURIComponent(h.id)}`;
-          // The whole row opens the holder, but the name is a real link so
-          // keyboard and screen-reader users get there the same way.
           return el('tr.rowlink', {
             onclick: (e) => { if (!e.target.closest('button, a')) navigate(href); },
           },
             el('td.col-holder', {}, holderCell(h, h.email || stakeholderKindInfo(h.kind).label, { href })),
             el('td', {},
               el('span.badge', {}, stakeholderKindInfo(h.kind).label),
-              h.departed ? el('div.small.muted', { style: { marginTop: '2px' } }, h.departed > today ? 'Departing' : 'Departed') : null),
+              h.departed ? el('div.small.muted', { style: { marginTop: '2px' } }, h.departed > today ? '即将离职' : '已离职') : null),
             el('td.num', {}, String(count)),
             el('td.num', {}, own ? shares(own.shares) : '-'),
             el('td.num', {}, unvested > 0 ? shares(unvested) : '-'),
             el('td.num', {}, own ? pct(own.pct) : '-'),
             el('td.no-print', { style: { textAlign: 'right', whiteSpace: 'nowrap' } },
               el('button.icon-btn', {
-                html: icon('pencil', 16, 2), 'aria-label': `Edit ${h.name}`,
+                html: icon('pencil', 16, 2), 'aria-label': `编辑 ${h.name}`,
                 onclick: () => openStakeholderForm(h),
               }),
               el('button.icon-btn', {
-                html: icon('trash', 16, 2), 'aria-label': `Delete ${h.name}`,
+                html: icon('trash', 16, 2), 'aria-label': `删除 ${h.name}`,
                 onclick: () => removeStakeholder(h, count),
               }))
           );
         }))
     );
-    listWrap.append(el('div.table-wrap', { tabindex: 0, role: 'region', 'aria-label': 'Stakeholders table' }, table));
+    listWrap.append(el('div.table-wrap', { tabindex: 0, role: 'region', 'aria-label': '股东与持股人表' }, table));
   }
 
   async function removeStakeholder(holder, securityCount) {
-    /* Said before the confirm rather than after it: the store refuses the
-       cascade while another holder's certificate came off one of these
-       records, and the dialog promised a delete that then failed. */
     const refused = store.stakeholderDeleteRefusal(holder.id);
     if (refused) {
       toast(refused, { icon: 'alert' });
@@ -109,64 +100,52 @@ export function stakeholdersView({ navigate }) {
     const held = store.securities.filter((s) => s.stakeholderId === holder.id);
     const attachments = held.flatMap((s) => s.attachments || []);
     const cascade = securityCount
-      ? `This also deletes their ${securityCount} securit${securityCount === 1 ? 'y' : 'ies'} and changes your cap table.`
-      : 'This stakeholder holds no securities.';
-    /* Paper behind the records goes with them, so the same choice the
-       securities list offers is offered here - a holder's deletion cascades
-       to every security they hold, and the files behind those would otherwise
-       be left in the user's cloud with nothing in the app pointing at them
-       and no mention that they were there. */
+      ? `此操作将同时删除其名下的 ${securityCount} 项证券记录并改变股权架构表。`
+      : '该股东名下目前未持有任何证券。';
     let deleteFiles = false;
     if (attachments.length) {
       const choice = await attachmentChoiceDialog({
-        title: `Delete ${holder.name}?`,
+        title: `删除 ${holder.name}？`,
         count: attachments.length,
-        message: `${cascade} ${attachments.length === 1
-          ? '1 attachment sits'
-          : `${attachments.length} attachments sit`} behind those records in local storage. `
-          + 'Undo restores the records, but never a deleted file.',
+        message: `${cascade} 相关记录在本地存储中附带了 ${attachments.length} 个附件。撤销操作可恢复记录本身，但无法恢复已删除的文件。`,
       });
       if (!choice) return;
       deleteFiles = choice === 'delete';
     } else {
       const ok = await confirmDialog({
-        title: `Delete ${holder.name}?`,
+        title: `删除 ${holder.name}？`,
         message: cascade,
-        confirmLabel: 'Delete',
+        confirmLabel: '删除',
       });
       if (!ok) return;
     }
     try {
       const { undo } = await store.deleteStakeholder(holder.id);
       if (deleteFiles) await store.deleteAttachmentFiles(attachments);
-      store.logActivity(`${holder.name} removed from the cap table`, 'users');
-      toast('Stakeholder deleted', {
+      store.logActivity(`已从股权架构表中移除股东：${holder.name}`, 'users');
+      toast('股东已删除', {
         icon: 'trash',
-        /* The store's own reason when it declined - the cap table moved on, the
-           company changed - rather than a connection message for both. */
         action: {
-          label: 'Undo',
-          // Logged, so the feed - and the holder's own History card - does
-          // not go on saying they were removed.
+          label: '撤销',
           onClick: () => undo()
-            .then(() => store.logActivity(`${holder.name} restored to the cap table`, 'refresh'))
-            .catch((err) => toast(isRefusal(err) ? err.message : 'Couldn’t undo. Check your connection',
+            .then(() => store.logActivity(`已恢复股东：${holder.name}`, 'refresh'))
+            .catch((err) => toast(isRefusal(err) ? err.message : '撤销失败，请检查网络连接',
               { icon: isRefusal(err) ? 'alert' : 'wifiOff' })),
         },
       });
     } catch (err) {
       console.error(err);
-      toast(isRefusal(err) ? err.message : 'Couldn’t delete. Check your connection',
+      toast(isRefusal(err) ? err.message : '删除失败，请检查网络连接',
         { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
     }
   }
 
   const root = el('div', {},
-    viewHead('Stakeholders', 'Everyone who holds, or will hold, equity',
+    viewHead('股东与持股人', '管理所有当前及潜在股权持有人',
       el('button.btn.btn-primary', {
         html: icon('plus', 15, 2.2),
         onclick: () => openStakeholderForm(),
-      }, ' Add stakeholder')),
+      }, ' 添加股东')),
     listWrap
   );
   render();

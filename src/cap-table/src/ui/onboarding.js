@@ -32,9 +32,9 @@ export function openOnboarding() {
      still queued: whatever the user then saved landed on top of the sample
      dataset, under the sample banner, a moment later. */
   let importing = false;
-  const modal = openModal({ title: 'Welcome', content: body, onClose: markDone, canClose: () => !importing });
+  const modal = openModal({ title: '欢迎使用', content: body, onClose: markDone, canClose: () => !importing });
 
-  const skipBtn = (label = 'Skip for now') => el('button.btn.btn-ghost.btn-block', {
+  const skipBtn = (label = '暂时跳过') => el('button.btn.btn-ghost.btn-block', {
     type: 'button', style: { marginTop: '10px' },
     onclick: () => { markDone(); modal.close(); },
   }, label);
@@ -45,18 +45,18 @@ export function openOnboarding() {
     append(body, [
       el('div.onboard-hero', {},
         el('div.onboard-logo', { html: LOGO_HTML.replace('width="72" height="72"', 'width="60" height="60"') }),
-        el('h3', {}, 'Your equity, in order'),
-        el('p', {}, 'Track every share, option, and SAFE. Model your next round before you sign it. Stored in local storage.')
+        el('h3', {}, '让每一股都清晰有序'),
+        el('p', {}, '全面管理股份、期权与 SAFE，在签署融资协议前精准模拟稀释与退出收益。所有数据安全存储在您的本地空间。')
       ),
       el('button.btn.btn-primary.btn-block', {
         type: 'button', style: { padding: '13px' },
         onclick: renderCompany,
-      }, 'Set up my company'),
+      }, '创建我的公司'),
       el('button.btn.btn-ghost.btn-block', {
         type: 'button', style: { marginTop: '10px', border: '1px dashed var(--hairline-strong)' },
         html: icon('sparkle', 15, 2),
         onclick: useSampleData,
-      }, ' Explore with sample data'),
+      }, ' 加载示例数据体验'),
       skipBtn()
     ]);
   }
@@ -80,13 +80,13 @@ export function openOnboarding() {
     if (closeBtn) closeBtn.disabled = true;
     try {
       await store.importAll(sampleDataset(), {
-        label: 'Before loading sample data',
+        label: '加载示例数据前快照',
         operation: 'loadSampleData',
         settings: { sampleData: true, onboarded: true },
       });
     } catch (err) {
       console.error(err);
-      toast('Couldn’t load the sample data. Check your connection', { icon: 'wifiOff' });
+      toast('加载示例数据失败，请检查网络连接', { icon: 'wifiOff' });
       for (const b of step) b.disabled = false;
       importing = false;
       if (closeBtn) closeBtn.disabled = false;
@@ -94,95 +94,72 @@ export function openOnboarding() {
     }
     importing = false;
     modal.close();
-    toast('Sample data loaded. Wipe it anytime from the banner', { icon: 'sparkle' });
+    toast('已加载示例数据，可随时通过顶部横幅一键清除', { icon: 'sparkle' });
   }
 
   /* Step 1 - the company. Everything else lives in the dashboard checklist. */
   function renderCompany() {
     clear(body);
     const nameInput = el('input.input', {
-      type: 'text', placeholder: 'Acme, Inc.', required: true,
-      autocomplete: 'organization', maxlength: 120, 'aria-label': 'Company name',
+      type: 'text', placeholder: '星河智造科技有限公司', required: true,
+      autocomplete: 'organization', maxlength: 120, 'aria-label': '公司名称',
     });
-    const dateInput = el('input.input', { type: 'date', value: todayISO(), 'aria-label': 'Incorporation date' });
+    const dateInput = el('input.input', { type: 'date', value: todayISO(), 'aria-label': '设立日期' });
     const authInput = el('input.input', {
       type: 'text', inputmode: 'numeric', placeholder: '10,000,000',
-      'aria-label': 'Authorized common shares',
+      'aria-label': '授权普通股股数',
     });
     const saveBtn = el('button.btn.btn-primary.btn-block', {
       type: 'submit', style: { padding: '13px' },
-    }, 'Create company');
+    }, '创建公司');
 
-    /* A real <form>, like every other sheet in the app. As a bare button and
-       three loose inputs, this step answered an empty company name with a red
-       border and nothing else - `required` needs a form to mean anything, so
-       nothing told the user what was wrong - and Enter in the name field did
-       nothing at all, on the one screen where a new user is most likely to
-       press it. */
     const form = el('form', {
       onsubmit: async (e) => {
         e.preventDefault();
         const name = nameInput.value.trim();
         if (!name) {
-          // Whitespace alone satisfies `required`, so this still has to be
-          // caught here - as it is on the company profile, stakeholder, and
-          // share class forms - and said, since a red border alone was the
-          // whole answer to a name of spaces.
           flagInvalid(nameInput);
           nameInput.focus();
-          toast('Give the company a name', { icon: 'alert' });
+          toast('请输入公司名称', { icon: 'alert' });
           return;
         }
-        /* Blank means "no class yet, set it up from the checklist", and that
-           is a real answer. A figure that will not parse is not: "10M", "ten"
-           or a negative count fell straight through the `> 0` test into the
-           same silent path, and onboarding finished reporting success with no
-           Common Stock class and no mark on the field that was wrong. Read
-           the way the share class form reads its own authorized field, and
-           before anything is written. */
         const raw = authInput.value.trim();
         const authorized = raw ? parseNum(raw) : 0;
         if (authorized === null || authorized < 0 || !Number.isInteger(authorized)) {
           flagInvalid(authInput);
           authInput.focus();
-          toast('Authorized shares must be a whole number, like 10,000,000', { icon: 'alert' });
+          toast('授权股数必须为整数，例如 10,000,000', { icon: 'alert' });
           return;
         }
         saveBtn.disabled = true;
         try {
           await store.updateCompany({ name, incorporated: dateInput.value });
-          /* Only what was typed: this step asks for the authorized count and
-             nothing about par, and the class arrived with a $0.0001 issue
-             price nobody had entered - which the share classes table then
-             reported as a fact about the charter. Same rule the fallback
-             class the issue sheet creates follows; the price is set under
-             Share classes once it is known. */
           if (authorized > 0 && !store.classes.length) {
-            await store.addClass({ name: 'Common Stock', kind: 'common', authorized, pricePerShare: 0 });
+            await store.addClass({ name: '普通股', kind: 'common', authorized, pricePerShare: 0 });
           }
           await store.updateSettings({ onboarded: true });
-          store.logActivity(`Company profile created: ${name}`, 'building');
+          store.logActivity(`已创建公司档案：${name}`, 'building');
         } catch (err) {
           console.error(err);
-          toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           saveBtn.disabled = false;
           return;
         }
         modal.close();
-        toast('Company created. The dashboard checklist covers the rest');
+        toast('公司已创建，后续步骤可在首页清单中完成');
       },
     },
-      field('Company name', nameInput),
+      field('公司名称', nameInput),
       el('div.form-grid', {},
-        field('Incorporation date', dateInput),
-        field('Authorized common shares', authInput)
+        field('设立日期', dateInput),
+        field('授权普通股股数', authInput)
       ),
       saveBtn);
 
     append(body, [
-      el('h3', { style: { fontSize: '18px', marginBottom: '4px' } }, 'About your company'),
+      el('h3', { style: { fontSize: '18px', marginBottom: '4px' } }, '填写公司基本信息'),
       el('p', { style: { color: 'var(--ink-2)', fontSize: '13.5px', marginBottom: '16px' } },
-        'Start with the basics. You can refine share classes, stakeholders, and the equity plan afterwards.'),
+        '先从基本信息开始，稍后您可随时完善股份类别、股东名单及股权激励计划。'),
       form,
       skipBtn()
     ]);

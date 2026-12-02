@@ -124,13 +124,13 @@ export function exitView() {
 
   /* The day the sale closes: notes have accrued to it, dividends have
      accrued to it, and a certificate dated after it is not on the table. */
-  const dateInput = el('input.input', { type: 'date', value: draft.asOf || todayISO(), 'aria-label': 'Exit model date', onchange: () => sync() });
+  const dateInput = el('input.input', { type: 'date', value: draft.asOf || todayISO(), 'aria-label': '退出模拟日期', onchange: () => sync() });
   const nameInput = el('input.input', {
-    type: 'text', value: draft.name, placeholder: 'Acquisition', maxlength: 80, 'aria-label': 'Scenario name',
+    type: 'text', value: draft.name, placeholder: '例如：并购退出方案', maxlength: 80, 'aria-label': '方案名称',
   });
   const exitInput = el('input.input', {
     type: 'text', inputmode: 'numeric', value: draft.exitValue, placeholder: '60,000,000',
-    'aria-label': 'Exit value',
+    'aria-label': '退出总价',
   });
 
   const sync = () => {
@@ -141,22 +141,14 @@ export function exitView() {
 
   const exitValue = () => Math.max(0, parseNum(exitInput.value) ?? 0);
 
-  /**
-   * A sale price the form can't take as typed - "60M", "60.000.000", a minus
-   * sign - flagged on the field and named, the way the round model names its
-   * own terms. It fell through as zero, and the panel answered by asking for
-   * the price that was already in the box; Save said the same. The flag lifts
-   * the moment the figure reads, and a thousands group still being typed is
-   * not a mistake yet. Returns the message, or null when the figure reads.
-   */
   function priceProblem() {
     const raw = exitInput.value.trim();
     const n = raw ? parseNum(raw) : 0;
     let message = null;
     if (n === null && !stillTyping(raw)) {
-      message = `The exit value isn’t a number. Use digits, like ${exitInput.placeholder}`;
+      message = `退出总价必须为数字，例如 ${exitInput.placeholder}`;
     } else if (n < 0) {
-      message = 'The exit value can’t be negative';
+      message = '退出总价不能为负数';
     }
     if (message) exitInput.setAttribute('aria-invalid', 'true');
     else exitInput.removeAttribute('aria-invalid');
@@ -164,16 +156,7 @@ export function exitView() {
   }
 
   function setExit(value) {
-    /* Ceiling, not rounding. A breakeven is the price at which the waterfall
-       starts behaving differently, and these land on fractions of a dollar -
-       rounding one down puts the model just under its own threshold, so the
-       card says "Series Seed Preferred converts" while the table right above
-       it reads "Takes preference". */
     exitInput.value = amountValue(Math.ceil(value));
-    /* The breakeven that was picked lives inside the results column that
-       sync() is about to replace, so it would take keyboard focus down with
-       it. The card is rebuilt from the same points, so the same row is there
-       to hand it back to. */
     const key = resultWrap.contains(document.activeElement)
       ? document.activeElement.dataset?.focusKey : null;
     sync();
@@ -184,39 +167,32 @@ export function exitView() {
     const db = store.db;
     resultWrap.replaceChildren();
     try {
-      termDate(dateInput.value, 'Model date');
+      termDate(dateInput.value, '模拟日期');
     } catch (err) {
       resultWrap.append(el('div.card', {}, el('p.warn', {}, err.message)));
       return;
     }
-    /* A saved exit remembers the table it was saved against; the figures
-       below always read the table as it stands, and say so when it moved. */
     if (draft.basisDigest && draft.basisDigest !== capTableDigest(store.db)) {
       resultWrap.append(el('div.card', { style: { marginBottom: '16px' } },
         el('p.warn', { style: { marginBottom: '10px' } },
-          'The cap table has changed since this scenario was saved. The figures below use the table as it stands now.'),
-        el('button.btn', { type: 'button', onclick: saveScenario }, 'Refresh and save scenario')));
+          '自保存该方案以来股权架构表已发生变更，以下结果已按当前最新股权表实时重算。'),
+        el('button.btn', { type: 'button', onclick: saveScenario }, '刷新并保存方案')));
     }
-    // Every render, so the flag lifts as soon as the figure reads again.
     const problem = priceProblem();
 
-    /* Securities only: the unallocated pool is nobody's equity, and counted
-       here it took a company with a pool and no shares past the empty state
-       into a waterfall that shared the whole exit at $0.00 a share and then
-       said nothing was left for equity holders. */
     if (fullyDiluted(db.securities, 0) <= 0) {
       resultWrap.append(el('div.card', {}, emptyState({
         icon: 'scale',
-        title: 'Nothing to distribute yet',
-        text: 'Issue shares first. An exit scenario divides the sale price across everyone who holds equity.',
+        title: '暂无可分配股权',
+        text: '请先签发股份。退出瀑布模型将按各股东所持权益分配退出总价。',
       })));
       return;
     }
     if (problem) {
       resultWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('alert', 26) }),
-        el('h2', {}, 'Check the sale price'),
-        el('p', {}, `${problem}.`)
+        el('h2', {}, '请检查退出总价'),
+        el('p', {}, `${problem}。`)
       )));
       return;
     }
@@ -225,8 +201,8 @@ export function exitView() {
     if (value <= 0) {
       resultWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('scale', 26) }),
-        el('h2', {}, 'If we sell for X, who gets what'),
-        el('p', {}, 'Enter a sale price. Notes are repaid and senior preferences come off the top, then whatever is left is shared - and each preferred class and SAFE takes whichever outcome pays it more.')
+        el('h2', {}, '按指定退出总价测算各方分配'),
+        el('p', {}, '请输入拟定出售总价。系统将先清偿可转债与各顺位清算优先权，再按比例分配剩余款项，并为每类优先股及 SAFE 自动择优。')
       )));
       return;
     }
@@ -234,174 +210,136 @@ export function exitView() {
     const result = exitWaterfall(db, {
       exitValue: value, asOf: dateInput.value, changeOfControl, unvestedOptions,
     });
-    // Negotiated terms the waterfall cannot settle, said where the terms are typed.
     if (result.unsupported) {
       resultWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('alert', 26) }),
-        el('h2', {}, 'Review the exit terms'),
+        el('h2', {}, '请核对退出条款'),
         el('p', {}, result.unsupported))));
       return;
     }
     const metric = (label, v) => el('div.round-metric', {}, el('span', {}, label), el('span.v', {}, v));
 
-    // The helper, not the DOM method: a skipped card is null, and the DOM
-    // method would render it as the literal text "null".
     append(resultWrap, [
       el('div.card', { style: { marginBottom: '16px' } },
-        el('h2.card-title', { style: { marginBottom: '6px' } }, 'Waterfall summary'),
+        el('h2.card-title', { style: { marginBottom: '6px' } }, '清算瀑布汇总'),
         el('div', {},
-          metric('Exit value', moneyWhole(result.exitValue)),
-          // Debt comes off the top, so it is named before the preferences.
+          metric('退出总价', moneyWhole(result.exitValue)),
           result.debtRepaid > 0
-            ? metric('Repaid on convertible notes', moneyWhole(result.debtRepaid)) : null,
-          metric('Paid on liquidation preferences', moneyWhole(result.preferencePaid)),
+            ? metric('可转债债务清偿', moneyWhole(result.debtRepaid)) : null,
+          metric('清算优先权兑付总额', moneyWhole(result.preferencePaid)),
           result.cashedOut > 0
-            ? metric('Paid to SAFEs taking money back', moneyWhole(result.cashedOut)) : null,
-          metric('Shared with everyone else', moneyWhole(result.residual)),
-          metric('Price per participating share', sharePrice(result.pricePerShare)))),
+            ? metric('SAFE 选择现金赎回总额', moneyWhole(result.cashedOut)) : null,
+          metric('剩余可分配金额', moneyWhole(result.residual)),
+          metric('参与分配每股价格', sharePrice(result.pricePerShare)))),
       result.classes.length ? classesCard(result) : null,
       ...result.classes.filter((c) => c.dividendBreakdown?.some((d) => d.balance || d.paid || d.declared)).map(dividendsCard),
       result.unallocated > 0.005
         ? el('div.card', { style: { marginBottom: '16px' } }, el('p.warn', {},
-          `${moneyWhole(result.unallocated)} has no eligible recipient under these terms: every participating holder has reached their cap, and nothing else shares in the residual.`))
+          `当前条款下有 ${moneyWhole(result.unallocated)} 尚无合格受偿方：所有参与分配股东均已触发上限，且无其他主体参与剩余分配。`))
         : null,
       result.convertibles.length ? convertiblesCard(result) : null,
       result.awards.length ? awardsCard(result) : null,
       proceedsCard(result),
-      /* The breakeven search walks the standard waterfall; a table with dated
-         preferred terms or recorded dividend events is settled by the
-         negotiated one, whose claims (a declared dividend paid off the top)
-         the search does not sum, so its stack point read short. */
       db.classes.some((c) => c.preferredTerms?.length) || db.securities.some((s) => s.dividendEvents?.length)
         ? null : breakevensCard(db),
     ]);
   }
 
-  /**
-   * How each preferred class fared, and which way it elected.
-   *
-   * Both legs of the election and what the class actually took, exactly as
-   * the convertibles card below reports a SAFE's. "Preference" is the claim,
-   * not the payment: below the stack the money runs out mid-tier and every
-   * class is paid pro rata, and without the last column the card reported a
-   * $1.75M preference beside an outcome of "Takes preference" while the
-   * holders underneath shared $843k, with nothing on the card to say which
-   * class the shortfall fell on.
-   */
   function classesCard(result) {
-    /* Only classes with shares in them. The waterfall walks every preferred
-       class on the books, and one created ahead of its round - a Series B
-       with nothing issued yet - came out as a row of zeros electing to "take
-       preference" over nothing, beside classes that actually stand to be
-       paid. It has no election to report until it holds shares. */
     const classes = result.classes.filter((c) => c.shares > 0);
     if (!classes.length) return null;
-    // What the class takes home: its share of the residual once converted,
-    // the preference it was actually paid otherwise - plus the pro-rata
-    // share on top, for a participating class that gets both.
     const took = (c) => c.proceeds ?? (c.converted
       ? c.asConverted
       : c.paid + (c.participating ? c.asConverted : 0));
     return el('div.card', { style: { marginBottom: '16px' } },
-      el('h2.card-title', {}, 'Preferred classes'),
+      el('h2.card-title', {}, '优先股受偿明细'),
       el('p.card-sub', { style: { marginBottom: '10px' } },
-        'Each class takes whichever pays more: its preference, or converting to common'),
+        '每类优先股自动选择收益更高的路径：行使清算优先权，或转为普通股参与分配'),
       el('div.table-wrap', {
-        tabindex: 0, role: 'region', 'aria-label': 'Preferred classes table', style: { border: 'none' },
+        tabindex: 0, role: 'region', 'aria-label': '优先股受偿明细表', style: { border: 'none' },
       },
         el('table.data', { style: { minWidth: '560px' } },
           el('thead', {}, el('tr', {},
-            el('th', { scope: 'col' }, 'Class'),
-            el('th', { scope: 'col' }, 'Terms'),
-            el('th.num', { scope: 'col' }, 'Preference'),
-            el('th.num', { scope: 'col' }, 'As converted'),
-            el('th.num', { scope: 'col' }, 'Paid'),
-            el('th', { scope: 'col' }, 'Outcome'))),
+            el('th', { scope: 'col' }, '股份类别'),
+            el('th', { scope: 'col' }, '条款'),
+            el('th.num', { scope: 'col' }, '清算优先额'),
+            el('th.num', { scope: 'col' }, '转普通股所得'),
+            el('th.num', { scope: 'col' }, '实际获配'),
+            el('th', { scope: 'col' }, '择优结果'))),
           el('tbody', {}, classes.map((c) => el('tr', {},
             el('td', { style: { fontWeight: '570' } }, c.name),
             el('td.small.muted', {},
-              `${c.multiple}x${c.participating ? ' participating' : ''} · seniority ${c.seniority}${c.capBound ? ' · cap reached' : ''}${c.dividendClaim ? ` · dividends ${moneyWhole(c.dividendClaim)}` : ''}`),
+              `${c.multiple}x${c.participating ? ' 参与分配' : ''} · 顺位 ${c.seniority}${c.capBound ? ' · 触发上限' : ''}${c.dividendClaim ? ` · 应计股息 ${moneyWhole(c.dividendClaim)}` : ''}`),
             el('td.num', {}, el('div', {},
               el('div', {}, moneyWhole(c.preference)),
-              /* Said in words rather than left to be spotted by comparing two
-                 columns: a preference paid short is the whole story of an exit
-                 below the stack. */
               !c.converted && c.preference - c.paid > 0.5
-                ? el('div.small.warn', {}, `${moneyWhole(c.preference - c.paid)} short`)
+                ? el('div.small.warn', {}, `缺口 ${moneyWhole(c.preference - c.paid)}`)
                 : null)),
             el('td.num', {}, moneyWhole(c.asConverted)),
             el('td.num', { style: { fontWeight: '620' } }, moneyWhole(took(c))),
             el('td', {}, el('span.badge', {},
-              c.converted ? 'Converts to common'
-                : c.participating ? 'Preference + participation'
-                  : 'Takes preference'))
+              c.converted ? '转为普通股'
+                : c.participating ? '优先权 + 参与分配'
+                  : '行使清算优先权'))
           ))))));
   }
 
-  /**
-   * Options, RSUs and warrants, each on its own row. Folded into their
-   * holders' rows below, an award that has to be paid for and one that
-   * settles for nothing look identical - and the difference is exactly what
-   * a holder wants to know before the deal closes.
-   */
   function awardsCard(result) {
-    const AWARD_LABEL = { option: 'Options', rsu: 'RSU', warrant: 'Warrant' };
+    const AWARD_LABEL = { option: '期权', rsu: 'RSU', warrant: '认股权证' };
     return el('div.card', { style: { marginBottom: '16px' } },
-      el('h2.card-title', {}, 'Options, RSUs, and warrants'),
+      el('h2.card-title', {}, '期权、RSU 与认股权证收益'),
       el('p.card-sub', { style: { marginBottom: '10px' } },
-        'Options and warrants pay their strike to take part; RSUs settle at the price with nothing to pay'),
+        '期权与认股权证需扣除行权成本后计入净收益；RSU 按退出每股价格零成本结算'),
       el('div.table-wrap', {
-        tabindex: 0, role: 'region', 'aria-label': 'Options, RSUs, and warrants table', style: { border: 'none' },
+        tabindex: 0, role: 'region', 'aria-label': '期权、RSU 与认股权证明细表', style: { border: 'none' },
       },
         el('table.data', { style: { minWidth: '560px' } },
           el('thead', {}, el('tr', {},
-            el('th', { scope: 'col' }, 'Award'),
-            el('th', { scope: 'col' }, 'Holder'),
-            el('th.num', { scope: 'col' }, 'Shares'),
-            el('th.num', { scope: 'col' }, 'Strike'),
-            el('th.num', { scope: 'col' }, 'Cost to exercise'),
-            el('th.num', { scope: 'col' }, 'Net proceeds'))),
+            el('th', { scope: 'col' }, '证券'),
+            el('th', { scope: 'col' }, '持有人'),
+            el('th.num', { scope: 'col' }, '股数'),
+            el('th.num', { scope: 'col' }, '行权价'),
+            el('th.num', { scope: 'col' }, '行权成本'),
+            el('th.num', { scope: 'col' }, '净收益'))),
           el('tbody', {}, result.awards.map((a) => el('tr', {},
             el('td', {},
               el('div', { style: { fontWeight: '570' } }, a.label),
               el('span.kind-pill', {}, AWARD_LABEL[a.kind] || a.kind)),
             el('td', {}, a.name),
             el('td.num', {}, shares(a.shares)),
-            el('td.num', {}, a.kind === 'rsu' ? el('span.small.muted', {}, 'none') : sharePrice(a.strike)),
+            el('td.num', {}, a.kind === 'rsu' ? el('span.small.muted', {}, '无') : sharePrice(a.strike)),
             el('td.num', {}, a.cost > 0 ? moneyWhole(a.cost) : '-'),
             el('td.num', { style: { fontWeight: '620' } }, a.inMoney
               ? moneyWhole(a.proceeds)
-              : el('span.small.muted', {}, 'Out of the money'))
+              : el('span.small.muted', {}, '价外（无收益）'))
           ))))));
   }
 
-  /* Per-holder proceeds, as a table and as a part-to-whole bar. */
   function proceedsCard(result) {
     if (!result.rows.length) {
       return el('div.card', { style: { marginBottom: '16px' } },
-        el('h2.card-title', {}, 'Proceeds'),
-        el('p.card-sub', {}, 'Nothing is left for equity holders at this exit value.'));
+        el('h2.card-title', {}, '股东分配结果'),
+        el('p.card-sub', {}, '该退出总价下普通及优先股权持有人暂无可分配款项。'));
     }
     return el('div.card', { style: { marginBottom: '16px' } },
-      el('h2.card-title', {}, 'Proceeds by holder'),
+      el('h2.card-title', {}, '按股东分配明细'),
       el('p.card-sub', { style: { marginBottom: '12px' } },
-        `${moneyWhole(result.distributed)} distributed across ${result.rows.length} holder${result.rows.length === 1 ? '' : 's'}`
-        + ' · "off the top" is debt repaid, preferences, and SAFEs taking money back'),
+        `合计向 ${result.rows.length} 位持股人分配 ${moneyWhole(result.distributed)} · “优先清偿”含可转债偿还、清算优先权及 SAFE 现金赎回`),
       ownershipChart(
         result.rows.map((r) => ({ name: r.name, shares: r.proceeds, pct: r.pct })),
-        { formatValue: moneyCompact, label: 'Share of proceeds' }),
+        { formatValue: moneyCompact, label: '退出分配占比' }),
       el('div.table-wrap', {
-        tabindex: 0, role: 'region', 'aria-label': 'Proceeds by holder table',
+        tabindex: 0, role: 'region', 'aria-label': '按股东分配明细表',
         style: { border: 'none', marginTop: '14px' },
       },
         el('table.data', { style: { minWidth: '520px' } },
           el('thead', {}, el('tr', {},
-            el('th', { scope: 'col' }, 'Holder'),
-            el('th.num', { scope: 'col' }, 'Shares'),
-            el('th.num', { scope: 'col' }, 'Off the top'),
-            el('th.num', { scope: 'col' }, 'Participation'),
-            el('th.num', { scope: 'col' }, 'Total'),
-            el('th.num', { scope: 'col' }, 'Share of proceeds'))),
+            el('th', { scope: 'col' }, '股东/持股人'),
+            el('th.num', { scope: 'col' }, '股数'),
+            el('th.num', { scope: 'col' }, '优先清偿'),
+            el('th.num', { scope: 'col' }, '剩余参与分配'),
+            el('th.num', { scope: 'col' }, '合计获配'),
+            el('th.num', { scope: 'col' }, '分配占比'))),
           el('tbody', {}, result.rows.map((r) => el('tr', {},
             el('td', {}, r.name),
             el('td.num', {}, shares(r.shares)),
@@ -412,105 +350,81 @@ export function exitView() {
           ))))));
   }
 
-  /* Outstanding SAFEs and notes, and which way each one went: a note is debt
-     repaid off the top, a SAFE elects between its money back and converting.
-     Same shape as the preferred classes card above, for the same reason -
-     an election is only visible if both legs are shown. */
   function convertiblesCard(result) {
     const OUTCOME = {
-      repaid: 'Repaid as debt',
-      cash: 'Takes money back',
-      converted: 'Converts to shares',
+      repaid: '按债务清偿',
+      cash: '现金赎回本金',
+      converted: '转为股份参与分配',
     };
     return el('div.card', { style: { marginBottom: '16px' } },
-      el('h2.card-title', {}, 'SAFEs and notes'),
+      el('h2.card-title', {}, 'SAFE 与可转债处置'),
       el('p.card-sub', { style: { marginBottom: '10px' } },
-        'Notes are repaid off the top; each SAFE takes whichever pays more, its money back or converting at the exit price'),
+        '可转债优先按债务还本付息；每笔 SAFE 自动比较现金赎回与按退出价转股，取较高者'),
       el('div.table-wrap', {
-        tabindex: 0, role: 'region', 'aria-label': 'SAFEs and notes table', style: { border: 'none' },
+        tabindex: 0, role: 'region', 'aria-label': 'SAFE 与可转债处置表', style: { border: 'none' },
       },
         el('table.data', { style: { minWidth: '560px' } },
           el('thead', {}, el('tr', {},
-            el('th', { scope: 'col' }, 'Instrument'),
-            el('th', { scope: 'col' }, 'Holder'),
-            el('th.num', { scope: 'col' }, 'Money back'),
-            el('th.num', { scope: 'col' }, 'As converted'),
-            el('th.num', { scope: 'col' }, 'Paid'),
-            el('th', { scope: 'col' }, 'Outcome'))),
+            el('th', { scope: 'col' }, '证券'),
+            el('th', { scope: 'col' }, '持有人'),
+            el('th.num', { scope: 'col' }, '现金赎回/偿债额'),
+            el('th.num', { scope: 'col' }, '转股所得'),
+            el('th.num', { scope: 'col' }, '实际获配'),
+            el('th', { scope: 'col' }, '择优结果'))),
           el('tbody', {}, result.convertibles.map((c) => el('tr', {},
             el('td', {},
               el('div', { style: { fontWeight: '570' } }, c.label),
-              el('span.kind-pill', {}, c.kind === 'safe' ? 'SAFE' : 'Note')),
+              el('span.kind-pill', {}, c.kind === 'safe' ? 'SAFE' : '可转债')),
             el('td', {}, c.name),
             el('td.num', {}, el('div', {},
               el('div', {}, moneyWhole(c.value)),
-              /* The same words the preferred card uses for the same fact. A
-                 note paid $100,000 of its $156,734, or a SAFE that elected
-                 its money back and found nothing left behind the preferred,
-                 read "Repaid as debt" and "Takes money back" beside a Paid
-                 column the reader had to subtract for themselves. */
               c.elected !== 'converted' && c.value - c.proceeds > 0.5
-                ? el('div.small.warn', {}, `${moneyWhole(c.value - c.proceeds)} short`)
+                ? el('div.small.warn', {}, `缺口 ${moneyWhole(c.value - c.proceeds)}`)
                 : null)),
             el('td.num', {}, c.kind === 'note'
-              ? el('span.small.muted', {}, 'debt, not equity')
+              ? el('span.small.muted', {}, '债权（不转股）')
               : el('div', {},
                 el('div', {}, moneyWhole(c.asConverted)),
                 c.shares > 0
-                  ? el('div.small.muted', {}, `${sharesLabel(c.shares)} at ${sharePrice(c.conversionPrice)}`)
+                  ? el('div.small.muted', {}, `${sharesLabel(c.shares)} · ${sharePrice(c.conversionPrice)}/股`)
                   : null)),
             el('td.num', { style: { fontWeight: '620' } }, moneyWhole(c.proceeds)),
             el('td', {}, el('span.badge', {}, OUTCOME[c.elected]))
           ))))));
   }
 
-  /* How each certificate's dividend claim was built: the principal it
-     accrues on, each dated segment at its rate, what was declared and paid. */
   function dividendsCard(c) {
     return el('details.card', { style: { marginBottom: '16px' } },
-      el('summary', {}, `${c.name}: how the dividends were calculated`),
+      el('summary', {}, `${c.name}：股息计提明细`),
       ...c.dividendBreakdown.map((d) => el('div', { style: { margin: '10px 0' } },
-        el('p', {}, `${d.label || d.securityId}: accrues on ${moneyWhole(d.principal)}. `
-          + `Accrued ${money(d.accrued)}, declared ${money(d.declared)}, paid ${money(d.paid)}; ${money(d.balance)} owed at this exit.`),
+        el('p', {}, `${d.label || d.securityId}：计息本金 ${moneyWhole(d.principal)}。`
+          + `累计应计 ${money(d.accrued)}，已宣派 ${money(d.declared)}，已支付 ${money(d.paid)}；本次退出尚欠 ${money(d.balance)}。`),
         ...d.breakdown.map((b) => el('p.small.muted', {},
-          `${b.from} to ${b.to}: ${percentValue(b.rate)}% ${b.convention}, ${money(b.amount)}`)))));
+          `${b.from} 至 ${b.to}：年率 ${percentValue(b.rate)}%（${b.convention === 'compound' ? '复利' : '单利'}），计息 ${money(b.amount)}`)))));
   }
 
-  /* The exit values where the waterfall changes character. */
   function breakevensCard(db) {
     const job = breakevenJobFor(db, dateInput.value);
     if (job.done && !job.points.length) return null;
-    /* The rows are repainted as points arrive; the progress line is one
-       node for the card's life, its text changed in place. Inserted afresh
-       with each repaint, a live region already holding its text is read
-       once per point by one screen reader and never by another - and when
-       the job finished the line simply went, so nothing said the list was
-       complete. */
     const rows = el('div');
     const status = el('p.small.muted', { role: 'status', style: { marginTop: '8px' } });
     const card = el('div.card', {}, rows, status);
     let progressShown = false;
     const paint = () => {
-      /* A row under keyboard focus is rebuilt with the rest, which dropped
-         focus on the document body mid-list; the same row is there afterwards
-         to hand it back to, as setExit does. */
       const key = rows.contains(document.activeElement) ? document.activeElement.dataset?.focusKey : null;
       append(clear(rows), breakevenRows(job));
       if (key) rows.querySelector(`[data-focus-key="${CSS.escape(key)}"]`)?.focus();
       const n = job.points.length;
       if (!job.done) {
         progressShown = true;
-        status.textContent = n ? 'Working out the remaining breakeven points…' : 'Working out the breakeven points…';
+        status.textContent = n ? '正在计算其余关键转折点…' : '正在计算关键转折点…';
       } else {
-        // Said for assistive tech, not shown: the finished list speaks for itself.
         status.className = 'visually-hidden';
-        status.textContent = progressShown ? (n === 1 ? '1 breakeven point found' : `${n} breakeven points found`) : '';
+        status.textContent = progressShown ? `共发现 ${n} 个关键转折点` : '';
       }
-      // Finished with nothing to show: the card goes, as it never came for a cap table without any.
       if (job.done && !n) card.remove();
     };
     const watch = () => {
-      // A card the view has since rebuilt or left behind stops asking.
       if (!card.isConnected) { job.watchers.delete(watch); return; }
       paint();
       if (job.done) job.watchers.delete(watch);
@@ -526,25 +440,18 @@ export function exitView() {
   function breakevenRows(job) {
     const { points } = job;
     return [
-      el('h2.card-title', {}, 'Breakeven points'),
+      el('h2.card-title', {}, '关键转折估值点'),
       el('p.card-sub', { style: { marginBottom: '4px' } },
-        'Sale prices where the waterfall changes shape'),
+        '触发清算瀑布结构变化的临界出售总价（点击可一键代入测算）'),
       points.map((p) => el('button.check-item', {
         type: 'button',
-        /* The whole dollar the row models when pressed - setExit rounds up,
-           since a breakeven lands on a fraction of a dollar and the event has
-           not happened at the dollar below it. Rounded to nearest, the row
-           read "$8,538,160" while typing that exact figure into the field
-           still showed the class taking its preference. */
-        title: `Model an exit at ${moneyWhole(Math.ceil(p.exitValue))}`,
+        title: `以 ${moneyWhole(Math.ceil(p.exitValue))} 模拟退出`,
         dataset: { focusKey: `breakeven:${p.type}:${p.classId || p.securityId || ''}` },
         onclick: () => setExit(p.exitValue),
       },
         el('span.grow', {},
           el('div', {}, p.name),
           el('div.small.muted', {}, p.detail)),
-        /* The exact figure: two neighbouring points read as the same "$2.2M"
-           when they were $62,708 apart, with the difference in a tooltip. */
         el('span.small', { style: { fontWeight: '620', whiteSpace: 'nowrap' } }, moneyWhole(Math.ceil(p.exitValue))))),
     ];
   }
@@ -559,35 +466,25 @@ export function exitView() {
     const value = exitValue();
     if (value <= 0) {
       flagInvalid(exitInput);
-      toast('Enter an exit value first', { icon: 'alert' });
+      toast('请先输入退出总价', { icon: 'alert' });
       exitInput.focus();
       return;
     }
-    /* Saving under a name already on the strip revises that scenario rather
-       than minting a second one - the same rule the round model follows, and
-       for the same reason: loading a saved exit, moving the sale price, and
-       pressing Save is how this form is used. Rename first to keep both. */
-    const name = nameInput.value.trim() || 'Untitled exit';
+    const name = nameInput.value.trim() || '未命名退出方案';
     const existing = store.exits.find((s) => s.name.toLowerCase() === name.toLowerCase());
-    // Each save of a new name mints an id, so a second click before the first
-    // write lands saves the same scenario twice.
-    /* Disabling a focused button drops focus to the document body, and the
-       write then re-renders the view - so the shell's focus-key hand-off
-       never sees this button. Remembered here and put back by hand. */
     const hadFocus = document.activeElement === saveBtn;
     saveBtn.disabled = true;
-    // Before the write, for the reason the round model's save gives.
     const previousDigest = draft.basisDigest;
     draft.basisDigest = capTableDigest(store.db);
     try {
       await store.saveExitScenario({
         id: existing?.id, name, exitValue: value, unvestedOptions, changeOfControl, asOf: dateInput.value,
       });
-      toast(existing ? 'Scenario updated' : 'Scenario saved');
+      toast(existing ? '退出方案已更新' : '退出方案已保存');
     } catch (err) {
       draft.basisDigest = previousDigest;
       console.error(err);
-      toast(isRefusal(err) ? err.message : 'Couldn’t save. Check your connection',
+      toast(isRefusal(err) ? err.message : '保存失败，请检查网络连接',
         { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
     }
     saveBtn.disabled = false;
@@ -597,21 +494,17 @@ export function exitView() {
   function scenarioChips() {
     if (!store.exits.length) return null;
     return el('div', { style: { marginBottom: '14px' } },
-      el('p.small.muted', { style: { marginBottom: '8px' } }, 'Saved exits'),
+      el('p.small.muted', { style: { marginBottom: '8px' } }, '已保存的退出方案'),
       el('div.row', { style: { flexWrap: 'wrap' } },
         store.exits.map((s) => el('span.scenario-chip', {},
           el('button.scenario-load', {
             type: 'button',
-            title: `Load "${s.name}" into the form`,
+            title: `载入方案“${s.name}”`,
             onclick: () => {
               loadScenario(s);
               nameInput.value = draft.name;
               exitInput.value = draft.exitValue;
               dateInput.value = draft.asOf || todayISO();
-              /* The two assumption controls are already on screen, so they
-                 are moved by hand rather than rebuilt - loading a chip left
-                 whichever assumptions happened to be selected in place, and
-                 the waterfall below it was not the one that was saved. */
               cocCheck.checked = changeOfControl;
               unvestedSeg.select(unvestedOptions);
               syncCocNote();
@@ -622,26 +515,25 @@ export function exitView() {
             ` ${s.name} · ${moneyCompact(s.exitValue)}`),
           el('button.scenario-x', {
             type: 'button',
-            'aria-label': `Delete scenario ${s.name}`,
+            'aria-label': `删除方案 ${s.name}`,
             html: icon('x', 13, 2.2),
             onclick: async () => {
-              const ok = await confirmDialog({ title: `Delete "${s.name}"?`, message: 'This saved scenario is removed.', confirmLabel: 'Delete' });
+              const ok = await confirmDialog({ title: `删除“${s.name}”？`, message: '该已保存的退出方案将被移除。', confirmLabel: '删除' });
               if (!ok) return;
               try {
                 const { undo } = await store.deleteExitScenario(s.id);
-                // Said, and undoable, as every other delete in the app is - see the round model's chips.
-                toast('Scenario deleted', {
+                toast('退出方案已删除', {
                   icon: 'trash',
                   action: {
-                    label: 'Undo',
+                    label: '撤销',
                     onClick: () => undo().catch((err) => toast(
-                      isRefusal(err) ? err.message : 'Couldn’t undo. Check your connection',
+                      isRefusal(err) ? err.message : '撤销失败，请检查网络连接',
                       { icon: isRefusal(err) ? 'alert' : 'wifiOff' })),
                   },
                 });
               } catch (err) {
                 console.error(err);
-                toast(isRefusal(err) ? err.message : 'Couldn’t delete. Check your connection',
+                toast(isRefusal(err) ? err.message : '删除失败，请检查网络连接',
                   { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
               }
             },
@@ -649,29 +541,22 @@ export function exitView() {
     );
   }
 
-  /* Deal-structure assumptions: whether recorded acceleration fires, and
-     what happens to unvested, unaccelerated options at close. */
   const cocCheck = el('input', {
     type: 'checkbox', checked: changeOfControl,
     onchange: (e) => { changeOfControl = e.target.checked; renderResult(); },
   });
-  /* Acceleration is only ever read where unvested options are cancelled -
-     when they all take part anyway, vesting a few of them early cannot
-     change a single number. The checkbox stays usable (it is an assumption
-     about the deal, and it holds while the other control is switched), but
-     it says so rather than looking live and doing nothing. */
   const cocNote = el('p.field-hint', { style: { marginBottom: '14px' } });
   const syncCocNote = () => {
     cocNote.textContent = unvestedOptions === 'participate'
-      ? 'Applies recorded acceleration terms. Nothing changes while every unvested award already takes part above - switch that to Cancelled to see acceleration bite.'
-      : 'Applies recorded acceleration terms. A double trigger assumes the holder is also terminated at close; accelerated options vest and take part even when unvested ones are cancelled.';
+      ? '应用各证券已记录的加速归属条款。上方设为“全部参与分配”时结果不变；切换为“交割时作废”即可观察加速归属的影响。'
+      : '应用各证券已记录的加速归属条款（双触发默认假设持有人在交割时遭解聘）；加速归属的份额即使在作废模式下仍可参与分配。';
   };
 
   const unvestedSeg = segmented([
-    { value: 'participate', label: 'Participate' },
-    { value: 'cancel', label: 'Cancelled' },
+    { value: 'participate', label: '全部参与分配' },
+    { value: 'cancel', label: '交割时作废' },
   ], {
-    label: 'Unvested awards at close', value: unvestedOptions, wide: true,
+    label: '未归属激励在交割时的处理', value: unvestedOptions, wide: true,
     onSelect: (value) => {
       unvestedOptions = value;
       syncCocNote();
@@ -680,27 +565,26 @@ export function exitView() {
   });
   syncCocNote();
 
-  // Focus key for the same reason the round model's Save carries one.
   const saveBtn = el('button.btn.btn-primary.btn-block', {
     onclick: saveScenario, style: { padding: '11px' }, dataset: { focusKey: 'exit:save' },
-  }, 'Save scenario');
+  }, '保存方案');
 
   const form = el('div.card', {},
-    el('h2.card-title', { style: { marginBottom: '12px' } }, 'Terms'),
-    field('Scenario name', nameInput),
-    field('Model date', dateInput),
-    field(`Exit value (${currencySymbol()})`, exitInput,
-      'The total sale price, before escrow, fees, and tax - none of which are modeled.'),
-    field('Unvested awards at close', unvestedSeg,
-      'Whether unvested options and RSUs share in the proceeds (rolled over or cashed out) or are cancelled and get nothing.'),
+    el('h2.card-title', { style: { marginBottom: '12px' } }, '退出假设'),
+    field('方案名称', nameInput),
+    field('模拟基准日期', dateInput),
+    field(`退出总价（${currencySymbol()}）`, exitInput,
+      '交易总对价（未扣除托管留存金、中介费用及税费）。'),
+    field('未归属激励处理方式', unvestedSeg,
+      '未归属的期权与 RSU 是按置换/兑现口径参与分配，还是于交割时作废且不获分配。'),
     el('label.check-row', { style: { margin: '2px 0 4px' } }, cocCheck,
-      el('span', {}, 'Assume a change of control')),
+      el('span', {}, '假设触发控制权变更（加速归属）')),
     cocNote,
     saveBtn
   );
 
   const root = el('div', {},
-    viewHead('Exit scenarios', 'If we sell for this, who gets what'),
+    viewHead('退出模拟', '测算并购或清算退出时各股份类别与股东的实际分配'),
     scenarioChips(),
     el('div.round-layout', {}, form, resultWrap)
   );

@@ -38,7 +38,7 @@ export function openDepartureFlow(holder, { onDone = null } = {}) {
   };
 
   const body = el('div');
-  const modal = openModal({ title: `Mark ${holder.name} as departed`, content: body, wide: true });
+  const modal = openModal({ title: `标记 ${holder.name} 离职`, content: body, wide: true });
 
   const grants = () => store.securities
     .filter((s) => s.kind === 'option' && s.stakeholderId === holder.id && grantOutstanding(s) > grantExercised(s));
@@ -133,27 +133,22 @@ export function openDepartureFlow(holder, { onDone = null } = {}) {
     const certs = restrictedCerts();
     return [
       rsuAwards.length ? el('div', { style: { marginBottom: '12px' } },
-        el('h3.card-title', { style: { marginBottom: '4px' } }, 'RSU awards'),
+        el('h3.card-title', { style: { marginBottom: '4px' } }, 'RSU 授予'),
         rsuAwards.map((a) => {
-          /* Units already settled into shares are theirs whatever had vested
-             by the day - the same reading the option rows take, and the
-             most the award's cancel sheet will accept. Measured against
-             vesting alone, a departure dated before a settlement promised to
-             forfeit units that had left the award. */
           const unvested = Math.max(0, rsuOutstanding(a) - Math.max(rsuVested(a, state.date), rsuSettled(a)));
           return el('p.small.muted', { style: { margin: '2px 0' } },
             unvested > 0
-              ? `${a.label}: ${fmtShares(unvested)} unvested units are forfeited on departure. Cancel them from the award; they ${forfeitureDestination(a).they}.`
-              : `${a.label}: fully vested by ${dateLong(state.date)}; nothing is forfeited.`);
+              ? `${a.label}：离职时有 ${fmtShares(unvested)} 份未归属单位失效，请单独从该笔授予中注销（注销后${forfeitureDestination(a).they}）。`
+              : `${a.label}：截至 ${dateLong(state.date)} 已全部归属，无失效份额。`);
         })) : null,
       certs.length ? el('div', { style: { marginBottom: '12px' } },
-        el('h3.card-title', { style: { marginBottom: '4px' } }, 'Reverse-vesting stock'),
+        el('h3.card-title', { style: { marginBottom: '4px' } }, '附带反向归属条款的股份'),
         certs.map((c) => {
           const unvested = Math.max(0, c.quantity - vestedQuantity(c, state.date));
           return el('p.small.muted', { style: { margin: '2px 0' } },
             unvested > 0
-              ? `${c.label}: ${fmtShares(unvested)} unvested shares are eligible for repurchase. Recording the buyback is a share transfer, tracked separately.`
-              : `${c.label}: fully vested by ${dateLong(state.date)}; nothing to repurchase.`);
+              ? `${c.label}：有 ${fmtShares(unvested)} 股未归属股份可供公司回购。如需记录回购，请通过股份转让流程单独办理。`
+              : `${c.label}：截至 ${dateLong(state.date)} 已全部归属，无需回购。`);
         })) : null,
     ];
   }
@@ -162,15 +157,10 @@ export function openDepartureFlow(holder, { onDone = null } = {}) {
     const rows = plan();
 
     const dateInput = el('input.input', {
-      type: 'date', value: state.date, 'aria-label': 'Termination date',
-      // Every grant's figures are computed from this date, so changing it
-      // rebuilds the step - taking this very field with it, and dropping
-      // keyboard focus on the document body right after someone used it. The
-      // focus key is how the shell hands focus back across its own re-renders.
+      type: 'date', value: state.date, 'aria-label': '离职日期',
       dataset: { focusKey: 'termination-date' },
       onchange: (e) => {
         state.date = e.target.value || today;
-        // Un-edited deadlines follow the date; edited ones are contract terms.
         for (const [id, d] of state.deadlines) if (!d.edited) state.deadlines.delete(id);
         renderSetup();
         body.querySelector('[data-focus-key="termination-date"]')?.focus();
@@ -178,20 +168,12 @@ export function openDepartureFlow(holder, { onDone = null } = {}) {
     });
 
     const grantRows = rows.map((r) => {
-      /* Said the moment the field runs past the term, not only on the review
-         step: the row is not rebuilt on a deadline change, so the line is
-         toggled in place. */
-      // A status region: it appears as the deadline is typed, under a field that keeps focus.
       const expiresLine = r.grant.expires ? el('p.small.warn', {
         role: 'status', style: { margin: '-6px 0 4px' }, hidden: !r.expiresFirst,
-      }, `${r.grant.label} expires on ${dateLong(r.grant.expires)}, before this deadline, so the window closes then.`) : null;
+      }, `${r.grant.label} 将于 ${dateLong(r.grant.expires)} 到期（早于此截止日期），行权窗口届时将随之关闭。`) : null;
       const deadlineInput = el('input.input', {
-        type: 'date', value: r.deadline, 'aria-label': `Exercise deadline for ${r.grant.label}`,
-        // A window cannot close before the departure that opens it; the
-        // Review button refuses the same, and the picker should not offer it.
+        type: 'date', value: r.deadline, 'aria-label': `${r.grant.label} 行权截止日期`,
         min: state.date,
-        // The label attached below takes the aria-label with it, so the key is
-        // how the Review button hands focus back to this field.
         dataset: { focusKey: `deadline:${r.grant.id}` },
         onchange: (e) => {
           state.deadlines.set(r.grant.id, { exerciseBy: e.target.value, edited: true });
@@ -200,64 +182,49 @@ export function openDepartureFlow(holder, { onDone = null } = {}) {
       });
       return el('div', { style: { padding: '10px 0', borderTop: '1px solid var(--hairline)' } },
         el('div', { style: { fontWeight: '570', marginBottom: '4px' } },
-          `${r.grant.label} · ${fmtShares(grantOutstanding(r.grant))} outstanding`),
+          `${r.grant.label} · 尚余 ${fmtShares(grantOutstanding(r.grant))} 份有效`),
         r.premature
           ? el('p.small.warn', { style: { margin: '2px 0' } },
-            `Granted ${dateLong(r.granted)}, after this termination date. Move the date, or correct the grant first.`)
+            `授予日期为 ${dateLong(r.granted)}，晚于本次离职日期。请调整离职日期或先更正授予记录。`)
           : r.lapsed
             ? el('p.small.warn', { style: { margin: '2px 0' } }, r.cutoff > todayISO()
-              /* A termination dated ahead with the window closing between now
-                 and it: the lapse is still to come, and the needs-attention
-                 list will not offer the options back until it has. */
-              ? `${r.grant.label}’s exercise window closes on ${dateLong(r.cutoff)}, before this termination date, so its `
-                + `${countLabel(r.vestedLeft, 'unexercised option')} will lapse then. Nothing changes on it here; once the window `
-                + `has closed, the needs-attention list will offer to cancel ${r.vestedLeft === 1 ? 'it, and it' : 'them, and they'} `
-                + `${forfeitureDestination(r.grant, 'expiration')[r.vestedLeft === 1 ? 'it' : 'they']}.`
-              : `${r.grant.label}’s exercise window closed on ${dateLong(r.cutoff)}, before this termination date, so its `
-                + `${countLabel(r.vestedLeft, 'unexercised option')} lapsed then. Nothing changes on it here; the needs-attention `
-                + `list offers to cancel ${r.vestedLeft === 1 ? 'it, and it' : 'them, and they'} `
-                + `${forfeitureDestination(r.grant, 'expiration')[r.vestedLeft === 1 ? 'it' : 'they']}.`)
+              ? `${r.grant.label} 的行权窗口将于 ${dateLong(r.cutoff)} 关闭（早于该离职日期），其剩余的 `
+                + `${countLabel(r.vestedLeft, '份未行权期权')}届时将自动失效。本次操作不修改该笔期权，窗口关闭后可在“待办事项”中注销（注销后${forfeitureDestination(r.grant, 'expiration').they}）。`
+              : `${r.grant.label} 的行权窗口已于 ${dateLong(r.cutoff)} 关闭（早于该离职日期），其剩余的 `
+                + `${countLabel(r.vestedLeft, '份未行权期权')}已失效。本次操作不修改该笔期权，请在“待办事项”中办理注销（注销后${forfeitureDestination(r.grant, 'expiration').they}）。`)
             : r.cancelQty > 0
               ? el('p.small.muted', { style: { margin: '2px 0' } },
-                `${countLabel(r.cancelQty, 'unvested option')} on ${dateLong(state.date)} ${r.cancelQty === 1 ? 'is' : 'are'} cancelled and `
-                + `${forfeitureDestination(r.grant, r.event)[r.cancelQty === 1 ? 'it' : 'they']}.`)
-              : el('p.small.muted', { style: { margin: '2px 0' } }, 'Everything outstanding is vested.'),
+                `截至 ${dateLong(state.date)} 的 ${countLabel(r.cancelQty, '份未归属期权')}将被注销，并${forfeitureDestination(r.grant, r.event).they}。`)
+              : el('p.small.muted', { style: { margin: '2px 0' } }, '所有有效份额均已全部归属。'),
         r.vestedLeft > 0 && !r.premature && !r.lapsed
-          ? field(`${r.grant.label} exercise deadline`, deadlineInput,
-            `${countLabel(r.vestedLeft, 'vested option')} ${r.vestedLeft === 1 ? 'stays' : 'stay'} exercisable until this date. Contracts vary; `
-            + `90 days is the standard, and clearing the field leaves them exercisable for the grant’s full term.`)
+          ? field(`${r.grant.label} 行权截止日期`, deadlineInput,
+            `已归属的 ${countLabel(r.vestedLeft, '份期权')}可在此日期前继续行权。常见期限为离职后 90 天；留空则沿用原期权完整有效期。`)
           : null,
         r.vestedLeft > 0 && !r.premature && !r.lapsed ? expiresLine : null,
         r.late && !r.premature
           ? el('p.small.warn', { style: { margin: '-6px 0 4px' } },
-            `${r.late.label} was exercised from this grant on ${dateLong(r.late.date)}, after this deadline. `
-            + 'Move the deadline to that day or later, or clear it.')
+            `${r.late.label} 已于 ${dateLong(r.late.date)} 从该笔期权行权（晚于此截止日期），请将截止日期延后至该日或之后，或留空。`)
           : null,
         r.overClaimed && !r.premature
           ? el('p.small.warn', { style: { margin: '2px 0' } },
-            `${countLabel(r.exercised, 'option')} ${r.exercised === 1 ? 'was' : 'were'} exercised from this grant, but only ${fmtShares(r.vested)} `
-            + `had vested by ${dateLong(state.date)}. Move the termination date to when they had, or correct the exercise first.`)
+            `该笔期权已行权 ${countLabel(r.exercised, '份')}，但截至 ${dateLong(state.date)} 仅归属 ${fmtShares(r.vested)} 份。请调后离职日期或先核对行权记录。`)
           : null);
     });
 
     append(clear(body), [
       el('p.confirm-message', {},
-        'Vesting stops on the termination date, unvested options are cancelled and go where their plan’s cancellation rule says, and the vested remainder gets an exercise deadline.'),
-      field('Termination date', dateInput),
+        '离职当日将停止归属，未归属期权将按所属计划规则注销处理，已归属未行权部分将设定离职后行权截止日期。'),
+      field('离职日期', dateInput),
       rows.length
         ? el('div', { style: { marginBottom: '10px' } }, grantRows)
         : el('p.field-hint', { style: { marginBottom: '12px' } },
-          'No option grants are affected; this records the departure date on the profile.'),
+          '该持股人名下无受影响的期权授予，本操作仅在其档案中记录离职日期。'),
       ...forfeitureNotes(),
       el('button.btn.btn-primary.btn-block', {
         type: 'button', style: { padding: '12px' },
         onclick: () => {
-          /* Each refusal marks and focuses the field that has to move, the
-             way every other sheet's refusals do; these only toasted and
-             focused, so nothing said which field was wrong. */
           const refuse = (focusKey, message) => {
             const control = body.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`);
-            // With the reason, so the field describes what is wrong with it - see flagInvalid.
             flagInvalid(control, message);
             control?.focus();
             toast(message, { icon: 'alert' });
@@ -265,24 +232,22 @@ export function openDepartureFlow(holder, { onDone = null } = {}) {
           const early = plan().find((r) => r.premature);
           if (early) {
             return refuse('termination-date',
-              `${early.grant.label} was granted on ${dateLong(early.granted)}, after this termination date`);
+              `${early.grant.label} 授予于 ${dateLong(early.granted)}，晚于本次离职日期`);
           }
           const bad = plan().find((r) => r.vestedLeft > 0 && r.deadline && r.deadline < state.date);
           if (bad) {
             return refuse(`deadline:${bad.grant.id}`,
-              `${bad.grant.label}: the exercise deadline can’t precede the termination date`);
+              `${bad.grant.label}：行权截止日期不能早于离职日期`);
           }
           const late = plan().find((r) => r.late && !r.premature);
           if (late) {
             return refuse(`deadline:${late.grant.id}`,
-              `${late.late.label} was exercised from ${late.grant.label} on ${dateLong(late.late.date)}, after its deadline`);
+              `${late.late.label} 已于 ${dateLong(late.late.date)} 从 ${late.grant.label} 行权，晚于当前截止日期`);
           }
           const over = plan().find((r) => r.overClaimed && !r.premature);
           if (over) {
-            return refuse('termination-date', `${over.grant.label}: ${countLabel(over.exercised, 'option')} ${over.exercised === 1 ? 'was' : 'were'} exercised, but only `
-              + `${fmtShares(over.vested)} had vested by ${dateLong(state.date)}`);
+            return refuse('termination-date', `${over.grant.label}：已行权 ${countLabel(over.exercised, '份')}，但截至 ${dateLong(state.date)} 仅归属 ${fmtShares(over.vested)} 份`);
           }
-          // Freeze the proposed deadlines so review shows exactly what commits.
           for (const r of plan()) {
             if (!state.deadlines.has(r.grant.id)) {
               state.deadlines.set(r.grant.id, { exerciseBy: r.deadline, edited: false });
@@ -291,7 +256,7 @@ export function openDepartureFlow(holder, { onDone = null } = {}) {
           state.step = 'review';
           render();
         },
-      }, 'Review departure'),
+      }, '核对离职影响'),
     ]);
   }
 
@@ -300,23 +265,15 @@ export function openDepartureFlow(holder, { onDone = null } = {}) {
     const totalCancelled = rows.reduce((a, r) => a + r.cancelQty, 0);
 
     const confirmBtn = el('button.btn.btn-danger.btn-block', { style: { padding: '12px' } },
-      'Mark as departed');
-    // Held with the confirm button while the write is in flight, like the
-    // round close: Back and forward again must not offer a second commit.
+      '确认标记离职');
     const backBtn = el('button.btn.btn-ghost', {
       type: 'button', style: { flex: '1', padding: '12px' },
       onclick: () => { state.step = 'setup'; render(); },
-    }, 'Back');
-    /* What the review shows, in the terms the commit is built from. */
+    }, '上一步');
     const shape = (list) => JSON.stringify(list.map((r) => [r.grant.id, r.cancelQty, r.deadline, r.lapsed, r.vestedLeft]));
     confirmBtn.addEventListener('click', async () => {
-      /* Planned again at the moment of the commit: a toast's Undo is
-         pressable while the review is up (Cmd/Ctrl-Z reaches it), and one
-         that restores or reshapes a grant of this holder changes what the
-         departure should do to it. Committed from the rows as rendered,
-         the departure skipped that grant or under-cancelled it. */
       if (shape(plan()) !== shape(rows)) {
-        toast('The cap table changed while you were reviewing. Check the review again', { icon: 'alert' });
+        toast('核对期间股权架构表已变更，请重新检查确认', { icon: 'alert' });
         render();
         return;
       }
@@ -326,24 +283,21 @@ export function openDepartureFlow(holder, { onDone = null } = {}) {
       try {
         await store.markDeparted(holder.id, {
           date: state.date,
-          /* A grant that lapsed before the departure is not sent at all:
-             nothing changes on it, and an empty deadline would clear a
-             stored one and reopen a window the record says has shut. */
           grants: rows.filter((r) => !r.lapsed).map((r) => ({
             id: r.grant.id,
             cancelQty: r.cancelQty,
             exerciseBy: r.vestedLeft > 0 ? r.deadline : '',
           })),
         });
-        const parts = [`${holder.name} marked as departed ${dateLong(state.date)}`];
-        if (totalCancelled > 0) parts.push(`${countLabel(totalCancelled, 'option')} cancelled`);
-        store.logActivity(parts.join('; '), 'logout');
-        toast('Departure recorded');
+        const parts = [`已将 ${holder.name} 标记为 ${dateLong(state.date)} 离职`];
+        if (totalCancelled > 0) parts.push(`注销 ${countLabel(totalCancelled, '份期权')}`);
+        store.logActivity(parts.join('，'), 'logout');
+        toast('离职记录已保存');
         modal.close();
         onDone?.();
       } catch (err) {
         console.error(err);
-        toast(isRefusal(err) ? err.message : 'Couldn’t save. Check your connection',
+        toast(isRefusal(err) ? err.message : '保存失败，请检查网络连接',
           { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
         state.busy = false;
         confirmBtn.disabled = false;
@@ -353,50 +307,41 @@ export function openDepartureFlow(holder, { onDone = null } = {}) {
 
     append(clear(body), [
       el('p.confirm-message', {},
-        `Departing ${dateLong(state.date)} writes the following to your cap table. Review it before confirming.`),
+        `以 ${dateLong(state.date)} 为离职日将对股权架构表写入以下变更，请在确认前仔细核对。`),
       rows.length ? el('div.table-wrap', {
-        tabindex: 0, role: 'region', 'aria-label': 'Grants affected by the departure', style: { margin: '8px 0 16px' },
+        tabindex: 0, role: 'region', 'aria-label': '受离职影响的期权列表', style: { margin: '8px 0 16px' },
       },
         el('table.data', { style: { minWidth: '420px' } },
           el('thead', {}, el('tr', {},
-            el('th', { scope: 'col' }, 'Grant'),
-            /* Where the cancelled options go is each grant's plan's rule to
-               say - back to the reserve, kept drawn, or poured into a
-               successor - so the column is named for the event and each row
-               says the destination. "Back to pool" named one rule of three. */
-            el('th.num', { scope: 'col' }, 'Cancelled'),
-            el('th.num', { scope: 'col' }, 'Stay exercisable'),
-            el('th', { scope: 'col' }, 'Deadline'))),
+            el('th', { scope: 'col' }, '授予编号'),
+            el('th.num', { scope: 'col' }, '注销数量'),
+            el('th.num', { scope: 'col' }, '可继续行权'),
+            el('th', { scope: 'col' }, '行权截止日'))),
           el('tbody', {}, rows.map((r) => el('tr', {},
             el('td', {}, r.grant.label),
             el('td.num', {}, r.cancelQty > 0
               ? el('div', {},
                 el('div', {}, fmtShares(r.cancelQty)),
-                // One line, so the table scrolls for it rather than the row growing four lines tall on a phone.
                 el('div.small.muted', { style: { whiteSpace: 'nowrap' } }, forfeitureDestination(r.grant, r.event).they))
               : '-'),
             el('td.num', {}, r.vestedLeft > 0 && !r.lapsed ? fmtShares(r.vestedLeft) : '-'),
             el('td', {}, r.lapsed
-              ? el('span.small.muted', {}, `${r.cutoff > todayISO() ? 'Lapses' : 'Lapsed'} ${dateLong(r.cutoff)}`)
+              ? el('span.small.muted', {}, `${dateLong(r.cutoff)} ${r.cutoff > todayISO() ? '失效' : '已失效'}`)
               : r.vestedLeft > 0
               ? (r.deadline
                 ? el('div', {},
                   el('div', {}, dateLong(r.deadline)),
-                  // The window closes at the term's end when that comes first.
                   r.expiresFirst
-                    ? el('div.small.muted', {}, `Expires ${dateLong(r.grant.expires)}, which comes first`)
+                    ? el('div.small.muted', {}, `${dateLong(r.grant.expires)} 到期（更早）`)
                     : null)
-                : 'None · full term')
+                : '无限制 · 沿用原有效期')
               : '-'))))))
-        : el('p.field-hint', {}, 'No option grants change; the departure date is recorded on the profile.'),
+        : el('p.field-hint', {}, '无期权授予受影响，仅在持股人档案中登记离职日期。'),
       ...forfeitureNotes(),
       el('p.field-hint.warn', { style: { margin: '0 0 14px' } },
         rows.some((r) => !r.lapsed && r.vestedLeft > 0)
-          ? 'This writes real records. Vested options left unexercised past their deadline read as expired.'
-          : 'This writes real records.'),
-      /* Back carries the same padding as the step's primary action: the two
-         sit side by side, and the default 9px left it 6px shorter than the
-         button it is paired with. */
+          ? '确认后将写入正式记录。已归属期权如超过行权截止日仍未行权，将视为已过期。'
+          : '确认后将写入正式记录。'),
       el('div.row', {},
         backBtn,
         el('div', { style: { flex: '2' } }, confirmBtn)),

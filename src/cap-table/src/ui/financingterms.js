@@ -21,7 +21,7 @@ import { money, moneyWhole, shares, sharesLabel, pct, percentValue, amountValue,
 
 /* Dates in prose read the way every other date in the app reads ("Jun 1,
    2025"), not as the ISO string the record stores. */
-const span = (start, end) => `${dateLong(start)} to ${end ? dateLong(end) : 'ongoing'}`;
+const span = (start, end) => `${dateLong(start)} 至 ${end ? dateLong(end) : '长期有效'}`;
 import {
   validateProRata, validateMFN, validatePreferred, validateDividendEvents, validateFinancing,
   mfnCandidates, electMFN, FinancingError,
@@ -30,163 +30,120 @@ import {
 const input = (label, value = '', type = 'text') => el('input.input', { type, value, 'aria-label': label });
 const select = (label, values, value) => el('select.select', { 'aria-label': label },
   values.map(([v, name]) => el('option', { value: v, selected: v === value }, name)));
-/* The wrapper every other sheet gives a select: it draws the chevron and
-   reserves the room for it, and without it the longest option was cut off
-   at the field's edge with nothing to say the control opened at all. */
 const wrap = (s) => el('div.select-wrap', {}, s);
 const check = (label, checked = false) => {
   const control = el('input', { type: 'checkbox', checked, 'aria-label': label });
   return { control, node: el('label.check-row', {}, control, el('span', {}, label)) };
 };
-/** A number typed into a field, or the refusal the form shows. */
 const num = (i) => {
   const n = parseNum(i.value);
-  /* field() moves the caption onto a <label>, dropping the aria-label it
-     was built with, so the refusal read "null: enter a number." */
-  const name = i.labels?.[0]?.textContent?.trim() || i.getAttribute('aria-label') || 'This field';
+  const name = i.labels?.[0]?.textContent?.trim() || i.getAttribute('aria-label') || '该字段';
   if (n === null) {
-    /* Marked on the field as every other refusal in the app is, with the
-       reason tied to it: said in a toast alone, a screen reader landed on
-       nothing and a sighted reader had to find the field the toast named.
-       Not focused here - the round model reads its fields on every
-       keystroke, and focus would jump mid-word; the sheets focus at save. */
-    flagInvalid(i, 'Enter a number');
-    throw new FinancingError(`${name}: enter a number.`);
+    flagInvalid(i, '请输入数字');
+    throw new FinancingError(`${name}：请输入有效数字。`);
   }
   return n;
 };
-/* An MFN election's terms in words: "a $6,000,000 cap, a 25% discount". */
 const TERM_WORDS = {
-  valuationCap: (v) => (v > 0 ? `a ${moneyWhole(v)} cap` : 'no cap'),
-  discount: (v) => (v > 0 ? `a ${v}% discount` : 'no discount'),
-  safeType: (v) => `the ${v === 'post' ? 'post-money' : 'pre-money'} form`,
+  valuationCap: (v) => (v > 0 ? `${moneyWhole(v)} 估值上限` : '无估值上限'),
+  discount: (v) => (v > 0 ? `${v}% 折扣` : '无折扣'),
+  safeType: (v) => `${v === 'post' ? '投后（Post-Money）' : '投前（Pre-Money）'}口径`,
 };
-const SCOPE_WORDS = { valuationCap: 'the valuation cap', discount: 'the discount', safeType: 'the SAFE money convention' };
+const SCOPE_WORDS = { valuationCap: '估值上限', discount: '转股折扣', safeType: 'SAFE 估值口径' };
 export const termWords = (terms) => Object.entries(terms || {})
-  .map(([k, v]) => (TERM_WORDS[k] ? TERM_WORDS[k](v ?? 0) : `${k} ${v ?? 'none'}`)).join(', ');
-/* Behind a disclosure, closed unless something already recorded says
-   otherwise: on most forms these terms are the exception, not the rule. */
+  .map(([k, v]) => (TERM_WORDS[k] ? TERM_WORDS[k](v ?? 0) : `${k} ${v ?? '无'}`)).join('、');
 const group = (title, open, ...children) => el('details.terms-group', { open },
   el('summary', {}, title), el('div.terms-body', {}, ...children));
-const reference = (label = 'Agreement reference') => input(label);
+const reference = (label = '协议依据') => input(label);
 const history = (entries, describe) => (entries?.length
   ? el('ul.small.muted.terms-history', {}, entries.map((e) => el('li', {}, describe(e))))
   : null);
 const idList = (value) => value.split(',').map((x) => x.trim()).filter(Boolean);
 const percent = (fraction) => `${Math.round(fraction * 10000) / 100}%`;
 
-/** What each pro-rata denominator is called on screen - see PRO_RATA_BASES. */
 export const BASIS_LABELS = {
-  fixed: 'Fixed contractual percentage',
-  'pre-round-fd': 'Holder’s pre-round fully diluted ownership',
-  'yc-post-money': 'YC post-money SAFE side letter',
-  'yc-original': 'Original YC right, in the financing after conversion',
+  fixed: '合同约定固定比例',
+  'pre-round-fd': '持有人融前完全稀释持股比例',
+  'yc-post-money': 'YC 投后 SAFE 附属协议口径',
+  'yc-original': 'YC 原始优先认购权（转股后轮次适用）',
 };
 
-/**
- * A dated amendment to a preferred class's participation cap and dividend
- * terms, appended to whatever amendments the class already carries. The
- * fields start from the latest amendment, since most amendments change one
- * thing; a blank cap on a new amendment removes the cap from its date.
- *
- * @param existing  the class being edited, or null for one being created
- * @param date      the day the caller is working on (the close sheet's closing
- *                  date): the effective date and accrual start open on it and
- *                  follow it through `follow()` until typed over. Today when
- *                  absent. Opened on today regardless, a round closed as of
- *                  March wrote terms dated September against certificates
- *                  dated March, and with amendments append-only the six
- *                  months of dividends they never accrued could not be
- *                  recovered.
- */
 export function preferredTermsEditor(existing, { date: workingDate = todayISO() } = {}) {
   const previous = existing?.preferredTerms || [];
   const last = previous.at(-1) || {};
-  const enabled = check('Append a dated cap or dividend amendment');
-  const date = input('Amendment effective date', workingDate, 'date');
-  const agreement = reference('Amendment agreement reference');
-  const cap = input('Participation cap multiple', last.cap?.multiple ?? '');
-  const includesPreference = check('The cap includes the initial preference', last.cap?.includesPreference ?? true);
-  const includesDividends = check('The cap includes accrued dividends', last.cap?.includesDividends ?? true);
-  const dividends = check('Record dividend terms', !!last.dividends);
-  const rate = input('Annual dividend rate (%)', percentValue(last.dividends?.rate || 0));
-  const start = input('Dividend accrual start', last.dividends?.start || workingDate, 'date');
+  const enabled = check('追加附生效日的参与上限或股息修正条款');
+  const date = input('条款生效日期', workingDate, 'date');
+  const agreement = reference('修正协议依据');
+  const cap = input('参与分配上限倍数', last.cap?.multiple ?? '');
+  const includesPreference = check('上限包含初始清算优先额', last.cap?.includesPreference ?? true);
+  const includesDividends = check('上限包含累计应计股息', last.cap?.includesDividends ?? true);
+  const dividends = check('记录优先股股息条款', !!last.dividends);
+  const rate = input('年股息率（%）', percentValue(last.dividends?.rate || 0));
+  const start = input('股息起算日期', last.dividends?.start || workingDate, 'date');
   const typed = new Set();
   date.addEventListener('input', () => typed.add('date'));
   start.addEventListener('input', () => typed.add('start'));
-  const end = input('Dividend accrual end', last.dividends?.end || '', 'date');
-  const cumulative = check('Cumulative: dividends accrue whether or not declared', last.dividends?.cumulative ?? true);
-  const convention = select('Dividend accrual convention', [
-    ['simple', 'Simple, on the original investment'],
-    ['compound', 'Compound, on the investment plus unpaid dividends'],
+  const end = input('股息截止日期', last.dividends?.end || '', 'date');
+  const cumulative = check('累积股息：无论董事会是否宣派均持续计息', last.dividends?.cumulative ?? true);
+  const convention = select('股息计息方式', [
+    ['simple', '单利（按原始投资额计息）'],
+    ['compound', '复利（按投资额加未付股息计息）'],
   ], last.dividends?.convention || 'simple');
-  const conversion = select('Unpaid dividends on conversion', [
-    ['forfeit', 'Forfeited'],
-    ['cash', 'Kept as a cash claim at the class’s seniority'],
+  const conversion = select('转股时未付股息处理', [
+    ['forfeit', '放弃未付股息'],
+    ['cash', '保留为同顺位现金债权'],
   ], last.dividends?.atConversion || 'forfeit');
-  const liquidation = select('Unpaid dividends at liquidation', [
-    ['add', 'Added after the preference multiple'],
-    ['multiply', 'Included in the amount the multiple applies to'],
+  const liquidation = select('清算时未付股息处理', [
+    ['add', '在清算优先倍数之后另行加计'],
+    ['multiply', '计入清算优先倍数的计算基数'],
   ], last.dividends?.atLiquidation || 'add');
-  const describe = (t) => `${dateLong(t.date)}: ${t.cap ? `${t.cap.multiple}x participation cap` : 'no cap'}; `
-    + `${t.dividends ? `${percent(t.dividends.rate)} ${t.dividends.cumulative ? 'cumulative' : 'non-cumulative'} dividends` : 'no dividend accrual'}. ${t.agreement}`;
-  /* Nothing below the checkbox takes input until an amendment is being
-     appended: every field sat live under an unticked box, and terms typed
-     into them - an agreement, a rate - were dropped without a word at save,
-     since read() returns the history as it stands when the box is off. */
+  const describe = (t) => `${dateLong(t.date)}：${t.cap ? `${t.cap.multiple}x 参与上限` : '无参与上限'}；`
+    + `${t.dividends ? `${percent(t.dividends.rate)} ${t.dividends.cumulative ? '累积' : '非累积'}股息` : '无股息计提'}。${t.agreement}`;
   const amendmentControls = [date, agreement, cap, includesPreference.control, includesDividends.control, dividends.control,
     rate, start, end, cumulative.control, convention, conversion, liquidation];
   const syncEnabled = () => { for (const c of amendmentControls) c.disabled = !enabled.control.checked; };
   enabled.control.addEventListener('change', syncEnabled);
   syncEnabled();
   return {
-    node: group('Participation cap and dividends', previous.length > 0,
+    node: group('参与上限与股息条款', previous.length > 0,
       history(previous, describe),
       enabled.node,
-      field('Effective date', date),
-      field('Agreement reference', agreement, 'The charter or amendment these terms come from.'),
-      field('Participation cap (x invested capital)', cap,
-        'Only a participating class can carry a cap. Leave blank to record no cap from this date.'),
+      field('生效日期', date),
+      field('协议依据', agreement, '该条款所依据的公司章程或修正案名称。'),
+      field('参与分配上限（投资额倍数）', cap,
+        '仅参与分配型优先股可设置参与上限。留空表示自该日起不设上限。'),
       includesPreference.node,
       includesDividends.node,
       dividends.node,
-      field('Annual rate (%)', rate),
-      field('Accrual start', start),
-      field('Accrual end (optional)', end),
+      field('年股息率（%）', rate),
+      field('股息起算日', start),
+      field('股息截止日（选填）', end),
       cumulative.node,
-      field('Accrual convention', wrap(convention), 'Actual elapsed days over 365. Non-cumulative dividends accrue only what is declared on a certificate.'),
-      field('On conversion', wrap(conversion)),
-      field('At liquidation', wrap(liquidation))),
-    /**
-     * The full amendment list to save, or undefined to leave the class as it
-     * is. `participating` is the class's own setting on the form beside this
-     * editor: a cap on a non-participating class is refused here, at the
-     * field, rather than by the store at the last press of the close sheet.
-     */
+      field('计息方式', wrap(convention), '按实际天数/365 计息。非累积股息仅计入在凭证上已宣派的金额。'),
+      field('转股时未付股息', wrap(conversion)),
+      field('清算时未付股息', wrap(liquidation))),
     read({ participating = null } = {}) {
       if (!enabled.control.checked) return previous.length ? previous : undefined;
-      // Said at the field, not only in a toast with the validator's wording.
       if (!agreement.value.trim()) {
-        flagInvalid(agreement, 'Name the charter or amendment these terms come from');
+        flagInvalid(agreement, '请填写条款所依据的章程或修正案名称');
         agreement.focus();
-        throw new FinancingError('Amendment agreement: name the charter or amendment these terms come from.');
+        throw new FinancingError('修正协议依据：请填写条款所依据的章程或修正案名称。');
       }
       const t = { id: uid(), date: date.value, agreement: agreement.value };
       if (cap.value.trim()) {
         if (participating === false) {
-          const reason = 'Only a participating class can carry a participation cap. Tick Participating, or leave the cap blank.';
+          const reason = '仅参与分配型优先股可设置参与上限。请勾选“参与剩余分配”，或将上限留空。';
           flagInvalid(cap, reason);
           cap.focus();
-          throw new FinancingError(`Participation cap: ${reason}`);
+          throw new FinancingError(`参与分配上限：${reason}`);
         }
         t.cap = { multiple: num(cap), basis: 'invested', includesPreference: includesPreference.control.checked, includesDividends: includesDividends.control.checked };
       }
       if (dividends.control.checked) {
-        // Said at the field, before the validator's own refusal.
         if (end.value && start.value && end.value < start.value) {
-          flagInvalid(end, 'The accrual end is before its start');
+          flagInvalid(end, '股息截止日期早于起算日期');
           end.focus();
-          throw new FinancingError('Dividend accrual end precedes its start.');
+          throw new FinancingError('股息截止日期不能早于起算日期。');
         }
         t.dividends = {
           rate: num(rate) / 100, start: start.value, ...(end.value ? { end: end.value } : {}),
@@ -196,7 +153,6 @@ export function preferredTermsEditor(existing, { date: workingDate = todayISO() 
       }
       return validatePreferred([...previous, t]);
     },
-    /** The caller's working day moved; the dates nobody typed over move with it. */
     follow(day) {
       if (!day) return;
       if (!typed.has('date')) date.value = day;
@@ -205,111 +161,94 @@ export function preferredTermsEditor(existing, { date: workingDate = todayISO() 
   };
 }
 
-/**
- * The negotiated terms one security carries: a pro-rata right to add, an MFN
- * clause (on a SAFE or note) or an election under one already recorded, and a
- * dividend declaration or payment (on a certificate).
- *
- * @param db        the cap table, for the MFN candidates
- * @param existing  the security being edited, or null for a new one
- * @param kind      the security kind the sheet is showing
- */
 export function securityTermsEditor(db, existing, kind) {
   const old = existing || {};
 
   /* Pro-rata rights. */
-  const addRight = check('Add a pro-rata right');
-  const basis = select('Participation ownership basis', Object.entries(BASIS_LABELS), 'fixed');
-  const fraction = input('Contractual participation (%)', '10');
-  const limit = input('Maximum participation cash (optional)');
-  const start = input('Right eligible from', todayISO(), 'date');
-  const end = input('Right eligible until', '', 'date');
-  const agreement = reference('Pro-rata agreement reference');
-  const financings = input('Applicable financing IDs', '*');
-  const rightsNode = group('Pro-rata participation rights', (old.proRata || []).length > 0,
-    history(old.proRata, (r) => `${r.id}: ${BASIS_LABELS[r.basis]}${r.fraction !== undefined ? ` (${percent(r.fraction)})` : ''}, `
-      + `${span(r.start, r.end)}. ${r.agreement}`),
+  const addRight = check('添加优先认购权（Pro-Rata）');
+  const basis = select('优先认购权计算口径', Object.entries(BASIS_LABELS), 'fixed');
+  const fraction = input('合同约定认购比例（%）', '10');
+  const limit = input('最高认购金额上限（选填）');
+  const start = input('权利生效起始日', todayISO(), 'date');
+  const end = input('权利生效截止日', '', 'date');
+  const agreement = reference('优先认购权协议依据');
+  const financings = input('适用融资编号', '*');
+  const rightsNode = group('优先认购权（Pro-Rata）', (old.proRata || []).length > 0,
+    history(old.proRata, (r) => `${r.id}：${BASIS_LABELS[r.basis]}${r.fraction !== undefined ? `（${percent(r.fraction)}）` : ''}，`
+      + `${span(r.start, r.end)}。${r.agreement}`),
     addRight.node,
-    field('Pro-rata agreement reference', agreement),
-    field('Ownership basis', wrap(basis), 'Promised options and bespoke denominator exclusions are not modeled.'),
-    field('Fixed participation (%)', fraction, 'Read only for a fixed contractual percentage.'),
-    // Money fields wear the company's currency in their label, as "Principal ($)" beside them does.
-    field(`Cash limit (${currencySymbol()})`, limit, 'Optional. The most the right can put into one round.'),
-    field('Right eligible from', start),
-    field('Right eligible until (optional)', end),
-    field('Right applies to financing IDs', financings, 'Comma-separated financing IDs from Round modeling, or * for every financing.'));
+    field('协议依据', agreement),
+    field('持股比例计算口径', wrap(basis), '不计入未签发的承诺期权或特殊分母排除条款。'),
+    field('固定认购比例（%）', fraction, '仅在选用“合同约定固定比例”时生效。'),
+    field(`单轮最高认购限额（${currencySymbol()}）`, limit, '选填，限制该项权利在单轮融资中的最大出资额。'),
+    field('生效起始日', start),
+    field('生效截止日（选填）', end),
+    field('适用融资编号', financings, '填写“融资模拟”中的融资编号（多个以逗号分隔），填 * 表示适用所有轮次。'));
 
   /* MFN: the clause, or an election under it. */
   const convertible = kind === 'safe' || kind === 'note';
-  const mfnEnabled = check('Record a most-favored-nation clause');
-  const mfnAgreement = reference('MFN agreement reference');
-  const mfnStart = input('MFN eligibility start', todayISO(), 'date');
-  const mfnEnd = input('MFN eligibility end', '', 'date');
+  const mfnEnabled = check('记录最惠国条款（MFN）');
+  const mfnAgreement = reference('MFN 协议依据');
+  const mfnStart = input('MFN 适用起始日', todayISO(), 'date');
+  const mfnEnd = input('MFN 适用截止日', '', 'date');
   const scope = ['valuationCap', 'discount', ...(kind === 'safe' ? ['safeType'] : [])]
-    .map((key) => ({ key, ...check(`MFN covers ${{ valuationCap: 'the valuation cap', discount: 'the discount', safeType: 'the SAFE money convention' }[key]}`, key !== 'safeType') }));
-  const eligibleKinds = select('MFN eligible instrument kind', [['safe', 'SAFEs'], ['note', 'Notes'], ['both', 'SAFEs and notes']], 'safe');
+    .map((key) => ({ key, ...check(`MFN 覆盖${SCOPE_WORDS[key]}`, key !== 'safeType') }));
+  const eligibleKinds = select('MFN 适用参照证券类型', [['safe', '仅 SAFE'], ['note', '仅可转债'], ['both', 'SAFE 与可转债']], 'safe');
   const candidates = existing ? mfnCandidates(db, existing) : [];
-  const source = select('MFN election source', [
-    ['', 'No new election'],
-    // In the words the elections themselves are described in: an uncapped SAFE read "cap $0".
+  const source = select('MFN 选用条款来源', [
+    ['', '暂不新增选用记录'],
     ...candidates.map((s) => [s.id, `${s.label} · ${dateLong(s.date)} · ${termWords({ valuationCap: s.valuationCap, discount: s.discount })}`]),
   ], '');
-  const electionDate = input('MFN election date', todayISO(), 'date');
-  const evidence = reference('MFN election evidence');
-  const electionFinancings = input('MFN election financing IDs', '*');
-  const mfnNode = !convertible ? null : group('Most-favored-nation terms', !!old.mfn,
+  const electionDate = input('MFN 选用日期', todayISO(), 'date');
+  const evidence = reference('MFN 选用依据');
+  const electionFinancings = input('MFN 选用适用融资编号', '*');
+  const mfnNode = !convertible ? null : group('最惠国条款（MFN）', !!old.mfn,
     old.mfn
       ? el('div', {},
-        el('p.small', {}, `${old.mfn.agreement}: covers ${old.mfn.scope.map((k) => SCOPE_WORDS[k] || k).join(', ')}; eligible ${span(old.mfn.start, old.mfn.end)}.`),
-        history(old.mfn.elections, (e) => `${dateLong(e.date)}: took ${termWords(e.terms)} from ${db.securities.find((s) => s.id === e.sourceId)?.label || e.sourceId}. ${e.agreement}`),
-        field('Eligible later instrument', wrap(source), candidates.length
-          ? 'Recording an election copies that instrument’s terms as they stand today. A scenario still chooses whether to apply it.'
-          : 'No later instrument currently matches this clause.'),
-        field('Election date', electionDate),
-        field('Election evidence', evidence),
-        field('Election applies to financing IDs', electionFinancings))
+        el('p.small', {}, `${old.mfn.agreement}：覆盖${old.mfn.scope.map((k) => SCOPE_WORDS[k] || k).join('、')}；适用期 ${span(old.mfn.start, old.mfn.end)}。`),
+        history(old.mfn.elections, (e) => `${dateLong(e.date)}：选用 ${db.securities.find((s) => s.id === e.sourceId)?.label || e.sourceId} 的 ${termWords(e.terms)}。${e.agreement}`),
+        field('符合条件的后续证券', wrap(source), candidates.length
+          ? '记录选用后将复制该证券当前条款；在融资模拟中仍可单独选择是否适用。'
+          : '当前没有符合该 MFN 条款的后续可转证券。'),
+        field('选用日期', electionDate),
+        field('选用依据', evidence),
+        field('适用融资编号', electionFinancings))
       : el('div', {},
         mfnEnabled.node,
-        field('MFN agreement', mfnAgreement),
-        field('MFN eligible from', mfnStart),
-        field('MFN eligible until (optional)', mfnEnd),
+        field('MFN 协议依据', mfnAgreement),
+        field('适用起始日', mfnStart),
+        field('适用截止日（选填）', mfnEnd),
         ...scope.map((s) => s.node),
-        field('MFN eligible instruments', wrap(eligibleKinds))));
+        field('适用参照证券类型', wrap(eligibleKinds))));
 
   /* Dividend cash events on a certificate. */
-  const addEvent = check('Record a dividend declaration or payment');
-  const eventType = select('Dividend event type', [
-    ['payment', 'Payment of accrued or declared dividends'],
-    ['declared', 'Declared dividend'],
+  const addEvent = check('记录股息宣派或支付事件');
+  const eventType = select('股息事件类型', [
+    ['payment', '支付应计或已宣派股息'],
+    ['declared', '宣派股息'],
   ], 'payment');
-  const eventDate = input('Dividend event date', todayISO(), 'date');
-  const amount = input('Dividend cash amount');
-  const eventEvidence = reference('Dividend event evidence');
-  /* Only a certificate in a preferred class with dividend terms can carry a
-     cash event - the store refuses one on any other (the accrual it is paid
-     against does not exist). The fields were offered on every certificate,
-     and a payment typed on a common one met the refusal at save with nothing
-     flagged; the group says what is missing instead. */
+  const eventDate = input('事件日期', todayISO(), 'date');
+  const amount = input('股息金额');
+  const eventEvidence = reference('股息凭证依据');
   const cls = existing ? db.classes.find((c) => c.id === existing.classId) : null;
   const dividendable = cls?.kind === 'preferred' && (cls.preferredTerms || []).some((t) => t.dividends);
-  const eventNode = kind !== 'shares' ? null : group('Dividend history', (old.dividendEvents || []).length > 0,
+  const eventNode = kind !== 'shares' ? null : group('股息历史记录', (old.dividendEvents || []).length > 0,
     old.economicBasis
-      ? el('p.small.muted', {}, `Dividends accrue on ${moneyWhole(old.economicBasis.principal)} invested on ${dateLong(old.economicBasis.date)}, through every split and transfer.`)
+      ? el('p.small.muted', {}, `股息按 ${dateLong(old.economicBasis.date)} 投入的本金 ${moneyWhole(old.economicBasis.principal)} 计提，不受拆股或转让影响。`)
       : null,
-    history(old.dividendEvents, (e) => `${dateLong(e.date)}: ${e.type === 'declared' ? 'declared' : 'paid'} ${moneyWhole(e.amount)}. ${e.evidence}`),
+    history(old.dividendEvents, (e) => `${dateLong(e.date)}：${e.type === 'declared' ? '宣派' : '支付'} ${moneyWhole(e.amount)}。${e.evidence}`),
     dividendable
       ? [addEvent.node,
-        field('Dividend event', wrap(eventType)),
-        field('Dividend event date', eventDate),
-        field(`Dividend cash amount (${currencySymbol()})`, amount),
-        field('Dividend evidence', eventEvidence)]
+        field('事件类型', wrap(eventType)),
+        field('事件日期', eventDate),
+        field(`股息现金金额（${currencySymbol()}）`, amount),
+        field('凭证依据', eventEvidence)]
       : el('p.field-hint', {}, existing
-        ? `Dividend declarations and payments need dividend terms on ${cls?.name || 'the certificate’s class'}. Record them on the class under Share classes first.`
-        : 'Dividend declarations and payments can be recorded once the certificate is issued into a preferred class with dividend terms.'));
+        ? `记录股息宣派或支付前，需先在“股份类别”下为 ${cls?.name || '该股份类别'} 配置股息条款。`
+        : '签发至已配置股息条款的优先股类别后，即可在此记录股息宣派与支付。'));
 
   return {
     node: el('div', {}, rightsNode, mfnNode, eventNode),
-    /** The fields to merge into the security's save; empty when nothing was added. */
     read() {
       const patch = {};
       if (addRight.control.checked) {
@@ -347,61 +286,42 @@ export function securityTermsEditor(db, existing, kind) {
   };
 }
 
-/**
- * The assumptions a round scenario is modeled under. The model date is always
- * in view: the round is priced on the table as it stood that day, and that is
- * the closing date the close sheet offers. The financing ID, round size
- * convention and the elections sit behind a disclosure, open when the table
- * carries rights or elections to decide on.
- *
- * @param db        the cap table whose rights and MFN elections are listed
- * @param initial   { asOf, financing } from a saved scenario, or {}
- * @param onChange  called on every edit, so the model re-runs
- */
 export function financingEditor(db, initial = {}, onChange = () => {}) {
   const holderOf = (s) => db.stakeholders.find((h) => h.id === s.stakeholderId)?.name || s.label;
-  const date = input('Model date', initial.asOf || todayISO(), 'date');
-  const id = input('Financing ID', initial.financing?.id || uid());
-  const mode = select('Round size convention', [
-    ['fixed', 'Fixed total (elected checks fit inside)'],
-    ['additional', 'Additional (elected checks add to the total)'],
+  const date = input('模拟基准日期', initial.asOf || todayISO(), 'date');
+  const id = input('融资编号', initial.financing?.id || uid());
+  const mode = select('融资总额口径', [
+    ['fixed', '固定总额（优先认购额计入总融资额内）'],
+    ['additional', '追加总额（优先认购额在原融资额之外叠加）'],
   ], initial.financing?.roundMode || 'fixed');
   const rights = db.securities.flatMap((s) => (s.proRata || []).map((r) => ({ ...r, security: s })));
-  /* Grouped the way the pre-money and investment fields beside them read,
-     and blank for nothing elected: the field opened on a bare "0" that a
-     figure was typed behind ("0200000"), and a saved election came back as
-     an ungrouped run of digits under grouped neighbours. */
   const amounts = rights.map((r) => {
     const amount = initial.financing?.elections?.find((e) => e.rightId === r.id)?.amount || 0;
-    const control = input(`Elected check for ${holderOf(r.security)} under ${r.id}`, amount ? amountValue(amount) : '');
+    const control = input(`${holderOf(r.security)} 在 ${r.id} 项下的拟认购金额`, amount ? amountValue(amount) : '');
     control.placeholder = '0';
     control.inputMode = 'numeric';
     return { r, control };
   });
-  // Blank elects nothing, as the hint under each field says.
   const elected = (control) => (control.value.trim() ? num(control) : 0);
   const mfns = db.securities.flatMap((s) => (s.mfn?.elections || []).map((e) => ({
-    e, ...check(`Apply ${s.label}’s MFN election of ${dateLong(e.date)} (${e.id})`, !!initial.financing?.mfnElections?.includes(e.id)),
+    e, ...check(`适用 ${s.label} 于 ${dateLong(e.date)} 的 MFN 选用条款（${e.id}）`, !!initial.financing?.mfnElections?.includes(e.id)),
   })));
   const negotiable = rights.length > 0 || mfns.length > 0;
   const node = el('div', {},
-    field('Model date', date, 'The round is priced on the cap table as it stands on this day, and offered for closing on it.'),
-    group('Financing ID, round size and elections', negotiable,
-      field('Financing ID', id, 'What pro-rata rights and MFN elections name to apply to this round. The same ID cannot close twice.'),
-      field('Round size', wrap(mode)),
-      // Named by the right too: a holder with two rights had two fields under one label.
-      ...amounts.map(({ r, control }) => field(`${holderOf(r.security)}: elected check under ${r.id} (${currencySymbol()})`, control,
-        `${BASIS_LABELS[r.basis]}${r.fraction !== undefined ? ` (${percent(r.fraction)})` : ''}, eligible ${span(r.start, r.end)}. Zero elects nothing.`)),
+    field('模拟基准日期', date, '本轮按该日期的股权架构表定价，并作为默认交割日期。'),
+    group('融资编号、总额口径与权利行权', negotiable,
+      field('融资编号', id, '用于匹配优先认购权及 MFN 选用条款，同一编号不可重复交割。'),
+      field('融资总额口径', wrap(mode)),
+      ...amounts.map(({ r, control }) => field(`${holderOf(r.security)}：${r.id} 拟认购金额（${currencySymbol()}）`, control,
+        `${BASIS_LABELS[r.basis]}${r.fraction !== undefined ? `（${percent(r.fraction)}）` : ''}，适用期 ${span(r.start, r.end)}。填 0 或留空表示不行使。`)),
       ...mfns.map((m) => m.node),
-      negotiable ? null : el('p.field-hint', {}, 'No pro-rata rights or MFN elections are recorded on this cap table. Record them on a security to elect them here.')));
+      negotiable ? null : el('p.field-hint', {}, '当前股权架构表尚未记录优先认购权或 MFN 选用条款。可在对应证券的编辑页中添加后再于此处启用。')));
   node.addEventListener('input', onChange);
   node.addEventListener('change', onChange);
   return {
     node,
-    /** { asOf, financing } as modelRound takes them; throws a FinancingError the view shows. */
     read() {
-      // Flagged where it is typed; the validator's own refusal follows.
-      if (!id.value.trim()) flagInvalid(id, 'Enter a financing ID');
+      if (!id.value.trim()) flagInvalid(id, '请输入融资编号');
       return {
         asOf: date.value,
         financing: validateFinancing({
@@ -415,41 +335,34 @@ export function financingEditor(db, initial = {}, onChange = () => {}) {
   };
 }
 
-/**
- * How a modeled round honoured its rights: each eligible right's entitlement,
- * election, whole shares and any shortfall or excess, the MFN elections
- * applied, and what rounding to whole shares left over. Nothing to show on a
- * round with no rights or elections in play.
- */
 export function financingBreakdown(result, db) {
   const f = result?.financing;
   if (!f || (!f.allocations.length && !f.appliedMFN.length)) return null;
-  const holderName = (id) => db.stakeholders.find((h) => h.id === id)?.name || 'Unknown holder';
+  const holderName = (id) => db.stakeholders.find((h) => h.id === id)?.name || '未知持股人';
   const securityLabel = (id) => db.securities.find((s) => s.id === id)?.label || id;
   const metric = (label, value) => el('div.round-metric', {}, el('span', {}, label), el('span.v', {}, value));
   return el('div.card', { style: { marginBottom: '16px' } },
-    el('h2.card-title', {}, 'Participation rights and elections'),
+    el('h2.card-title', {}, '优先认购权与 MFN 行权明细'),
     el('p.card-sub', { style: { marginBottom: '10px' } },
       f.roundMode === 'fixed'
-        ? 'Elected checks fit inside the fixed total, and the rest of the round goes to other investors.'
-        : 'Elected checks are added to the entered investment; entitlements are measured on the resulting total.'),
-    metric(f.roundMode === 'fixed' ? 'Total raise' : 'Raise including elected checks', moneyWhole(f.investment)),
-    metric('Left for other investors', `${moneyWhole(f.remaining)} · ${sharesLabel(f.remainingShares)}`),
+        ? '已选认购金额计入固定融资总额之内，剩余额度分配给其他投资方。'
+        : '已选认购金额叠加在输入融资额之外，认购上限按叠加后的总额测算。'),
+    metric(f.roundMode === 'fixed' ? '本轮融资总额' : '含优先认购的融资总额', moneyWhole(f.investment)),
+    metric('剩余可供其他投资方认购', `${moneyWhole(f.remaining)} · ${sharesLabel(f.remainingShares)}`),
     ...f.allocations.map((a) => el('div.terms-allocation', {},
       el('h3.small', {}, `${holderName(a.stakeholderId)} · ${BASIS_LABELS[a.basis]} · ${pct(a.fraction, 4)}`),
-      metric('Maximum entitlement', moneyWhole(a.entitlement)),
-      metric('Elected', moneyWhole(a.elected)),
-      metric('Shares at the round price', shares(a.shares)),
-      a.unmet > 0.005 ? metric('Unmet entitlement', moneyWhole(a.unmet)) : null,
-      a.overallocated > 0.005 ? el('p.field-hint.warn', {}, `${moneyWhole(a.overallocated)} over the entitlement. Lower the check or raise the round.`) : null,
-      a.elected > 0 && a.shares === 0 ? el('p.field-hint.warn', {}, 'This check buys no whole share at the round price.') : null)),
+      metric('最高认购额度', moneyWhole(a.entitlement)),
+      metric('已选认购金额', moneyWhole(a.elected)),
+      metric('按本轮价格折合股数', shares(a.shares)),
+      a.unmet > 0.005 ? metric('未满足额度', moneyWhole(a.unmet)) : null,
+      a.overallocated > 0.005 ? el('p.field-hint.warn', {}, `超出最高认购额度 ${moneyWhole(a.overallocated)}，请调低认购金额或扩大本轮融资规模。`) : null,
+      a.elected > 0 && a.shares === 0 ? el('p.field-hint.warn', {}, '按当前发行价，该认购金额不足以认购 1 整股。') : null)),
     ...f.appliedMFN.map((e) => el('p.small', {},
-      `MFN: ${securityLabel(e.securityId)} takes ${termWords(e.terms)} `
-      + `from ${securityLabel(e.sourceId)} (was ${termWords(e.originalTerms)}), `
-      + `elected ${dateLong(e.date)}. ${e.agreement}`)),
+      `MFN：${securityLabel(e.securityId)} 选用 ${securityLabel(e.sourceId)} 的 ${termWords(e.terms)}（原条款为 ${termWords(e.originalTerms)}），`
+      + `选用日期 ${dateLong(e.date)}。${e.agreement}`)),
     Math.abs(f.cashRounding) >= 0.005
       ? el('p.small.muted', { style: { marginTop: '8px' } },
-        `Whole shares: the checks total ${money(f.investment)} and buy shares worth ${money(f.investment - f.cashRounding)} at the round price; `
-        + `the ${money(Math.abs(f.cashRounding))} difference is rounding.`)
+        `整股取整说明：认购总额 ${money(f.investment)}，按本轮发行价对应股款 ${money(f.investment - f.cashRounding)}，`
+        + `差额 ${money(Math.abs(f.cashRounding))} 系整股取整所致。`)
       : null);
 }

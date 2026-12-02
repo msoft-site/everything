@@ -15,15 +15,15 @@ const EXPIRY_WARN_DAYS = 90;
  * the last quarter, and past tense once it's gone - the status is always in
  * the words, never color alone.
  */
-export function expiryNote(iso, today, { verb = 'Expires', past = 'Expired' } = {}) {
+export function expiryNote(iso, today, { verb = '到期', past = '已到期' } = {}) {
   if (!iso) return null;
   const days = daysBetween(today, iso);
-  if (days < 0) return el('div.small.neg', {}, `${past} ${dateLong(iso)}`);
-  if (days === 0) return el('div.small.warn', {}, `${verb} today`);
+  if (days < 0) return el('div.small.neg', {}, `${past}（${dateLong(iso)}）`);
+  if (days === 0) return el('div.small.warn', {}, `今日${verb}`);
   if (days <= EXPIRY_WARN_DAYS) {
-    return el('div.small.warn', {}, `${verb} in ${days} day${days === 1 ? '' : 's'}`);
+    return el('div.small.warn', {}, `${days} 天后${verb}`);
   }
-  return el('div.small.muted', {}, `${verb} ${dateLong(iso)}`);
+  return el('div.small.muted', {}, `${dateLong(iso)} ${verb}`);
 }
 
 /**
@@ -36,7 +36,7 @@ export function expiryNote(iso, today, { verb = 'Expires', past = 'Expired' } = 
 export function grantWindowNote(grant, today) {
   const cutoff = exerciseCutoff(grant);
   const window = !!grant?.exerciseBy && cutoff === grant.exerciseBy;
-  return expiryNote(cutoff, today, window ? { verb: 'Window closes', past: 'Window closed' } : {});
+  return expiryNote(cutoff, today, window ? { verb: '行权窗口截止', past: '行权窗口已过' } : {});
 }
 
 /**
@@ -119,8 +119,8 @@ export function authorizedWarning() {
   const sync = (db, classId, quantity, { excluding = null } = {}) => {
     const hit = authorizedOverrun(db, classId, quantity, { excluding });
     const next = hit && hit.over > 0
-      ? `${hit.name} would hold ${shares(hit.over)} more ${hit.over === 1 ? 'share' : 'shares'} than its authorized count of ${shares(hit.authorized)}. `
-        + 'That is what a charter amendment is for; raise the authorized shares under Share classes once it is signed.'
+      ? `${hit.name} 将超出其法定授权股数（${shares(hit.authorized)} 股）达 ${shares(hit.over)} 股。`
+        + '如需增发授权股数，请在签署公司章程修正案后于“股份类别”中调高授权股数。'
       : '';
     node.style.display = next ? '' : 'none';
     // Set only when the words change, or a live region re-reads the sentence on every digit typed.
@@ -260,9 +260,9 @@ export function initials(name) {
  * nothing in the list to tell the two apart.
  */
 export function holderOptionLabel(holder, today = todayISO()) {
-  const name = holder?.name || 'Unknown holder';
+  const name = holder?.name || '未知持股人';
   if (!holder?.departed) return name;
-  return `${name} (${holder.departed > today ? 'departing' : 'departed'})`;
+  return `${name}（${holder.departed > today ? '即将离职' : '已离职'}）`;
 }
 
 /**
@@ -273,7 +273,7 @@ export function holderOptionLabel(holder, today = todayISO()) {
  */
 export function departureNote(holder, today = todayISO()) {
   if (!holder?.departed) return null;
-  return `${holder.departed > today ? 'Departs' : 'Departed'} ${dateLong(holder.departed)}`;
+  return `${dateLong(holder.departed)} ${holder.departed > today ? '离职' : '已离职'}`;
 }
 
 /**
@@ -295,7 +295,7 @@ export function holderNamed(name, stakeholders) {
 /** Holder cell: avatar + name + kind, used across tables and lists. */
 export function holderCell(holder, subText = null, { href = null } = {}) {
   const kind = stakeholderKindInfo(holder?.kind);
-  const name = holder?.name || 'Unknown holder';
+  const name = holder?.name || '未知持股人';
   return el('div.holder-cell', {},
     el('span.avatar', { 'aria-hidden': 'true' }, initials(holder?.name)),
     el('div.grow', {},
@@ -316,8 +316,8 @@ export function vestingMeter(vested, total, caption = null) {
   const frac = total > 0 ? vested / total : 0;
   return el('div.vest-cell', {},
     caption ? el('div.small.muted', {}, caption) : null,
-    el('span.small', {}, `${shares(vested)} vested (${pct(frac, 0)})`),
-    el('div.meter', { role: 'img', 'aria-label': `Vested ${pct(frac, 0)}` },
+    el('span.small', {}, `已归属 ${shares(vested)} 股（${pct(frac, 0)}）`),
+    el('div.meter', { role: 'img', 'aria-label': `已归属 ${pct(frac, 0)}` },
       el('div.meter-fill', { style: { width: `${Math.min(100, frac * 100)}%` } }))
   );
 }

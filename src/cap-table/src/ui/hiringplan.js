@@ -47,58 +47,42 @@ function nextMonth(from = todayISO()) {
 export function openHireForm(existing = null) {
   const roleInput = el('input.input', {
     type: 'text', value: existing?.role || '', maxlength: 80,
-    placeholder: 'Senior engineer', 'aria-label': 'Role',
+    placeholder: '高级研发工程师', 'aria-label': '岗位名称',
   });
   const countInput = el('input.input', {
     type: 'text', inputmode: 'numeric', value: existing?.headcount ?? 1,
-    'aria-label': 'How many hires',
+    'aria-label': '拟招聘人数',
   });
-  /* A real month picker in every browser - see monthField.
-
-     A stored row shows exactly what it holds, an empty month included. The
-     default is for a role being planned afresh: falling back to it whenever
-     the stored month was blank put next month into the picker of every
-     unscheduled role, so renaming one - or fixing its share count - saved it
-     scheduled for a month nobody chose, and the pool forecast moved with it. */
-  const monthPick = monthField({ value: existing ? existing.startMonth : nextMonth(), label: 'Starts' });
+  const monthPick = monthField({ value: existing ? existing.startMonth : nextMonth(), label: '预计入职月份' });
 
   let sizeMode = existing?.sizeMode === 'pct' ? 'pct' : 'shares';
   const sharesInput = el('input.input', {
     type: 'text', inputmode: 'numeric',
     value: existing?.sizeMode === 'shares' && existing.shares > 0 ? amountValue(existing.shares) : '',
-    placeholder: '25,000', 'aria-label': 'Shares per hire',
+    placeholder: '25,000', 'aria-label': '人均授予股数',
   });
   const pctInput = el('input.input', {
     type: 'text', inputmode: 'decimal',
-    /* At its stored precision: rounded to two decimals, a 0.125% row opened
-       as 0.13 and any unrelated edit (a rename, a headcount) saved the
-       rounded figure back, moving every hire's shares with it. */
     value: existing?.sizeMode === 'pct' ? String(Number(((existing.pct || 0) * 100).toPrecision(10))) : '',
-    placeholder: '0.25', 'aria-label': 'Percent of fully diluted per hire',
+    placeholder: '0.25', 'aria-label': '人均占完全稀释比例（%）',
   });
   const fd = fullyDiluted(store.securities, store.company);
-  /* The register as it stands, records dated ahead included: the dashboard
-     and cap table count those from their dates, so "today's" figure here
-     was not today's when a grant or certificate was dated ahead. */
   const ahead = store.securities.filter((s) => countsInDiluted(s) && securityDate(s) > todayISO()).length;
-  const sharesField = field('Shares per hire', sharesInput);
-  /* The plan the grants are expected to come from, once there is more than
-     one to choose between. A row saved with none draws the default
-     destination - the most recently adopted open plan - and says so. */
+  const sharesField = field('人均授予股数', sharesInput);
   const plans = plansOf(store.company).filter((p) => planIsOpen(p) && planAccepts(p, 'option'));
-  const planSelect = plans.length > 1 ? el('select.select', { 'aria-label': 'Plan' },
-    el('option', { value: '', selected: !existing?.planId }, `Default plan (${defaultPlan(plans)?.name || 'none'})`),
+  const planSelect = plans.length > 1 ? el('select.select', { 'aria-label': '所属激励计划' },
+    el('option', { value: '', selected: !existing?.planId }, `默认计划（${defaultPlan(plans)?.name || '无'}）`),
     plans.map((p) => el('option', { value: p.id, selected: p.id === existing?.planId }, planOptionLabel(p)))) : null;
-  const pctField = field('Percent per hire (%)', pctInput,
+  const pctField = field('人均持股比例（%）', pctInput,
     fd > 0
-      ? `Measured against the ${shares(fd)} fully diluted shares on record`
-        + (ahead ? `, ${ahead === 1 ? 'one dated after today included' : `${ahead} dated after today included`}` : '')
+      ? `按当前在档完全稀释总股本 ${shares(fd)} 股测算`
+        + (ahead ? `（含 ${ahead} 项未来日期记录）` : '')
       : null);
   const sizeSeg = segmented([
-    { value: 'shares', label: 'Share count' },
-    { value: 'pct', label: 'Percentage' },
+    { value: 'shares', label: '按股数' },
+    { value: 'pct', label: '按比例' },
   ], {
-    label: 'How the grant is sized', value: sizeMode, wide: true,
+    label: '授予规模计量方式', value: sizeMode, wide: true,
     onSelect: (value) => {
       sizeMode = value;
       sharesField.style.display = value === 'shares' ? '' : 'none';
@@ -109,7 +93,7 @@ export function openHireForm(existing = null) {
   pctField.style.display = sizeMode === 'pct' ? '' : 'none';
 
   const saveBtn = el('button.btn.btn-primary.btn-block', { type: 'submit', style: { padding: '12px' } },
-    existing ? 'Save role' : 'Add role');
+    existing ? '保存岗位' : '添加岗位');
 
   const form = el('form', {
     onsubmit: async (e) => {
@@ -119,15 +103,12 @@ export function openHireForm(existing = null) {
         control.focus();
         toast(message, { icon: 'alert' });
       };
-      if (!roleInput.value.trim()) return invalid(roleInput, 'Give the role a name');
+      if (!roleInput.value.trim()) return invalid(roleInput, '请输入岗位名称');
       const headcount = parseNum(countInput.value) ?? 0;
-      if (!(headcount >= 1)) return invalid(countInput, 'Enter how many people you plan to hire');
-      /* The plan stores whole hires and whole shares, and rounded a fraction
-         on the way in: "2.5" hires became 3, under a toast saying the role
-         was added as typed. */
-      if (!Number.isInteger(headcount)) return invalid(countInput, 'Hires come in whole numbers');
+      if (!(headcount >= 1)) return invalid(countInput, '请输入计划招聘人数');
+      if (!Number.isInteger(headcount)) return invalid(countInput, '招聘人数必须为整数');
       if (headcount > HIRING_HEADCOUNT_MAX) {
-        return invalid(countInput, `Plan at most ${shares(HIRING_HEADCOUNT_MAX)} hires per role. Split a larger one into two roles`);
+        return invalid(countInput, `单个岗位最多规划 ${shares(HIRING_HEADCOUNT_MAX)} 人，超出请拆分为多个岗位`);
       }
       const input = {
         id: existing?.id,
@@ -139,86 +120,75 @@ export function openHireForm(existing = null) {
       };
       if (sizeMode === 'shares') {
         const size = parseNum(sharesInput.value) ?? 0;
-        if (!(size > 0)) return invalid(sharesInput, 'Enter how many shares each hire gets');
-        if (!Number.isInteger(size)) return invalid(sharesInput, 'Shares per hire must be a whole number, like 25,000');
+        if (!(size > 0)) return invalid(sharesInput, '请输入每位新员工的授予股数');
+        if (!Number.isInteger(size)) return invalid(sharesInput, '人均股数必须为整数，例如 25,000');
         input.shares = size;
       } else {
         const size = parseNum(pctInput.value) ?? 0;
-        if (!(size > 0) || size > 50) return invalid(pctInput, 'Enter a percentage between 0 and 50');
+        if (!(size > 0) || size > 50) return invalid(pctInput, '请输入 0 到 50 之间的百分比');
         input.pct = size / 100;
       }
       saveBtn.disabled = true;
       try {
         await store.saveHire(input);
-        toast(existing ? 'Role updated' : 'Role added to the plan');
+        toast(existing ? '岗位规划已更新' : '已添加至招聘期权计划');
         modal.close();
       } catch (err) {
         console.error(err);
-        // A full plan is a refusal with something to do about it, not a
-        // connection problem, so it is reported in its own words.
-        toast(isRefusal(err) ? err.message : 'Couldn’t save. Check your connection',
+        toast(isRefusal(err) ? err.message : '保存失败，请检查网络连接',
           { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
         saveBtn.disabled = false;
       }
     },
   },
     el('p.confirm-message', {},
-      'A planned grant is a forecast. It never reaches the cap table, the diluted count, '
-      + 'or the pool draw until you actually issue it.'),
-    field('Role', roleInput),
+      '计划授予仅用于测算期权池消耗，不会计入股权架构表、完全稀释股本或已占用期权池，直至您实际签发期权。'),
+    field('岗位名称', roleInput),
     el('div.form-grid', {},
-      field('How many', countInput),
-      field('Starts', monthPick.node)),
-    planSelect ? field('Plan', el('div.select-wrap', {}, planSelect), 'The plan the grants are expected to draw from') : null,
-    el('div.field', {}, el('span.field-label', {}, 'Grant size'), sizeSeg),
+      field('计划人数', countInput),
+      field('入职月份', monthPick.node)),
+    planSelect ? field('所属激励计划', el('div.select-wrap', {}, planSelect), '预计从该激励计划中授予期权') : null,
+    el('div.field', {}, el('span.field-label', {}, '授予规模'), sizeSeg),
     sharesField,
     pctField,
     saveBtn);
 
   const modal = openModal({
-    title: existing ? `Edit ${existing.role}` : 'Plan a grant',
+    title: existing ? `编辑 ${existing.role}` : '规划期权授予',
     content: form,
   });
 }
 
 async function removeHire(row) {
   const ok = await confirmDialog({
-    title: `Remove ${row.role}?`,
-    message: 'The planned grant is removed from the forecast. Nothing on the cap table changes.',
-    confirmLabel: 'Remove',
+    title: `移除 ${row.role}？`,
+    message: '仅从招聘期权测算中移除该规划岗位，不会影响股权架构表上的任何正式记录。',
+    confirmLabel: '移除',
   });
   if (!ok) return;
   try {
     await store.deleteHire(row.id);
-    toast('Role removed', { icon: 'trash' });
+    toast('已移除规划岗位', { icon: 'trash' });
   } catch (err) {
     console.error(err);
-    toast('Couldn’t remove. Check your connection', { icon: 'wifiOff' });
+    toast('移除失败，请检查网络连接', { icon: 'wifiOff' });
   }
 }
 
-/**
- * Issue a real grant from a planned one: the security form, prefilled with the
- * per-hire size. The plan row is deliberately left alone - a role with three
- * hires is granted three times, and only the person doing the hiring knows
- * when the row is finished.
- */
 function grantFromPlan(row) {
   const per = plannedShares(store.db, { ...row, headcount: 1 });
   openSecurityForm({
     kind: 'option',
     prefill: { quantity: per, planId: row.planId || defaultPlan()?.id || '' },
-    onSaved: () => toast('Granted. The planned role is still on the plan - remove it when the hiring is done'),
+    onSaved: () => toast('期权已签发。该规划岗位仍保留在招聘计划中，全部招满后可手动移除'),
   });
 }
 
-/** Each plan's planned draw against its own available shares, for the plans the rows name. */
 function planShortfalls(rows, fd) {
   const balances = planBalances(store.db);
   const fallback = defaultPlan();
   const byPlan = new Map();
   for (const row of rows) {
-    // A row naming a plan that cannot hold an option grant (an import) draws the default, as the grant sheet will.
     const plan = (row.planId && plansOf(store.company).find((p) => p.id === row.planId && planAccepts(p, 'option'))) || fallback;
     if (!plan) continue;
     byPlan.set(plan.id, (byPlan.get(plan.id) || 0) + plannedShares(store.db, row, { fd }));
@@ -230,36 +200,27 @@ function planShortfalls(rows, fd) {
   });
 }
 
-/** The pool drawn down month by month, with the month it runs dry named. */
 function runwayChart(forecast) {
   const { rows, available, dryMonth } = forecast;
-  /* The month the pool runs dry is the one thing the chart is drawn to
-     show, so the summary says it too: the sentence used to sit inside the
-     image, where children are presentational and nothing read it out. */
-  const summary = `Option pool remaining month by month: `
-    + rows.map((r) => `${monthLabel(r.month)} ${shares(r.remaining)}`).join(', ')
-    + (dryMonth ? `. The pool runs dry in ${monthLabel(dryMonth)}` : '');
+  const summary = '期权池逐月剩余份额：'
+    + rows.map((r) => `${monthLabel(r.month)} ${shares(r.remaining)} 股`).join('，')
+    + (dryMonth ? `。期权池预计将于 ${monthLabel(dryMonth)} 耗尽` : '');
   return el('div', {},
     el('div.month-chart', { role: 'img', 'aria-label': summary },
       monthColumns(rows, {
         fillOf: (r) => (available > 0 ? r.remaining / available : 0),
         describe: (r) => (r.short > 0
-          ? `${monthLabel(r.month)}: ${shares(r.short)} short`
-          : `${monthLabel(r.month)}: ${shares(r.remaining)} left`
-            + (r.granted > 0 ? `, ${shares(r.granted)} granted` : '')),
+          ? `${monthLabel(r.month)}：缺口 ${shares(r.short)} 股`
+          : `${monthLabel(r.month)}：剩余 ${shares(r.remaining)} 股`
+            + (r.granted > 0 ? `，当月预计授予 ${shares(r.granted)} 股` : '')),
       }),
       monthAxis(rows)),
     dryMonth
       ? el('p.small.warn', { style: { marginTop: '8px' } },
-        `The pool runs dry in ${monthLabel(dryMonth)}.`)
+        `期权池预计将于 ${monthLabel(dryMonth)} 耗尽。`)
       : null);
 }
 
-/**
- * The card: the planned roles, and the runway they leave the pool.
- * `onCover` is offered when the plan needs more shares than the pool has -
- * the round model uses it to fill its own top-up field.
- */
 export function hiringPlanCard({ onCover = null } = {}) {
   const plan = store.hiring;
   const forecast = poolForecast(store.db, plan, {
@@ -268,96 +229,80 @@ export function hiringPlanCard({ onCover = null } = {}) {
 
   const addBtn = el('button.btn.btn-ghost', {
     html: icon('plus', 15, 2.2), onclick: () => openHireForm(),
-  }, ' Add role');
+  }, ' 添加岗位');
 
   if (!plan.length) {
     return el('div.card', { style: { marginTop: '16px' } },
       el('div.card-head', {},
         el('div', {},
-          el('h2.card-title', {}, 'Hiring plan'),
-          el('p.card-sub', {}, 'What the next year and a half of hiring needs from the pool')),
+          el('h2.card-title', {}, '招聘期权计划'),
+          el('p.card-sub', {}, '测算未来 18 个月招聘对期权池的消耗需求')),
         addBtn),
       emptyState({
         icon: 'briefcase',
-        title: 'No planned grants yet',
-        text: 'Add the roles you expect to hire and their grant sizes. The pool is drawn down '
-          + 'month by month against them, so the top-up your next round needs is a number '
-          + 'rather than a guess.',
-        cta: 'Add a role',
+        title: '暂无招聘授予规划',
+        text: '添加计划招聘的岗位及预计授予规模，系统将按月推演期权池余量，帮助您精准测算下一轮融资所需的期权池扩容比例。',
+        cta: '添加规划岗位',
         onCta: () => openHireForm(),
       }));
   }
 
   const summary = forecast.shortfall > 0
-    ? `${shares(forecast.available)} unallocated today; the plan needs ${shares(forecast.planned)}. `
-      + `${shares(forecast.shortfall)} short.`
-    : `${shares(forecast.available)} unallocated today; the plan needs ${shares(forecast.planned)}. `
-      + `${shares(forecast.available - forecast.planned)} would be left over.`;
-  /* With several plans the aggregate can cover the whole plan while the one
-     plan the grants would actually come from cannot: each plan's own draw
-     against its own available shares, named where it falls short. */
-  /* Measured once for the card: every percentage row is sized against the
-     same fully diluted count, and each call rebuilds the plan balances over
-     the whole register - a hundred rows cost a hundred passes per render. */
+    ? `当前可用未分配份额 ${shares(forecast.available)} 股；招聘计划共需 ${shares(forecast.planned)} 股，存在 ${shares(forecast.shortfall)} 股缺口。`
+    : `当前可用未分配份额 ${shares(forecast.available)} 股；招聘计划共需 ${shares(forecast.planned)} 股，预计结余 ${shares(forecast.available - forecast.planned)} 股。`;
   const fd = fullyDiluted(store.securities, store.company);
   const perPlan = plansOf(store.company).length > 1 ? planShortfalls(plan, fd) : [];
 
   return el('div.card', { style: { marginTop: '16px' } },
     el('div.card-head', {},
       el('div', {},
-        el('h2.card-title', {}, 'Hiring plan'),
-        el('p.card-sub', {}, 'What the next year and a half of hiring needs from the pool')),
+        el('h2.card-title', {}, '招聘期权计划'),
+        el('p.card-sub', {}, '测算未来 18 个月招聘对期权池的消耗需求')),
       addBtn),
 
     el('div.table-wrap', {
-      tabindex: 0, role: 'region', 'aria-label': 'Hiring plan table',
+      tabindex: 0, role: 'region', 'aria-label': '招聘期权计划表',
       style: { border: 'none', marginBottom: '12px' },
     },
       el('table.data', { style: { minWidth: '520px' } },
         el('thead', {}, el('tr', {},
-          el('th', { scope: 'col' }, 'Role'),
-          el('th.num', { scope: 'col' }, 'Hires'),
-          el('th.num', { scope: 'col' }, 'Per hire'),
-          el('th.num', { scope: 'col' }, 'Total'),
-          el('th', { scope: 'col' }, 'Starts'),
-          el('th', { scope: 'col' }, el('span.visually-hidden', {}, 'Actions')))),
+          el('th', { scope: 'col' }, '岗位'),
+          el('th.num', { scope: 'col' }, '人数'),
+          el('th.num', { scope: 'col' }, '人均授予'),
+          el('th.num', { scope: 'col' }, '小计股数'),
+          el('th', { scope: 'col' }, '预计入职'),
+          el('th', { scope: 'col' }, el('span.visually-hidden', {}, '操作')))),
         el('tbody', {}, plan.map((row) => {
           const per = plannedShares(store.db, { ...row, headcount: 1 }, { fd });
           const named = row.planId ? plansOf(store.company).find((p) => p.id === row.planId && planAccepts(p, 'option')) : null;
           return el('tr', {},
             el('td', {},
               el('div', { style: { fontWeight: '570' } }, row.role),
-              /* Which plan the grants come from, once the answer is not the
-                 only one: a row naming a plan says which, a row naming none
-                 says it takes the default. */
               plansOf(store.company).length > 1
-                ? el('div.small.muted', {}, named ? named.name : `${defaultPlan()?.name || 'No open plan'} (default)`)
+                ? el('div.small.muted', {}, named ? named.name : `${defaultPlan()?.name || '无有效计划'}（默认）`)
                 : null),
             el('td.num', {}, String(row.headcount)),
             el('td.num', {}, row.sizeMode === 'pct'
               ? el('div', {},
-                // At its stored precision, as the sheet opens it: a 0.125% row read "0.13%" here.
                 el('div', {}, `${percentValue(row.pct)}%`),
                 el('div.small.muted', {}, shares(per)))
               : shares(per)),
             el('td.num', {}, shares(plannedShares(store.db, row, { fd }))),
             el('td', { style: { whiteSpace: 'nowrap' } }, row.startMonth
               ? monthLabel(row.startMonth)
-              : el('span.small.muted', {}, 'unscheduled')),
+              : el('span.small.muted', {}, '暂未排期')),
             el('td', { style: { textAlign: 'right', whiteSpace: 'nowrap' } },
               el('button.btn.btn-ghost', {
-                title: 'Issue a real grant from this planned one',
-                // One "Grant" per planned role; the edit and remove buttons
-                // beside it already name the role.
-                'aria-label': `Grant ${row.role}`,
+                title: '按此岗位规划签发正式期权',
+                'aria-label': `签发 ${row.role} 期权`,
                 onclick: () => grantFromPlan(row),
-              }, 'Grant'),
+              }, '签发'),
               el('button.icon-btn', {
-                html: icon('pencil', 16, 2), 'aria-label': `Edit ${row.role}`,
+                html: icon('pencil', 16, 2), 'aria-label': `编辑 ${row.role}`,
                 onclick: () => openHireForm(row),
               }),
               el('button.icon-btn', {
-                html: icon('trash', 16, 2), 'aria-label': `Remove ${row.role}`,
+                html: icon('trash', 16, 2), 'aria-label': `移除 ${row.role}`,
                 onclick: () => removeHire(row),
               })));
         })))),
@@ -366,25 +311,20 @@ export function hiringPlanCard({ onCover = null } = {}) {
     el('p.small.muted', { style: { marginTop: '10px' } }, summary),
     perPlan.map((x) => el(`p.small.${x.short > 0 ? 'warn' : 'muted'}`, {},
       x.short > 0
-        ? `${x.plan.name}: ${shares(x.planned)} planned against ${shares(x.available)} available, ${shares(x.short)} short.`
-        : `${x.plan.name}: ${shares(x.planned)} planned against ${shares(x.available)} available.`)),
+        ? `${x.plan.name}：规划 ${shares(x.planned)} 股，可用 ${shares(x.available)} 股，缺口 ${shares(x.short)} 股。`
+        : `${x.plan.name}：规划 ${shares(x.planned)} 股，可用 ${shares(x.available)} 股。`)),
     forecast.unscheduled > 0
       ? el('p.small.muted', {},
-        `${shares(forecast.unscheduled)} of the plan is unscheduled or already due, so it is drawn in the first month.`)
+        `计划中有 ${shares(forecast.unscheduled)} 股尚未排期或已到期，已计入首月消耗。`)
       : null,
-    /* The shortfall is measured against the whole plan, and a role starting
-       past the months shown is in it without a column of its own - so the
-       last column's "short" figure read smaller than the line above with
-       nothing to say where the difference was. */
     forecast.beyond > 0 && forecast.rows.length
       ? el('p.small.muted', {},
-        `${shares(forecast.beyond)} of the plan starts after ${monthLabel(forecast.rows[forecast.rows.length - 1].month)}, `
-        + 'past the months shown, and is counted in the shortfall.')
+        `计划中有 ${shares(forecast.beyond)} 股的入职月份晚于 ${monthLabel(forecast.rows[forecast.rows.length - 1].month)}（超出当前图表范围），已一并计入总缺口。`)
       : null,
     forecast.shortfall > 0 && onCover
       ? el('div.row.row-end', { style: { marginTop: '10px' } },
         el('button.btn.btn-ghost', {
           onclick: () => onCover(forecast),
-        }, `Cover the shortfall in the round model`))
+        }, '在融资模拟中补足缺口'))
       : null);
 }

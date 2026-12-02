@@ -16,32 +16,27 @@ export function openWarrantActions(warrant) {
     - warrantExercised(warrant, store.securities));
   const expired = !!warrant.expires && warrant.expires < today;
   const latest = expired ? warrant.expires : today;
-  /* An expired warrant opens on cancelling what is left, dated the expiry:
-     the usual end of a lapsed warrant, and what settles its needs-attention
-     item. Opened on a full exercise instead, one press issued a certificate
-     for every right the row had just called lapsed. */
   const operation = el('select.input', {},
-    el('option', { value: 'exercise', selected: !expired }, 'Record cash exercise'),
-    el('option', { value: 'cancel', selected: expired }, 'Cancel unexercised rights'));
+    el('option', { value: 'exercise', selected: !expired }, '记录现金行权'),
+    el('option', { value: 'cancel', selected: expired }, '注销未行权份额'));
   const date = el('input.input', { type: 'date', required: true,
     min: warrant.date || '', max: warrant.expires || '', value: latest < warrant.date ? warrant.date : latest });
   const quantity = el('input.input', { type: 'text', inputmode: 'numeric', required: true,
     autocomplete: 'off', value: amountValue(available) });
   const summary = el('p.small.muted', { role: 'status' });
-  // The certificate lands in the warrant's own class; said here when that takes it past the charter.
   const overrun = authorizedWarning();
-  const save = el('button.btn.btn-primary', { type: 'submit', disabled: available === 0 }, 'Record exercise');
+  const save = el('button.btn.btn-primary', { type: 'submit', disabled: available === 0 }, '记录行权');
   const update = () => {
-    save.textContent = operation.value === 'exercise' ? 'Record exercise' : 'Cancel rights';
+    save.textContent = operation.value === 'exercise' ? '记录行权' : '注销份额';
     const exercising = operation.value === 'exercise' && available > 0;
     overrun.sync(store.db, warrant.classId, exercising ? Math.max(0, parseNum(quantity.value) || 0) : 0);
     if (available === 0) {
-      summary.textContent = 'Every right on this warrant has been exercised or cancelled.';
+      summary.textContent = '该认股权证的全部份额均已行权或注销。';
       return;
     }
     summary.textContent = operation.value === 'exercise'
-      ? `${money(Math.max(0, parseNum(quantity.value) || 0) * warrant.strike)} exercise cost. A linked share certificate will be issued.`
-      : 'Cancelled rights leave the fully diluted count on this date. Earlier snapshots retain them.';
+      ? `行权总价 ${money(Math.max(0, parseNum(quantity.value) || 0) * warrant.strike)}，系统将自动签发关联的持股凭证。`
+      : '注销后的认股权证份额将于该日起移出完全稀释股本，此前日期的历史快照仍予保留。';
   };
   operation.addEventListener('change', update);
   quantity.addEventListener('input', update);
@@ -51,7 +46,7 @@ export function openWarrantActions(warrant) {
     event.preventDefault();
     const n = parseNum(quantity.value);
     if (!Number.isSafeInteger(n) || n <= 0 || n > available) {
-      flagInvalid(quantity, available === 1 ? 'Only 1 share is left to record' : `Enter between 1 and ${shares(available)} whole shares`);
+      flagInvalid(quantity, available === 1 ? '当前仅剩 1 股可操作' : `请输入 1 至 ${shares(available)} 之间的整数股数`);
       quantity.focus(); return;
     }
     save.disabled = true; error.hidden = true;
@@ -60,33 +55,32 @@ export function openWarrantActions(warrant) {
       const result = await (action === 'exercise'
         ? store.exerciseWarrant(warrant.id, { quantity: n, date: date.value })
         : store.cancelWarrant(warrant.id, { quantity: n, date: date.value }));
-      store.logActivity(`${shares(n)} warrant ${n === 1 ? 'share' : 'shares'} ${action === 'exercise' ? 'exercised' : 'cancelled'} on ${warrant.label}`, 'check');
-      toast(action === 'exercise' ? 'Warrant exercised and shares issued' : 'Warrant rights cancelled',
-        action === 'cancel' ? { action: { label: 'Undo', onClick: async () => {
-          try { await result.undo(); toast('Cancellation undone'); }
+      store.logActivity(`${warrant.label} 已${action === 'exercise' ? '行权' : '注销'} ${shares(n)} 股认股权证`, 'check');
+      toast(action === 'exercise' ? '认股权证已行权并签发持股凭证' : '认股权证份额已注销',
+        action === 'cancel' ? { action: { label: '撤销', onClick: async () => {
+          try { await result.undo(); toast('已撤销注销'); }
           catch (err) {
-            toast(isRefusal(err) ? err.message : 'Couldn’t undo. Check your connection',
+            toast(isRefusal(err) ? err.message : '撤销失败，请检查网络连接',
               { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
           }
         } } } : {});
       modal.close();
     } catch (err) {
       console.error(err);
-      // The store's own sentence when it declined; a failed write is a connection problem, not a rule.
-      error.textContent = isRefusal(err) ? err.message : 'Couldn’t save. Check your connection';
+      error.textContent = isRefusal(err) ? err.message : '保存失败，请检查网络连接';
       error.hidden = false; save.disabled = false;
     }
   } },
-  el('p.confirm-message', {}, `${countLabel(warrantRemaining(warrant, store.securities, today), 'right')} outstanding today. `
-    + `${shares(warrantExercised(warrant, store.securities))} exercised; ${shares(warrant.cancelled || 0)} cancelled.`),
+  el('p.confirm-message', {}, `截至今日尚余 ${countLabel(warrantRemaining(warrant, store.securities, today), '份权益')}有效；`
+    + `已行权 ${shares(warrantExercised(warrant, store.securities))} 股，已注销 ${shares(warrant.cancelled || 0)} 股。`),
   expired
-    ? el('p.small.muted', {}, 'Expired rights are excluded from current ownership. Cancelling what is left, dated the expiration, settles the needs-attention item; an exercise that happened before the expiration can still be recorded.') : null,
-  field('Action', operation),
-  el('div.form-grid', {}, field('Transaction date', date), field('Warrant shares', quantity)),
+    ? el('p.small.muted', {}, '已过期的认股权证不计入当前持股比例。以到期日为基准注销剩余份额可结清待办事项；如实际行权发生在到期日前，仍可补录行权记录。') : null,
+  field('操作类型', operation),
+  el('div.form-grid', {}, field('交易日期', date), field('认股权证股数', quantity)),
   summary, overrun.node, error,
   el('div.row.row-end', {},
     el('button.btn.btn-ghost', { type: 'button', onclick: () => {
       modal.close(); openSecurityForm({ existing: store.security(warrant.id) });
-    } }, 'Edit terms'), save));
-  const modal = openModal({ title: `Manage ${warrant.label}`, content: form });
+    } }, '编辑条款'), save));
+  const modal = openModal({ title: `管理 ${warrant.label}`, content: form });
 }

@@ -32,7 +32,7 @@ export function foldRows(rows, max = MAX_SLOTS) {
   const head = rows.filter((_, i) => kept.has(i)).map((r, i) => ({ ...r, color: slotColor(i) }));
   const tail = rows.filter((_, i) => !kept.has(i));
   head.push({
-    name: `Other (${tail.length})`,
+    name: `其他（${tail.length} 项）`,
     shares: tail.reduce((a, r) => a + r.shares, 0),
     pct: tail.reduce((a, r) => a + r.pct, 0),
     color: 'var(--series-mute)',
@@ -48,14 +48,14 @@ export function foldRows(rows, max = MAX_SLOTS) {
  * which are money and are not ownership.
  * Returns a DOM node: stacked bar + legend.
  */
-export function ownershipChart(rows, { formatValue = shares, label = 'Ownership' } = {}) {
-  if (!rows.length) return el('p.muted.small', {}, 'Nothing issued yet.');
+export function ownershipChart(rows, { formatValue = shares, label = '持股比例' } = {}) {
+  if (!rows.length) return el('p.muted.small', {}, '尚未发行任何股份。');
   const series = foldRows(rows);
 
   const bar = el('div.own-bar', { role: 'img', 'aria-label': seriesSummary(label, series) },
     series.map((r) => el('span.own-seg', {
       style: { flexGrow: String(Math.max(r.pct, 0.004) * 1000), background: r.color },
-      title: `${r.name}: ${pct(r.pct)}`,
+      title: `${r.name}：${pct(r.pct)}`,
     }))
   );
 
@@ -76,5 +76,5 @@ export function ownershipChart(rows, { formatValue = shares, label = 'Ownership'
 }
 
 function seriesSummary(label, series) {
-  return `${label}: ` + series.map((r) => `${r.name} ${pct(r.pct)}`).join(', ');
+  return `${label}：` + series.map((r) => `${r.name} ${pct(r.pct)}`).join('，');
 }

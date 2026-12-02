@@ -66,17 +66,10 @@ export function openCloseRound(opts) {
     step: 'setup',
     date: openingDate,
     classChoice: existing ? existing.id : NEW_CLASS,
-    className: terms.name?.trim() || 'Series A Preferred',
+    className: terms.name?.trim() || 'A 轮优先股',
     liquidationMultiple: '1',
     participating: false,
-    /* The first row starts on "+ New investor…", same as added rows. Round
-       leads are usually new to the cap table, and preselecting whoever
-       happens to be first - typically a founder - would issue them the whole
-       round if the default went unnoticed. */
     investors: [
-      /* The elected pro-rata checks come first, each locked to its holder and
-         amount: they were confirmed in the model, and the store refuses a
-         close that changes them. The rest of the round is one open row. */
       ...(result.financing?.allocations || []).filter((a) => a.elected > 0).map((a) => ({
         key: uid(), stakeholderId: a.stakeholderId, newName: '', newKind: 'investor',
         amount: amountValue(a.elected), rightIds: [a.rightId],
@@ -86,14 +79,8 @@ export function openCloseRound(opts) {
         amount: amountValue(result.financing?.remaining ?? terms.investment),
       }] : []),
     ],
-    /* The plan the pool top-up lands in: the most recently adopted open plan,
-       or the one plan there is. A round tops up one reserve, once. */
     topUpPlanId: defaultTopUpPlan(openingDate)?.id || '',
   };
-  /* The plans that can take a top-up on the closing day: open, and not past
-     their expiry - an expired plan accepts no award dated after that day, so
-     a top-up into it could never be granted (the store refuses it, as the
-     reserve transfer does). Proposed by default, the picker offered one. */
   function openPlans(date = state.date) {
     return plansOf(store.company).filter((p) => planIsOpen(p) && !(p.expires && date > p.expires));
   }
@@ -101,25 +88,13 @@ export function openCloseRound(opts) {
     return [...openPlans(date)].sort((a, b) => (b.adopted || '').localeCompare(a.adopted || ''))[0] || null;
   }
 
-  /* Dated cap and dividend terms for a class the round creates. */
   const negotiated = preferredTermsEditor(null, { date: state.date });
   const body = el('div');
-  const modal = openModal({ title: `Close ${terms.name?.trim() || 'this round'}`, content: body, wide: true });
+  const modal = openModal({ title: `交割 ${terms.name?.trim() || '本轮融资'}`, content: body, wide: true });
 
-  /* The cap table the round was modeled against. A toast's Undo is pressable
-     while this sheet is up, and a record it puts back (a deleted SAFE, say)
-     or takes away changes the price the model settled on and the conversions
-     it lists - but `result` was computed before the sheet opened and would
-     have been written as it stood. The departure flow re-plans at its
-     confirm for the same reason; here the plan is the caller's, so a moved
-     cap table sends the user back to model it again. Judged by the same
-     fingerprint the store holds the close to (see capTableDigest): a
-     hand-picked list of fields left the holders out, so a holder renamed in
-     another tab passed this check and met the store's refusal at the last
-     press, worded for a saved scenario nobody had saved. */
   function capTableMoved() {
     if (capTableDigest(store.db) === basisDigest) return false;
-    toast('The cap table changed while this round was being closed. Model it again before closing', { icon: 'alert' });
+    toast('交割期间股权架构表已变更，请重新模拟后再执行交割', { icon: 'alert' });
     modal.close();
     return true;
   }
@@ -160,26 +135,21 @@ export function openCloseRound(opts) {
         pricePerShare: c.price,
         label: c.label,
         kind: c.kind,
-        name: store.stakeholder(c.stakeholderId)?.name || 'Unknown holder',
+        name: store.stakeholder(c.stakeholderId)?.name || '未知持股人',
       };
     })
     .filter((c) => c.quantity > 0);
 
-  /* The instruments the round would convert that did not yet exist on the
-     closing date. A convertible converts into the round that priced it, so a
-     round closing before one was signed is not that round - the model, which
-     knows nothing about dates, offers them all whatever date is typed here. */
   const prematureConversions = () => conversionPlan()
     .map((c) => store.security(c.securityId))
     .filter((s) => s && s.date && s.date > state.date);
 
-  /** "1 SAFE", "2 SAFEs and 1 note" - what is actually converting, counted. */
   const convertingSummary = (list) => {
     const count = (kind, word) => {
       const n = list.filter((c) => c.kind === kind).length;
-      return n ? `${n} ${word}${n === 1 ? '' : 's'}` : null;
+      return n ? `${n} 份 ${word}` : null;
     };
-    return [count('safe', 'SAFE'), count('note', 'note')].filter(Boolean).join(' and ');
+    return [count('safe', 'SAFE'), count('note', '可转债')].filter(Boolean).join('和 ');
   };
 
   /**
@@ -224,32 +194,24 @@ export function openCloseRound(opts) {
    * the terms refuse is declined here, with the reason, and the old one kept.
    */
   function remodel(date) {
-    /* The store's split guard, applied where the date is typed: the review
-       otherwise rendered a pre-split date's figures in that day's units and
-       the refusal came at the last press. */
     const split = (store.company.splits || []).find((sp) => sp.date > date);
     if (split) {
-      return `Closing before the ${split.num}-for-${split.den} split of ${dateLong(split.date)} is unsupported. Close on or after the split, or restore the table before it.`;
+      return `不支持在 ${dateLong(split.date)} 的 ${split.num}:${split.den} 拆股之前完成交割。请在拆股当天或之后交割，或先恢复至拆股前快照。`;
     }
-    // And its sibling for a down round recorded after the day - see adjustedAfter.
     const adjusted = adjustedAfter(store.db, date);
     if (adjusted) {
-      return `Closing before the anti-dilution adjustment of ${dateLong(adjusted.date)} is unsupported. Close on or after the round that adjusted ${adjusted.cls?.name || 'the class'}, or restore the table before it.`;
+      return `不支持在 ${dateLong(adjusted.date)} 反稀释调整之前完成交割。请在调整 ${adjusted.cls?.name || '该股份类别'} 的轮次当天或之后交割，或先恢复至此前快照。`;
     }
     const inputs = result.modelInputs
       ? { ...result.modelInputs, asOf: date }
       : { preMoney: terms.preMoney, investment: terms.investment, poolPct: terms.poolPct, asOf: date };
     const next = modelRound(store.db, inputs);
     if (!next?.pps || next.unsupported || next.overclaim || next.valueClaim || next.unpriceable) {
-      return next?.unsupported || 'The round cannot be priced on that date. Model it again from Round modeling.';
+      return next?.unsupported || '该日期下无法为本轮融资定价，请返回“融资模拟”重新测算。';
     }
-    /* Dated before a round already on the books, the model reads that
-       round's instruments as live again and lists them converting (see
-       convertedAfter). The store refuses to convert one twice, but it said so
-       at the last press, after the review had listed the conversion. */
     const reopened = convertedAfter(next, date, store.db);
     if (reopened) {
-      return `${reopened.label} converted on ${dateLong(reopened.convertedAt)}, after ${dateLong(date)}, so this round cannot be the one it converts into. Close on or after that round, or restore the table before it.`;
+      return `${reopened.label} 已于 ${dateLong(reopened.convertedAt)} 完成转股（晚于 ${dateLong(date)}），因此无法转入本轮。请在对应轮次当天或之后交割，或先恢复至此前快照。`;
     }
     result = next;
     state.date = date;
@@ -292,8 +254,7 @@ export function openCloseRound(opts) {
     const latestAdjustment = store.securities.filter((s) => s.antiDilution === true && s.date).map((s) => s.date).sort().at(-1);
     const floor = [latestSplit?.date, latestAdjustment].filter(Boolean).sort().at(-1);
     const dateInput = el('input.input', {
-      type: 'date', value: state.date, 'aria-label': 'Closing date',
-      // The picker's own floor matches the split and adjustment guards below.
+      type: 'date', value: state.date, 'aria-label': '交割日期',
       ...(floor ? { min: floor } : {}),
       onchange: (e) => {
         const refused = remodel(e.target.value || todayISO());
@@ -302,11 +263,7 @@ export function openCloseRound(opts) {
           flagInvalid(dateInput, refused);
           return toast(refused, { icon: 'alert' });
         }
-        /* A cleared field closes on today: said in the field too, which
-           otherwise stayed blank while the terms' dates and the review
-           followed a day nobody could see. */
         e.target.value = state.date;
-        // The price is the model's, and the model just moved with the date.
         priceValue.textContent = sharePrice(result.pps);
         postMoneyValue.textContent = moneyWhole(result.postMoney);
         negotiated.follow(state.date);
@@ -315,112 +272,91 @@ export function openCloseRound(opts) {
         renderRemainder();
       },
     });
-    /* The convertibles the closing day leaves out: an instrument signed after
-       the date was not on that day's table, so the model converts nothing of
-       it and the review lists no row for it. Absent rows are easy to read
-       past when the rounds page had shown the conversion a moment earlier, so
-       the ones left outstanding are named under the date. */
     const laterLine = el('p.field-hint', { role: 'status' });
     const syncLater = () => {
       const later = convertibles(store.securities).filter((s) => s.date && s.date > state.date).map((s) => s.label);
       laterLine.textContent = later.length
-        ? `${later.join(', ')} ${later.length === 1 ? 'is' : 'are'} dated after ${dateLong(state.date)} and ${later.length === 1 ? 'stays' : 'stay'} outstanding; `
-          + `${later.length === 1 ? 'it converts' : 'they convert'} in a round closed on or after ${later.length === 1 ? 'its' : 'their'} date.`
+        ? `${later.join('、')} 签发于 ${dateLong(state.date)} 之后，本次仍将保持未转股状态，须在其签发当日或之后交割的轮次中转股。`
         : '';
       laterLine.style.display = later.length ? '' : 'none';
     };
     syncLater();
 
     const classSelect = el('select.select', {
-      'aria-label': 'Share class for this round',
-      /* Only the new-class fields depend on this choice, so they toggle in
-         place. Rebuilding the step - the pattern a step swap uses - took the
-         select the user was in with it, scrolled the sheet to the top and
-         dropped focus on the dialog box, once per option tried. */
+      'aria-label': '本轮股份类别',
       onchange: (e) => { state.classChoice = e.target.value; syncNewClass(); },
     },
-      el('option', { value: NEW_CLASS, selected: state.classChoice === NEW_CLASS }, '+ New preferred class…'),
+      el('option', { value: NEW_CLASS, selected: state.classChoice === NEW_CLASS }, '+ 新增优先股类别…'),
       preferred.map((c) => el('option', { value: c.id, selected: state.classChoice === c.id }, c.name)));
 
     const multipleInput = textInput({
-      value: state.liquidationMultiple, inputmode: 'decimal', 'aria-label': 'Liquidation multiple',
+      value: state.liquidationMultiple, inputmode: 'decimal', 'aria-label': '清算优先倍数',
       oninput: (e) => { state.liquidationMultiple = e.target.value; },
     });
     const classNameInput = textInput({
-      value: state.className, maxlength: 80, 'aria-label': 'Class name',
+      value: state.className, maxlength: 80, 'aria-label': '股份类别名称',
       oninput: (e) => { state.className = e.target.value; },
     });
     const newClassFields = el('div', {},
-      field('Class name', classNameInput),
+      field('股份类别名称', classNameInput),
       el('div.form-grid', {},
-        field('Liquidation preference (x)', multipleInput, 'Standard is 1x'),
-        field('Participation',
+        field('清算优先倍数（x）', multipleInput, '常见标准为 1x'),
+        field('参与分配权',
           el('label.check-row', {},
             el('input', {
               type: 'checkbox', checked: state.participating,
               onchange: (e) => { state.participating = e.target.checked; },
             }),
-            el('span', {}, 'Participating')))),
+            el('span', {}, '参与剩余分配')))),
       negotiated.node);
     const syncNewClass = () => {
       newClassFields.style.display = state.classChoice === NEW_CLASS ? '' : 'none';
     };
     syncNewClass();
 
-    /* Where the top-up goes, when the model asks for one and there is more
-       than one open plan to put it in. With one plan there is nothing to
-       choose; with none the model's top-up has nowhere to land. Rebuilt when
-       the closing date re-models the round: built once, the picker and its
-       figure stayed after a date that asked for no top-up, and a date that
-       did ask for one after opening without it had no picker at all. */
     const topUpField = el('div');
     const syncTopUp = () => {
       const plans = openPlans();
       if (!(result.poolAdd > 0) || plans.length <= 1) { topUpField.replaceChildren(); return; }
       if (!plans.some((p) => p.id === state.topUpPlanId)) state.topUpPlanId = defaultTopUpPlan()?.id || plans[0].id;
       const planSelect = el('select.select', {
-        'aria-label': 'Plan the pool top-up goes into',
+        'aria-label': '期权池扩容注入计划',
         onchange: (e) => { state.topUpPlanId = e.target.value; },
       }, plans.map((p) => el('option', { value: p.id, selected: p.id === state.topUpPlanId }, p.name)));
-      topUpField.replaceChildren(field('Pool top-up goes into', el('div.select-wrap', {}, planSelect),
-        `The model adds ${fmtShares(result.poolAdd)} to the reserve. Every other plan keeps its own`));
+      topUpField.replaceChildren(field('期权池扩容注入计划', el('div.select-wrap', {}, planSelect),
+        `模型将为该计划新增 ${fmtShares(result.poolAdd)} 股预留份额，其余计划保持不变`));
     };
     syncTopUp();
 
-    // A live region: it changes under every keystroke in the amounts, and said nothing to a screen reader.
     const remainderLine = el('p.field-hint', { role: 'status' });
     const remainderText = () => {
       const left = terms.investment - allocated();
       return Math.abs(left) <= ALLOCATION_TOLERANCE
-        ? `All ${moneyWhole(terms.investment)} allocated.`
+        ? `全部 ${moneyWhole(terms.investment)} 融资额已分配完毕。`
         : left > 0
-          ? `${moneyWhole(left)} of ${moneyWhole(terms.investment)} still unallocated.`
-          : `${moneyWhole(-left)} over the modeled ${moneyWhole(terms.investment)}.`;
+          ? `尚有 ${moneyWhole(left)} 未分配（总融资额 ${moneyWhole(terms.investment)}）。`
+          : `超出模型融资额 ${moneyWhole(terms.investment)} 达 ${moneyWhole(-left)}。`;
     };
 
     const rows = el('div.investor-rows');
     const renderRows = () => {
       append(clear(rows), state.investors.map((r, i) => {
         const holderSelect = el('select.select', {
-          'aria-label': `Investor ${i + 1}`, disabled: !!r.rightIds?.length,
+          'aria-label': `投资方 ${i + 1}`, disabled: !!r.rightIds?.length,
         },
           store.stakeholders.map((h) => el('option', { value: h.id, selected: h.id === r.stakeholderId }, holderOptionLabel(h))),
-          el('option', { value: NEW_HOLDER, selected: r.stakeholderId === NEW_HOLDER }, '+ New investor…'));
+          el('option', { value: NEW_HOLDER, selected: r.stakeholderId === NEW_HOLDER }, '+ 新增投资方…'));
 
         const nameInput = textInput({
-          value: r.newName, placeholder: 'Investor name', maxlength: 120,
-          'aria-label': `New investor ${i + 1} name`,
+          value: r.newName, placeholder: '投资方名称', maxlength: 120,
+          'aria-label': `新投资方 ${i + 1} 名称`,
           oninput: (e) => { r.newName = e.target.value; },
         });
 
-        /* The picker stays put and the new-holder fields appear underneath it,
-           rather than replacing it: swapping the select out would strand
-           anyone who picked "+ New investor…" by mistake, since the first row
-           can't be removed either. */
         const newHolderFields = el('div.investor-new', {},
           nameInput,
           el('div.select-wrap', {}, el('select.select', {
-            'aria-label': `New investor ${i + 1} type`,
+            'aria-label': `新投资方 ${i + 1} 类型`,
             onchange: (e) => { r.newKind = e.target.value; },
           }, STAKEHOLDER_KINDS.map((k) => el('option', { value: k.value, selected: k.value === r.newKind }, k.label)))));
         const syncNewHolder = () => {
@@ -436,7 +372,7 @@ export function openCloseRound(opts) {
         const amountInput = textInput({
           className: 'input investor-amount',
           value: r.amount, inputmode: 'numeric', placeholder: '1,000,000',
-          'aria-label': `Investment amount ${i + 1} (${currencySymbol()})`, readOnly: !!r.rightIds?.length,
+          'aria-label': `投资方 ${i + 1} 出资金额（${currencySymbol()}）`, readOnly: !!r.rightIds?.length,
           oninput: (e) => {
             r.amount = e.target.value;
             renderRemainder();
@@ -448,18 +384,12 @@ export function openCloseRound(opts) {
           amountInput,
           el('button.icon-btn', {
             type: 'button', html: icon('trash', 16, 2),
-            'aria-label': `Remove investor ${i + 1}`,
+            'aria-label': `移除投资方 ${i + 1}`,
             disabled: state.investors.length === 1 || !!r.rightIds?.length,
             onclick: () => {
               state.investors = state.investors.filter((x) => x.key !== r.key);
               renderRows();
               renderRemainder();
-              /* The button that was just pressed went with its row, so focus
-                 would drop to the document body mid-list. It moves to the
-                 remove button that took this row's place, or the last one if
-                 this was the bottom row; when a single row is left its own
-                 button is disabled, and Add investor is then the nearest
-                 thing that can hold focus at all. */
               const left = [...rows.querySelectorAll('.icon-btn:enabled')];
               (left[Math.min(i, left.length - 1)] || addBtn).focus();
             },
@@ -476,10 +406,8 @@ export function openCloseRound(opts) {
     renderRemainder();
 
     const nextBtn = el('button.btn.btn-primary.btn-block', { type: 'submit', style: { padding: '12px' } },
-      'Review the close');
+      '核对交割清单');
 
-    /* Named because a removed row hands focus here when nothing else in the
-       list can take it. */
     const addBtn = el('button.btn.btn-ghost', {
       type: 'button', html: icon('plus', 14, 2.2), style: { marginTop: '8px' },
       onclick: () => {
@@ -488,11 +416,9 @@ export function openCloseRound(opts) {
         }];
         renderRows();
         renderRemainder();
-        /* The row was asked for to be filled in, so its first control takes
-           focus; left on the button, the next Tab skipped the new row. */
         rows.lastElementChild?.querySelector('select, input')?.focus();
       },
-    }, ' Add investor');
+    }, ' 添加投资方');
 
     const form = el('form', {
       onsubmit: (e) => {
@@ -501,29 +427,23 @@ export function openCloseRound(opts) {
         if (state.classChoice === NEW_CLASS && !state.className.trim()) {
           flagInvalid(classNameInput);
           classNameInput.focus();
-          return toast('Name the new share class', { icon: 'alert' });
+          return toast('请输入新股份类别的名称', { icon: 'alert' });
         }
-        /* A new class under a name already on the cap table is the twin
-           holderNamed guards against for investors, for the same reason. */
         const twinClass = state.classChoice === NEW_CLASS ? store.classes.find(sameName(state.className)) : null;
         if (twinClass) {
           flagInvalid(classNameInput);
           classNameInput.focus();
-          return toast(`${twinClass.name} is already a share class. `
-            + `${twinClass.kind === 'preferred' ? 'Pick it from the list, or name' : 'Name'} the new class differently`, { icon: 'alert' });
+          return toast(`“${twinClass.name}”已存在。`
+            + `${twinClass.kind === 'preferred' ? '请直接从上方列表选择，或' : '请'}使用其他类别名称`, { icon: 'alert' });
         }
         if (state.classChoice === NEW_CLASS) {
           const multiple = parseMultiple(state.liquidationMultiple);
           if (multiple === null || multiple < 0) {
             flagInvalid(multipleInput);
             multipleInput.focus();
-            return toast('Liquidation preference must be a number, like 1 or 1.5', { icon: 'alert' });
+            return toast('清算优先倍数须为数字，例如 1 或 1.5', { icon: 'alert' });
           }
         }
-        /* A row with an investor on it and no usable amount - blank, negative,
-           or "1.000.000" - dropped out of the plan without a word, and with
-           the first row pre-filled with the whole round the allocation still
-           balanced: the review showed one certificate for the whole round. */
         const unpriced = state.investors.find((r) => (r.stakeholderId !== NEW_HOLDER || r.newName.trim())
           && !(parseNum(r.amount) > 0));
         if (unpriced) {
@@ -531,37 +451,32 @@ export function openCloseRound(opts) {
           flagInvalid(input);
           input?.focus();
           const who = unpriced.stakeholderId === NEW_HOLDER
-            ? unpriced.newName.trim() : (store.stakeholder(unpriced.stakeholderId)?.name || 'this investor');
-          return toast(`Enter how much ${who} is investing, or remove the row`, { icon: 'alert' });
+            ? unpriced.newName.trim() : (store.stakeholder(unpriced.stakeholderId)?.name || '该投资方');
+          return toast(`请输入 ${who} 的出资金额，或移除该行`, { icon: 'alert' });
         }
         const plan = investorPlan();
         if (!plan.length) {
-          // Nothing on the list to flag, so the way to add a row takes focus.
           addBtn.focus();
-          return toast('Add at least one investor and their check size', { icon: 'alert' });
+          return toast('请至少添加一位投资方并填写出资金额', { icon: 'alert' });
         }
         const unnamed = plan.find((p) => !p.name);
         if (unnamed) {
-          // The empty name box, flagged and focused, like the amount above.
           const input = rows.querySelectorAll('.investor-row')[state.investors.indexOf(unnamed.row)]
             ?.querySelector('.investor-new input');
           flagInvalid(input);
           input?.focus();
-          return toast('Every new investor needs a name', { icon: 'alert' });
+          return toast('请为每位新增投资方填写名称', { icon: 'alert' });
         }
-        /* A new investor already in the picker beside them, or entered as
-           new on two rows at once - see holderNamed. Either way the close
-           would issue the round to two records of one investor. */
         const named = new Set();
         for (const p of plan) {
           if (p.row.stakeholderId !== NEW_HOLDER) continue;
           const key = p.name.toLowerCase();
           const twin = holderNamed(p.name, store.stakeholders);
           const message = twin
-            ? `${twin.name} is already on the cap table. Pick them from the list`
-            : named.has(key) ? `${p.name} is entered as a new investor twice. Combine the two rows` : null;
+            ? `${twin.name} 已在股权架构表中，请直接从列表中选择`
+            : named.has(key) ? `${p.name} 被重复添加为新投资方，请合并为同一行` : null;
           if (message) {
-            const input = rows.querySelector(`[aria-label="New investor ${state.investors.indexOf(p.row) + 1} name"]`);
+            const input = rows.querySelector(`[aria-label="新投资方 ${state.investors.indexOf(p.row) + 1} 名称"]`);
             flagInvalid(input);
             input?.focus();
             return toast(message, { icon: 'alert' });
@@ -573,43 +488,32 @@ export function openCloseRound(opts) {
           const input = rows.querySelectorAll('.investor-amount')[state.investors.indexOf(tooSmall.row)];
           flagInvalid(input);
           input.focus();
-          return toast(`${tooSmall.name} must receive at least one whole share. Adjust their allocation or remodel the round.`, { icon: 'alert' });
+          return toast(`${tooSmall.name} 至少须获配 1 股整数股份，请调整其出资额或重新测算本轮融资。`, { icon: 'alert' });
         }
         if (Math.abs(terms.investment - allocated()) > ALLOCATION_TOLERANCE) {
-          /* The remainder line already reads in the warn colour; the first
-             amount that can change is where the balancing starts, so it is
-             flagged and focused like every other refusal here - not the
-             elected check ahead of it, which is read-only and was flagged
-             for a shortfall it cannot make up. */
           const input = rows.querySelector('.investor-amount:not([readonly])') || rows.querySelector('.investor-amount');
           flagInvalid(input);
           input?.focus();
-          return toast('Allocate exactly the modeled investment before closing', { icon: 'alert' });
+          return toast('交割前须将全部模型融资额精确分配完毕', { icon: 'alert' });
         }
         const early = prematureConversions();
         if (early.length) {
           flagInvalid(dateInput);
           dateInput.focus();
-          return toast(`${early.map((s) => s.label).join(', ')} `
-            + `${early.length === 1 ? 'was' : 'were'} issued after ${dateLong(state.date)}, `
-            + 'so this round cannot be the one it converts into', { icon: 'alert' });
+          return toast(`${early.map((s) => s.label).join('、')} 签发于 ${dateLong(state.date)} 之后，无法在本轮完成转股`, { icon: 'alert' });
         }
-        /* A top-up with nowhere to go: the model reserved shares the close
-           cannot write. The plans page is where a plan is adopted. */
         if (result.poolAdd > 0 && !topUpPlan()) {
-          return toast(`The model tops the pool up by ${fmtShares(result.poolAdd)}, and no open plan can take it. `
-            + 'Adopt an equity plan under Share classes first, or model the round with no top-up', { icon: 'alert' });
+          return toast(`当前模型需扩容期权池 ${fmtShares(result.poolAdd)} 股，但暂无可接收扩容的有效激励计划。请先在“股份类别”下设立计划，或在模型中取消扩容`, { icon: 'alert' });
         }
         const destination = result.poolAdd > 0 ? topUpPlan() : null;
         if (destination?.adopted && state.date < destination.adopted) {
           flagInvalid(dateInput);
           dateInput.focus();
-          return toast(`${destination.name} was adopted on ${dateLong(destination.adopted)}, after this closing date, so it can’t take the top-up`, { icon: 'alert' });
+          return toast(`${destination.name} 设立于 ${dateLong(destination.adopted)}（晚于交割日期），无法接收本次扩容`, { icon: 'alert' });
         }
         try {
           state.preferredTerms = state.classChoice === NEW_CLASS ? negotiated.read({ participating: state.participating }) : undefined;
         } catch (err) {
-          // The editor flags the field at fault; the sheet takes focus there, as every refusal above does.
           negotiated.node.querySelector('[aria-invalid="true"]')?.focus();
           return toast(err.message, { icon: 'alert' });
         }
@@ -617,17 +521,17 @@ export function openCloseRound(opts) {
         render();
       },
     },
-      el('div.round-metric', {}, el('span', {}, 'Price per share'), priceValue),
-      el('div.round-metric', {}, el('span', {}, 'New money'), el('span.v', {}, moneyWhole(terms.investment))),
+      el('div.round-metric', {}, el('span', {}, '每股发行价'), priceValue),
+      el('div.round-metric', {}, el('span', {}, '本轮新增融资额'), el('span.v', {}, moneyWhole(terms.investment))),
       el('div.round-metric', { style: { marginBottom: '16px' } },
-        el('span', {}, 'Post-money valuation'), postMoneyValue),
+        el('span', {}, '投后估值'), postMoneyValue),
 
-      field('Closing date', dateInput, laterLine),
-      field('Share class', el('div.select-wrap', {}, classSelect)),
+      field('交割日期', dateInput, laterLine),
+      field('股份类别', el('div.select-wrap', {}, classSelect)),
       newClassFields,
       topUpField,
 
-      el('span.field-label', {}, 'Investors and check sizes'),
+      el('span.field-label', {}, '投资方与出资金额'),
       rows,
       addBtn,
       remainderLine,
@@ -657,7 +561,7 @@ export function openCloseRound(opts) {
       + adjustments.reduce((a, x) => a + x.shares, 0);
     const className = state.classChoice === NEW_CLASS
       ? state.className.trim()
-      : (store.shareClass(state.classChoice)?.name || 'the selected class');
+      : (store.shareClass(state.classChoice)?.name || '所选股份类别');
     const roundOverAuthorized = overAuthorizedRound(
       plan.reduce((a, p) => a + p.quantity, 0) + conversions.reduce((a, c) => a + c.quantity, 0));
     const rounding = plan.reduce((a, p) => a + p.amount - p.quantity * result.pps, 0);
@@ -666,17 +570,11 @@ export function openCloseRound(opts) {
       el('span', {}, left), el('span.v', {}, right));
 
     const confirmBtn = el('button.btn.btn-primary.btn-block', { style: { padding: '12px' } },
-      'Close the round');
-    /* Held with the confirm button while the close is in flight. Only the
-       button pressed was disabled, and the write takes two round trips (the
-       restore point, then the round) - long enough on a slow connection to
-       press Back, come forward again, and press a freshly built, enabled
-       "Close the round" that issued every new-money certificate a second
-       time and created the class twice. */
+      '确认交割本轮融资');
     const backBtn = el('button.btn.btn-ghost', {
       type: 'button', style: { flex: '1', padding: '12px' },
       onclick: () => { state.step = 'setup'; render(); },
-    }, 'Back');
+    }, '上一步');
 
     confirmBtn.addEventListener('click', async () => {
       if (capTableMoved()) return;
@@ -685,9 +583,6 @@ export function openCloseRound(opts) {
       state.busy = true;
       try {
         await store.closeRound({
-          /* Only a dated model is held to itself; an undated one closes as it
-             always has. The sheet re-models on the date, so the inputs it
-             hands over are the ones the figures under review came from. */
           ...(result.modelInputs ? { modeling: { id: financingId, basisDigest, inputs: { ...result.modelInputs, asOf: state.date } } } : {}),
           date: state.date,
           adjustments: adjustments.map((a) => ({
@@ -720,24 +615,23 @@ export function openCloseRound(opts) {
           topUp: pool !== null ? { planId: state.topUpPlanId, reserve: pool } : null,
         });
         store.logActivity(
-          `${terms.name?.trim() || 'Round'} closed: ${moneyWhole(terms.investment)} at ${sharePrice(result.pps)} per share`,
+          `${terms.name?.trim() || '本轮融资'}已交割：融资 ${moneyWhole(terms.investment)}，每股发行价 ${sharePrice(result.pps)}`,
           'trending-up');
         for (const a of adjustments) {
           store.logActivity(
-            `${a.name} anti-dilution: conversion price cut to ${sharePrice(a.conversionPriceAfter)}, `
-            + `${fmtShares(a.shares)} shares issued`, 'shield');
+            `${a.name} 触发反稀释调整：转股价下调至 ${sharePrice(a.conversionPriceAfter)}，补偿发行 ${fmtShares(a.shares)} 股`, 'shield');
         }
         if (conversions.length) {
           store.logActivity(
-            `${conversions.length} convertible${conversions.length === 1 ? '' : 's'} converted into ${className}`,
+            `共 ${conversions.length} 份可转证券已转为 ${className}`,
             'refresh');
         }
-        toast('Round closed');
+        toast('本轮融资已交割');
         modal.close();
         onClosed?.();
       } catch (err) {
         console.error(err);
-        toast(isRefusal(err) ? err.message : 'Couldn’t close the round. Nothing was changed',
+        toast(isRefusal(err) ? err.message : '交割失败，未做任何修改',
           { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
         state.busy = false;
         confirmBtn.disabled = false;
@@ -747,22 +641,22 @@ export function openCloseRound(opts) {
 
     append(clear(body), [
       el('p.confirm-message', {},
-        `Closing on ${dateLong(state.date)} writes the following to your cap table. Review it before confirming.`),
+        `以 ${dateLong(state.date)} 为交割日将向股权架构表写入以下记录，请在确认前仔细核对。`),
 
-      el('h3.card-title', { style: { marginTop: '4px' } }, `New certificates in ${className}`),
+      el('h3.card-title', { style: { marginTop: '4px' } }, `新签发的 ${className} 持股凭证`),
       el('div.table-wrap', {
-        tabindex: 0, role: 'region', 'aria-label': 'New certificates table', style: { margin: '8px 0 16px' },
+        tabindex: 0, role: 'region', 'aria-label': '新签发持股凭证表', style: { margin: '8px 0 16px' },
       },
         el('table.data', { style: { minWidth: '420px' } },
           el('thead', {}, el('tr', {},
-            el('th', { scope: 'col' }, 'Holder'),
-            el('th', { scope: 'col' }, 'Source'),
-            el('th.num', { scope: 'col' }, 'Price'),
-            el('th.num', { scope: 'col' }, 'Shares'))),
+            el('th', { scope: 'col' }, '持有人'),
+            el('th', { scope: 'col' }, '来源'),
+            el('th.num', { scope: 'col' }, '发行价'),
+            el('th.num', { scope: 'col' }, '股数'))),
           el('tbody', {},
             plan.map((p) => el('tr', {},
               el('td', {}, p.name),
-              el('td', {}, el('span.kind-pill', {}, 'New money')),
+              el('td', {}, el('span.kind-pill', {}, '本轮新增投资')),
               el('td.num', {}, sharePrice(result.pps)),
               el('td.num', {}, fmtShares(p.quantity)))),
             conversions.map((c) => el('tr', {},
@@ -774,88 +668,63 @@ export function openCloseRound(opts) {
 
       conversions.length
         ? el('p.field-hint', { style: { marginBottom: '14px' } },
-          `${convertingSummary(conversions)} will be marked converted and will stop appearing as outstanding convertibles.`)
+          `${convertingSummary(conversions)} 将标记为已转股，不再作为未转股可转证券列示。`)
         : null,
 
-      /* Said here rather than left to the share classes table afterwards -
-         the same courtesy the anti-dilution block below already extends. */
       roundOverAuthorized > 0
         ? el('p.field-hint.warn', { style: { margin: '-4px 0 14px' } },
-          `${className} will hold ${fmtShares(roundOverAuthorized)} more ${roundOverAuthorized === 1 ? 'share' : 'shares'} than its `
-          + `authorized count of ${fmtShares(store.shareClass(state.classChoice)?.authorized || 0)}. `
-          + 'That is what a charter amendment is for; raise the authorized shares under '
-          + 'Share classes once it is signed.')
+          `${className} 将超出其法定授权股数（${fmtShares(store.shareClass(state.classChoice)?.authorized || 0)} 股）达 ${fmtShares(roundOverAuthorized)} 股。`
+          + '如需增发授权股数，请在签署章程修正案后于“股份类别”中调高授权股数。')
         : null,
 
-      /* Anti-dilution is the part of a down round nobody remembers until it
-         is on the cap table, so the review names every share of it. */
       adjustments.length
         ? el('div', {},
-          el('h3.card-title', {}, 'Anti-dilution adjustments'),
+          el('h3.card-title', {}, '反稀释补偿调整'),
           el('p.field-hint', { style: { margin: '4px 0 8px' } },
-            'This price is below what these classes paid, so their conversion price falls '
-            + 'and the shares below are issued to the holders who already own them.'),
-          /* An adjustment usually needs the charter amended, and the class
-             table will say "over authorized" straight afterwards - better to
-             hear it here, before the write, than to find it there. */
+            '本轮发行价低于以下类别的原发行价，因此将下调其转股价并向现有股东签发补偿股份。'),
           overAuthorized(adjustments).length
             ? el('p.field-hint.warn', { style: { margin: '0 0 8px' } },
-              `${overAuthorized(adjustments).join(' and ')} will hold more shares than `
-              + 'its authorized count. That is what a charter amendment is for; raise the '
-              + 'authorized shares under Share classes once it is signed.')
+              `${overAuthorized(adjustments).join('、')} 调整后将超出法定授权股数。请在签署章程修正案后于“股份类别”中调高授权股数。`)
             : null,
           el('div.table-wrap', {
-            tabindex: 0, role: 'region', 'aria-label': 'Anti-dilution adjustments table', style: { margin: '0 0 16px' },
+            tabindex: 0, role: 'region', 'aria-label': '反稀释补偿调整表', style: { margin: '0 0 16px' },
           },
             el('table.data', { style: { minWidth: '420px' } },
               el('thead', {}, el('tr', {},
-                el('th', { scope: 'col' }, 'Class'),
-                el('th.num', { scope: 'col' }, 'Conversion price'),
-                el('th.num', { scope: 'col' }, 'Shares issued'))),
+                el('th', { scope: 'col' }, '股份类别'),
+                el('th.num', { scope: 'col' }, '转股价变动'),
+                el('th.num', { scope: 'col' }, '补偿发行股数'))),
               el('tbody', {}, adjustments.map((a) => el('tr', {},
                 el('td', {}, a.name),
-                el('td.num', {}, `${sharePrice(a.conversionPriceBefore)} to ${sharePrice(a.conversionPriceAfter)}`),
+                el('td.num', {}, `${sharePrice(a.conversionPriceBefore)} → ${sharePrice(a.conversionPriceAfter)}`),
                 el('td.num', {}, fmtShares(a.shares))))))))
         : null,
 
       el('div', {},
         state.classChoice === NEW_CLASS
-          ? line('New class terms',
-            `${parseMultiple(state.liquidationMultiple) ?? 1}x ${state.participating ? 'participating' : 'non-participating'}`)
+          ? line('新类别条款',
+            `${parseMultiple(state.liquidationMultiple) ?? 1}x ${state.participating ? '参与分配' : '非参与分配'}`)
           : null,
-        // The date read the way every other date on this sheet reads, not as typed into the field.
-        ...(state.preferredTerms || []).map((t) => line('Dated preferred terms',
-          `${dateLong(t.date)} · ${t.cap ? `${t.cap.multiple}x participation cap` : 'no cap'} · ${t.dividends ? `${percentValue(t.dividends.rate)}% ${t.dividends.convention} dividends` : 'no dividends'}`)),
-        /* Whole shares: what the checks add up to against what the shares
-           they buy are worth at the price. Said only when they differ, and as
-           a sentence, the way the breakdown card says it: a metric row keeps
-           its figure on one line, and this one is two figures and a clause,
-           which ran off the edge of the sheet on a phone. */
+        ...(state.preferredTerms || []).map((t) => line('附生效日优先股条款',
+          `${dateLong(t.date)} · ${t.cap ? `${t.cap.multiple}x 参与上限` : '无上限'} · ${t.dividends ? `${percentValue(t.dividends.rate)}% ${t.dividends.convention === 'compound' ? '复利' : '单利'}股息` : '无股息'}`)),
         Math.abs(rounding) >= 0.005
           ? el('p.field-hint', { style: { margin: '8px 0 0' } },
-            `Whole shares: ${money(plan.reduce((a, p) => a + p.amount, 0))} in checks buys shares worth `
-            + `${money(plan.reduce((a, p) => a + p.quantity * result.pps, 0))} at the round price; the difference is rounding.`)
+            `整股取整说明：各投资方出资合计 ${money(plan.reduce((a, p) => a + p.amount, 0))}，按本轮发行价折合股款 `
+            + `${money(plan.reduce((a, p) => a + p.quantity * result.pps, 0))}，差额系整股取整所致。`)
           : null,
-        line('Fully diluted after close', fmtShares(postFD)),
+        line('交割后完全稀释总股本', fmtShares(postFD)),
         pool !== null
-          /* The increase in the reserve, not the top-up: where awards have
-             outrun the plan the two differ by the overrun, and the figure
-             beside a total has to be the difference from the old one. */
-          ? line(`${topUpPlan()?.name || 'Plan'} reserve`,
-            `${fmtShares(pool)} (+${fmtShares(pool - (planBalances(store.db).plans.find((r) => r.planId === state.topUpPlanId)?.reserve || 0))})`)
-          : line('Plan reserves', fmtShares(store.company.poolAuthorized)),
+          ? line(`${topUpPlan()?.name || '激励计划'}预留池`,
+            `${fmtShares(pool)}（+${fmtShares(pool - (planBalances(store.db).plans.find((r) => r.planId === state.topUpPlanId)?.reserve || 0))}）`)
+          : line('激励计划总预留池', fmtShares(store.company.poolAuthorized)),
         pool !== null && plansOf(store.company).length > 1
-          ? line('Other plans', 'unchanged') : null,
-        line('Unallocated after close', fmtShares(result.poolAfter))),
+          ? line('其他激励计划', '保持不变') : null,
+        line('交割后未分配期权池', fmtShares(result.poolAfter))),
 
       el('p.field-hint.warn', { style: { margin: '14px 0' } },
-        'This writes real records: certificates issued, convertibles marked converted, '
-        + `${pool !== null ? 'the plan’s reserve resized' : 'no reserve resized'}. A restore point is taken first, so the whole close can be `
-        + 'rolled back from Settings.'),
+        '确认后将写入正式记录：签发新持股凭证、标记可转证券已转股'
+        + `${pool !== null ? '并调整计划预留池规模' : '（不调整预留池）'}。系统将在写入前自动创建恢复点，可随时在“设置”中整轮回滚。`),
 
-      /* Back carries the same padding as the step's primary action: the two
-         sit side by side, and the default 9px left it 6px shorter than the
-         button it is paired with. */
       el('div.row', {},
         backBtn,
         el('div', { style: { flex: '2' } }, confirmBtn)),

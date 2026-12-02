@@ -34,47 +34,45 @@ export function dashboardView({ navigate }) {
 
   const root = el('div', {},
     viewHead(
-      db.company.name || 'Dashboard',
+      db.company.name || '股权总览',
       db.company.name
         ? [db.company.entityType, db.company.jurisdiction].filter(Boolean).join(' · ')
-          || 'An overview of your company’s equity'
-        : 'An overview of your company’s equity',
+          || '公司股权结构与核心指标一览'
+        : '公司股权结构与核心指标一览',
       el('button.btn.btn-primary', {
         html: icon('plus', 15, 2.2),
         onclick: () => openSecurityForm(),
-      }, ' Issue security')
+      }, ' 签发证券')
     ),
 
     el('div.stat-grid', {},
       statTile({
-        label: 'Fully diluted shares', icon: 'pie',
+        label: '完全稀释总股本', icon: 'pie',
         value: sharesCompact(fd),
-        sub: unvested > 0 ? `${shares(fd)} total · ${shares(unvested)} unvested` : `${shares(fd)} total`,
+        sub: unvested > 0 ? `总计 ${shares(fd)} 股 · 未归属 ${shares(unvested)} 股` : `总计 ${shares(fd)} 股`,
       }),
       statTile({
-        label: 'Outstanding shares', icon: 'table',
+        label: '已发行流通股', icon: 'table',
         value: sharesCompact(outstanding),
-        sub: fd > 0 ? `${pct(outstanding / fd)} of fully diluted` : 'No shares issued',
+        sub: fd > 0 ? `占完全稀释股本 ${pct(outstanding / fd)}` : '尚未签发股份',
       }),
       statTile({
-        label: 'Capital raised', icon: 'coins',
+        label: '累计融资总额', icon: 'coins',
         value: moneyCompact(raised),
-        sub: convs.length ? `Includes ${convs.length} convertible${convs.length === 1 ? '' : 's'}` : 'Priced shares and convertibles',
+        sub: convs.length ? `含 ${convs.length} 份可转证券` : '含定价轮与可转证券',
       }),
       valuation
         ? statTile({
-          label: 'Implied valuation', icon: 'trending-up',
+          label: '隐含估值', icon: 'trending-up',
           value: moneyCompact(valuation),
-          sub: 'Latest price × fully diluted',
+          sub: '最新每股价格 × 完全稀释总股本',
         })
         : statTile({
-          label: plansOf(db.company).length > 1 ? 'Plan reserves' : 'Option pool', icon: 'wallet',
+          label: plansOf(db.company).length > 1 ? '激励计划预留池' : '期权池余额', icon: 'wallet',
           value: sharesCompact(pool),
-          /* Read off the plans, not the aggregate reserve: a plan resized to
-             nothing, or one adopted with no reserve yet, is still a plan. */
           sub: plansOf(db.company).length
-            ? (openPlans > 1 ? `Unallocated across ${openPlans} plans` : 'Unallocated')
-            : 'No plan adopted',
+            ? (openPlans > 1 ? `分布于 ${openPlans} 个有效计划` : '当前未分配')
+            : '尚未设立激励计划',
         }),
       fmvTile(fmv)
     ),
@@ -82,16 +80,10 @@ export function dashboardView({ navigate }) {
     el('div.dash-grid', {},
       el('div', { style: { display: 'grid', gap: '16px' } },
         ownershipCard(navigate, db),
-        // The other thing on a cap table that moves over time, beside who
-        // owns what: only worth a card once something is actually vesting.
         unvested > 0 ? vestingForecastCard({ securities: db.securities }) : null,
         checklistCard(navigate)
       ),
       el('div', { style: { display: 'grid', gap: '16px' } },
-        /* Above what is coming up, because it is already late. Only when
-           there is something to say: an empty "nothing needs attention" card
-           belongs on the page that exists to answer that question, not on
-           every visit to the dashboard. */
         attentionItems(db, { asOf: today }).length
           ? attentionCard({ db, limit: 4, onMore: () => navigate('#/attention') })
           : null,
@@ -104,40 +96,28 @@ export function dashboardView({ navigate }) {
   return root;
 }
 
-/**
- * The 409A tile only appears once one has been recorded - most companies
- * have none at the start, and an empty tile would just be noise. The sub
- * line carries the refresh triggers that have fired: a priced round closing
- * after the valuation was set, and age past a year. The round leads, as it
- * does on the needs-attention list - a round is the more decisive of the
- * two, and the tile used to name only the age whenever both applied, so
- * the two places gave two different reasons for the same valuation.
- */
 function fmvTile({ current, months, stale, roundSince }) {
   if (!current) return null;
-  const age = months <= 0 ? 'set this month'
-    : months === 1 ? 'set 1 month ago'
-      : `set ${months} months ago`;
-  const reasons = [roundSince ? 'a round closed since' : null, stale ? age : null].filter(Boolean);
+  const age = months <= 0 ? '本月更新'
+    : `更新于 ${months} 个月前`;
+  const reasons = [roundSince ? '估值后已完成新一轮融资' : null, stale ? age : null].filter(Boolean);
   return statTile({
-    label: 'Fair market value', icon: 'scale',
+    label: '每股公允价值（409A）', icon: 'scale',
     value: sharePrice(current.fmvPerShare),
-    sub: reasons.length ? el('span.warn', {}, `Refresh due · ${reasons.join(' · ')}`) : `409A ${age}`,
+    sub: reasons.length ? el('span.warn', {}, `建议重新评估 · ${reasons.join(' · ')}`) : `409A ${age}`,
   });
 }
 
-/* Module-level so the toggle survives store-driven re-renders. */
 let ownershipMode = 'class';
 
-/* Ownership card with a by-class / by-holder toggle. */
 function ownershipCard(navigate, db) {
   const chartWrap = el('div');
 
   const seg = segmented([
-    { value: 'class', label: 'By class' },
-    { value: 'holders', label: 'By holder' },
+    { value: 'class', label: '按股份类别' },
+    { value: 'holders', label: '按股东/持股人' },
   ], {
-    label: 'Ownership grouping', value: ownershipMode,
+    label: '持股分布维度', value: ownershipMode,
     onSelect: (value) => { ownershipMode = value; renderChart(); },
   });
 
@@ -152,86 +132,70 @@ function ownershipCard(navigate, db) {
   return el('div.card', {},
     el('div.card-head', {},
       el('div', {},
-        el('h2.card-title', {}, 'Ownership'),
-        el('p.card-sub', {}, 'Fully diluted, including the unallocated pool')
+        el('h2.card-title', {}, '持股分布'),
+        el('p.card-sub', {}, '完全稀释口径（含未分配期权池）')
       ),
       seg
     ),
     chartWrap,
     el('div.row.row-end', { style: { marginTop: '12px' } },
-      el('button.btn.btn-ghost', { onclick: () => navigate('#/cap-table') }, 'Open cap table')
+      el('button.btn.btn-ghost', { onclick: () => navigate('#/cap-table') }, '查看股权架构表')
     )
   );
 }
 
-/* Plan reserve usage: one meter per plan that has anything reserved. */
 function poolCard(db) {
   const rows = planBalances(db).plans.filter((r) => r.authorized > 0);
   if (!rows.length) return null;
   const meter = (r) => {
-    /* The real committed count - option grants plus RSU awards, less what
-       the plan's rules handed back - not authorized minus remaining: imports
-       don't ration a reserve, and once awards outrun it that subtraction
-       would quietly report the reserve size instead of the truth. */
     const usedPct = r.committed / r.authorized;
     return el('div', { style: { marginBottom: rows.length > 1 ? '12px' : '0' } },
       rows.length > 1 ? el('p.small', { style: { margin: '0 0 6px', fontWeight: '570' } },
-        `${r.name}${r.eligible ? '' : ' (retired)'}`) : null,
+        `${r.name}${r.eligible ? '' : '（已停用）'}`) : null,
       el('p.card-sub', { style: { marginBottom: '8px' } },
-        `${shares(r.committed)} committed of ${shares(r.authorized)} authorized`),
-      el('div.meter', { role: 'img', 'aria-label': `${r.name}: ${pct(usedPct)} committed` },
+        `已占用 ${shares(r.committed)} 股 / 总授权 ${shares(r.authorized)} 股`),
+      el('div.meter', { role: 'img', 'aria-label': `${r.name}：已占用 ${pct(usedPct)}` },
         el('div.meter-fill', { style: { width: `${Math.min(100, usedPct * 100)}%` } })),
       r.available < 0
         ? el('p.small.warn', { style: { marginTop: '8px' } },
-          `${shares(-r.available)} committed over the reserve`)
+          `已超出预留池 ${shares(-r.available)} 股`)
         : el('p.small.muted', { style: { marginTop: '8px' } },
-          `${shares(r.available)} available${r.eligible ? '' : ', not counted while retired'}`));
+          `剩余可用 ${shares(r.available)} 股${r.eligible ? '' : '（计划已停用，不计入稀释）'}`));
   };
   return el('div.card', {},
-    el('h2.card-title', { style: { marginBottom: '10px' } }, rows.length > 1 ? 'Plan reserves' : rows[0].name),
+    el('h2.card-title', { style: { marginBottom: '10px' } }, rows.length > 1 ? '激励计划预留池' : rows[0].name),
     rows.map(meter));
 }
 
-/* Getting-started checklist - hidden once complete or when exploring sample data. */
 function checklistCard(navigate) {
   const db = store.db;
   const items = [
-    { done: !!db.company.name, label: 'Set up your company profile', go: '#/settings' },
-    { done: db.classes.length > 0, label: 'Create a share class', go: '#/classes' },
-    { done: db.securities.some((s) => s.kind === 'shares'), label: 'Issue founder shares', go: '#/securities' },
-    { done: plansOf(db.company).length > 0, label: 'Adopt an equity plan and reserve shares', go: '#/classes' },
-    { done: db.securities.some((s) => s.kind !== 'shares'), label: 'Grant options or add a SAFE', go: '#/securities' },
+    { done: !!db.company.name, label: '完善公司基本资料', go: '#/settings' },
+    { done: db.classes.length > 0, label: '创建股份类别', go: '#/classes' },
+    { done: db.securities.some((s) => s.kind === 'shares'), label: '签发创始人股份', go: '#/securities' },
+    { done: plansOf(db.company).length > 0, label: '设立股权激励计划并预留份额', go: '#/classes' },
+    { done: db.securities.some((s) => s.kind !== 'shares'), label: '授予期权或添加 SAFE', go: '#/securities' },
   ];
   const open = items.filter((i) => !i.done);
   if (!open.length || store.settings.sampleData) return null;
 
   return el('div.card', {},
-    el('h2.card-title', {}, 'Getting started'),
+    el('h2.card-title', {}, '快速上手清单'),
     el('p.card-sub', { style: { marginBottom: '8px' } },
-      `${items.length - open.length} of ${items.length} done`),
+      `已完成 ${items.length - open.length} / ${items.length} 项`),
     items.map((i) => el(`button.check-item${i.done ? '.done' : ''}`, {
       type: 'button',
       onclick: () => navigate(i.go),
     },
       el('span.ring', { html: i.done ? icon('check', 12, 3) : '' }),
-      /* The tick and the muted style are the only visible signs of a step
-         being done, and neither is read aloud: every step announced as the
-         same bare button. The state goes in the name. */
-      el('span.grow', {}, i.label, el('span.visually-hidden', {}, i.done ? ', done' : ', to do')),
+      el('span.grow', {}, i.label, el('span.visually-hidden', {}, i.done ? '，已完成' : '，待完成')),
       !i.done ? el('span', { html: icon('chevR', 15, 2), style: { color: 'var(--ink-3)', display: 'inline-flex' } }) : null
     ))
   );
 }
 
-/* Everything the cap table already knows is coming: cliffs, full vests,
-   note maturities, expirations. Almost all of it is computable from dates
-   already on the records - it just was never surfaced anywhere. */
 const HORIZON_MONTHS = 12;
 const IMMINENT_DAYS = 30;
-/* Rows before the card stops being a glance. What doesn't fit is counted
-   underneath rather than dropped in silence: there is no fuller list of
-   upcoming dates anywhere else, so a card that quietly showed eight of
-   thirty read as "eight is all there is". */
 const MAX_UPCOMING = 8;
 
 const EVENT_ICON = {
@@ -247,21 +211,21 @@ const EVENT_ICON = {
 function eventText(e) {
   switch (e.type) {
     case 'form-3921':
-      return `Form 3921 due to holders for ${e.year}’s ${e.quantity} ISO exercise${e.quantity === 1 ? '' : 's'}`;
+      return `${e.year} 年度 Form 3921 须向持有人寄送（共 ${e.quantity} 笔 ISO 行权）`;
     case 'cliff':
-      return `${e.label} cliff · ${shares(e.quantity)} vest for ${e.name}`;
+      return `${e.label} 悬崖期到期 · ${e.name} 将归属 ${shares(e.quantity)} 股`;
     case 'tranche':
-      return `${e.label} tranche · ${shares(e.quantity)} vest for ${e.name}`;
+      return `${e.label} 分期归属 · ${e.name} 将归属 ${shares(e.quantity)} 股`;
     case '83b-deadline':
-      return `${e.label} 83(b) election due for ${e.name}`;
+      return `${e.label} 的 83(b) 申报窗口即将截止（${e.name}）`;
     case 'vest-complete':
-      return `${e.label} finishes vesting for ${e.name}`;
+      return `${e.label} 将全部归属完毕（${e.name}）`;
     case 'maturity':
-      return `${e.label} matures · ${moneyWhole(e.amount)} owed to ${e.name}`;
+      return `${e.label} 到期 · 应付 ${e.name} ${moneyWhole(e.amount)}`;
     default:
       return e.window
-        ? `${e.label} exercise window closes · ${shares(e.quantity)} unexercised by ${e.name}`
-        : `${e.label} expires · ${shares(e.quantity)} unexercised by ${e.name}`;
+        ? `${e.label} 行权窗口截止 · ${e.name} 尚余 ${shares(e.quantity)} 份未行权`
+        : `${e.label} 到期 · ${e.name} 尚余 ${shares(e.quantity)} 份未行权`;
   }
 }
 
@@ -271,11 +235,9 @@ function upcomingCard(today) {
   const more = all.length - events.length;
 
   return el('div.card', {},
-    el('h2.card-title', {}, 'Coming up'),
-    /* 83(b) windows are named here because the card lists them, and because
-       they are the one deadline on it that cannot be extended by anyone. */
+    el('h2.card-title', {}, '近期日程'),
     el('p.card-sub', { style: { marginBottom: events.length ? '6px' : '0' } },
-      `Cliffs, vesting, 83(b) deadlines, maturities, expirations, and filings in the next ${HORIZON_MONTHS} months`),
+      `未来 ${HORIZON_MONTHS} 个月内的悬崖期、归属节点、83(b) 截止日、到期日及税务申报提醒`),
     events.length
       ? el('div.activity-list', {}, events.map((e) => {
         const days = daysBetween(today, e.date);
@@ -283,27 +245,24 @@ function upcomingCard(today) {
         return el('div.activity-item', {},
           el('span.activity-ic', { html: icon(EVENT_ICON[e.type], 15, 1.9) }),
           el('span.grow', {}, eventText(e)),
-          // Countdowns only stay meaningful up close; further out, the date
-          // is what a founder actually wants to read.
           el(`span.activity-time${soon ? '.warn' : ''}`, {},
             !soon ? dateShort(e.date, today)
-              : days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`)
+              : days === 0 ? '今天' : days === 1 ? '明天' : `${days} 天后`)
         );
       }))
       : el('p.muted.small', { style: { padding: '10px 0 4px' } },
-        'Nothing due. Vesting cliffs, 83(b) deadlines, note maturities, expirations, and Form 3921 filings show up here as they approach.'),
+        '近期暂无到期事项。悬崖期、83(b) 申报截止日、可转债到期、期权到期及 Form 3921 申报节点临近时将自动显示在此。'),
     more > 0
       ? el('p.small.muted', { style: { marginTop: '8px' } },
-        `${more} more ${more === 1 ? 'date' : 'dates'} in the next ${HORIZON_MONTHS} months`)
+        `未来 ${HORIZON_MONTHS} 个月内还有 ${more} 个后续日程节点`)
       : null
   );
 }
 
-/* Recent activity feed. */
 function activityCard() {
   const entries = store.activity.slice(0, 8);
   return el('div.card', {},
-    el('h2.card-title', { style: { marginBottom: '6px' } }, 'Recent activity'),
+    el('h2.card-title', { style: { marginBottom: '6px' } }, '近期动态'),
     entries.length
       ? el('div.activity-list', {}, entries.map((a) => el('div.activity-item', {},
         el('span.activity-ic', { html: icon(a.icon || 'activity', 15, 1.9) }),
@@ -311,6 +270,6 @@ function activityCard() {
         el('span.activity-time', {}, timeAgo(a.at))
       )))
       : el('p.muted.small', { style: { padding: '6px 0 10px' } },
-        'Issue your first security and changes will show up here.')
+        '签发首笔证券后，所有股权变动记录将显示在此处。')
   );
 }

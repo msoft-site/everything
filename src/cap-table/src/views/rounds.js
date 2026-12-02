@@ -62,10 +62,10 @@ export function roundsView() {
 
   const resultWrap = el('div');
 
-  const nameInput = el('input.input', { type: 'text', value: draft.name, placeholder: 'Series A', maxlength: 80, 'aria-label': 'Round name' });
-  const preInput = el('input.input', { type: 'text', inputmode: 'numeric', value: draft.preMoney, placeholder: '18,000,000', 'aria-label': 'Pre-money valuation' });
-  const investInput = el('input.input', { type: 'text', inputmode: 'numeric', value: draft.investment, placeholder: '5,000,000', 'aria-label': 'New investment' });
-  const poolInput = el('input.input', { type: 'text', inputmode: 'decimal', value: draft.poolPct, placeholder: '10', 'aria-label': 'Post-round option pool percent' });
+  const nameInput = el('input.input', { type: 'text', value: draft.name, placeholder: 'A 轮', maxlength: 80, 'aria-label': '轮次名称' });
+  const preInput = el('input.input', { type: 'text', inputmode: 'numeric', value: draft.preMoney, placeholder: '18,000,000', 'aria-label': '投前估值' });
+  const investInput = el('input.input', { type: 'text', inputmode: 'numeric', value: draft.investment, placeholder: '5,000,000', 'aria-label': '本轮融资额' });
+  const poolInput = el('input.input', { type: 'text', inputmode: 'decimal', value: draft.poolPct, placeholder: '10', 'aria-label': '投后期权池比例' });
 
   /* The ceiling the model puts on a pool target, as the field reads it. */
   const MAX_POOL_PCT = 90;
@@ -83,9 +83,9 @@ export function roundsView() {
       const raw = input.value.trim();
       const n = raw ? parseNum(raw) : 0;
       let message = null;
-      if (n === null && !stillTyping(raw)) message = `${label} isn’t a number. Use digits, like ${input.placeholder}`;
-      else if (n < 0) message = `${label} can’t be negative`;
-      else if (max !== null && n > max) message = `${label} can be at most ${max}%`;
+      if (n === null && !stillTyping(raw)) message = `${label}不是有效数字，请使用纯数字格式（如 ${input.placeholder}）`;
+      else if (n < 0) message = `${label}不能为负数`;
+      else if (max !== null && n > max) message = `${label}最高不能超过 ${max}%`;
       if (message) {
         input.setAttribute('aria-invalid', 'true');
         problems.push({ input, message });
@@ -93,9 +93,9 @@ export function roundsView() {
         input.removeAttribute('aria-invalid');
       }
     };
-    check(preInput, 'Pre-money valuation');
-    check(investInput, 'New investment');
-    check(poolInput, 'Post-round option pool', { max: MAX_POOL_PCT });
+    check(preInput, '投前估值');
+    check(investInput, '本轮融资额');
+    check(poolInput, '投后期权池比例', { max: MAX_POOL_PCT });
     return problems;
   }
 
@@ -106,7 +106,7 @@ export function roundsView() {
     const db = store.db;
     const forecast = poolForecast(db, store.hiring, { from: todayISO() });
     if (!forecast.planned) {
-      toast('Add roles to the hiring plan first', { icon: 'alert' });
+      toast('请先在招聘计划中添加岗位', { icon: 'alert' });
       return;
     }
     // Not the pool's own problems: that field is about to be written over.
@@ -120,7 +120,7 @@ export function roundsView() {
     try { coverInputs = currentInputs(); } catch (err) { toast(err.message, { icon: 'alert' }); return; }
     const { preMoney, investment } = coverInputs;
     if (preMoney <= 0 || investment <= 0) {
-      toast('Enter the pre-money valuation and investment first', { icon: 'alert' });
+      toast('请先输入投前估值与本轮融资额', { icon: 'alert' });
       preInput.focus();
       return;
     }
@@ -132,8 +132,8 @@ export function roundsView() {
          for both. Terms the model refuses before any top-up are what the
          result panel is already explaining. */
       toast(found.priceable
-        ? 'This round can’t carry a top-up that large'
-        : 'These terms can’t be priced yet. Fix what the model flags first',
+        ? '本轮融资无法容纳如此大规模的期权池增发'
+        : '当前条款尚无法定价，请先修正模型提示的问题',
       { icon: 'alert' });
       return;
     }
@@ -142,7 +142,7 @@ export function roundsView() {
     poolInput.value = String(round2(found.poolPct * 100));
     sync();
     poolInput.focus();
-    toast(`Pool target set to cover ${shares(forecast.planned)} of planned grants`);
+    toast(`已将期权池目标设为可覆盖计划授予的 ${shares(forecast.planned)} 股`);
   }
 
   /* The plan's shortfall, said where the guess used to be typed. */
@@ -150,23 +150,22 @@ export function roundsView() {
     const forecast = poolForecast(store.db, store.hiring, { from: todayISO() });
     if (!forecast.planned) {
       return el('p.field-hint', {},
-        'Target unallocated pool after close, topped up pre-money. Leave empty to skip. '
-        + 'A hiring plan under Share classes turns this into a number rather than a guess.');
+        '交割后未分配期权池的目标比例（投前增发补足），留空则跳过。'
+        + '在「股份类别」中维护招聘计划后，此处可自动按精确股数测算而非估算。');
     }
     return el('div', {},
       el('p.field-hint', {},
-        'Target unallocated pool after close, topped up pre-money. Leave empty to skip.'),
+        '交割后未分配期权池的目标比例（投前增发补足），留空则跳过。'),
       el('p.field-hint', {},
         forecast.shortfall > 0
-          ? `Your hiring plan needs ${shares(forecast.planned)} and ${shares(forecast.available)} `
-            + `are unallocated: ${shares(forecast.shortfall)} short`
-            + (forecast.dryMonth ? `, running dry in ${monthLabel(forecast.dryMonth)}.` : '.')
-          : `Your hiring plan needs ${shares(forecast.planned)}, which today’s `
-            + `${shares(forecast.available)} unallocated shares already cover.`),
+          ? `您的招聘计划需要 ${shares(forecast.planned)} 股，当前未分配余额为 ${shares(forecast.available)} 股：`
+            + `缺口 ${shares(forecast.shortfall)} 股`
+            + (forecast.dryMonth ? `，预计将于 ${monthLabel(forecast.dryMonth)} 耗尽。` : '。')
+          : `您的招聘计划需要 ${shares(forecast.planned)} 股，当前未分配的 ${shares(forecast.available)} 股已足够覆盖。`),
       el('button.btn.btn-ghost', {
         type: 'button', style: { marginTop: '2px' },
         onclick: coverHiringPlan,
-      }, 'Set the target to cover the plan'));
+      }, '按招聘计划自动设定目标'));
   }
 
   const sync = () => {
@@ -238,20 +237,19 @@ export function roundsView() {
        a price not yet in force. The store refuses the close; said here. */
     const adjustedLater = !splitAfter && inputs.asOf ? adjustedAfter(db, inputs.asOf) : null;
     let blocked = closedOn
-      ? `Financing ${inputs.financing.id} closed on ${dateLong(closedOn)}; its certificates carry the ID. Model the next round under a new financing ID.`
+      ? `融资编号 ${inputs.financing.id} 已于 ${dateLong(closedOn)} 交割，相关股份凭证已带有该编号。请使用新的融资编号模拟下一轮融资。`
       : splitAfter
-        ? `The model date is before the ${splitAfter.num}-for-${splitAfter.den} split of ${dateLong(splitAfter.date)}, so these figures are in that day’s units and the round can’t close on it. Move the model date on or after the split to close.`
+        ? `模拟基准日早于 ${dateLong(splitAfter.date)} 的 ${splitAfter.num} 拆 ${splitAfter.den} 拆股，当前测算基于拆股前股数，无法以此日期交割。请将模拟日期调整至拆股当日或之后。`
         : adjustedLater
-          ? `The model date is before the anti-dilution adjustment of ${dateLong(adjustedLater.date)}, so ${adjustedLater.cls?.name || 'the protected class'} reads a conversion price that was not yet in force and the round can’t close on it. Move the model date on or after that round to close.`
-          : stale ? 'The cap table changed since this scenario was saved' : null;
+          ? `模拟基准日早于 ${dateLong(adjustedLater.date)} 的反稀释调整，导致 ${adjustedLater.cls?.name || '受保护股份类别'} 沿用了尚未生效的转股价格，无法以此日期交割。请将模拟日期调整至该轮融资当日或之后。`
+          : stale ? '自保存此方案以来，股权架构表已发生变化' : null;
     if (closedOn || splitAfter || adjustedLater) {
       resultWrap.append(el('div.card', { style: { marginBottom: '16px' } }, el('p.warn', {}, blocked)));
     } else if (stale) {
       resultWrap.append(el('div.card', { style: { marginBottom: '16px' } },
         el('p.warn', { style: { marginBottom: '10px' } },
-          'The cap table has changed since this scenario was saved. The figures below use the table as it stands now; '
-          + 'save the scenario again to refresh it before closing.'),
-        el('button.btn', { type: 'button', onclick: saveScenario }, 'Refresh and save scenario')));
+          '自保存此方案以来，股权架构表已发生变化。以下测算结果基于当前最新股本；交割前请先重新保存以刷新方案。'),
+        el('button.btn', { type: 'button', onclick: saveScenario }, '刷新并保存方案')));
     }
     // Every render, so a flag lifts as soon as the figure reads again.
     const problems = termProblems();
@@ -261,24 +259,24 @@ export function roundsView() {
     if (fullyDiluted(db.securities, 0) <= 0) {
       resultWrap.append(el('div.card', {}, emptyState({
         icon: 'trending-up',
-        title: 'Nothing to model yet',
-        text: 'Issue shares first. Round modeling shows how new money dilutes what exists.',
+        title: '暂无可模拟的股本',
+        text: '请先签发股份。融资模拟可直观展示新融资对现有股权的稀释效果。',
       })));
       return;
     }
     if (problems.length) {
       resultWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('alert', 26) }),
-        el('h2', {}, 'Check the terms'),
-        problems.map((p) => el('p', {}, `${p.message}.`))
+        el('h2', {}, '请检查输入条款'),
+        problems.map((p) => el('p', {}, `${p.message}。`))
       )));
       return;
     }
     if (preMoney <= 0 || investment <= 0) {
       resultWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('trending-up', 26) }),
-        el('h2', {}, 'Model your next round'),
-        el('p', {}, 'Enter a pre-money valuation and how much you’re raising. SAFEs and notes convert automatically; the pool top-up is optional.')
+        el('h2', {}, '模拟下一轮融资'),
+        el('p', {}, '请输入投前估值与融资金额。未转股的 SAFE 与可转债将自动测算转股，期权池补足为可选项。')
       )));
       return;
     }
@@ -292,8 +290,8 @@ export function roundsView() {
     if (!result) {
       resultWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('calendar', 26) }),
-        el('h2', {}, 'Nothing on the cap table on that date'),
-        el('p', {}, `No shares, awards or reserves were on the cap table on ${dateLong(inputs.asOf)}, so there is nothing for a round to dilute. Move the model date to the first issuance or later.`)
+        el('h2', {}, '该日期尚无在册股本'),
+        el('p', {}, `截至 ${dateLong(inputs.asOf)}，股权架构表中尚无股份、激励授予或期权池预留，因此无法测算稀释。请将模拟日期调整至首次签发日或之后。`)
       )));
       return;
     }
@@ -305,7 +303,7 @@ export function roundsView() {
     if (result.unsupported) {
       resultWrap.append(el('div.card', { style: { marginBottom: '16px' } }, el('div.empty', {},
         el('div.empty-icon', { html: icon('alert', 26) }),
-        el('h2', {}, 'Review the financing terms'),
+        el('h2', {}, '请检查融资条款'),
         el('p', {}, result.unsupported))));
       const breakdown = financingBreakdown(result, db);
       if (breakdown) resultWrap.append(breakdown);
@@ -314,8 +312,8 @@ export function roundsView() {
     if (result.overclaim) {
       resultWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('alert', 26) }),
-        el('h2', {}, 'These SAFEs can’t all convert'),
-        el('p', {}, `Your capped post-money SAFEs together promise holders ${pct(result.overclaim)} of the company, so no round price can satisfy them. Check each SAFE’s valuation cap and principal under Securities - a cap entered short by a few zeros is the usual culprit.`)
+        el('h2', {}, '这些 SAFE 无法全部转股'),
+        el('p', {}, `当前带投后估值上限的 SAFE 合计承诺了公司 ${pct(result.overclaim)} 的股权，已无任何合理轮次股价可满足转股条件。请在「证券管理」中核对各 SAFE 的估值上限与本金（通常是因为少输入了几个零）。`)
       )));
       return;
     }
@@ -324,16 +322,16 @@ export function roundsView() {
     if (result.valueClaim) {
       resultWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('alert', 26) }),
-        el('h2', {}, 'These convertibles outweigh the pre-money'),
-        el('p', {}, `Converting at their discounts, your outstanding SAFEs and notes absorb at least ${pct(result.valueClaim)} of this pre-money valuation, so no share price can satisfy the round. Raise the pre-money, or check each instrument’s principal and discount under Securities.`)
+        el('h2', {}, '可转债/SAFE 折算价值超出投前估值'),
+        el('p', {}, `按折扣率折算后，未转股的 SAFE 与可转债至少占用了投前估值的 ${pct(result.valueClaim)}，已无法得出有效股价。请提高投前估值，或在「证券管理」中核对相关本金与折扣条款。`)
       )));
       return;
     }
     if (result.unpriceable) {
       resultWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('alert', 26) }),
-        el('h2', {}, 'No share price satisfies these terms'),
-        el('p', {}, 'The pool top-up, converting instruments, and any anti-dilution adjustment would mint more new shares than this pre-money valuation can pay for. Raise the pre-money, lower the post-round pool target, or check the protection on your preferred classes.')
+        el('h2', {}, '当前条款无法计算出有效股价'),
+        el('p', {}, '期权池补足、可转换工具转股及反稀释调整合计所需的新增股份超出了投前估值所能承载的范围。请提高投前估值、调低投后期权池目标，或检查优先股的反稀释条款。')
       )));
       return;
     }
@@ -345,8 +343,8 @@ export function roundsView() {
     if (result.investorShares < 1) {
       resultWrap.append(el('div.card', {}, el('div.empty', {},
         el('div.empty-icon', { html: icon('alert', 26) }),
-        el('h2', {}, 'This investment buys no whole share'),
-        el('p', {}, `At ${sharePrice(result.pps)} a share, ${moneyWhole(investment)} rounds to no shares, so there is nothing to issue. Lower the pre-money valuation, raise the investment, or record a stock split first.`)
+        el('h2', {}, '该投资额不足以认购 1 整股'),
+        el('p', {}, `按每股 ${sharePrice(result.pps)} 计算，${moneyWhole(investment)} 取整后为 0 股，无法签发股份。请调低投前估值、增加投资额，或先记录一次拆股。`)
       )));
       return;
     }
@@ -358,7 +356,7 @@ export function roundsView() {
        here, with Close disabled, like the split and closed-ID cases above. */
     const reopened = blocked ? null : convertedAfter(result, inputs.asOf, db);
     if (reopened) {
-      blocked = `${reopened.label} converted on ${dateLong(reopened.convertedAt)}, after this model date, so this round would convert it again. Move the model date on or after that round to close.`;
+      blocked = `${reopened.label} 已于 ${dateLong(reopened.convertedAt)}（晚于当前模拟日期）完成转股，若在此日期交割将导致重复转股。请将模拟日期调整至该次转股当日或之后。`;
       resultWrap.append(el('div.card', { style: { marginBottom: '16px' } }, el('p.warn', {}, blocked)));
     }
 
@@ -373,8 +371,8 @@ export function roundsView() {
     append(resultWrap, [
       el('div.card', { style: { marginBottom: '16px' } },
         el('div.card-head', {},
-          el('div', {}, el('h2.card-title', {}, 'Round summary'),
-            blocked ? el('p.card-sub', {}, closedOn ? 'Already closed' : splitAfter ? 'Dated before a split' : adjustedLater ? 'Dated before an adjustment' : reopened ? 'Dated before a recorded round' : 'Refresh the scenario before closing') : null),
+          el('div', {}, el('h2.card-title', {}, '本轮融资摘要'),
+            blocked ? el('p.card-sub', {}, closedOn ? '该轮次已交割' : splitAfter ? '模拟日期早于拆股日' : adjustedLater ? '模拟日期早于反稀释调整' : reopened ? '模拟日期早于已记录轮次' : '交割前请先刷新保存方案') : null),
           el('button.btn.btn-primary', {
             html: icon('check', 15, 2.2), disabled: !!blocked,
             title: blocked,
@@ -383,32 +381,32 @@ export function roundsView() {
               terms: { ...inputs, name: nameInput.value, investment: result.financing?.investment ?? investment },
               onClosed: () => { draft = { ...EMPTY_DRAFT }; },
             }),
-          }, ' Close this round')),
+          }, ' 完成本轮交割')),
         el('div', {},
-          metric('Price per share', sharePrice(result.pps)),
-          metric('Post-money valuation', moneyWhole(result.postMoney)),
-          metric('New investor shares', shares(result.investorShares)),
-          metric('New investor ownership', pct(result.investorPct)),
-          result.conversionShares > 0 ? metric('Shares from converting SAFEs / notes', shares(result.conversionShares)) : null,
+          metric('每股价格', sharePrice(result.pps)),
+          metric('投后估值', moneyWhole(result.postMoney)),
+          metric('新投资人获配股数', shares(result.investorShares)),
+          metric('新投资人持股比例', pct(result.investorPct)),
+          result.conversionShares > 0 ? metric('SAFE / 可转债转股股数', shares(result.conversionShares)) : null,
           /* Its own line, never folded into the new money: these shares are
              minted for existing preferred holders, and they dilute everyone
              else - which is the thing a founder needs to see before signing. */
           result.antiDilutionShares > 0
-            ? metric('Shares from anti-dilution adjustments', shares(result.antiDilutionShares))
+            ? metric('反稀释调整增发股数', shares(result.antiDilutionShares))
             : null,
-          result.poolAdd > 0 ? metric('Pool top-up (pre-money)', shares(result.poolAdd)) : null,
+          result.poolAdd > 0 ? metric('期权池补足（投前增发）', shares(result.poolAdd)) : null,
           /* The pool after close, top-up or not. A target under what the pool
              already holds asks for nothing, and with the top-up line gone the
              card said nothing at all about the number that had just been
              typed - it read as though the field were being ignored. */
           result.poolAfter > 0
-            ? metric('Unallocated pool after close',
-              `${shares(result.poolAfter)} (${pct(result.poolAfter / result.postFD)})`,
+            ? metric('交割后未分配期权池',
+              `${shares(result.poolAfter)}（${pct(result.poolAfter / result.postFD)}）`,
               poolPct > 0 && result.poolAdd === 0
-                ? `Already above the ${round2(poolPct * 100)}% target, so nothing is topped up`
+                ? `当前已高于 ${round2(poolPct * 100)}% 目标，无需额外补足`
                 : null)
             : null,
-          metric('Fully diluted after close', shares(result.postFD))
+          metric('交割后完全稀释总股本', shares(result.postFD))
         )
       ),
       financingBreakdown(result, db),
@@ -420,24 +418,24 @@ export function roundsView() {
 
   function conversionsCard(result) {
     return el('div.card', { style: { marginBottom: '16px' } },
-      el('h2.card-title', {}, 'Convertible conversions'),
+      el('h2.card-title', {}, '可转换工具转股明细'),
       el('p.card-sub', { style: { marginBottom: '10px' } },
-        'Each converts at the better of its cap price and discount price'),
+        '每项工具均按估值上限折算价与折扣价中的较低者进行转股'),
       el('div.table-wrap', {
-        tabindex: 0, role: 'region', 'aria-label': 'Convertible conversions table', style: { border: 'none' },
+        tabindex: 0, role: 'region', 'aria-label': '可转换工具转股明细表', style: { border: 'none' },
       },
         el('table.data', { style: { minWidth: '460px' } },
           el('thead', {}, el('tr', {},
-            el('th', { scope: 'col' }, 'Instrument'),
-            el('th.num', { scope: 'col' }, 'Value'),
-            el('th.num', { scope: 'col' }, 'Conversion price'),
-            el('th.num', { scope: 'col' }, 'Shares')
+            el('th', { scope: 'col' }, '工具'),
+            el('th.num', { scope: 'col' }, '转股金额'),
+            el('th.num', { scope: 'col' }, '转股价格'),
+            el('th.num', { scope: 'col' }, '转股股数')
           )),
           el('tbody', {}, result.conversions.map((c) => el('tr', {},
             el('td', {},
-              el('div', {}, `${c.label} · ${store.stakeholder(c.stakeholderId)?.name || 'Unknown'}`),
+              el('div', {}, `${c.label} · ${store.stakeholder(c.stakeholderId)?.name || '未知股东'}`),
               c.kind === 'safe'
-                ? el('div.small.muted', {}, `${c.safeType === 'post' ? 'Post' : 'Pre'}-money SAFE`)
+                ? el('div.small.muted', {}, `${c.safeType === 'post' ? '投后' : '投前'} SAFE`)
                 : null),
             el('td.num', {}, moneyWhole(c.value)),
             el('td.num', {}, sharePrice(c.price)),
@@ -450,26 +448,26 @@ export function roundsView() {
   /* What a down round does to protected classes: the conversion price falls,
      which mints shares for the holders who already own them. */
   function antiDilutionCard(result) {
-    const TERM = { broad: 'Broad-based average', ratchet: 'Full ratchet' };
+    const TERM = { broad: '广义加权平均', ratchet: '完全棘轮' };
     return el('div.card', { style: { marginBottom: '16px' } },
-      el('h2.card-title', {}, 'Anti-dilution adjustments'),
+      el('h2.card-title', {}, '反稀释调整'),
       el('p.card-sub', { style: { marginBottom: '10px' } },
-        `This round prices below what these classes paid, so their conversion price falls and their shares multiply. The ${shares(result.antiDilutionShares)} new shares dilute everyone without protection.`),
+        `本轮定价低于上述股份类别的原发行价，因此其转换价格下调并获配补偿股份。新增的 ${shares(result.antiDilutionShares)} 股将稀释所有未受保护的股东。`),
       el('div.table-wrap', {
-        tabindex: 0, role: 'region', 'aria-label': 'Anti-dilution adjustments table', style: { border: 'none' },
+        tabindex: 0, role: 'region', 'aria-label': '反稀释调整明细表', style: { border: 'none' },
       },
         el('table.data', { style: { minWidth: '520px' } },
           el('thead', {}, el('tr', {},
-            el('th', { scope: 'col' }, 'Class'),
-            el('th', { scope: 'col' }, 'Protection'),
-            el('th.num', { scope: 'col' }, 'Conversion price'),
-            el('th.num', { scope: 'col' }, 'New shares'))),
+            el('th', { scope: 'col' }, '股份类别'),
+            el('th', { scope: 'col' }, '保护条款'),
+            el('th.num', { scope: 'col' }, '转换价格'),
+            el('th.num', { scope: 'col' }, '新增股数'))),
           el('tbody', {}, result.antiDilution.map((a) => el('tr', {},
             el('td', { style: { fontWeight: '570' } }, a.name),
             el('td.small.muted', {}, TERM[a.terms] || a.terms),
             el('td.num', {}, el('div', {},
-              el('div', {}, `${sharePrice(a.conversionPriceBefore)} to ${sharePrice(a.conversionPriceAfter)}`),
-              el('div.small.muted', {}, `issued at ${sharePrice(a.issuePrice)}`))),
+              el('div', {}, `${sharePrice(a.conversionPriceBefore)} → ${sharePrice(a.conversionPriceAfter)}`),
+              el('div.small.muted', {}, `原发行价 ${sharePrice(a.issuePrice)}`))),
             el('td.num', { style: { fontWeight: '620' } }, shares(a.shares))
           ))))));
   }
@@ -479,10 +477,10 @@ export function roundsView() {
     const maxPct = Math.max(...result.dilution.map((d) => Math.max(d.before, d.after)), 0.0001);
     const x = (v) => `${(v / maxPct) * 100}%`;
     return el('div.card', {},
-      el('h2.card-title', { style: { marginBottom: '4px' } }, 'Dilution'),
+      el('h2.card-title', { style: { marginBottom: '4px' } }, '股权稀释对比'),
       el('div.dilution-legend', {},
-        el('span.key', {}, el('i', { style: { background: 'var(--series-mute)' } }), 'Before'),
-        el('span.key', {}, el('i', { style: { background: 'var(--accent)' } }), 'After')),
+        el('span.key', {}, el('i', { style: { background: 'var(--series-mute)' } }), '融资前'),
+        el('span.key', {}, el('i', { style: { background: 'var(--accent)' } }), '融资后')),
       /* A sized container, so the rows lay themselves out for the width they
          actually have - see .dilution-list in charts.css. */
       el('div.dilution-list', {}, result.dilution.map((d) => {
@@ -497,7 +495,7 @@ export function roundsView() {
           el('span.name', { title: d.name }, d.name),
           el('div.dilution-track', {
             role: 'img',
-            'aria-label': `${d.name}: ${pct(d.before)} before, ${pct(d.after)} after`,
+            'aria-label': `${d.name}：融资前 ${pct(d.before)}，融资后 ${pct(d.after)}`,
           },
             el('span.rail'),
             el('span.link', { style: { left: x(left), width: `calc(${x(width)})` } }),
@@ -527,7 +525,7 @@ export function roundsView() {
       const input = preMoney <= 0 ? preInput : investInput;
       flagInvalid(input);
       input.focus();
-      toast('Enter a pre-money valuation and investment first', { icon: 'alert' });
+      toast('请先输入投前估值与本轮融资额', { icon: 'alert' });
       return;
     }
     /* Saving under a name already on the strip revises that scenario rather
@@ -536,7 +534,7 @@ export function roundsView() {
        of those presses used to leave another chip behind, identically named,
        until the strip was a row of "Series A" nobody could tell apart. Rename
        first to keep both. */
-    const name = nameInput.value.trim() || 'Untitled round';
+    const name = nameInput.value.trim() || '未命名轮次';
     const existing = store.scenarios.find((s) => s.name.toLowerCase() === name.toLowerCase());
     // Each save of a new name mints an id, so a second click before the first
     // write lands saves the same terms twice.
@@ -553,11 +551,11 @@ export function roundsView() {
     draft.basisDigest = capTableDigest(store.db);
     try {
       await store.saveScenario({ id: existing?.id, name, ...inputs });
-      toast(existing ? 'Scenario updated' : 'Scenario saved');
+      toast(existing ? '已更新融资方案' : '已保存融资方案');
     } catch (err) {
       draft.basisDigest = previousDigest;
       console.error(err);
-      toast(isRefusal(err) ? err.message : 'Couldn’t save. Check your connection',
+      toast(isRefusal(err) ? err.message : '无法保存，请检查网络连接',
         { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
     }
     saveBtn.disabled = false;
@@ -567,7 +565,7 @@ export function roundsView() {
   function scenarioChips() {
     if (!store.scenarios.length) return null;
     return el('div', { style: { marginBottom: '14px' } },
-      el('p.small.muted', { style: { marginBottom: '8px' } }, 'Saved scenarios'),
+      el('p.small.muted', { style: { marginBottom: '8px' } }, '已保存的融资方案'),
       el('div.row', { style: { flexWrap: 'wrap' } },
         store.scenarios.map((s) => {
           /* A scenario whose financing has closed says so on its chip. Loaded,
@@ -578,7 +576,7 @@ export function roundsView() {
           return el('span.scenario-chip', {},
           el('button.scenario-load', {
             type: 'button',
-            title: closedOn ? `“${s.name}” closed on ${dateLong(closedOn)}. Load it to see its terms` : `Load “${s.name}” into the form`,
+            title: closedOn ? `「${s.name}」已于 ${dateLong(closedOn)} 交割，点击载入查看条款` : `载入「${s.name}」到测算表单`,
             onclick: () => {
               const loaded = draftFromScenario(s);
               draft = loaded;
@@ -592,13 +590,13 @@ export function roundsView() {
             },
           },
             el('span', { html: icon(closedOn ? 'check' : 'trending-up', 13, 2), style: { display: 'inline-flex' } }),
-            ` ${s.name} · ${moneyCompact(s.preMoney)} pre${closedOn ? ' · closed' : ''}`),
+            ` ${s.name} · 投前 ${moneyCompact(s.preMoney)}${closedOn ? ' · 已交割' : ''}`),
           el('button.scenario-x', {
             type: 'button',
-            'aria-label': `Delete scenario ${s.name}`,
+            'aria-label': `删除融资方案 ${s.name}`,
             html: icon('x', 13, 2.2),
             onclick: async () => {
-              const ok = await confirmDialog({ title: `Delete "${s.name}"?`, message: 'This saved scenario is removed.', confirmLabel: 'Delete' });
+              const ok = await confirmDialog({ title: `删除「${s.name}」？`, message: '该已保存的融资方案将被移除。', confirmLabel: '删除' });
               if (!ok) return;
               try {
                 const { undo } = await store.deleteScenario(s.id);
@@ -607,18 +605,18 @@ export function roundsView() {
                    figures someone typed that a Save cannot bring back. The
                    store's undo, not a fresh save: pressed after a company
                    switch, a save put the round into the other company. */
-                toast('Scenario deleted', {
+                toast('已删除融资方案', {
                   icon: 'trash',
                   action: {
-                    label: 'Undo',
+                    label: '撤销',
                     onClick: () => undo().catch((err) => toast(
-                      isRefusal(err) ? err.message : 'Couldn’t undo. Check your connection',
+                      isRefusal(err) ? err.message : '无法撤销，请检查网络连接',
                       { icon: isRefusal(err) ? 'alert' : 'wifiOff' })),
                   },
                 });
               } catch (err) {
                 console.error(err);
-                toast(isRefusal(err) ? err.message : 'Couldn’t delete. Check your connection',
+                toast(isRefusal(err) ? err.message : '无法删除，请检查网络连接',
                   { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
               }
             },
@@ -631,20 +629,20 @@ export function roundsView() {
      focus back to this button afterwards rather than to the document body. */
   const saveBtn = el('button.btn.btn-primary.btn-block', {
     onclick: saveScenario, style: { padding: '11px' }, dataset: { focusKey: 'rounds:save' },
-  }, 'Save scenario');
+  }, '保存方案');
 
   const form = el('div.card', {},
-    el('h2.card-title', { style: { marginBottom: '12px' } }, 'Terms'),
-    field('Round name', nameInput),
-    field(`Pre-money valuation (${currencySymbol()})`, preInput),
-    field(`New investment (${currencySymbol()})`, investInput),
-    field('Post-round option pool (%)', poolInput, poolHint()),
+    el('h2.card-title', { style: { marginBottom: '12px' } }, '融资条款'),
+    field('轮次名称', nameInput),
+    field(`投前估值（${currencySymbol()}）`, preInput),
+    field(`本轮融资额（${currencySymbol()}）`, investInput),
+    field('投后期权池比例（%）', poolInput, poolHint()),
     assumptionsWrap,
     saveBtn
   );
 
   const root = el('div', {},
-    viewHead('Round modeling', 'See dilution before the term sheet is signed'),
+    viewHead('融资模拟', '签署条款清单前先看清股权稀释'),
     scenarioChips(),
     el('div.round-layout', {}, form, resultWrap)
   );
@@ -659,7 +657,7 @@ export function roundsView() {
       if (preMoney > 0 && investment > 0) coverHiringPlan();
       else {
         // Said, as the in-page button says it: landing here with nothing typed left focus on a field and no word why.
-        toast('Enter the pre-money valuation and investment first, then set the target to cover the plan', { icon: 'alert' });
+        toast('请先输入投前估值与本轮融资额，再按招聘计划设定目标', { icon: 'alert' });
         preInput.focus();
       }
     });

@@ -10,18 +10,18 @@ export function sampleDataset() {
   // Named ahead of the awards below, which draw from it.
   const planId = uid();
   const classes = {
-    common: { id: uid(), name: 'Common Stock', kind: 'common', authorized: 10_000_000, pricePerShare: 0.0001, liquidationMultiple: 0, participating: false, seniority: 0, createdAt: Date.now() },
-    seed: { id: uid(), name: 'Series Seed Preferred', kind: 'preferred', authorized: 2_500_000, pricePerShare: 0.85, liquidationMultiple: 1, participating: false, seniority: 1, createdAt: Date.now() },
+    common: { id: uid(), name: '普通股', kind: 'common', authorized: 10_000_000, pricePerShare: 0.0001, liquidationMultiple: 0, participating: false, seniority: 0, createdAt: Date.now() },
+    seed: { id: uid(), name: '种子轮优先股', kind: 'preferred', authorized: 2_500_000, pricePerShare: 0.85, liquidationMultiple: 1, participating: false, seniority: 1, createdAt: Date.now() },
   };
   const holders = {
-    ada: { id: uid(), name: 'Ada Chen', email: 'ada@acmerobotics.example', kind: 'founder', createdAt: Date.now() },
-    grace: { id: uid(), name: 'Grace Okafor', email: 'grace@acmerobotics.example', kind: 'founder', createdAt: Date.now() },
-    sam: { id: uid(), name: 'Sam Rivera', email: 'sam@acmerobotics.example', kind: 'employee', createdAt: Date.now() },
-    priya: { id: uid(), name: 'Priya Nair', email: 'priya@acmerobotics.example', kind: 'employee', createdAt: Date.now() },
-    lin: { id: uid(), name: 'Dr. Lin Wu', email: 'lin@example.com', kind: 'advisor', createdAt: Date.now() },
-    nova: { id: uid(), name: 'Nova Ventures', email: 'deals@novavc.example', kind: 'investor', createdAt: Date.now() },
-    beacon: { id: uid(), name: 'Beacon Angels', email: 'invest@beacon.example', kind: 'investor', createdAt: Date.now() },
-    harbor: { id: uid(), name: 'Harbor Credit', email: 'notices@harborcredit.example', kind: 'entity', createdAt: Date.now() },
+    ada: { id: uid(), name: '陈明雅', email: 'chenmingya@xinghe-robotics.example', kind: 'founder', createdAt: Date.now() },
+    grace: { id: uid(), name: '林思远', email: 'linsiyuan@xinghe-robotics.example', kind: 'founder', createdAt: Date.now() },
+    sam: { id: uid(), name: '周子昂', email: 'zhouziang@xinghe-robotics.example', kind: 'employee', createdAt: Date.now() },
+    priya: { id: uid(), name: '苏婉清', email: 'suwanqing@xinghe-robotics.example', kind: 'employee', createdAt: Date.now() },
+    lin: { id: uid(), name: '吴林博士', email: 'wulin@example.com', kind: 'advisor', createdAt: Date.now() },
+    nova: { id: uid(), name: '新星创投', email: 'deals@novavc.example', kind: 'investor', createdAt: Date.now() },
+    beacon: { id: uid(), name: '灯塔天使基金', email: 'invest@beacon.example', kind: 'investor', createdAt: Date.now() },
+    harbor: { id: uid(), name: '海港创债资本', email: 'notices@harborcredit.example', kind: 'entity', createdAt: Date.now() },
   };
 
   // Named ahead of the list: Sam's exercise certificate below points back at it.
@@ -49,24 +49,24 @@ export function sampleDataset() {
 
   const now = Date.now();
   const activity = [
-    { id: uid(), at: now - 2 * 86400e3, text: 'Convertible note CN-1 issued to Nova Ventures ($150,000)', icon: 'file-text' },
-    { id: uid(), at: now - 8 * 86400e3, text: 'Sam Rivera exercised 10,000 options from OPT-1 into CS-3', icon: 'check' },
-    { id: uid(), at: now - 12 * 86400e3, text: 'SAFE-1 issued to Beacon Angels ($250,000, $8M cap)', icon: 'file-text' },
-    { id: uid(), at: now - 30 * 86400e3, text: 'Option grant OPT-2 issued to Priya Nair (90,000 shares)', icon: 'clock' },
-    { id: uid(), at: now - 45 * 86400e3, text: 'Series Seed closed: $1.75M at $0.85 per share', icon: 'trending-up' },
+    { id: uid(), at: now - 2 * 86400e3, text: '向新星创投发行可转债 CN-1（$150,000）', icon: 'file-text' },
+    { id: uid(), at: now - 8 * 86400e3, text: '周子昂从 OPT-1 行权 10,000 股期权并签发凭证 CS-3', icon: 'check' },
+    { id: uid(), at: now - 12 * 86400e3, text: '向灯塔天使基金发行 SAFE-1（$250,000，估值上限 $8M）', icon: 'file-text' },
+    { id: uid(), at: now - 30 * 86400e3, text: '向苏婉清授予期权 OPT-2（90,000 股）', icon: 'clock' },
+    { id: uid(), at: now - 45 * 86400e3, text: '种子轮融资交割完成：融资 $1.75M，每股发行价 $0.85', icon: 'trending-up' },
   ];
 
   return {
     company: {
-      name: 'Acme Robotics, Inc.',
+      name: '星河智造科技有限公司',
       entityType: 'C-Corp',
-      jurisdiction: 'Delaware',
+      jurisdiction: '特拉华州（Delaware）',
       incorporated: '2023-05-15',
       /* One plan, adopted with the seed round and reserved that day, so the
          founders' 2023 table has no pool on it. The pool fields carry the
          plan's aggregate, as the store keeps them. */
       plans: [{
-        id: planId, name: '2024 Equity Incentive Plan', adopted: '2024-06-10', classId: classes.common.id,
+        id: planId, name: '2024 年股权激励计划', adopted: '2024-06-10', classId: classes.common.id,
         status: 'active', awardTypes: ['option', 'rsu'], reserve: 1_500_000,
         reserveHistory: [{ date: '2024-06-10', before: 0, after: 1_500_000, seq: 1, kind: 'adoption' }],
         recycling: { cancellation: 'return', expiration: 'return', exercise: 'retire', settlement: 'retire', repurchase: 'retire', transfer: 'retire' },
@@ -75,9 +75,9 @@ export function sampleDataset() {
       poolAuthorized: 1_500_000,
       poolHistory: [{ date: '2024-06-10', before: 0, after: 1_500_000, seq: 1 }],
       valuations: [
-        { id: uid(), date: '2025-07-15', fmvPerShare: 0.31, note: 'Annual refresh 409A' },
-        { id: uid(), date: '2024-07-01', fmvPerShare: 0.09, note: 'Post-Seed 409A' },
-        { id: uid(), date: '2023-06-01', fmvPerShare: 0.02, note: 'Formation 409A' },
+        { id: uid(), date: '2025-07-15', fmvPerShare: 0.31, note: '年度更新 409A 估值' },
+        { id: uid(), date: '2024-07-01', fmvPerShare: 0.09, note: '种子轮后 409A 估值' },
+        { id: uid(), date: '2023-06-01', fmvPerShare: 0.02, note: '设立初期 409A 估值' },
       ],
       // What the Reports view values options with and measures Rule 701 against.
       reporting: { volatility: 65, riskFreeRate: 4.2, expectedTermYears: 0, attribution: 'straight', fiscalYearEnd: 12, totalAssets: 2_100_000 },
@@ -86,7 +86,7 @@ export function sampleDataset() {
     stakeholders: Object.values(holders),
     securities,
     scenarios: [{
-      id: uid(), name: 'Series A (draft)', preMoney: 18_000_000, investment: 5_000_000, poolPct: 0.1, updatedAt: now,
+      id: uid(), name: 'A 轮融资（草案）', preMoney: 18_000_000, investment: 5_000_000, poolPct: 0.1, updatedAt: now,
     }],
     activity,
   };
@@ -95,7 +95,7 @@ export function sampleDataset() {
 /** Remove the sample dataset and return to a clean slate. */
 export async function wipeSampleData(store) {
   await store.importAll({}, {
-    label: 'Before wiping sample data',
+    label: '清除示例数据前快照',
     /* Named for what it is in the permanent history. Left to importAll's
        default, the wipe was journaled as "Replace all data" beside the
        "Load sample data" entry it undoes. */

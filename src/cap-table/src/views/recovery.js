@@ -20,25 +20,18 @@ import { toast } from '../ui/toast.js';
 import { pickBackupFile } from '../ui/backupfile.js';
 import { timeAgo } from '../lib/format.js';
 
-const lowerFirst = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const counts = (data) => `${plural(data.stakeholders.length, 'holder', 'holders')} · ${plural(data.securities.length, 'security', 'securities')}`;
+const counts = (data) => `${data.stakeholders.length} 位股东 · ${data.securities.length} 项证券`;
 
 export function recoveryView({ title, message, onRetry, onRecovered }) {
-  /* Known once the registry has been read, which is the first thing the
-     load does: a company whose records failed still has an entry here. The
-     registry itself unreadable, there is no company to offer a way back
-     for, and only the retry is shown. */
   const company = store.companies.find((c) => c.id === store.activeCompanyId) || null;
-  const name = company?.label || 'this company';
+  const name = company?.label || '该公司';
   const others = store.companies.filter((c) => c.id !== store.activeCompanyId);
 
   const root = el('div.auth-view.recovery-view', {},
-    // Not the offline glyph: the connection is fine, a record is not.
     el('div.empty-icon', { html: icon('alert', 30) }),
     el('h1.auth-title', { style: { fontSize: '22px' } }, title),
-    el('p.auth-sub', {}, `${message} ${company ? 'Try again, or use one of the ways back below.' : 'Try again.'}`),
-    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, 'Try again'));
+    el('p.auth-sub', {}, `${message}${company ? ' 请点击重试，或使用下方任一恢复方式。' : ' 请点击重试。'}`),
+    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, '重试'));
   if (!company) return root;
 
   const row = (heading, sub, control) => el('div.settings-row', {},
@@ -47,9 +40,6 @@ export function recoveryView({ title, message, onRetry, onRecovered }) {
       sub ? el('div.s', {}, sub) : null),
     control);
 
-  /* One recovery at a time, and none after one has succeeded: the reload
-     that follows is on its way, and a second write meanwhile would land on
-     the company it is about to load. */
   let busy = false;
   async function attempt(run, failure) {
     if (busy) return;
@@ -61,54 +51,46 @@ export function recoveryView({ title, message, onRetry, onRecovered }) {
       onRecovered();
     } catch (err) {
       console.error(err);
-      /* The store's own reason when it declined; the connection otherwise -
-         the same split Settings makes for the same operations. */
       toast(isRefusal(err) ? err.message : failure, { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
       busy = false;
       controls.forEach((button) => { button.disabled = false; });
     }
   }
 
-  /* Restore points. Read here, since the load never got to them; a list
-     that cannot be read says so in its row rather than failing the screen. */
-  const pointsStatus = el('div.s', { role: 'status' }, 'Looking for snapshots…');
+  const pointsStatus = el('div.s', { role: 'status' }, '正在查找可用快照…');
   const points = el('div.settings-card', {},
-    el('div.settings-row', {}, el('div.grow', {}, el('div.t', {}, 'Restore a snapshot'), pointsStatus)));
+    el('div.settings-row', {}, el('div.grow', {}, el('div.t', {}, '恢复历史快照'), pointsStatus)));
   store.loadRestorePoints().then((list) => {
     if (!list.length) {
-      pointsStatus.textContent = 'None stored for this company. One is taken before a round closes, a split is recorded, a backup or a CSV is imported, or data is deleted.';
+      pointsStatus.textContent = '该公司暂无已保存的快照。系统会在融资交割、拆股、导入备份/CSV 或删除数据前自动创建快照。';
       return;
     }
     points.replaceChildren(...list.map((point) => row(
       point.label,
       `${timeAgo(point.at)} · ${counts(point.data)}`,
       el('button.btn.btn-ghost', {
-        // Named like the rows in Settings: one "Restore" per row otherwise.
-        'aria-label': `Restore the point from ${lowerFirst(point.label)}`,
+        'aria-label': `恢复快照：${point.label}`,
         onclick: () => restore(point),
-      }, 'Restore'))));
+      }, '恢复'))));
   }, (err) => {
     console.error(err);
     pointsStatus.textContent = err?.name === 'CorruptDataError'
-      ? 'The snapshots of this company could not be read either.'
-      : isRefusal(err) ? err.message : 'The snapshots could not be loaded. Check your connection and try again.';
+      ? '该公司的历史快照同样无法读取。'
+      : isRefusal(err) ? err.message : '无法加载历史快照，请检查网络连接后重试。';
   });
 
   async function restore(point) {
     if (busy) return;
     const ok = await confirmDialog({
-      title: `Restore ${lowerFirst(point.label)}?`,
-      message: `Everything in ${name} goes back to that snapshot: profile, share classes, stakeholders, `
-        + 'securities, scenarios, and history. The record that could not be read is replaced along with the rest.',
-      confirmLabel: 'Restore',
+      title: `恢复快照「${point.label}」？`,
+      message: `${name} 的全部数据都将回退至该快照状态（包括公司资料、股份类别、股东、证券、方案及历史记录），损坏的记录也会一并替换。`,
+      confirmLabel: '确认恢复',
       danger: false,
     });
     if (!ok) return;
-    await attempt(() => store.restoreFromPoint(point.id), 'Couldn’t restore. Check your connection');
+    await attempt(() => store.restoreFromPoint(point.id), '恢复失败，请检查网络连接');
   }
 
-  /* A backup file. Judged on the file alone before anything is asked - see
-     Store.prepareImport - so the confirm can say what the file holds. */
   function chooseBackup() {
     if (busy) return;
     pickBackupFile(async (data) => {
@@ -117,48 +99,45 @@ export function recoveryView({ title, message, onRetry, onRecovered }) {
         prepared = Store.prepareImport(data);
       } catch (err) {
         console.error(err);
-        toast(isRefusal(err) ? err.message : 'That file couldn’t be read', { icon: 'alert' });
+        toast(isRefusal(err) ? err.message : '无法读取该备份文件', { icon: 'alert' });
         return;
       }
       const exported = Date.parse(data?.exportedAt);
       const ok = await confirmDialog({
-        title: 'Restore from this backup?',
-        message: `The file holds ${prepared.company.name || 'an unnamed company'}: ${counts(prepared)}`
-          + `${Number.isNaN(exported) ? '' : `, exported ${timeAgo(exported)}`}. Everything in ${name} is replaced with it.`,
-        confirmLabel: 'Restore',
+        title: '从此备份文件恢复？',
+        message: `该文件包含“${prepared.company.name || '未命名公司'}”的数据：${counts(prepared)}`
+          + `${Number.isNaN(exported) ? '' : `（导出于 ${timeAgo(exported)}）`}。${name} 中的全部现有数据将被替换。`,
+        confirmLabel: '确认恢复',
         danger: false,
       });
       if (!ok) return;
       await attempt(() => store.importAll(data, {
-        label: 'Before restoring a backup',
+        label: '恢复备份文件前',
         operation: 'importBackup',
         source: 'backup',
         settings: { onboarded: true, sampleData: false },
-      }), 'Couldn’t restore. Check your connection');
+      }), '恢复失败，请检查网络连接');
     });
   }
 
-  /* The other companies. Opening one moves the account's pointer to it, so
-     the reload lands there; this company stays as it is, damaged record and
-     all, until it can be read or restored. */
   const companies = others.length ? el('div.settings-card', {}, ...others.map((c) => row(
-    c.label || 'Untitled company',
-    `created ${timeAgo(c.createdAt)}`,
+    c.label || '未命名公司',
+    `创建于 ${timeAgo(c.createdAt)}`,
     el('button.btn.btn-ghost', {
-      'aria-label': `Open ${c.label || 'the untitled company'}, created ${timeAgo(c.createdAt)}`,
-      onclick: () => attempt(() => store.switchCompany(c.id), 'Couldn’t open that company. Check your connection'),
-    }, 'Open')))) : null;
+      'aria-label': `打开 ${c.label || '未命名公司'}（创建于 ${timeAgo(c.createdAt)}）`,
+      onclick: () => attempt(() => store.switchCompany(c.id), '切换公司失败，请检查网络连接'),
+    }, '打开')))) : null;
 
   root.append(el('div.recovery-ways', {},
-    el('h2', {}, 'Ways back'),
-    el('p.auth-sub', {}, `Each puts a readable copy in place of the damaged record, then loads ${name} again. Nothing is changed until you confirm.`),
-    el('h3.recovery-sub', {}, 'Snapshots of this company'),
+    el('h2', {}, '恢复途径'),
+    el('p.auth-sub', {}, `以下任一方式都将用可读副本替换受损记录，然后重新加载 ${name}。在您确认之前不会修改任何数据。`),
+    el('h3.recovery-sub', {}, '该公司历史快照'),
     points,
-    el('h3.recovery-sub', {}, 'A backup file'),
-    el('div.settings-card', {}, row('Restore from a backup file', 'A Cap Table export (.json) replaces everything in this company',
-      el('button.btn.btn-ghost', { onclick: chooseBackup }, 'Choose file'))),
-    companies ? el('h3.recovery-sub', {}, 'Other companies') : null,
+    el('h3.recovery-sub', {}, 'JSON 备份文件'),
+    el('div.settings-card', {}, row('从备份文件恢复', '使用此前导出的股权架构表 JSON 备份替换该公司全部数据',
+      el('button.btn.btn-ghost', { onclick: chooseBackup }, '选择文件'))),
+    companies ? el('h3.recovery-sub', {}, '切换到其他公司') : null,
     companies,
-    companies ? el('p.field-hint', {}, `${name} stays as it is until it can be read or restored.`) : null));
+    companies ? el('p.field-hint', {}, `${name} 将保持现状，直至您稍后修复或恢复。`) : null));
   return root;
 }

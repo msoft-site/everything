@@ -27,37 +27,37 @@ export function attentionView() {
   const owed = matured.reduce((a, i) => a + (i.amount || 0), 0);
 
   return el('div', {},
-    viewHead('Needs attention',
-      'Records whose date has passed while the cap table still counts them as they were'),
+    viewHead('待办事项',
+      '已过关键日期但尚未同步更新状态的股权记录'),
 
     items.length
       ? el('div.stat-grid', {},
         statTile({
-          label: 'Open items', icon: 'alert',
+          label: '待处理项', icon: 'alert',
           value: String(items.length),
-          sub: items.length === 1 ? 'One record to settle' : 'Records to settle',
+          sub: '需核对并处理的记录数',
         }),
         stillDiluting > 0
           ? statTile({
-            label: 'Still diluting', icon: 'pie',
+            label: '仍在稀释股本', icon: 'pie',
             value: shares(stillDiluting),
             sub: lapsed.every((i) => i.type === 'grant-expired')
-              ? 'Expired, yet in the diluted base and drawn from the pool'
-              : 'Expired or forfeited, yet in the fully diluted base',
+              ? '已逾期但仍计入完全稀释与期权池占用'
+              : '已逾期或失效但仍计入完全稀释总股本',
           })
           : null,
         owed > 0
           ? statTile({
-            label: 'Matured notes', icon: 'coins',
+            label: '已到期可转债', icon: 'coins',
             value: moneyWhole(owed),
-            sub: 'Principal plus interest at maturity',
+            sub: '到期日应付本金与利息合计',
           })
           : null,
         missed.length
           ? statTile({
-            label: '83(b) windows closed', icon: 'clock',
+            label: '已关闭 83(b) 窗口', icon: 'clock',
             value: String(missed.length),
-            sub: 'No election on file, unacknowledged',
+            sub: '未登记申报且尚未确认处理',
           })
           : null)
       : null,

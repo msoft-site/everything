@@ -28,7 +28,7 @@ function showError(title, message, onRetry, iconName = 'wifiOff') {
     el('div.empty-icon', { html: icon(iconName, 30) }),
     el('h1.auth-title', { style: { fontSize: '22px' } }, title),
     el('p.auth-sub', {}, message),
-    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, 'Try again')
+    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, '重试')
   ));
 }
 
@@ -100,7 +100,7 @@ async function boot() {
   if (['#landing-top', '#features', '#ownership', '#equity', '#fundraising', '#your-data', '#faq', '#landing-main'].includes(location.hash)) {
     history.replaceState(null, '', location.pathname + location.search);
   }
-  appRoot.replaceChildren(el('div.boot-splash', { role: 'status', 'aria-label': 'Loading Cap Table' },
+  appRoot.replaceChildren(el('div.boot-splash', { role: 'status', 'aria-label': '正在加载股权架构表' },
     el('img.boot-mark', { src: './icon-192.png', width: 56, height: 56, alt: '' })));
   window.scrollTo(0, 0);
   try {
@@ -110,9 +110,8 @@ async function boot() {
     if (err?.name === 'CorruptDataError') {
       // Nothing has been written at this point, and nothing will be: starting
       // on an empty cap table is what would overwrite the damaged record.
-      showRecovery('Couldn’t read your saved data',
-        'One of your records came back unreadable, so Cap Table stopped instead of '
-        + 'starting on an empty cap table and saving over it. Nothing has been changed.');
+      showRecovery('无法读取已保存的数据',
+        '检测到一条无法解析的记录。为避免以空白股权架构表覆盖现有数据，系统已暂停加载，您的原始数据未被修改。');
       return;
     }
     /* The journal refused the load in its own words: its index is damaged,
@@ -121,7 +120,7 @@ async function boot() {
        said - read as a connection problem, "check your connection" sent the
        user to their network over a record that would come back the same. */
     if (err?.name === 'AuditRecoveryError') {
-      showError('Couldn’t load your history', `${err.message} Nothing has been changed.`, () => location.reload(), 'alert');
+      showError('无法加载历史审计记录', `${err.message} 现有数据未被修改。`, () => location.reload(), 'alert');
       return;
     }
     /* A record the sanitizers refuse to read - a saved scenario or a term
@@ -130,11 +129,11 @@ async function boot() {
        problem, it sent the user to their network over a record that would
        come back the same on every retry. */
     if (err?.refused) {
-      showRecovery('Couldn’t read your saved data', `${err.message} Nothing has been changed. Open this company in the app version that wrote it.`);
+      showRecovery('无法读取已保存的数据', `${err.message} 现有数据未被修改。请使用写入该记录的应用版本打开此公司。`);
       return;
     }
-    showError('Couldn’t load your data',
-      'Something went wrong talking to local storage. Check your connection and try again.',
+    showError('无法加载您的数据',
+      '访问本地存储时发生异常，请检查网络连接后重试。',
       () => location.reload());
     return;
   }
@@ -156,8 +155,7 @@ async function boot() {
     if (!store.recoveredHolders.length) return;
     const standIns = new Set(store.recoveredHolders.map((h) => h.id));
     const n = store.securities.filter((s) => standIns.has(s.stakeholderId)).length;
-    const text = `${n} ${n === 1 ? 'security' : 'securities'} had no holder record, so `
-      + `${n === 1 ? 'it was' : 'they were'} kept under “Unknown holder”.`;
+    const text = `有 ${n} 项证券缺少持股人记录，已暂存于“未知持股人”名下。`;
     toast(text, { icon: 'alert' });
     if (!store.activity.some((a) => a.text === text)) store.logActivity(text, 'alert');
   };
@@ -189,8 +187,8 @@ async function boot() {
     /* "A change", not "your last change": the refusal is per collection, so
        a save to another collection can land while the banner is up, and the
        banner then contradicted the "Stakeholder updated" toast beside it. */
-    el('span', {}, ' This cap table was changed in another tab or device, and a change here wasn’t saved. Reload to pick up the latest.'),
-    el('button.toast-action', { onclick: () => location.reload() }, 'Reload'));
+    el('span', {}, ' 此股权架构表已在其他标签页或设备中被修改，本次更改未能保存。请重新加载以获取最新数据。'),
+    el('button.toast-action', { onclick: () => location.reload() }, '重新加载'));
   bottomStack().append(staleBanner);
   store.addEventListener('stale', () => { staleBanner.hidden = false; });
   staleBanner.hidden = !store.isStale;
@@ -202,14 +200,14 @@ async function boot() {
      change, so the way out is to stay: the rewrite is retried when the
      connection returns, on a timer meanwhile, and on demand. */
   const retryUnsaved = async (recoverPending = true) => {
-    if (await store.retryUnsaved({ recoverPending }) && !store.isStale) toast('Your cap table is back in sync with your local storage.');
+    if (await store.retryUnsaved({ recoverPending }) && !store.isStale) toast('您的股权架构表已与本地存储恢复同步。');
   };
   const unsavedBanner = el('div.offline-banner', {
     role: 'status', 'aria-live': 'polite', hidden: true,
     html: icon('alert', 15, 2),
   },
-    el('span', {}, ' A change is unfinished. Its last confirmed state is shown. Retry to recover it; a save still running in another tab may be cancelled.'),
-    el('button.toast-action', { onclick: () => retryUnsaved(true) }, 'Retry now'));
+    el('span', {}, ' 有一项更改尚未完成，当前显示为最近一次已确认状态。点击重试可尝试恢复；其他标签页中正在进行的保存可能会被取消。'),
+    el('button.toast-action', { onclick: () => retryUnsaved(true) }, '立即重试'));
   bottomStack().append(unsavedBanner);
   let retryTimer = null;
   const updateUnsaved = () => {
@@ -228,7 +226,7 @@ async function boot() {
   const updateOffline = () => {
     offline.hidden = navigator.onLine;
     offlineText.textContent = navigator.onLine
-      ? '' : ' You’re offline. Changes may not save until you’re back';
+      ? '' : ' 您当前处于离线状态，恢复网络连接前更改可能无法保存';
   };
   window.addEventListener('online', updateOffline);
   window.addEventListener('offline', updateOffline);

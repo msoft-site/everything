@@ -15,7 +15,7 @@ import { el } from './dom.js';
 /* Short names, the way monthLabel writes a month everywhere else in the app
    ("Sep 2026") - and the fallback often sits in half a form row, where the
    long ones are clipped by the select's own chevron. */
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
 /* How far the year select reaches around the current year. A hiring plan
    looks a year or two ahead; a row from a saved plan can already sit further
@@ -42,7 +42,7 @@ const pad = (n) => String(n).padStart(2, '0');
  * (tests and previews); left null, the browser decides.
  */
 export function monthField({
-  value = '', label = 'Month', allowEmpty = true, native = null,
+  value = '', label = '月份', allowEmpty = true, native = null,
 } = {}) {
   const useNative = native === null ? supportsMonthInput() : native;
   const initial = /^\d{4}-\d{2}$/.test(String(value ?? '')) ? String(value) : '';
@@ -68,12 +68,12 @@ export function monthField({
      first control it finds), so it carries the plain label; the year select
      keeps a name of its own. */
   const monthSelect = el('select.select', { 'aria-label': label },
-    allowEmpty ? el('option', { value: '', selected: pickedMonth === null }, 'Not scheduled') : null,
+    allowEmpty ? el('option', { value: '', selected: pickedMonth === null }, '暂未排期') : null,
     MONTHS.map((name, i) => el('option', {
       value: pad(i + 1), selected: pickedMonth === i + 1,
     }, name)));
-  const yearSelect = el('select.select', { 'aria-label': `${label} year` },
-    years.map((y) => el('option', { value: String(y), selected: y === anchorYear }, String(y))));
+  const yearSelect = el('select.select', { 'aria-label': `${label}年份` },
+    years.map((y) => el('option', { value: String(y), selected: y === anchorYear }, `${y}年`)));
   if (!allowEmpty && pickedMonth === null) monthSelect.value = pad(now.getMonth() + 1);
 
   const node = el('div.month-pair', {},

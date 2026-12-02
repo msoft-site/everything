@@ -21,44 +21,44 @@ const DEFAULT_CURRENCY = 'USD';
  * an import carries is honored too - this list is the picker, not the rule.
  */
 export const CURRENCIES = [
-  { code: 'USD', label: 'US dollar' },
-  { code: 'EUR', label: 'Euro' },
-  { code: 'GBP', label: 'Pound sterling' },
-  { code: 'CAD', label: 'Canadian dollar' },
-  { code: 'AUD', label: 'Australian dollar' },
-  { code: 'NZD', label: 'New Zealand dollar' },
-  { code: 'CHF', label: 'Swiss franc' },
-  { code: 'SEK', label: 'Swedish krona' },
-  { code: 'NOK', label: 'Norwegian krone' },
-  { code: 'DKK', label: 'Danish krone' },
-  { code: 'PLN', label: 'Polish złoty' },
-  { code: 'CZK', label: 'Czech koruna' },
-  { code: 'TRY', label: 'Turkish lira' },
-  { code: 'ILS', label: 'Israeli new shekel' },
-  { code: 'AED', label: 'UAE dirham' },
-  { code: 'SAR', label: 'Saudi riyal' },
-  { code: 'ZAR', label: 'South African rand' },
-  { code: 'NGN', label: 'Nigerian naira' },
-  { code: 'KES', label: 'Kenyan shilling' },
-  { code: 'EGP', label: 'Egyptian pound' },
-  { code: 'INR', label: 'Indian rupee' },
-  { code: 'PKR', label: 'Pakistani rupee' },
-  { code: 'SGD', label: 'Singapore dollar' },
-  { code: 'HKD', label: 'Hong Kong dollar' },
-  { code: 'JPY', label: 'Japanese yen' },
-  { code: 'KRW', label: 'South Korean won' },
-  { code: 'CNY', label: 'Chinese yuan' },
-  { code: 'TWD', label: 'New Taiwan dollar' },
-  { code: 'MYR', label: 'Malaysian ringgit' },
-  { code: 'IDR', label: 'Indonesian rupiah' },
-  { code: 'PHP', label: 'Philippine peso' },
-  { code: 'THB', label: 'Thai baht' },
-  { code: 'VND', label: 'Vietnamese đồng' },
-  { code: 'BRL', label: 'Brazilian real' },
-  { code: 'MXN', label: 'Mexican peso' },
-  { code: 'CLP', label: 'Chilean peso' },
-  { code: 'COP', label: 'Colombian peso' },
-  { code: 'ARS', label: 'Argentine peso' },
+  { code: 'USD', label: '美元' },
+  { code: 'EUR', label: '欧元' },
+  { code: 'GBP', label: '英镑' },
+  { code: 'CAD', label: '加拿大元' },
+  { code: 'AUD', label: '澳大利亚元' },
+  { code: 'NZD', label: '新西兰元' },
+  { code: 'CHF', label: '瑞士法郎' },
+  { code: 'SEK', label: '瑞典克朗' },
+  { code: 'NOK', label: '挪威克朗' },
+  { code: 'DKK', label: '丹麦克朗' },
+  { code: 'PLN', label: '波兰兹罗提' },
+  { code: 'CZK', label: '捷克克朗' },
+  { code: 'TRY', label: '土耳其里拉' },
+  { code: 'ILS', label: '以色列新谢克尔' },
+  { code: 'AED', label: '阿联酋迪拉姆' },
+  { code: 'SAR', label: '沙特里亚尔' },
+  { code: 'ZAR', label: '南非兰特' },
+  { code: 'NGN', label: '尼日利亚奈拉' },
+  { code: 'KES', label: '肯尼亚先令' },
+  { code: 'EGP', label: '埃及镑' },
+  { code: 'INR', label: '印度卢比' },
+  { code: 'PKR', label: '巴基斯坦卢比' },
+  { code: 'SGD', label: '新加坡元' },
+  { code: 'HKD', label: '港元' },
+  { code: 'JPY', label: '日元' },
+  { code: 'KRW', label: '韩元' },
+  { code: 'CNY', label: '人民币' },
+  { code: 'TWD', label: '新台币' },
+  { code: 'MYR', label: '马来西亚林吉特' },
+  { code: 'IDR', label: '印度尼西亚盾' },
+  { code: 'PHP', label: '菲律宾比索' },
+  { code: 'THB', label: '泰铢' },
+  { code: 'VND', label: '越南盾' },
+  { code: 'BRL', label: '巴西雷亚尔' },
+  { code: 'MXN', label: '墨西哥比索' },
+  { code: 'CLP', label: '智利比索' },
+  { code: 'COP', label: '哥伦比亚比索' },
+  { code: 'ARS', label: '阿根廷比索' },
 ];
 
 /**
@@ -260,18 +260,16 @@ export function decimalValue(n, precision = 12) {
   return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
 }
 
-/** A share count with its unit: "1 share", "2,500 shares". */
+/** A share count with its unit: "1 股", "2,500 股". */
 export function sharesLabel(n) {
-  return countLabel(n, 'share');
+  return `${shares(n)} 股`;
 }
 
 /**
- * A count with the noun it counts, in the number the count calls for: "1
- * option", "2,500 options". Regular plurals only, which is every unit an
- * award is counted in here.
+ * A count with the noun it counts: "1 份期权", "2,500 份期权".
  */
 export function countLabel(n, noun) {
-  return `${shares(n)} ${Math.round(Number(n) || 0) === 1 ? noun : `${noun}s`}`;
+  return `${shares(n)} ${noun}`;
 }
 
 export function shares(n) {
@@ -319,9 +317,9 @@ export function pct(fraction, digits = 2) {
 /* Built once, like the money formatters above: toLocaleDateString builds a
    formatter per call, and the register and cap table ask for a few thousand
    dates per render. */
-const longDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const longDate = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' });
 
-/** 'YYYY-MM-DD' → 'Mar 12, 2024'. Returns the input when unparseable. */
+/** 'YYYY-MM-DD' → '2024年3月12日'. Returns the input when unparseable. */
 export function dateLong(iso) {
   const d = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(d.getTime())) return String(iso ?? '');
@@ -333,38 +331,35 @@ export function dateShort(iso, referenceISO) {
   const d = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(d.getTime())) return String(iso ?? '');
   const sameYear = String(referenceISO ?? '').slice(0, 4) === String(iso ?? '').slice(0, 4);
-  return d.toLocaleDateString('en-US', sameYear
+  return d.toLocaleDateString('zh-CN', sameYear
     ? { month: 'short', day: 'numeric' }
-    : { month: 'short', day: 'numeric', year: 'numeric' });
+    : { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-/** 'YYYY-MM' → 'Mar 2026', for the month buckets of a forecast. */
+/** 'YYYY-MM' → '2026年3月', for the month buckets of a forecast. */
 export function monthLabel(ym) {
   const d = new Date(`${String(ym ?? '').slice(0, 7)}-01T00:00:00`);
   if (Number.isNaN(d.getTime())) return String(ym ?? '');
-  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  return d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'short' });
 }
 
 /**
- * Relative time for the activity feed: 'just now', '3d ago', 'Mar 12', and
- * 'Mar 12, 2025' once the day falls in another year. The log keeps sixty
- * entries and a restore point lives as long as the company does, so a line
- * from a year or two back is ordinary here - and read without its year, "Sep
- * 5" beside "latest restore point" said the snapshot was taken yesterday.
+ * Relative time for the activity feed: '刚刚', '3 天前', '3月12日', and
+ * '2025年3月12日' once the day falls in another year.
  */
 export function timeAgo(ts) {
   const now = Date.now();
   const diff = now - ts;
   const min = Math.floor(diff / 60000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min}m ago`;
+  if (min < 1) return '刚刚';
+  if (min < 60) return `${min} 分钟前`;
   const h = Math.floor(min / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return `${h} 小时前`;
   const d = Math.floor(h / 24);
-  if (d < 7) return `${d}d ago`;
+  if (d < 7) return `${d} 天前`;
   const then = new Date(ts);
   const sameYear = then.getFullYear() === new Date(now).getFullYear();
-  return then.toLocaleDateString('en-US', sameYear
+  return then.toLocaleDateString('zh-CN', sameYear
     ? { month: 'short', day: 'numeric' }
-    : { month: 'short', day: 'numeric', year: 'numeric' });
+    : { year: 'numeric', month: 'short', day: 'numeric' });
 }

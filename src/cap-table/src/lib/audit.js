@@ -24,18 +24,66 @@ const RECENT = 100;
 const BATCH = 25;
 /* Operations whose name would read wrong split into words. */
 const ACTION_LABELS = {
-  baseline: 'Initial baseline', wipeAll: 'Delete all data', importAll: 'Replace all data',
-  restoreFromPoint: 'Restore from snapshot', importCSV: 'Import from CSV', certifyExercise: 'Record exercise certificate',
+  baseline: '初始基线',
+  wipeAll: '清空全部数据',
+  importAll: '替换全部数据',
+  importBackup: '导入备份文件',
+  loadSampleData: '加载示例数据',
+  wipeSampleData: '清除示例数据',
+  restoreFromPoint: '从快照恢复',
+  importCSV: '从 CSV 导入',
+  certifyExercise: '登记行权凭证',
+  updateSettings: '更新设置',
+  updateCompany: '更新公司信息',
+  resizePool: '调整期权池规模',
+  addPlan: '新增股权激励计划',
+  updatePlan: '更新股权激励计划',
+  deletePlan: '删除股权激励计划',
+  resizePlanReserve: '调整计划预留股数',
+  transferReserve: '划转计划预留股数',
+  retirePlan: '停用股权激励计划',
+  addValuation: '新增 409A 估值',
+  deleteValuation: '删除 409A 估值',
+  addClass: '新增股份类别',
+  updateClass: '更新股份类别',
+  deleteClass: '删除股份类别',
+  addStakeholder: '新增股东',
+  updateStakeholder: '更新股东',
+  deleteStakeholder: '删除股东',
+  addSecurity: '发行证券',
+  updateSecurity: '更新证券',
+  deleteSecurity: '删除证券',
+  exerciseOption: '期权行权',
+  cancelWarrant: '注销认股权证',
+  undoWarrantCancellation: '撤销认股权证注销',
+  exerciseWarrant: '认股权证行权',
+  settleRSU: '结算 RSU',
+  recordSplit: '记录拆股/合股',
+  transferShares: '股份转让',
+  repurchaseShares: '股份回购',
+  markDeparted: '标记离职',
+  cancelLapsedGrants: '注销已失效授予',
+  closeRound: '融资交割',
+  saveScenario: '保存融资情景',
+  deleteScenario: '删除融资情景',
+  saveExitScenario: '保存退出情景',
+  deleteExitScenario: '删除退出情景',
+  saveHire: '保存招聘计划',
+  deleteHire: '删除招聘计划',
+  attachDocument: '上传附件文档',
+  removeSecurityAttachment: '移除证券附件',
+  removeValuationAttachment: '移除估值附件',
+  deleteRestorePoint: '删除恢复点',
+  change: '变更',
 };
-/** "updateStakeholder" reads "Update stakeholder"; "undo.deleteSecurity" reads "Undo: delete security". */
+/** "updateStakeholder" reads "更新股东"; "undo.deleteSecurity" reads "撤销：删除证券". */
 export function auditActionLabel(operation) {
   const name = String(operation || 'change');
   const undone = name.startsWith('undo.');
   const bare = undone ? name.slice(5) : name;
   const words = ACTION_LABELS[bare] || bare.replace(/([a-z])([A-Z])/g, '$1 $2').split(' ')
     .map((word, i) => (word === word.toUpperCase() ? word : i ? word.toLowerCase() : word)).join(' ');
-  const text = undone ? `Undo: ${words.charAt(0).toLowerCase()}${words.slice(1)}` : words;
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return undone ? `撤销：${words}` : words;
 }
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -49,7 +97,7 @@ const TERMINAL = ['completed', 'compensated', 'rejected'];
 const firstDecision = (event, pending) => ({ status: pending ? 'pending' : 'completed', at: event.recordedAt });
 
 export class AuditRecoveryError extends Error {
-  constructor(message = 'A previous change needs recovery. Reload before editing this company.') {
+  constructor(message = '此前有一项变更需要恢复。请在编辑该公司前重新加载页面。') {
     super(message); this.name = 'AuditRecoveryError'; this.refused = true;
   }
 }
@@ -121,17 +169,17 @@ export class AuditJournal {
     this.prefix = `captable:${companyId}:audit:v1`;
   }
   key(id, suffix) {
-    if (!idOK(id)) throw new AuditRecoveryError('The audit history contains an invalid transaction ID.');
+    if (!idOK(id)) throw new AuditRecoveryError('审计历史中包含无效的事务 ID。');
     return `${this.prefix}:${id}:${suffix}`;
   }
   async head({ cached = false } = {}) {
     if (cached && this.#head) return this.#head;
     const expected = await readKV(this.prefix);
     const value = decode(expected.raw);
-    if (expected.deleted) throw new AuditRecoveryError('This company has been deleted.');
+    if (expected.deleted) throw new AuditRecoveryError('该公司已被删除。');
     if (value && (value.version !== 1 || !idOK(value.latest) || !Array.isArray(value.pending)
       || value.pending.some((id) => !idOK(id)) || !Number.isSafeInteger(value.count))) {
-      throw new AuditRecoveryError('The audit index is damaged. Restore access to its stored data before editing.');
+      throw new AuditRecoveryError('审计索引已损坏，请先恢复对其存储数据的访问再进行编辑。');
     }
     // The list of latest entries is a reading aid; a head without one, or with a damaged one, reads by the chain.
     const recent = Array.isArray(value?.recent) && value.recent.every(idOK) && value.recent[0] === value.latest ? value.recent : [];
@@ -166,18 +214,18 @@ export class AuditJournal {
   async blob(id, name = 'blob', { optional = false } = {}) {
     const manifest = decode(await puter.kv.get(this.key(id, name)));
     if (!manifest && optional) return null;
-    if (!manifest || !Number.isSafeInteger(manifest.parts) || manifest.parts < 1) throw new AuditRecoveryError('An audit transaction is missing.');
+    if (!manifest || !Number.isSafeInteger(manifest.parts) || manifest.parts < 1) throw new AuditRecoveryError('缺少一条审计事务记录。');
     const parts = await Promise.all(Array.from({ length: manifest.parts }, (_, i) => puter.kv.get(this.key(id, `${name}:part:${i}`))));
-    if (parts.some((p) => typeof p !== 'string')) throw new AuditRecoveryError('An audit transaction is incomplete.');
+    if (parts.some((p) => typeof p !== 'string')) throw new AuditRecoveryError('一条审计事务记录不完整。');
     const text = parts.join('');
-    if (await digest(text) !== manifest.digest) throw new AuditRecoveryError('An audit transaction failed its integrity check.');
+    if (await digest(text) !== manifest.digest) throw new AuditRecoveryError('一条审计事务记录未通过完整性校验。');
     return JSON.parse(text);
   }
   async node(id) {
     const raw = decode(await puter.kv.get(this.key(id, 'node')));
     const node = raw?.parts ? await this.blob(id, 'node') : raw;
     if (!node || node.id !== id || node.companyId !== this.companyId
-      || (node.previous && !idOK(node.previous))) throw new AuditRecoveryError('An audit index entry is missing or damaged.');
+      || (node.previous && !idOK(node.previous))) throw new AuditRecoveryError('一条审计索引条目缺失或已损坏。');
     return node;
   }
   /**
@@ -190,7 +238,7 @@ export class AuditJournal {
     const [event, intent] = await Promise.all([this.blob(id), this.blob(id, 'intent', { optional: true }).catch((err) => err)]);
     if (intent && !(intent instanceof Error)) return { ...event, writes: intent.writes };
     if (TERMINAL.includes((await this.decision(id)).value?.status)) return null;
-    throw intent instanceof Error ? intent : new AuditRecoveryError('An audit transaction is incomplete.');
+    throw intent instanceof Error ? intent : new AuditRecoveryError('一条审计事务记录不完整。');
   }
   /**
    * Remove an entry's intent once its decision is terminal. The intent is
@@ -318,7 +366,7 @@ export class AuditJournal {
     if ((await this.head()).value.latest) return;
     await this.append({ version: 1, id: crypto.randomUUID(), companyId: this.companyId,
       recordedAt: new Date().toISOString(), effectiveDate: null, operation: 'baseline', source: 'migration', actor,
-      explanation: 'Initial observed state. Earlier changes and actors are unknown; legacy activity is incomplete.',
+      explanation: '初始基线状态。更早之前的变更和操作人信息未知，旧版活动日志可能不完整。',
       changes: auditChanges({}, snapshot), legacyActivity: clone(legacyActivity), writes: [] }, { baseline: true });
   }
   async prepare({ before, after, actor, operation, writes, explanation = '', source = 'app', sourceArchive = null }) {
@@ -340,7 +388,7 @@ export class AuditJournal {
     // The intent has no reader left either; the two cleanups go together.
     await Promise.all([this.release(event.id).catch(() => {}), this.discardIntent(event.id)]);
   }
-  async recover(event, restore, reason = 'Interrupted operation recovered on reload') {
+  async recover(event, restore, reason = '重新加载时已恢复中断的操作') {
     let decision = await this.decide(event.id, 'pending', 'compensating', { reason });
     if (decision?.status === 'compensating') {
       let published = false;
@@ -375,7 +423,7 @@ export class AuditJournal {
     const visited = new Set();
     let queue = [];
     while (id) {
-      if (visited.has(id)) throw new AuditRecoveryError('The audit index contains a cycle.');
+      if (visited.has(id)) throw new AuditRecoveryError('审计索引中存在循环引用。');
       visited.add(id);
       if (queue.length && queue[0].id !== id) queue = [];
       if (!queue.length) {
@@ -512,8 +560,8 @@ export function pruneProvenance(archive, companyId, seen = new Set()) {
 }
 
 export function auditCSV(archive) {
-  const rows = [['Schema', 'Company ID', 'Transaction ID', 'Recorded at', 'Effective date', 'Actor ID', 'Actor',
-    'Operation', 'Source', 'Outcome', 'Explanation', 'Collection', 'Record ID', 'Action', 'Before', 'After']];
+  const rows = [['架构版本', '公司 ID', '事务 ID', '记录时间', '生效日期', '操作人 ID', '操作人',
+    '操作', '来源', '结果', '说明', '集合', '记录 ID', '动作', '变更前', '变更后']];
   for (const event of archive.events) {
     for (const change of event.changes.length ? event.changes : [{}]) {
       rows.push([event.version, event.companyId, event.id, event.recordedAt, change.effectiveDate || event.effectiveDate || '',

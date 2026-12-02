@@ -31,78 +31,57 @@ export function openTransferForm(cert, { onDone = null } = {}) {
   // their award's: the submit refuses an earlier day either way, but the
   // picker should not offer one.
   const dateInput = el('input.input', {
-    type: 'date', value: today, 'aria-label': 'Transfer date',
+    type: 'date', value: today, 'aria-label': '转让日期',
     ...(cert.date ? { min: cert.date } : {}),
   });
   const qtyInput = el('input.input', {
     type: 'text', inputmode: 'numeric', autocomplete: 'off',
-    value: amountValue(cert.quantity), 'aria-label': 'Shares transferred',
+    value: amountValue(cert.quantity), 'aria-label': '转让股数',
   });
   const priceInput = el('input.input', {
     type: 'text', inputmode: 'decimal', autocomplete: 'off',
-    placeholder: '1.25', 'aria-label': 'Price per share',
+    placeholder: '1.25', 'aria-label': '每股转让/回购价格',
   });
 
-  /* Receiving party: another holder, someone new, or the company.
-
-     Nobody is chosen until someone is. The picker used to open on whichever
-     other holder happened to be first, so a sheet opened and confirmed without
-     touching it moved the whole certificate to that person - the same default
-     the round close refuses to make for its lead investor. */
-  const toSelect = el('select.select', { 'aria-label': 'Receiving party' },
-    el('option', { value: '', disabled: true, selected: true }, 'Choose who receives the shares…'),
+  const toSelect = el('select.select', { 'aria-label': '受让方' },
+    el('option', { value: '', disabled: true, selected: true }, '请选择受让方…'),
     store.stakeholders
       .filter((h) => h.id !== cert.stakeholderId)
       .map((h) => el('option', { value: h.id }, holderOptionLabel(h))),
-    el('option', { value: NEW_HOLDER }, '+ New stakeholder…'),
-    el('option', { value: COMPANY }, 'The company (repurchase)'));
+    el('option', { value: NEW_HOLDER }, '+ 新增股东…'),
+    el('option', { value: COMPANY }, '本公司（股份回购注销）'));
   const newName = el('input.input', {
-    type: 'text', placeholder: 'Full name', maxlength: 120, 'aria-label': 'New stakeholder name',
+    type: 'text', placeholder: '个人姓名或机构名称', maxlength: 120, 'aria-label': '新股东名称',
   });
-  const newKind = el('select.select', { 'aria-label': 'New stakeholder type' },
+  const newKind = el('select.select', { 'aria-label': '新股东类型' },
     STAKEHOLDER_KINDS.map((k) => el('option', { value: k.value, selected: k.value === 'entity' }, k.label)));
   const newRow = el('div.form-grid', { style: { display: 'none' } },
-    field('Name', newName),
-    field('Type', el('div.select-wrap', {}, newKind)));
+    field('姓名/名称', newName),
+    field('类型', el('div.select-wrap', {}, newKind)));
 
   const summary = el('p.field-hint', {});
-  /* Whose money the price is, said for the recipient chosen. One hint
-     served both: "what the buyer pays, recorded on the new certificate" sat
-     under the field with the company chosen as the recipient - a repurchase
-     has no buyer, and issues no certificate for the shares it retires; the
-     terms are recorded against the certificate it closes. */
   const priceHint = el('p.field-hint', {});
   const syncPriceHint = () => {
     priceHint.textContent = toSelect.value === COMPANY
-      ? 'What the company pays per share. Recorded on the certificate it closes; the shares are retired.'
-      : 'What the buyer pays per share. Recorded on the new certificate; preferences keep following the original issue price.';
+      ? '公司回购所支付的每股对价。将记录在关闭的原凭证上，回购股份随之注销。'
+      : '受让方支付的每股对价。将记录在新签发凭证上；清算优先权仍沿用原始发行价。';
   };
-  /* A sale hands the buyer a certificate with no schedule on it and leaves the
-     seller a pro-rata slice of the balance, so part of what was unvested stops
-     being reported as unvested - the dashboard's figure drops, and nothing
-     said why. It is a real consequence of recording the sale, not an error, so
-     it is stated here rather than blocked. */
-  // A status region: it appears as the user types under a field that keeps focus.
   const releaseLine = el('p.field-hint.warn', { role: 'status', style: { display: 'none' } });
   let qtyEdited = false;
 
   const unvestedOn = (when) => Math.max(0, cert.quantity - vestedQuantity(cert, when));
 
-  /* The remainder exactly as transferShares will write it, so the figure
-     below is the one the cap table ends up with. */
   const remainderOf = (kept) => {
     const next = { ...cert, quantity: kept };
     if (cert.vestingTranches) {
       next.vestingTranches = Store.scaleTranches(cert.vestingTranches, kept, cert.quantity);
     } else if (cert.vestingBase > 0) {
       next.vestingBase = Math.round((cert.vestingBase * kept) / cert.quantity);
-      // The installments earlier certificates own scale with the base they are taken off.
       if (cert.vestingOffset > 0) next.vestingOffset = Math.round((cert.vestingOffset * kept) / cert.quantity);
     }
     return next;
   };
 
-  /** Unvested shares a sale of `n` on `when` stops counting as unvested. */
   const releasedBy = (n, when) => {
     if (!hasVesting(cert) || !(n > 0) || n > cert.quantity) return 0;
     const kept = cert.quantity - n;
@@ -115,12 +94,8 @@ export function openTransferForm(cert, { onDone = null } = {}) {
   const sync = () => {
     const isRepurchase = toSelect.value === COMPANY;
     newRow.style.display = toSelect.value === NEW_HOLDER ? '' : 'none';
-    // Choosing someone new is the start of typing their name, as the issue
-    // sheet and the close-round rows already treat it.
     if (toSelect.value === NEW_HOLDER && document.activeElement === toSelect) newName.focus();
     syncPriceHint();
-    /* A repurchase is usually the company buying back what a departed
-       founder never earned, so it pre-fills with the unvested balance. */
     if (!qtyEdited) {
       qtyInput.value = amountValue(isRepurchase && hasVesting(cert)
         ? unvestedOn(dateInput.value || today) || cert.quantity
@@ -129,27 +104,26 @@ export function openTransferForm(cert, { onDone = null } = {}) {
     const n = Math.max(0, parseNum(qtyInput.value) ?? 0);
     const kept = Math.max(0, cert.quantity - n);
     const price = Math.max(0, parseNum(priceInput.value) ?? 0);
-    const consideration = price > 0 && n > 0 ? ` for ${money(n * price)}` : '';
+    const consideration = price > 0 && n > 0 ? `（总对价 ${money(n * price)}）` : '';
     if (!(n > 0) || n > cert.quantity) {
-      summary.textContent = `${cert.label} holds ${countLabel(cert.quantity, 'share')}.`;
+      summary.textContent = `${cert.label} 当前持有 ${countLabel(cert.quantity, '股')}。`;
     } else if (!toSelect.value) {
-      summary.textContent = `${cert.label} holds ${countLabel(cert.quantity, 'share')}. Pick who receives ${cert.quantity === 1 ? 'it' : 'them'}.`;
+      summary.textContent = `${cert.label} 当前持有 ${countLabel(cert.quantity, '股')}，请选择受让方。`;
     } else if (isRepurchase) {
-      summary.textContent = `${countLabel(n, 'share')} ${n === 1 ? 'is' : 'are'} repurchased${consideration} and retired; outstanding drops accordingly.`
-        + (kept > 0 ? ` ${seller?.name || 'The holder'} keeps ${fmtShares(kept)} on a new certificate.` : '');
+      summary.textContent = `将回购并注销 ${countLabel(n, '股')}${consideration}，已发行总股本将相应减少。`
+        + (kept > 0 ? ` ${seller?.name || '原持有人'} 保留的 ${fmtShares(kept)} 股将签发新凭证。` : '');
     } else {
       const buyer = toSelect.value === NEW_HOLDER
-        ? (newName.value.trim() || 'the new holder')
-        : (store.stakeholder(toSelect.value)?.name || 'the recipient');
-      summary.textContent = `${countLabel(n, 'share')} ${n === 1 ? 'moves' : 'move'} to ${buyer}${consideration} on a new certificate`
-        + (kept > 0 ? `; ${seller?.name || 'the holder'} keeps ${fmtShares(kept)}.` : '.');
+        ? (newName.value.trim() || '新股东')
+        : (store.stakeholder(toSelect.value)?.name || '受让方');
+      summary.textContent = `将 ${countLabel(n, '股')} 转让给 ${buyer}${consideration}并签发新凭证`
+        + (kept > 0 ? `；${seller?.name || '原持有人'} 保留 ${fmtShares(kept)} 股。` : '。');
     }
     const released = isRepurchase ? 0 : releasedBy(n, dateInput.value || today);
     releaseLine.style.display = released > 0 ? '' : 'none';
     if (released > 0) {
-      releaseLine.textContent = `${fmtShares(unvestedOn(dateInput.value || today))} of these shares are `
-        + `unvested on this date. The buyer’s certificate carries no schedule, so `
-        + `${fmtShares(released)} stop being reported as unvested.`;
+      releaseLine.textContent = `截至该日期，原凭证尚有 ${fmtShares(unvestedOn(dateInput.value || today))} 股未归属。`
+        + `受让方获发的新凭证不附带归属计划，因此将有 ${fmtShares(released)} 股不再计为未归属股份。`;
     }
   };
   qtyInput.addEventListener('input', () => { qtyEdited = true; sync(); });
@@ -159,7 +133,7 @@ export function openTransferForm(cert, { onDone = null } = {}) {
   sync();
 
   const saveBtn = el('button.btn.btn-primary.btn-block', { type: 'submit', style: { padding: '12px' } },
-    'Record transfer');
+    '记录转让');
 
   const invalid = (input, message) => {
     flagInvalid(input, message);
@@ -171,43 +145,30 @@ export function openTransferForm(cert, { onDone = null } = {}) {
     onsubmit: async (e) => {
       e.preventDefault();
       const n = parseNum(qtyInput.value) ?? 0;
-      // Something typed that does not read is a typo, not a blank - see the issue sheet.
-      if (parseNum(qtyInput.value) === null && qtyInput.value.trim()) return invalid(qtyInput, 'The share count must be a number, like 1,000');
-      if (!(n > 0)) return invalid(qtyInput, 'Enter how many shares transfer');
-      /* The store rounds a fraction on the way in, so "10.5" closed the
-         certificate against 11 shares and issued the remainder for 989 -
-         two records neither of which said what was typed. */
-      if (!Number.isInteger(n)) return invalid(qtyInput, 'Shares transfer in whole numbers');
+      if (parseNum(qtyInput.value) === null && qtyInput.value.trim()) return invalid(qtyInput, '转让股数必须为数字，例如 1,000');
+      if (!(n > 0)) return invalid(qtyInput, '请输入转让股数');
+      if (!Number.isInteger(n)) return invalid(qtyInput, '转让股数必须为整数');
       if (n > cert.quantity) {
-        return invalid(qtyInput, `${cert.label} only holds ${countLabel(cert.quantity, 'share')}`);
+        return invalid(qtyInput, `${cert.label} 仅持有 ${countLabel(cert.quantity, '股')}`);
       }
       const when = dateInput.value || today;
       if (cert.date && when < cert.date) {
-        return invalid(dateInput, 'The transfer can’t precede the certificate it moves');
+        return invalid(dateInput, '转让日期不能早于原凭证的签发日期');
       }
-      /* Blank is a gift or a repurchase for nothing; a price that is typed
-         and does not read is a typo, and was being stored as nothing paid -
-         the buyer's certificate then showed no consideration at all, with
-         nothing on screen to say the number had been dropped. Same rule as
-         every other money field in the app. */
       const priceRaw = priceInput.value.trim();
       const price = priceRaw ? parseNum(priceRaw) : 0;
-      if (price === null) return invalid(priceInput, 'The price must be a number, like 1.25');
-      if (price < 0) return invalid(priceInput, 'The price can’t be negative');
-      // The store refuses this too; said here, it points at the picker.
-      if (!toSelect.value) return invalid(toSelect, 'Pick who receives the shares');
+      if (price === null) return invalid(priceInput, '每股价格必须为数字，例如 1.25');
+      if (price < 0) return invalid(priceInput, '每股价格不能为负数');
+      if (!toSelect.value) return invalid(toSelect, '请选择受让方');
       let to;
       if (toSelect.value === COMPANY) to = 'company';
       else if (toSelect.value === NEW_HOLDER) {
-        if (!newName.value.trim()) return invalid(newName, 'Give the receiving party a name');
-        /* Someone already in the picker, typed in as new - see holderNamed.
-           The seller is the one name the picker leaves out, and the shares
-           are theirs already. */
+        if (!newName.value.trim()) return invalid(newName, '请输入受让方姓名或名称');
         const twin = holderNamed(newName.value, store.stakeholders);
         if (twin) {
           return invalid(newName, twin.id === cert.stakeholderId
-            ? `${twin.name} already holds these shares`
-            : `${twin.name} is already on the cap table. Pick them from the list above`);
+            ? `${twin.name} 已是当前股份持有人`
+            : `${twin.name} 已在股权架构表中，请直接从上方列表选择`);
         }
         to = { newHolder: { name: newName.value, kind: newKind.value } };
       } else {
@@ -219,45 +180,42 @@ export function openTransferForm(cert, { onDone = null } = {}) {
         const result = await store.transferShares(cert.id, {
           date: when, quantity: n, pricePerShare: price, to,
         });
-        const sellerName = seller?.name || 'holder';
+        const sellerName = seller?.name || '持有人';
         if (result.repurchase) {
           store.logActivity(
-            `${cert.label}: ${countLabel(n, 'share')} repurchased from ${sellerName}`
-            + `${price > 0 ? ` for ${money(n * price)}` : ''} and retired`, 'refresh');
-          toast('Repurchase recorded');
+            `${cert.label}：自 ${sellerName} 回购并注销 ${countLabel(n, '股')}`
+            + `${price > 0 ? `（总价 ${money(n * price)}）` : ''}`, 'refresh');
+          toast('已记录股份回购');
         } else {
-          const buyerName = store.stakeholder(result.buyerId)?.name || 'new holder';
+          const buyerName = store.stakeholder(result.buyerId)?.name || '新股东';
           store.logActivity(
-            `${cert.label}: ${countLabel(n, 'share')} transferred from ${sellerName} to ${buyerName} (${result.buyerCert.label})`, 'refresh');
-          toast(`Transfer recorded · ${result.buyerCert.label} issued`);
+            `${cert.label}：${sellerName} 向 ${buyerName} 转让 ${countLabel(n, '股')}（签发 ${result.buyerCert.label}）`, 'refresh');
+          toast(`转让已记录 · 已签发 ${result.buyerCert.label}`);
         }
         modal.close();
         onDone?.();
       } catch (err) {
         console.error(err);
-        toast(isRefusal(err) ? err.message : 'Couldn’t save. Check your connection',
+        toast(isRefusal(err) ? err.message : '保存失败，请检查网络连接',
           { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
         saveBtn.disabled = false;
       }
     },
   },
     el('p.confirm-message', {},
-      `${cert.label} · ${countLabel(cert.quantity, 'share')} held by ${seller?.name || 'unknown holder'}. The certificate closes on the transfer date and successors are issued in its place.`),
-    field('Receiving party', el('div.select-wrap', {}, toSelect)),
+      `${cert.label} · ${seller?.name || '未知持股人'} 持有 ${countLabel(cert.quantity, '股')}。原凭证将于转让当日关闭，并自动签发对应的承继凭证。`),
+    field('受让方', el('div.select-wrap', {}, toSelect)),
     newRow,
     el('div.form-grid', {},
-      field('Shares transferred', qtyInput),
-      field('Transfer date', dateInput)),
-    field(`Price per share (${currencySymbol()})`, priceInput, priceHint),
+      field('转让股数', qtyInput),
+      field('转让日期', dateInput)),
+    field(`每股价格（${currencySymbol()}）`, priceInput, priceHint),
     summary,
     releaseLine,
     el('div', { style: { height: '12px' } }),
     saveBtn);
-  /* Linked by hand, as the strike hint is: field() only wires a plain
-     string, and this hint is a node whose text follows the recipient, so
-     "what the company pays per share" sat under the box unannounced. */
   priceHint.id = `${priceInput.id}-hint`;
   priceInput.setAttribute('aria-describedby', priceHint.id);
 
-  const modal = openModal({ title: `Transfer ${cert.label}`, content: form });
+  const modal = openModal({ title: `转让 / 回购 ${cert.label}`, content: form });
 }

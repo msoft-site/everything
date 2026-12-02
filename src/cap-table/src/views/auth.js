@@ -24,19 +24,19 @@ export function authView({ onSignedIn, signal }) {
     const button = event.target.closest('[data-sign-in]');
     if (!button || pending) return;
     if (!globalThis.puter?.auth?.signIn) {
-      status.textContent = 'Couldn’t connect to Puter. Check your connection, then reload this page to sign in.';
+      status.textContent = '无法连接登录服务，请检查网络连接后刷新页面重试。';
       status.focus();
       return;
     }
     pending = true;
     buttons.forEach((cta) => { cta.disabled = true; });
-    status.textContent = 'Finish signing in in the Puter window…';
+    status.textContent = '请在弹出的登录窗口中完成登录…';
     try {
       await puter.auth.signIn();
       disposeNavigation();
       await onSignedIn();
     } catch {
-      status.textContent = 'Sign-in wasn’t completed. Please try again and allow the Puter sign-in window if prompted.';
+      status.textContent = '登录未完成，请重试并允许弹出登录窗口。';
       status.focus();
     } finally {
       pending = false;

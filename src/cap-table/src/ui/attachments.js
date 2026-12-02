@@ -59,7 +59,7 @@ export async function openAttachmentFile(att) {
   if (type) {
     win = window.open('', '_blank');
     if (win) win.opener = null;
-    else toast('Allow pop-ups to view attachments', { icon: 'alert' });
+    else toast('请允许浏览器弹出窗口以查看附件', { icon: 'alert' });
   }
   try {
     const stored = await puter.fs.read(att.path);
@@ -80,7 +80,7 @@ export async function openAttachmentFile(att) {
   } catch (err) {
     console.error(err);
     win?.close();
-    toast('Couldn’t open that file. It may have been removed', { icon: 'alert' });
+    toast('无法打开该文件，可能已被移除', { icon: 'alert' });
   }
 }
 
@@ -88,7 +88,7 @@ export async function openAttachmentFile(att) {
  *  date an evening upload tomorrow for anyone west of UTC. */
 function addedOn(ts) {
   return ts > 0
-    ? new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    ? new Date(ts).toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' })
     : '';
 }
 
@@ -112,14 +112,14 @@ export function attachmentsSection({ getAttachments, upload, remove }) {
   let uploading = false;
 
   const fileInput = el('input', {
-    type: 'file', accept: ACCEPT, 'aria-label': 'Attach a file',
+    type: 'file', accept: ACCEPT, 'aria-label': '上传附件',
     style: { display: 'none' },
     onchange: async (e) => {
       const file = e.target.files?.[0];
       e.target.value = '';
       if (!file) return;
       if (file.size > MAX_BYTES) {
-        toast(`That file is ${prettySize(file.size)}. Attachments go up to ${prettySize(MAX_BYTES)}`,
+        toast(`该文件大小为 ${prettySize(file.size)}，单个附件上限为 ${prettySize(MAX_BYTES)}`,
           { icon: 'alert' });
         return;
       }
@@ -127,18 +127,14 @@ export function attachmentsSection({ getAttachments, upload, remove }) {
       render();
       try {
         await upload(file);
-        toast('Attachment added');
+        toast('已添加附件');
       } catch (err) {
         console.error(err);
-        toast(isRefusal(err) ? err.message : 'Couldn’t upload. Check your connection',
+        toast(isRefusal(err) ? err.message : '上传失败，请检查网络连接',
           { icon: isRefusal(err) ? 'alert' : 'wifiOff' });
       }
       uploading = false;
       render();
-      /* Each render rebuilds the block, the Attach button that had focus
-         included - and with the app inert behind the dialog, focus fell to
-         the document body and the next Tab restarted at the top of the
-         sheet. Back onto the rebuilt button. */
       attachBtn?.focus();
     },
   });
@@ -149,7 +145,7 @@ export function attachmentsSection({ getAttachments, upload, remove }) {
     const attachments = getAttachments();
     wrap.replaceChildren(
       el('h3.card-title', { style: { margin: '10px 0 6px', fontSize: '13.5px' } },
-        'Attachments'),
+        '相关附件'),
       attachments.length
         ? el('div', {}, attachments.map((a, i) => el('div', {
           style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 0' },
@@ -158,42 +154,40 @@ export function attachmentsSection({ getAttachments, upload, remove }) {
           el('button.btn-link', {
             type: 'button',
             style: { flex: '1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-            title: `Open ${a.name}`,
+            title: `打开 ${a.name}`,
             onclick: () => openAttachmentFile(a),
           }, a.name),
           el('span.small.muted', { style: { flexShrink: '0' } },
             [prettySize(a.size), addedOn(a.addedAt)].filter(Boolean).join(' · ')),
           el('button.icon-btn', {
-            html: icon('x', 14, 2), 'aria-label': `Remove ${a.name}`,
+            html: icon('x', 14, 2), 'aria-label': `移除 ${a.name}`,
             onclick: async () => {
               const ok = await confirmDialog({
-                title: `Remove ${a.name}?`,
-                message: 'The file is deleted from local storage along with the reference, unless another company or a restore point still names it.',
-                confirmLabel: 'Remove',
+                title: `移除 ${a.name}？`,
+                message: '除非其他公司或恢复点仍在引用，否则该文件将连同引用一起从本地存储中删除。',
+                confirmLabel: '移除',
               });
               if (!ok) return;
               try {
                 await remove(a);
-                toast('Attachment removed', { icon: 'trash' });
+                toast('已移除附件', { icon: 'trash' });
               } catch (err) {
                 console.error(err);
-                toast('Couldn’t remove. Check your connection', { icon: 'wifiOff' });
+                toast('移除失败，请检查网络连接', { icon: 'wifiOff' });
               }
               render();
-              // Onto the remove button that took this row's place, or the
-              // last one, or Attach file once the list is empty.
               const left = [...wrap.querySelectorAll('.icon-btn')];
               (left[Math.min(i, left.length - 1)] || attachBtn)?.focus();
             },
           }))))
         : el('p.field-hint', { style: { margin: '0 0 6px' } },
-          'The paper behind this record: a signed agreement, the instrument itself, a report. PDF and images.'),
+          '可上传本条记录的凭证文件，如已签署的协议、权益证明或估值报告（支持 PDF 与图片）。'),
       fileInput,
       attachBtn = el('button.btn.btn-ghost', {
         type: 'button', html: icon('paperclip', 14, 2),
         disabled: uploading,
         onclick: () => fileInput.click(),
-      }, uploading ? ' Attaching…' : ' Attach file'));
+      }, uploading ? ' 正在上传…' : ' 添加附件'));
   }
   render();
   return wrap;
@@ -230,20 +224,17 @@ export function attachmentChoiceDialog({ title, count, message = null }) {
       onClose: () => settle(null),
       content: el('div', {},
         el('p.confirm-message', {}, message
-          || `This record carries ${count} attachment${count === 1 ? '' : 's'} in local storage. Undo restores the record, but never a deleted file.`),
-        /* Wrapping and right-aligned: three labelled buttons want about 380px
-           and a phone sheet gives 280, so they stack rather than being cut
-           off - the same rule the CSV wizard's template pair follows. */
+          || `该记录在本地存储中关联了 ${count} 个附件。撤销操作可恢复记录本身，但无法恢复已删除的文件。`),
         el('div.row.row-end', { style: { marginTop: '6px', flexWrap: 'wrap' } },
           el('button.btn.btn-ghost', {
             onclick: () => modal.close(),
-          }, 'Cancel'),
+          }, '取消'),
           el('button.btn.btn-ghost', {
             onclick: () => { settle('keep'); modal.close(); },
-          }, 'Delete, keep files'),
+          }, '仅删记录，保留文件'),
           el('button.btn.btn-danger', {
             onclick: () => { settle('delete'); modal.close(); },
-          }, 'Delete files too'))),
+          }, '连同文件一起删除'))),
     });
   });
 }

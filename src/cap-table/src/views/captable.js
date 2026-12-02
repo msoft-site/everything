@@ -74,8 +74,8 @@ export function capTableView() {
        tables of column headings. The sentence the view shows goes on paper. */
     if (!db.securities.length || nothingToReport) {
       reportWrap.replaceChildren(el('p', {}, asOfInput
-        ? (db.securities.length ? `Nothing was outstanding on ${dateLong(asOf)}.` : `Nothing had been issued on ${dateLong(asOf)}.`)
-        : (db.securities.length ? 'Nothing is outstanding.' : 'No securities have been issued yet.')));
+        ? (db.securities.length ? `截至 ${dateLong(asOf)} 无有效存续证券。` : `截至 ${dateLong(asOf)} 尚未签发任何证券。`)
+        : (db.securities.length ? '当前无有效存续证券。' : '尚未签发任何证券。')));
       return;
     }
     reportWrap.replaceChildren(...buildReport(db, asOf, { includePool }));
@@ -94,59 +94,43 @@ export function capTableView() {
 
     const hidden = store.db.securities.length - db.securities.length;
     if (asOfInput) {
-      /* The units the table reads in, when they are not today's: a date
-         before a split shows every count a split factor away from the live
-         cap table, and nothing else on the page said why. */
       const units = unitsNote(store.db.company, asOf);
       tableWrap.append(el('div.sample-banner', {},
         el('span.sample-banner-ic', { html: icon('clock', 14, 2.2) }),
         el('span.grow', {}, [
-          `As of ${dateLong(asOf)}`,
+          `基准日：${dateLong(asOf)}`,
           hidden > 0
-            ? `${hidden} later ${hidden === 1 ? 'security is' : 'securities are'} excluded`
-            : 'vesting and interest computed to this date',
+            ? `已排除此后签发的 ${hidden} 项证券`
+            : '归属进度与应计利息均已计算至该日',
           units,
         ].filter(Boolean).join(' · ')),
-        /* The banner is rebuilt with the table, this button in it, so a press
-           by keyboard dropped focus on the document body. The date field the
-           press puts back to today is the control that stays. */
-        el('button', { onclick: () => { setAsOf(''); dateInput.focus(); } }, 'Back to today')));
+        el('button', { onclick: () => { setAsOf(''); dateInput.focus(); } }, '返回今日')));
     } else if (hidden > 0) {
-      /* Future records remain available in Securities, but are not part of
-         today's ownership figures on the dashboard or in statements. */
       tableWrap.append(el('div.sample-banner', {},
         el('span.sample-banner-ic', { html: icon('clock', 14, 2.2) }),
         el('span.grow', {},
-          `${hidden} ${hidden === 1 ? 'security is' : 'securities are'} dated after today and not counted yet`)));
+          `另有 ${hidden} 项证券签发日期晚于今日，暂未计入当前统计`)));
     }
 
     if (!db.securities.length) {
       syncActions(db, asOf);
-      /* Only when there is something the date is looking back past. With
-         nothing on file at all, a past date typed into the field read
-         "Nothing had been issued yet ... pick a later date to see the cap
-         table fill in", and no date fills anything in: the way in is issuing
-         a security, which is what the empty company's own state offers. */
       tableWrap.append(el('div.card', {}, asOfInput && store.db.securities.length
         ? emptyState({
           icon: 'clock',
-          title: 'Nothing had been issued yet',
-          text: `No securities existed on ${dateLong(asOf)}. Pick a later date to see the cap table fill in.`,
+          title: '该日期时尚未签发证券',
+          text: `${dateLong(asOf)} 尚无在档证券。请选择更晚日期以查看股权架构表演变。`,
         })
         : hidden > 0
-          /* Everything issued is dated ahead: the banner above says so, and
-             "No securities yet" under it contradicted it. */
           ? emptyState({
             icon: 'clock',
-            title: 'Nothing is issued yet',
-            text: `${hidden === 1 ? 'The one security on file is' : `All ${hidden} securities on file are`} dated after today, `
-              + 'so the cap table is empty until then. The securities list shows them now.',
+            title: '当前尚无生效证券',
+            text: `在档的全部 ${hidden} 项证券日期均晚于今日，因此股权架构表目前为空。可在“证券明细”中查看。`,
           })
           : emptyState({
             icon: 'table',
-            title: 'No securities yet',
-            text: 'Issue founder shares, grant options, or record a SAFE and your cap table builds itself.',
-            cta: 'Issue security',
+            title: '暂无证券记录',
+            text: '签发创始人股份、授予期权或登记 SAFE 后，系统将自动生成完整股权架构表。',
+            cta: '签发证券',
             onCta: () => openSecurityForm(),
           })));
       return;
@@ -180,13 +164,11 @@ export function capTableView() {
         .filter((g) => g.n > 0);
       if (grants.length) {
         rows.push(el('tr.section-row', {}, el('td', { colSpan: 5 },
-          `Options granted · ${shares(optionsDiluted(db.securities))}`)));
+          `已授予期权 · ${shares(optionsDiluted(db.securities))} 股`)));
         for (const g of [...grants].sort((a, b) => b.n - a.n)) {
           rows.push(certRow(db, g.s, g.n, total));
         }
       }
-      /* RSUs dilute like options and draw the same pool; they just have
-         nothing to pay in when they settle. */
       const certifiedRsu = certifiedByRsu(db.securities);
       const awards = db.securities
         .filter((s) => s.kind === 'rsu')
@@ -194,34 +176,28 @@ export function capTableView() {
         .filter((a) => a.n > 0);
       if (awards.length) {
         rows.push(el('tr.section-row', {}, el('td', { colSpan: 5 },
-          `RSUs outstanding · ${shares(rsusDiluted(db.securities))}`)));
+          `存续 RSU · ${shares(rsusDiluted(db.securities))} 股`)));
         for (const a of [...awards].sort((x, y) => y.n - x.n)) {
           rows.push(certRow(db, a.s, a.n, total));
         }
       }
-      /* Read remaining rights on this snapshot's date, just like the total,
-         CSV and printed report. Original quantities include rights that were
-         exercised, cancelled or have expired. */
       const warrantCertificates = certifiedIndexes(db.securities);
       const warrants = db.securities.filter((s) => s.kind === 'warrant')
         .map((s) => ({ s, n: dilutedShares(s, warrantCertificates) }))
         .filter((w) => w.n > 0);
       if (warrants.length) {
         rows.push(el('tr.section-row', {}, el('td', { colSpan: 5 },
-          `Warrants · ${shares(warrants.reduce((sum, w) => sum + w.n, 0))}`)));
+          `认股权证 · ${shares(warrants.reduce((sum, w) => sum + w.n, 0))} 股`)));
         for (const w of [...warrants].sort((a, b) => b.n - a.n)) {
           rows.push(certRow(db, w.s, w.n, total));
         }
       }
-      /* The unallocated reserve, one row per plan that holds any, named
-         after the plan: a company with an older plan and its successor sees
-         which reserve the shares sit in, and one plan reads as it always did. */
       if (includePool) {
         for (const r of poolRows(planBalances(db), total)) {
           rows.push(el('tr', {},
             el('td', {}, el('div.holder-cell', {},
               el('span.avatar', { 'aria-hidden': 'true', style: { background: 'var(--surface-2)', color: 'var(--ink-3)' } }, '-'),
-              el('div', {}, el('div.t', {}, r.name), el('div.s', {}, 'Unallocated')))),
+              el('div', {}, el('div.t', {}, r.name), el('div.s', {}, '未分配预留池')))),
             el('td', {}, ''),
             el('td', {}, ''),
             el('td.num', {}, shares(r.shares)),
@@ -231,11 +207,6 @@ export function capTableView() {
       }
     }
 
-    /* Records on file, and not one of them a holding on this date: every
-       certificate repurchased, every grant cancelled. The record count said
-       the table had something to show, so it rendered its headings over an
-       empty body and a footer reading zero, with Export and Print offering a
-       spreadsheet of column names and a report of zeroes. */
     const convs = convertibles(db.securities);
     const dilutedTotal = base === 'diluted'
       ? total
@@ -246,76 +217,68 @@ export function capTableView() {
     if (nothing) {
       tableWrap.append(el('div.card', {}, emptyState({
         icon: 'table',
-        title: 'Nothing outstanding',
+        title: '无有效存续证券',
         text: asOfInput
-          ? `Every certificate on file had been repurchased and every grant cancelled by ${dateLong(asOf)}. Pick another date to see what stood before.`
-          : 'Every certificate on file has been repurchased and every grant cancelled, so nobody holds anything right now.',
-        cta: asOfInput ? null : 'Issue security',
+          ? `截至 ${dateLong(asOf)}，在档的所有凭证均已回购、期权均已注销。请选择其他日期查看此前状态。`
+          : '在档的所有凭证均已回购、期权均已注销，当前没有任何存续持股。',
+        cta: asOfInput ? null : '签发证券',
         onCta: () => openSecurityForm(),
       })));
       return;
     }
-    /* Nothing on this basis, but something on the page: grants ahead of the
-       first certificate, or convertibles waiting on a priced round. The
-       footer's zero is right; the body says why, as the report tables do. */
     if (!rows.length) {
       rows.push(el('tr', {}, el('td.muted', { colSpan: 5 }, base === 'outstanding' && dilutedTotal > 0
-        ? 'No shares outstanding yet. Option grants, RSUs, and warrants count on the fully diluted basis.'
-        : 'No shares issued yet. The convertible instruments below convert at your next priced round.')));
+        ? '当前暂无已发行流通股。期权、RSU 与认股权证计入“完全稀释”口径。'
+        : '尚未签发股份。下方的可转证券将在下轮定价融资时转股。')));
     }
 
     const table = el('table.data', {},
-      el('caption.visually-hidden', {}, `Capitalization table, ${base === 'outstanding' ? 'outstanding' : 'fully diluted'} basis`),
+      el('caption.visually-hidden', {}, `股权架构表（${base === 'outstanding' ? '已发行流通股' : '完全稀释'}口径）`),
       el('thead', {}, el('tr', {},
-        el('th.col-holder', { scope: 'col' }, 'Stakeholder'),
-        el('th', { scope: 'col' }, 'Security'),
-        el('th', { scope: 'col' }, 'Date'),
-        el('th.num', { scope: 'col' }, 'Shares'),
-        el('th.num', { scope: 'col' }, 'Ownership')
+        el('th.col-holder', { scope: 'col' }, '股东/持股人'),
+        el('th', { scope: 'col' }, '证券编号'),
+        el('th', { scope: 'col' }, '日期'),
+        el('th.num', { scope: 'col' }, '股数'),
+        el('th.num', { scope: 'col' }, '持股比例')
       )),
       el('tbody', {}, rows),
       el('tfoot', {}, el('tr', {},
-        el('td', { colSpan: 3 }, base === 'outstanding' ? 'Total outstanding' : 'Total fully diluted'),
+        el('td', { colSpan: 3 }, base === 'outstanding' ? '已发行流通股合计' : '完全稀释总股本合计'),
         el('td.num', {}, shares(total)),
         el('td.num', {}, total > 0 ? '100.00%' : '0.00%')
       ))
     );
 
     tableWrap.append(el('div.table-wrap', {
-      tabindex: 0, role: 'region', 'aria-label': 'Ownership table',
+      tabindex: 0, role: 'region', 'aria-label': '股权持股明细表',
     }, table));
 
-    /* Convertible instruments - real dollars, undetermined shares. */
     if (convs.length) {
       tableWrap.append(el('div.card', { style: { marginTop: '16px' } },
-        el('h2.card-title', {}, 'Convertible instruments'),
+        el('h2.card-title', {}, '未转股可转证券'),
         el('p.card-sub', { style: { marginBottom: '10px' } },
-          'These convert at your next priced round. Model it under Round modeling'),
+          '将在下轮定价融资中自动转股，可在“融资模拟”中测算转股结果'),
         el('div.table-wrap', {
-          tabindex: 0, role: 'region', 'aria-label': 'Convertible instruments table',
+          tabindex: 0, role: 'region', 'aria-label': '可转证券表',
           style: { border: 'none' },
         },
           el('table.data', { style: { minWidth: '480px' } },
             el('thead', {}, el('tr', {},
-              el('th', { scope: 'col' }, 'Holder'),
-              el('th', { scope: 'col' }, 'Instrument'),
-              // Not "Principal": a note's figure is its principal plus the
-              // interest accrued to the as-of date, which is the amount that
-              // actually converts.
-              el('th.num', { scope: 'col' }, 'Balance'),
-              el('th.num', { scope: 'col' }, 'Cap'),
-              el('th.num', { scope: 'col' }, 'Discount')
+              el('th', { scope: 'col' }, '持有人'),
+              el('th', { scope: 'col' }, '证券'),
+              el('th.num', { scope: 'col' }, '账面本息余额'),
+              el('th.num', { scope: 'col' }, '估值上限'),
+              el('th.num', { scope: 'col' }, '转股折扣')
             )),
             el('tbody', {}, convs.map((s) => el('tr', {},
-              el('td', {}, store.stakeholder(s.stakeholderId)?.name || 'Unknown'),
-              // One line: squeezed on a phone the label broke after its hyphen ("CN-" / "1").
-              el('td', { style: { whiteSpace: 'nowrap' } }, el('span.kind-pill', {}, s.kind === 'safe' ? 'SAFE' : 'Note'), ` ${s.label}`),
+              el('td', {}, store.stakeholder(s.stakeholderId)?.name || '未知'),
+              el('td', { style: { whiteSpace: 'nowrap' } }, el('span.kind-pill', {}, s.kind === 'safe' ? 'SAFE' : '可转债'), ` ${s.label}`),
               el('td.num', {}, moneyWhole(convertibleValue(s, asOf))),
               el('td.num', {}, s.valuationCap > 0
                 ? el('div', {},
                   el('div', {}, moneyWhole(s.valuationCap)),
                   s.kind === 'safe'
-                    ? el('div.small.muted', {}, s.safeType === 'post' ? 'post-money' : 'pre-money')
+                    ? el('div.small.muted', {}, s.safeType === 'post' ? '投后口径' : '投前口径')
                     : null)
                 : '-'),
               el('td.num', {}, s.discount > 0 ? `${s.discount}%` : '-')
@@ -358,28 +321,25 @@ export function capTableView() {
     const code = currencyCode();
     const units = unitsNote(store.db.company, asOf);
     const rows = [
-      [`${db.company.name || 'Cap table'} - capitalization as of ${asOf} - amounts in ${code}`
-        + (includePool ? '' : ' - unallocated pool excluded')
+      [`${db.company.name || '股权架构表'} - 截至 ${asOf} 股权架构明细 - 币种 ${code}`
+        + (includePool ? '' : ' - 不含未分配期权池')
         + (units ? ` - ${units}` : '')],
       [],
-      ['Stakeholder', 'Security', 'Type', 'Class', 'Date', 'Shares', `Price per share (${code})`, '% outstanding', '% fully diluted'],
+      ['股东/持股人', '证券编号', '类型', '股份类别', '日期', '股数', `每股价格（${code}）`, '流通股占比%', '完全稀释占比%'],
     ];
-    const CSV_TYPE = { shares: 'Shares', option: 'Options', rsu: 'RSU', warrant: 'Warrant' };
+    const CSV_TYPE = { shares: '股份', option: '期权', rsu: 'RSU', warrant: '认股权证' };
     const certified = certifiedIndexes(db.securities);
     for (const s of db.securities) {
       if (!countsInDiluted(s)) continue;
       const n = dilutedShares(s, certified);
       if (n <= 0) continue;
       rows.push([
-        store.stakeholder(s.stakeholderId)?.name || 'Unknown',
+        store.stakeholder(s.stakeholderId)?.name || '未知',
         s.label,
-        s.kind === 'option' ? (isISO(s) ? 'Options (ISO)' : 'Options (NSO)') : CSV_TYPE[s.kind],
-        s.kind === 'option' ? 'Option grant' : (store.shareClass(s.classId)?.name || ''),
+        s.kind === 'option' ? (isISO(s) ? '期权（ISO）' : '期权（NSO）') : CSV_TYPE[s.kind],
+        s.kind === 'option' ? '期权授予' : (store.shareClass(s.classId)?.name || ''),
         s.date || s.grantDate || '',
         n,
-        // An RSU has no per-share price of any kind to report. Written out
-        // in full: String(1e-7) is "1e-7", which spreadsheets read and the
-        // CSV wizard's own number parser refuses.
         s.kind === 'shares' ? decimalValue(s.pricePerShare) : (s.kind === 'rsu' ? '' : decimalValue(s.strike)),
         out > 0 && s.kind === 'shares' ? ((n / out) * 100).toFixed(4) : '',
         fd > 0 ? ((n / fd) * 100).toFixed(4) : '',
@@ -387,27 +347,23 @@ export function capTableView() {
     }
     if (includePool) {
       for (const r of poolRows(planBalances(db), fd)) {
-        rows.push([`${r.name} (unallocated)`, '', 'Pool', '', '', r.shares, '', '', fd > 0 ? ((r.shares / fd) * 100).toFixed(4) : '']);
+        rows.push([`${r.name}（未分配）`, '', '预留池', '', '', r.shares, '', '', fd > 0 ? ((r.shares / fd) * 100).toFixed(4) : '']);
       }
     }
 
-    /* Outstanding convertibles, in their own block. They hold no share count
-       yet, so they can't join the table above - but the view and the printed
-       report both carry them, and a CSV that quietly dropped them would hand
-       counsel a cap table missing real money. */
     const convs = convertibles(db.securities);
     if (convs.length) {
-      rows.push([], ['Outstanding convertible instruments - shares undetermined until a priced round'],
-        ['Holder', 'Instrument', 'Type', 'Date', `Balance (${code})`, `Valuation cap (${code})`, 'Cap basis', 'Discount %', 'Interest %', 'Maturity']);
+      rows.push([], ['未转股可转证券 - 股数待下轮定价融资确定'],
+        ['持有人', '证券编号', '类型', '日期', `账面余额（${code}）`, `估值上限（${code}）`, '上限口径', '折扣%', '年利率%', '到期日']);
       for (const s of convs) {
         rows.push([
-          store.stakeholder(s.stakeholderId)?.name || 'Unknown',
+          store.stakeholder(s.stakeholderId)?.name || '未知',
           s.label,
-          s.kind === 'safe' ? 'SAFE' : 'Note',
+          s.kind === 'safe' ? 'SAFE' : '可转债',
           s.date || '',
           convertibleValue(s, asOf).toFixed(2),
           s.valuationCap > 0 ? s.valuationCap : '',
-          s.kind === 'safe' ? (s.safeType === 'post' ? 'post-money' : 'pre-money') : '',
+          s.kind === 'safe' ? (s.safeType === 'post' ? '投后' : '投前') : '',
           s.discount > 0 ? s.discount : '',
           s.kind === 'note' && s.interestRate > 0 ? s.interestRate : '',
           s.kind === 'note' ? (s.maturityDate || '') : '',
@@ -417,21 +373,18 @@ export function capTableView() {
     downloadFile(`cap-table-${asOf}.csv`, toCSV(rows), 'text/csv');
   }
 
-  /* The pool toggle only means anything on the diluted basis, so it hides
-     rather than being rebuilt away: everything in this row keeps its identity
-     - and its keyboard focus - across a change of basis. */
   const poolToggle = el('label.check-row', {},
     el('input', {
       type: 'checkbox', checked: includePool, dataset: { focusKey: 'captable-pool' },
       onchange: (e) => { includePool = e.target.checked; render(); },
     }),
-    el('span.small', {}, 'Include pool'));
+    el('span.small', {}, '含未分配期权池'));
 
   const baseSeg = segmented([
-    { value: 'diluted', label: 'Fully diluted' },
-    { value: 'outstanding', label: 'Outstanding' },
+    { value: 'diluted', label: '完全稀释' },
+    { value: 'outstanding', label: '已发行流通股' },
   ], {
-    label: 'Share basis', value: base,
+    label: '股本统计口径', value: base,
     onSelect: (value) => { base = value; syncPoolToggle(); render(); },
   });
   function syncPoolToggle() {
@@ -441,16 +394,11 @@ export function capTableView() {
 
   const exportBtn = el('button.btn.btn-ghost', {
     html: icon('file-down', 15, 2), onclick: exportCSV,
-  }, ' Export CSV');
+  }, ' 导出 CSV');
   const printBtn = el('button.btn.btn-primary', {
     html: icon('printer', 15, 2), onclick: () => window.print(),
-  }, ' Print report');
+  }, ' 打印报告');
 
-  /* Nothing to hand anyone. On an empty cap table - or an as-of date before
-     the first issuance - these two produce a spreadsheet of column headings
-     and a board report of zeroes, while the card below them is busy saying
-     there is nothing here yet. They go quiet with the reason on them, the way
-     the share class delete button and the split button already do. */
   function syncActions(db, asOf, nothing = false) {
     const empty = !db.securities.length || nothing;
     const hidden = store.db.securities.length - db.securities.length;
@@ -458,11 +406,11 @@ export function capTableView() {
       b.disabled = empty;
       if (!empty) b.removeAttribute('title');
       else if (db.securities.length) {
-        b.title = asOfInput ? `Nothing was outstanding on ${dateLong(asOf)}` : 'Nothing is outstanding';
+        b.title = asOfInput ? `${dateLong(asOf)} 无有效存续证券` : '当前无有效存续证券';
       } else {
         b.title = asOfInput
-          ? `Nothing had been issued on ${dateLong(asOf)}`
-          : hidden > 0 ? 'Nothing is issued yet' : 'Issue a security first';
+          ? `${dateLong(asOf)} 尚未签发证券`
+          : hidden > 0 ? '当前尚无生效证券' : '请先签发证券';
       }
     }
   }
@@ -474,18 +422,6 @@ export function capTableView() {
     printBtn);
 
   const today = todayISO();
-  /* Past dates only, like the date field's own max. Securities issued today
-     are already the "Today" chip's view - a second chip for the same date
-     could never even show itself as selected, because picking today's date
-     normalizes back to "today" - and a chip for a security dated next month
-     would drive the field past a date it refuses to be typed. */
-  /* Each summary is read off the snapshot its own chip opens, not off the
-     live records. A split restates every quantity, so the live history
-     describes a 2023 issuance in today's shares - and the table the chip
-     opens reads it in the units of 2023, ten times smaller. The tooltip and
-     the table it belongs to have to be the same number. Only worth the extra
-     snapshots when a split has actually been recorded; without one the two
-     readings are identical. */
   const restated = (store.db.company.splits || []).length > 0;
   const history = issuanceHistory(store.db)
     .filter((h) => h.date < today)
@@ -495,23 +431,11 @@ export function capTableView() {
       : h));
 
   function setAsOf(value) {
-    /* Chrome fires change on a date field for every keystroke that leaves a
-       valid value, so a year typed as "2026" arrives as 0002, 0020, 0202 and
-       2026: four snapshots rebuilt and four announcements for one date, the
-       first three "as of Sep 8, 1". A year before 1900 is a keystroke, not
-       a date this cap table could be read as of. */
     if (value && !/^(19|2\d)\d\d-\d\d-\d\d$/.test(value)) return;
-    /* `max` on a date field only marks a typed-past-it value invalid; it
-       still arrives here, and nothing was checking. A date in the future is
-       not a snapshot of anything: vesting and note interest run on to it,
-       securities dated between today and then are quietly counted with no
-       line to say so - the "dated after today and not counted yet" banner is
-       exactly what goes missing - and the printed report comes out headed
-       "as of" a day that has not happened. */
     if (value > today) {
       flagInvalid(dateInput);
       dateInput.value = asOfDate();
-      toast('The cap table reads back to any past date; today is as far as it goes',
+      toast('股权架构表支持回溯至任意历史日期，最晚截止至今日',
         { icon: 'clock' });
       return;
     }
@@ -519,37 +443,30 @@ export function capTableView() {
     dateInput.value = asOfDate();
     chips.select(asOfInput || today);
     render();
-    status.textContent = asOfInput ? `Cap table as of ${dateLong(asOfInput)}` : 'Cap table as of today';
+    status.textContent = asOfInput ? `股权架构表基准日：${dateLong(asOfInput)}` : '股权架构表基准日：今日';
   }
 
-  /* A date field for any date, plus one chip per financing so the common
-     case - "what did this look like the day the round closed" - is a tap.
-     The two drive each other rather than being re-rendered together, so
-     whichever one the user is working in keeps focus. */
-  /* A focus key, like the chips and basis buttons: a change arriving from
-     elsewhere (a toast's Undo, another tab) re-renders the view, and the
-     shell hands focus back only to controls that name themselves. */
   const dateInput = el('input.input.asof-input', {
-    type: 'date', value: asOfDate(), max: today, 'aria-label': 'Show the cap table as of this date',
+    type: 'date', value: asOfDate(), max: today, 'aria-label': '选择股权架构表基准日期',
     dataset: { focusKey: 'captable-asof' },
     onchange: (e) => setAsOf(e.target.value || today),
   });
   const chips = segmented([
-    { value: today, label: 'Today' },
+    { value: today, label: '今日' },
     ...history.map((h) => ({ value: h.date, label: dateShort(h.date, today), title: historyTitle(h) })),
   ], {
-    label: 'Jump to a financing date', value: asOfInput || today,
+    label: '快速跳转至历史签发日期', value: asOfInput || today,
     extraClass: 'seg-scroll', onSelect: setAsOf,
   });
 
   const asOfBar = el('div.asof-bar', {},
-    el('span.small.muted.asof-label', {}, 'As of'),
+    el('span.small.muted.asof-label', {}, '基准日'),
     dateInput,
     history.length ? chips : null);
 
   root.append(
     el('div.no-print', {},
-      viewHead('Cap table', 'Who owns what, on any date and either share basis', controls),
+      viewHead('股权架构表', '按任意日期与统计口径查看实时股权分布', controls),
       asOfBar,
       tableWrap,
       status),
@@ -561,13 +478,6 @@ export function capTableView() {
 
 /* ---------- The printable report ---------- */
 
-/**
- * The board-ready cap table document: company header, summary figures,
- * ownership by class and by holder on both bases, outstanding convertibles,
- * the option pool, and the financing history - everything "send me the
- * current cap table" is actually asking for. Print-to-PDF is the delivery
- * mechanism, exactly as it is for the stakeholder statement.
- */
 function buildReport(db, asOf, { includePool }) {
   const today = todayISO();
   const out = sharesOutstanding(db.securities);
@@ -585,8 +495,6 @@ function buildReport(db, asOf, { includePool }) {
     children);
   const th = (label, num = false) => el(num ? 'th.num' : 'th', { scope: 'col' }, label);
 
-  /* Ownership rows merged across both bases, keyed by holder or class, in
-     the diluted ordering with outstanding-only rows appended. */
   const merged = (dilRows, outRows, key) => {
     const rows = new Map();
     for (const r of dilRows) rows.set(key(r), { name: r.name, dil: r });
@@ -601,8 +509,8 @@ function buildReport(db, asOf, { includePool }) {
   const ownershipTable = (rows) => el('div.table-wrap', { style: { border: 'none' } },
     el('table.data', {},
       el('thead', {}, el('tr', {},
-        th(''), th('Outstanding', true), th('%', true),
-        th('Fully diluted', true), th('%', true))),
+        th(''), th('已发行流通股', true), th('占比', true),
+        th('完全稀释', true), th('占比', true))),
       el('tbody', {}, rows.map((r) => el('tr', {},
         el('td', {}, r.name),
         el('td.num', {}, r.out ? shares(r.out.shares) : '-'),
@@ -621,84 +529,69 @@ function buildReport(db, asOf, { includePool }) {
 
   return [
     el('div.statement-head', {},
-      el('div.statement-co', {}, db.company.name || 'Capitalization table'),
+      el('div.statement-co', {}, db.company.name || '股权架构表'),
       el('div.statement-meta', {},
         [
-          'Capitalization table',
-          `as of ${dateLong(asOf)}`,
+          '股权架构表报告',
+          `基准日 ${dateLong(asOf)}`,
           db.company.entityType,
           db.company.jurisdiction,
-          `amounts in ${currencyCode()}`,
-          includePool ? null : 'unallocated pool excluded',
+          `币种 ${currencyCode()}`,
+          includePool ? null : '不含未分配期权池',
           unitsNote(db.company, asOf),
         ].filter(Boolean).join(' · ')),
-      el('div.statement-meta', {}, `Generated ${dateLong(today)}`)),
+      el('div.statement-meta', {}, `生成日期：${dateLong(today)}`)),
 
-    section('Summary',
-      metric('Shares outstanding', shares(out)),
-      metric('Fully diluted shares', shares(fd)),
-      metric('Capital raised', moneyWhole(raised)),
-      valuation ? metric('Implied valuation', moneyWhole(valuation)) : null,
-      fmv ? metric('Fair market value (409A)', `${sharePrice(fmv.fmvPerShare)} per share, set ${dateLong(fmv.date)}`) : null,
+    section('核心汇总',
+      metric('已发行流通股', shares(out)),
+      metric('完全稀释总股本', shares(fd)),
+      metric('累计融资总额', moneyWhole(raised)),
+      valuation ? metric('隐含估值', moneyWhole(valuation)) : null,
+      fmv ? metric('公允市场价值（409A）', `${sharePrice(fmv.fmvPerShare)}/股（估值日 ${dateLong(fmv.date)}）`) : null,
       reserves.map((r) => metric(r.name,
-        `${shares(r.authorized)} authorized · ${shares(r.committed)} committed · `
-        // A retired plan's balance is not counted, so it is not unallocated; the tables above say the same.
-        + (r.eligible ? `${shares(r.unallocated)} unallocated` : `${shares(Math.max(0, r.available))} not counted, retired`)))),
+        `总授权 ${shares(r.authorized)} · 已占用 ${shares(r.committed)} · `
+        + (r.eligible ? `未分配 ${shares(r.unallocated)}` : `剩余 ${shares(Math.max(0, r.available))}（已停用，不计入稀释）`)))),
 
-    section('Ownership by share class', ownershipTable(byClass)),
-    section('Ownership by stakeholder', ownershipTable(byHolder)),
+    section('按股份类别分布', ownershipTable(byClass)),
+    section('按股东/持股人分布', ownershipTable(byHolder)),
 
-    convs.length ? section('Outstanding convertible instruments',
+    convs.length ? section('未转股可转证券',
       el('div.table-wrap', { style: { border: 'none' } },
         el('table.data', {},
           el('thead', {}, el('tr', {},
-            th('Holder'), th('Instrument'), th('Balance', true), th('Terms'))),
+            th('持有人'), th('证券'), th('本息余额', true), th('主要条款'))),
           el('tbody', {}, convs.map((s) => el('tr', {},
-            el('td', {}, db.stakeholders.find((h) => h.id === s.stakeholderId)?.name || 'Unknown'),
-            el('td', {}, `${s.kind === 'safe' ? 'SAFE' : 'Note'} ${s.label}`),
+            el('td', {}, db.stakeholders.find((h) => h.id === s.stakeholderId)?.name || '未知'),
+            el('td', {}, `${s.kind === 'safe' ? 'SAFE' : '可转债'} ${s.label}`),
             el('td.num', {}, moneyWhole(convertibleValue(s, asOf))),
             el('td', {}, [
-              s.valuationCap > 0 ? `${moneyWhole(s.valuationCap)} ${s.kind === 'safe' ? (s.safeType === 'post' ? 'post-money ' : 'pre-money ') : ''}cap` : null,
-              s.discount > 0 ? `${s.discount}% discount` : null,
-              s.kind === 'note' && s.interestRate > 0 ? `${s.interestRate}% interest` : null,
+              s.valuationCap > 0 ? `${moneyWhole(s.valuationCap)} ${s.kind === 'safe' ? (s.safeType === 'post' ? '投后' : '投前') : ''}估值上限` : null,
+              s.discount > 0 ? `${s.discount}% 折扣` : null,
+              s.kind === 'note' && s.interestRate > 0 ? `${s.interestRate}% 年利率` : null,
             ].filter(Boolean).join(' · ') || '-'))))))) : null,
 
-    history.length ? section('Issuance history',
+    history.length ? section('证券签发历史',
       history.map((h) => metric(dateLong(h.date), [
-        `${h.count} ${h.count === 1 ? 'security' : 'securities'}`,
+        `${h.count} 项证券`,
         h.shares > 0 ? `${sharesLabel(h.shares)}` : null,
         h.amount > 0 ? issuanceAmount(h.amount) : null,
       ].filter(Boolean).join(' · ')))) : null,
 
     el('p.small.muted.statement-footer', { style: { textAlign: 'center', margin: '18px 0 8px' } },
-      'Cap Table is a tool, not legal advice. Confirm anything that matters with your counsel.'),
+      '本工具仅用于股权记录管理，不构成法律或税务意见。重要事项请咨询专业律师或会计师。'),
   ].filter(Boolean);
 }
 
-/**
- * How a past date's share counts relate to today's, when a split has come
- * between them: "pre-split units, before the 10-for-1 split of Aug 1, 2026",
- * or "pre-split units, before 2 later splits". Empty when the date reads in
- * the units the live cap table uses. The snapshot itself already reads in
- * the units of its day; this is the line that says so, on the screen, in
- * the export, and on the printed report - the three places a reader puts
- * the figures beside today's.
- */
 function unitsNote(company, asOf) {
   const since = splitsSincePhrase(company, asOf);
-  return since ? `pre-split units, before ${since}` : '';
+  return since ? `拆股前口径（早于${since}）` : '';
 }
 
-/* The money an issuance day brought in. Whole dollars for a financing; a
-   founder issuance at par is real money too, and rounded to the dollar it
-   printed "1,000 shares · $0" on the board report. Under a dollar the cents
-   are the figure, as the dashboard's tiles already read it. */
 const issuanceAmount = (amount) => (amount >= 1 ? moneyWhole(amount) : money(amount));
 
-/** Tooltip for a financing chip: what actually happened that day. */
 function historyTitle(h) {
   const parts = [];
   if (h.shares > 0) parts.push(`${sharesLabel(h.shares)}`);
   if (h.amount > 0) parts.push(issuanceAmount(h.amount));
-  return `${dateLong(h.date)} · ${h.count} ${h.count === 1 ? 'security' : 'securities'}${parts.length ? ` · ${parts.join(' · ')}` : ''}`;
+  return `${dateLong(h.date)} · ${h.count} 项证券${parts.length ? ` · ${parts.join(' · ')}` : ''}`;
 }
