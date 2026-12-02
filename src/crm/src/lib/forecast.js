@@ -16,16 +16,16 @@ import { contractValue, billingSpread, isRecurring } from './recurring.js';
 
 /** Won and lost are terminal: always last, always pinned to 1/0. */
 export const TERMINAL_STAGES = [
-  { id: 'won', label: 'Won', probability: 1 },
-  { id: 'lost', label: 'Lost', probability: 0 },
+  { id: 'won', label: '赢单', probability: 1 },
+  { id: 'lost', label: '输单', probability: 0 },
 ];
 
 /** The out-of-the-box funnel, used until the user configures their own. */
 export const DEFAULT_OPEN_STAGES = [
-  { id: 'new', label: 'New', probability: 0.1 },
-  { id: 'qualified', label: 'Qualified', probability: 0.25 },
-  { id: 'proposal', label: 'Proposal', probability: 0.5 },
-  { id: 'negotiation', label: 'Negotiation', probability: 0.75 },
+  { id: 'new', label: '初步接触', probability: 0.1 },
+  { id: 'qualified', label: '需求确认', probability: 0.25 },
+  { id: 'proposal', label: '方案报价', probability: 0.5 },
+  { id: 'negotiation', label: '商务谈判', probability: 0.75 },
 ];
 
 /** Default stage list. Runtime code uses store.stages() - the configured one. */
@@ -103,10 +103,10 @@ export function isOpen(deal) {
 
 /** The categories the deal form offers, mapped to probabilities. */
 export const CONFIDENCE_LEVELS = [
-  { value: 0.9, label: 'Commit' },
-  { value: 0.7, label: 'Likely' },
-  { value: 0.25, label: 'Best case' },
-  { value: 0, label: 'Omit' },
+  { value: 0.9, label: '稳单' },
+  { value: 0.7, label: '高概率' },
+  { value: 0.25, label: '有机会' },
+  { value: 0, label: '暂不计入' },
 ];
 
 /** A well-formed confidence (clamped 0..1) or null - never NaN. */
@@ -266,10 +266,10 @@ export function wonInMonth(deals, key = monthKey()) {
 
 /** The windows the pipeline filter offers, in display order. */
 export const CLOSE_WINDOWS = [
-  { value: 'any', label: 'Any close date' },
-  { value: 'month', label: 'Closing this month' },
-  { value: 'quarter', label: 'Closing this quarter' },
-  { value: 'overdue', label: 'Past its close date' },
+  { value: 'any', label: '不限预计成交日' },
+  { value: 'month', label: '本月预计成交' },
+  { value: 'quarter', label: '本季度预计成交' },
+  { value: 'overdue', label: '已过预计成交日' },
 ];
 
 /**
@@ -298,10 +298,10 @@ export function matchesCloseWindow(deal, window, today = new Date()) {
 
 /** Starter reasons. Free text lives in the note beside them. */
 export const WON_REASONS = [
-  'Referral strength', 'Product fit', 'Price', 'Relationship', 'Timing', 'Other',
+  '老客户引荐', '产品契合度高', '价格优势', '客情关系', '时机成熟', '其他',
 ];
 export const LOST_REASONS = [
-  'Price', 'Competitor', 'Timing', 'No budget', 'Went silent', 'No fit', 'Other',
+  '价格原因', '选择竞品', '时机未到', '暂无预算', '客户失联', '需求不匹配', '其他',
 ];
 
 export function reasonsForStage(stage) {

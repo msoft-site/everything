@@ -17,7 +17,7 @@ function showError(title, message, onRetry) {
     el('div.empty-icon', { html: icon('wifiOff', 30) }),
     el('h1.auth-title.auth-title-sm', {}, title),
     el('p.auth-sub', {}, message),
-    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, 'Try again')
+    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, '重试')
   ));
 }
 
@@ -27,7 +27,7 @@ async function start() {
   // opened on the sign-in screen would never have a shell to launch.
   registerWorker();
   if (typeof puter === 'undefined') {
-    showError('Could not reach storage service', 'Local storage engine failed to load. Please reload.', () => location.reload());
+    showError('无法连接存储服务', '本地存储引擎加载失败，请刷新页面重试。', () => location.reload());
     return;
   }
 
@@ -71,7 +71,7 @@ async function boot() {
     await store.init();
   } catch (err) {
     console.error(err);
-    showError('Couldn’t load your data', 'Something went wrong talking to local storage.', () => location.reload());
+    showError('无法加载您的数据', '读取本地存储时发生错误。', () => location.reload());
     return;
   }
 

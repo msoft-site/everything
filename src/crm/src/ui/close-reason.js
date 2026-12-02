@@ -30,7 +30,7 @@ export function openCloseReasonForm(deal, { onClose = null, confirm = true } = {
   const all = existing && !options.includes(existing) ? [existing, ...options] : options;
   let picked = existing;
 
-  const chips = el('div.reason-chips', { role: 'group', 'aria-label': 'Reason' },
+  const chips = el('div.reason-chips', { role: 'group', 'aria-label': '结单原因' },
     all.map((r) => el('button.filter-chip', {
       type: 'button',
       'aria-pressed': String(picked === r),
@@ -53,22 +53,22 @@ export function openCloseReasonForm(deal, { onClose = null, confirm = true } = {
   const note = el('textarea.input.textarea', {
     rows: 3, maxlength: 500, value: deal.closeReasonNote || '',
     id: 'close-reason-note',
-    placeholder: won ? 'What tipped it over the line?' : 'What would have changed the outcome?',
+    placeholder: won ? '是什么促成了这次成交？' : '如果有哪一步不同，可能会改变结果？',
   });
 
   const form = el('form.form', {},
     el('p.settings-note', {}, won
-      ? 'What made this one land? A few seconds now is a pattern in three months.'
-      : 'What happened? Lost deals are the cheapest lessons you will ever buy.'),
+      ? '是什么让这笔商机顺利赢单？花几秒钟记录，三个月后就能总结出规律。'
+      : '发生了什么？每一笔输单都是最宝贵的复盘经验。'),
     chips,
     el('div.field', {},
-      el('label.field-label', { for: 'close-reason-note' }, 'Detail (optional)'),
+      el('label.field-label', { for: 'close-reason-note' }, '详细说明（可选）'),
       note
     ),
     el('div.form-actions', {},
-      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Skip'),
+      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '跳过'),
       el('div.grow'),
-      el('button.btn.btn-primary', { type: 'submit' }, 'Save reason')
+      el('button.btn.btn-primary', { type: 'submit' }, '保存原因')
     )
   );
 
@@ -82,7 +82,7 @@ export function openCloseReasonForm(deal, { onClose = null, confirm = true } = {
         closeReasonNote: note.value.trim(),
       });
     } catch {
-      toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       btn.disabled = false;
       return;
     }
@@ -92,12 +92,12 @@ export function openCloseReasonForm(deal, { onClose = null, confirm = true } = {
     // often below the fold on a phone.
     if (confirm) {
       const kept = picked || note.value.trim();
-      toast(kept ? 'Reason saved' : 'Reason cleared');
+      toast(kept ? '原因已保存' : '原因已清除');
     }
   });
 
   const modal = openModal({
-    title: won ? 'Why did this one land?' : 'Why was it lost?',
+    title: won ? '为什么能够赢单？' : '为什么会输单？',
     content: form,
     onClose,
   });

@@ -20,11 +20,11 @@
  * every deal can be read against the same handful.
  */
 export const DEAL_ROLES = [
-  { value: 'champion', label: 'Champion', hint: 'Pushing this internally' },
-  { value: 'decision-maker', label: 'Decision maker', hint: 'Signs it off' },
-  { value: 'influencer', label: 'Influencer', hint: 'Has a say' },
-  { value: 'blocker', label: 'Blocker', hint: 'Can stop it' },
-  { value: 'other', label: 'Other' },
+  { value: 'champion', label: '内部推动者', hint: '在客户内部积极推动' },
+  { value: 'decision-maker', label: '决策人', hint: '拥有最终拍板与签字权' },
+  { value: 'influencer', label: '影响者', hint: '对决策有一定话语权' },
+  { value: 'blocker', label: '阻碍者', hint: '可能否决或延缓采购' },
+  { value: 'other', label: '其他' },
 ];
 
 const ROLE_IDS = new Set(DEAL_ROLES.map((r) => r.value));

@@ -85,7 +85,7 @@ function textArea(props = {}) {
 
 function submitRow(label, { onDelete = null } = {}) {
   return el('div.form-actions', {},
-    onDelete && el('button.btn.btn-ghost.btn-danger-ghost', { type: 'button', onclick: onDelete }, 'Delete'),
+    onDelete && el('button.btn.btn-ghost.btn-danger-ghost', { type: 'button', onclick: onDelete }, '删除'),
     el('div.grow'),
     el('button.btn.btn-primary', { type: 'submit' }, label)
   );
@@ -100,7 +100,7 @@ function deleteAction({ title, message, run, done, closeModal }) {
     try {
       entry = await run();
     } catch {
-      toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+      toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
     closeModal();
@@ -119,17 +119,17 @@ export function wireForm(form, save) {
       await save();
     } catch (err) {
       console.error(err);
-      toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       btn.disabled = false;
     }
   });
 }
 
 const companyOptions = () => [
-  { value: '', label: 'No company' },
+  { value: '', label: '无关联公司' },
   ...[...store.companies].sort((a, b) => a.name.localeCompare(b.name))
     .map((c) => ({ value: c.id, label: c.name })),
-  { value: '__new', label: 'New company…' },
+  { value: '__new', label: '+ 新建公司…' },
 ];
 
 const byName = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name));
@@ -144,23 +144,23 @@ const contactOptions = (dealId = null) => {
   const all = byName(store.contacts).map((c) => ({ value: c.id, label: c.name }));
   const deal = dealId ? store.dealById(dealId) : null;
   const ids = deal ? dealContactIds(deal) : [];
-  if (ids.length < 1) return [{ value: '', label: 'No contact' }, ...all];
+  if (ids.length < 1) return [{ value: '', label: '无联系人' }, ...all];
   const onDeal = new Set(ids);
   return [
-    { value: '', label: 'No contact' },
+    { value: '', label: '无联系人' },
     {
-      label: `On ${deal.name}`,
+      label: `关联商机：${deal.name}`,
       options: ids.map((id) => ({
         value: id,
         label: [store.contactById(id)?.name, roleLabel(roleOf(deal, id))].filter(Boolean).join(' · '),
       })).filter((o) => o.label),
     },
-    { label: 'Everyone else', options: all.filter((o) => !onDeal.has(o.value)) },
+    { label: '其他联系人', options: all.filter((o) => !onDeal.has(o.value)) },
   ];
 };
 
 const dealOptions = () => [
-  { value: '', label: 'No deal' },
+  { value: '', label: '无关联商机' },
   ...[...store.deals].sort((a, b) => b.updatedAt - a.updatedAt)
     .map((d) => ({ value: d.id, label: d.name })),
 ];
@@ -171,7 +171,7 @@ const dealOptions = () => [
  * selected. Falls back to the previous value if that form is dismissed.
  */
 function companySelect(value) {
-  const { wrap, select } = makeSelect(companyOptions(), value || '', { 'aria-label': 'Company' });
+  const { wrap, select } = makeSelect(companyOptions(), value || '', { 'aria-label': '所属公司' });
   let prev = value || '';
   select.addEventListener('change', () => {
     if (select.value !== '__new') { prev = select.value; return; }
@@ -194,12 +194,12 @@ export function openCompanyForm(company = null, { onSaved = null } = {}) {
   const industry = textInput({ value: company?.industry || '', autocomplete: 'off', maxlength: 80 });
   const website = textInput({ value: company?.website || '', inputmode: 'url', autocomplete: 'off', maxlength: 200, placeholder: 'example.com' });
   const size = makeSelect(withCurrent([
-    { value: '', label: 'Unknown' },
-    { value: '1-10', label: '1-10 people' },
-    { value: '10-50', label: '10-50 people' },
-    { value: '50-200', label: '50-200 people' },
-    { value: '200-500', label: '200-500 people' },
-    { value: '500+', label: '500+ people' },
+    { value: '', label: '未知' },
+    { value: '1-10', label: '1-10人' },
+    { value: '10-50', label: '10-50人' },
+    { value: '50-200', label: '50-200人' },
+    { value: '200-500', label: '200-500人' },
+    { value: '500+', label: '500人以上' },
   ], company?.size), company?.size || '');
   const tags = tagInput(company?.tags);
   const notes = textArea({ value: company?.notes || '' });
@@ -216,19 +216,19 @@ export function openCompanyForm(company = null, { onSaved = null } = {}) {
 
   const form = el('form.form', { novalidate: false },
     paste,
-    field('Name', name),
+    field('公司名称', name),
     el('div.form-grid', {},
-      field('Industry', industry),
-      field('Company size', size.wrap)
+      field('所属行业', industry),
+      field('公司规模', size.wrap)
     ),
-    field('Website', website),
-    field('Tags', tags.el),
-    field('Notes', notes),
+    field('公司官网', website),
+    field('标签', tags.el),
+    field('备注', notes),
     custom?.nodes,
-    submitRow(company ? 'Save changes' : 'Add company')
+    submitRow(company ? '保存修改' : '添加公司')
   );
 
-  const modal = openModal({ title: company ? 'Edit company' : 'New company', content: form, guardUnsaved: true });
+  const modal = openModal({ title: company ? '编辑企业客户' : '新建企业客户', content: form, guardUnsaved: true });
 
   wireForm(form, async () => {
     const data = {
@@ -243,7 +243,7 @@ export function openCompanyForm(company = null, { onSaved = null } = {}) {
       ? await store.updateCompany(company.id, data)
       : await store.addCompany(data);
     modal.close();
-    toast(company ? 'Company updated' : 'Company added');
+    toast(company ? '企业客户已更新' : '企业客户已添加');
     onSaved?.(saved);
   });
   return modal;
@@ -253,12 +253,12 @@ export function openCompanyForm(company = null, { onSaved = null } = {}) {
 
 export function openContactForm(contact = null, { presets = {}, onSaved = null } = {}) {
   const name = textInput({ value: contact?.name || '', required: true, autocomplete: 'off', maxlength: 120 });
-  const title = textInput({ value: contact?.title || '', autocomplete: 'off', maxlength: 120, placeholder: 'e.g. Head of Operations' });
+  const title = textInput({ value: contact?.title || '', autocomplete: 'off', maxlength: 120, placeholder: '例如：运营总监' });
   const email = textInput({ value: contact?.email || '', type: 'email', autocomplete: 'off', maxlength: 200 });
   const phone = textInput({ value: contact?.phone || '', type: 'tel', autocomplete: 'off', maxlength: 40 });
   const company = companySelect(contact?.companyId ?? presets.companyId ?? '');
   const source = makeSelect(
-    withCurrent([{ value: '', label: 'Unknown' }, ...LEAD_SOURCES.map((s) => ({ value: s, label: s }))],
+    withCurrent([{ value: '', label: '未知' }, ...LEAD_SOURCES.map((s) => ({ value: s, label: s }))],
       contact?.source),
     contact?.source || '');
   const status = makeSelect(CONTACT_STATUSES, contact?.status || 'lead');
@@ -268,7 +268,7 @@ export function openContactForm(contact = null, { presets = {}, onSaved = null }
 
   // The cheapest duplicate to prevent is the one about to be typed in:
   // an email that already belongs to a contact points there instead.
-  const emailField = field('Email', email);
+  const emailField = field('邮箱', email);
   const dupeHint = el('div.dupe-inline');
   emailField.append(dupeHint);
   const syncDupeHint = () => {
@@ -281,7 +281,7 @@ export function openContactForm(contact = null, { presets = {}, onSaved = null }
         modal.close();
         location.hash = `#/leads?id=${existing.id}`;
       },
-    }, `Looks like ${existing.name}. Open instead?`));
+    }, `该邮箱已关联至「${existing.name}」，点击查看？`));
   };
   email.addEventListener('input', syncDupeHint);
   syncDupeHint();
@@ -309,31 +309,31 @@ export function openContactForm(contact = null, { presets = {}, onSaved = null }
       const unknown = skipped.find(([key]) => key === 'company');
       toast(fillSummary({ filled, skipped }), { icon: 'sparkle' });
       if (unknown && !company.select.value) {
-        toast(`“${draft.company}” isn’t in your companies yet`, { icon: 'company' });
+        toast(`“${draft.company}”尚未录入企业客户列表`, { icon: 'company' });
       }
     },
   });
 
   const form = el('form.form', {},
     paste,
-    field('Name', name),
-    field('Job title', title),
+    field('姓名', name),
+    field('职位', title),
     el('div.form-grid', {},
       emailField,
-      field('Phone', phone)
+      field('电话', phone)
     ),
-    field('Company', company.wrap),
+    field('所属公司', company.wrap),
     el('div.form-grid', {},
-      field('Source', source.wrap),
-      field('Status', status.wrap)
+      field('线索来源', source.wrap),
+      field('跟进状态', status.wrap)
     ),
-    field('Tags', tags.el),
-    field('Notes', notes),
+    field('标签', tags.el),
+    field('备注', notes),
     custom?.nodes,
-    submitRow(contact ? 'Save changes' : 'Add lead')
+    submitRow(contact ? '保存修改' : '添加线索')
   );
 
-  const modal = openModal({ title: contact ? 'Edit lead' : 'New lead', content: form, guardUnsaved: true });
+  const modal = openModal({ title: contact ? '编辑线索' : '新建线索', content: form, guardUnsaved: true });
 
   wireForm(form, async () => {
     const data = {
@@ -347,7 +347,7 @@ export function openContactForm(contact = null, { presets = {}, onSaved = null }
       ? await store.updateContact(contact.id, data)
       : await store.addContact(data);
     modal.close();
-    toast(contact ? 'Lead updated' : 'Lead added');
+    toast(contact ? '线索已更新' : '线索已添加');
     onSaved?.(saved);
   });
   return modal;
@@ -359,7 +359,7 @@ export function openContactForm(contact = null, { presets = {}, onSaved = null }
    the primary first, which is the shape the store stores. */
 
 const roleOptions = () => [
-  { value: '', label: 'No role' },
+  { value: '', label: '未指定角色' },
   ...DEAL_ROLES.map((r) => ({ value: r.value, label: r.label })),
 ];
 
@@ -371,8 +371,8 @@ function dealPeopleEditor(deal, presets = {}) {
   const rows = [];
 
   const addRow = ({ contactId = '', role = '' } = {}, { focus = false } = {}) => {
-    const who = makeSelect(contactOptions(), contactId, { 'aria-label': 'Another contact' });
-    const what = makeSelect(roleOptions(), role, { 'aria-label': 'Their role' });
+    const who = makeSelect(contactOptions(), contactId, { 'aria-label': '其他联系人' });
+    const what = makeSelect(roleOptions(), role, { 'aria-label': '决策角色' });
     const row = { who, what };
     const node = el('div.people-row', {},
       el('div.select-wrap.people-who', {}, who.select),
@@ -380,7 +380,7 @@ function dealPeopleEditor(deal, presets = {}) {
       el('button.icon-btn', {
         type: 'button',
         html: icon('x', 16, 2.2),
-        'aria-label': 'Remove this contact from the deal',
+        'aria-label': '从商机中移除此联系人',
         onclick: () => {
           rows.splice(rows.indexOf(row), 1);
           node.remove();
@@ -398,13 +398,13 @@ function dealPeopleEditor(deal, presets = {}) {
     type: 'button',
     html: icon('userPlus', 14, 2),
     onclick: () => addRow({}, { focus: true }),
-  }, ' Add another contact');
+  }, ' 添加其他联系人');
 
   function syncAdd() {
     // One person is the field above; the rest are these rows.
     addBtn.disabled = rows.length + 1 >= MAX_DEAL_CONTACTS;
     addBtn.title = addBtn.disabled
-      ? `A deal holds at most ${MAX_DEAL_CONTACTS} contacts` : null;
+      ? `每个商机最多关联 ${MAX_DEAL_CONTACTS} 位联系人` : null;
   }
 
   // An existing deal opens with the people it already has - and only
@@ -437,7 +437,7 @@ function dealPeopleEditor(deal, presets = {}) {
 /* ---------- deal ---------- */
 
 export function openDealForm(deal = null, { presets = {}, onSaved = null } = {}) {
-  const name = textInput({ value: deal?.name || '', required: true, autocomplete: 'off', maxlength: 160, placeholder: 'e.g. Acme - annual license' });
+  const name = textInput({ value: deal?.name || '', required: true, autocomplete: 'off', maxlength: 160, placeholder: '例如：星辰科技 - 年度平台授权' });
   const value = el('input.input', {
     type: 'number', min: '0', step: 'any', inputmode: 'decimal',
     value: deal ? String(deal.value) : '', required: true, placeholder: '0',
@@ -453,12 +453,12 @@ export function openDealForm(deal = null, { presets = {}, onSaved = null } = {})
   const term = el('input.input.prob-input.term-input', {
     type: 'number', min: '1', max: String(MAX_TERM), step: '1', inputmode: 'numeric',
     value: String(deal?.term || DEFAULT_TERM),
-    'aria-label': 'Contract term, months',
+    'aria-label': '合同周期（月）',
   });
   const termWrap = el('span.stage-prob-field.term-field', {},
-    term, el('span.prob-unit', { 'aria-hidden': 'true' }, 'mo'));
+    term, el('span.prob-unit', { 'aria-hidden': 'true' }, '个月'));
   const billingHint = el('p.field-hint.billing-hint');
-  const valueField = field(`Value (${store.settings.currency})`, value);
+  const valueField = field(`金额 (${store.settings.currency})`, value);
   const valueLabel = valueField.querySelector('.field-label');
 
   /** The deal as the form currently reads, for the derived figures below. */
@@ -483,7 +483,7 @@ export function openDealForm(deal = null, { presets = {}, onSaved = null } = {})
     const draft = draftDeal();
     billingHint.textContent = recurring
       ? `${rateText(draft, store.settings.currency)} · ${contractText(draft, store.settings.currency)}`
-      : 'A single payment. Choose Monthly or Annual for a subscription.';
+      : '一次性收款。若为订阅制或分期回款，请选择“按月”或“按年”。';
   };
   syncBilling();
   billing.select.addEventListener('change', () => {
@@ -507,9 +507,9 @@ export function openDealForm(deal = null, { presets = {}, onSaved = null } = {})
   const current = typeof deal?.confidence === 'number' ? deal.confidence : null;
   const isLevel = CONFIDENCE_LEVELS.some((l) => l.value === current);
   const confidence = makeSelect([
-    { value: '', label: 'Stage weight (default)' },
+    { value: '', label: '按阶段权重（默认）' },
     ...CONFIDENCE_LEVELS.map((l) => ({ value: String(l.value), label: `${l.label} · ${Math.round(l.value * 100)}%` })),
-    { value: 'custom', label: 'Custom %…' },
+    { value: 'custom', label: '自定义百分比…' },
   ], current === null ? '' : (isLevel ? String(current) : 'custom'));
   const confidencePct = el('input.input.prob-input', {
     // Whole percents. A step of five reads as a spinner nicety and lands
@@ -519,7 +519,7 @@ export function openDealForm(deal = null, { presets = {}, onSaved = null } = {})
     // 35" - about a number the user chose deliberately.
     type: 'number', min: '0', max: '100', step: '1',
     value: current !== null ? String(Math.round(current * 100)) : '50',
-    'aria-label': 'Confidence, percent',
+    'aria-label': '赢单把握度（百分比）',
   });
   const confidencePctWrap = el('span.stage-prob-field.conf-pct', {},
     confidencePct, el('span.prob-unit', { 'aria-hidden': 'true' }, '%'));
@@ -548,32 +548,32 @@ export function openDealForm(deal = null, { presets = {}, onSaved = null } = {})
   });
 
   const form = el('form.form', {},
-    field('Deal name', name),
+    field('商机名称', name),
     el('div.form-grid', {},
       valueField,
-      field('Stage', stage.wrap)
+      field('当前阶段', stage.wrap)
     ),
-    field('Billing', el('div.conf-field', {}, billing.wrap, termWrap)),
+    field('计费方式', el('div.conf-field', {}, billing.wrap, termWrap)),
     billingHint,
     // The contact and their role take the whole row: sharing it with
     // Company squeezed two selects into half a modal, where "Mei Tanaka"
     // read "Mei Tar" and "Decision maker" read "Decisio".
-    field('Contact', el('div.conf-field', {}, contact.wrap, people.primaryRole.wrap)),
+    field('联系人', el('div.conf-field', {}, contact.wrap, people.primaryRole.wrap)),
     people.nodes,
-    field('Company', company.wrap),
+    field('所属公司', company.wrap),
     el('div.form-grid', {},
-      field('Expected close', expectedClose, { hint: 'Drives the monthly forecast.' }),
-      field('Forecast confidence', el('div.conf-field', {}, confidence.wrap, confidencePctWrap), {
-        hint: 'Your call on this deal, over the stage weight. Clears when it closes.',
+      field('预计成交日', expectedClose, { hint: '用于驱动月度业绩预测。' }),
+      field('赢单把握度', el('div.conf-field', {}, confidence.wrap, confidencePctWrap), {
+        hint: '可针对此商机覆盖默认阶段权重，结单后自动清除。',
       })
     ),
-    field('Tags', tags.el),
-    field('Notes', notes),
+    field('标签', tags.el),
+    field('备注', notes),
     custom?.nodes,
-    submitRow(deal ? 'Save changes' : 'Add deal')
+    submitRow(deal ? '保存修改' : '添加商机')
   );
 
-  const modal = openModal({ title: deal ? 'Edit deal' : 'New deal', content: form, guardUnsaved: true });
+  const modal = openModal({ title: deal ? '编辑商机' : '新建商机', content: form, guardUnsaved: true });
 
   wireForm(form, async () => {
     const data = {
@@ -602,7 +602,7 @@ export function openDealForm(deal = null, { presets = {}, onSaved = null } = {})
       ? await store.updateDeal(deal.id, data)
       : await store.addDeal(data);
     modal.close();
-    toast(deal ? 'Deal updated' : 'Deal added');
+    toast(deal ? '商机已更新' : '商机已添加');
     onSaved?.(saved);
     if (closing) setTimeout(() => openCloseReasonForm(saved), 220);
   });
@@ -612,7 +612,7 @@ export function openDealForm(deal = null, { presets = {}, onSaved = null } = {})
 /* ---------- activity (meeting / call / email / note) ---------- */
 
 export function openActivityForm(activity = null, { presets = {}, onSaved = null } = {}) {
-  const summary = textInput({ value: activity?.summary || '', required: true, maxlength: 200, placeholder: 'e.g. Demo call with Mei' });
+  const summary = textInput({ value: activity?.summary || '', required: true, maxlength: 200, placeholder: '例如：与田中美进行产品演示通话' });
   const type = makeSelect(ACTIVITY_TYPES, activity?.type ?? presets.type ?? 'meeting');
   const date = el('input.input', { type: 'date', value: activity?.date || todayISO(), required: true });
   const dealId = activity?.dealId ?? presets.dealId ?? '';
@@ -624,31 +624,31 @@ export function openActivityForm(activity = null, { presets = {}, onSaved = null
     const keep = contact.select.value;
     contact.select.replaceChildren(...optionNodes(contactOptions(dealSel.select.value), keep));
   });
-  const notes = textArea({ value: activity?.notes || '', rows: 4, placeholder: 'What was said, what happens next…' });
+  const notes = textArea({ value: activity?.notes || '', rows: 4, placeholder: '沟通了哪些重点？下一步计划是什么？' });
 
   const form = el('form.form', {},
     el('div.form-grid', {},
-      field('Type', type.wrap),
-      field('Date', date)
+      field('类型', type.wrap),
+      field('日期', date)
     ),
-    field('Summary', summary),
+    field('摘要', summary),
     el('div.form-grid', {},
-      field('Contact', contact.wrap),
-      field('Deal', dealSel.wrap)
+      field('联系人', contact.wrap),
+      field('关联商机', dealSel.wrap)
     ),
-    field('Notes', notes),
-    submitRow(activity ? 'Save changes' : 'Log it', {
+    field('详细记录', notes),
+    submitRow(activity ? '保存修改' : '记录动态', {
       onDelete: activity && deleteAction({
-        title: 'Delete this activity?',
-        message: 'It is removed from every lead, company, and deal history, and goes to Recently deleted for 30 days.',
+        title: '删除这条动态记录？',
+        message: '将从相关线索、公司及商机的历史记录中移除，并在“最近删除”中保留 30 天。',
         run: () => store.deleteActivity(activity.id),
-        done: 'Activity deleted',
+        done: '动态记录已删除',
         closeModal: () => modal.close(),
       }),
     })
   );
 
-  const modal = openModal({ title: activity ? 'Edit activity' : 'Log activity', content: form, guardUnsaved: true });
+  const modal = openModal({ title: activity ? '编辑动态记录' : '记录跟进动态', content: form, guardUnsaved: true });
 
   wireForm(form, async () => {
     const linkedContact = store.contactById(contact.select.value);
@@ -671,9 +671,9 @@ export function openActivityForm(activity = null, { presets = {}, onSaved = null
     // Logging a touch on a record with nothing else booked is the moment
     // to book the next one; the nudge replaces the plain confirmation.
     const nudged = !activity && maybeNudgeNextStep({
-      contactId: data.contactId, dealId: data.dealId, lead: 'Logged',
+      contactId: data.contactId, dealId: data.dealId, lead: '已记录',
     });
-    if (!nudged) toast(activity ? 'Activity updated' : 'Activity logged');
+    if (!nudged) toast(activity ? '动态记录已更新' : '动态记录已添加');
     onSaved?.(saved);
   });
   return modal;
@@ -684,18 +684,18 @@ export function openActivityForm(activity = null, { presets = {}, onSaved = null
 /* Cadences founders actually run; the model takes any N + unit, so an
    imported oddball ("every 5 days") keeps its own entry via repeatLabel. */
 const REPEAT_OPTIONS = [
-  { value: '', label: 'Doesn’t repeat' },
-  { value: '1:day', label: 'Every day' },
-  { value: '1:week', label: 'Every week' },
-  { value: '2:week', label: 'Every 2 weeks' },
-  { value: '1:month', label: 'Every month' },
-  { value: '2:month', label: 'Every 2 months' },
-  { value: '3:month', label: 'Every 3 months' },
-  { value: '6:month', label: 'Every 6 months' },
+  { value: '', label: '不重复' },
+  { value: '1:day', label: '每天' },
+  { value: '1:week', label: '每周' },
+  { value: '2:week', label: '每 2 周' },
+  { value: '1:month', label: '每月' },
+  { value: '2:month', label: '每 2 个月' },
+  { value: '3:month', label: '每 3 个月' },
+  { value: '6:month', label: '每 6 个月' },
 ];
 
 export function openTaskForm(task = null, { presets = {}, onSaved = null } = {}) {
-  const title = textInput({ value: task?.title || presets.title || '', required: true, maxlength: 200, placeholder: 'e.g. Send the proposal' });
+  const title = textInput({ value: task?.title || presets.title || '', required: true, maxlength: 200, placeholder: '例如：发送正式报价方案' });
   const due = el('input.input', { type: 'date', value: task?.due || presets.due || todayISO(), required: true });
   // No step. A five-minute one reads as a spinner nicety and lands as
   // validation: "call at 2:37" - typed here, or carried in by an import
@@ -718,17 +718,17 @@ export function openTaskForm(task = null, { presets = {}, onSaved = null } = {})
   const repeat = makeSelect(repeatChoices, repeatValue);
 
   const form = el('form.form', {},
-    field('What needs doing?', title),
+    field('待办事项', title),
     el('div.form-grid', {},
-      field('Due', due),
-      field('Time', dueTime, { hint: 'Optional. Set one to get a reminder at that hour.' })
+      field('截止日期', due),
+      field('提醒时间', dueTime, { hint: '可选。设置后将在该时间点发送提醒。' })
     ),
-    field('Repeat', repeat.wrap, {
-      hint: 'Checking it off schedules the next one, counted from that day.',
+    field('重复周期', repeat.wrap, {
+      hint: '勾选完成后，将从完成当天起自动生成下一次跟进任务。',
     }),
     el('div.form-grid', {},
-      field('Contact', contact.wrap),
-      field('Deal', dealSel.wrap)
+      field('联系人', contact.wrap),
+      field('关联商机', dealSel.wrap)
     ),
     // Existing follow-ups can leave for the calendar the user actually
     // checks; a new one has no id to name the event with yet. The event
@@ -746,19 +746,19 @@ export function openTaskForm(task = null, { presets = {}, onSaved = null } = {})
         contactId: contact.select.value || null,
         dealId: dealSel.select.value || null,
       }),
-    }, ' Add to calendar'),
-    submitRow(task ? 'Save changes' : 'Add follow-up', {
+    }, ' 添加到系统日历'),
+    submitRow(task ? '保存修改' : '添加跟进任务', {
       onDelete: task && deleteAction({
-        title: 'Delete this follow-up?',
-        message: 'The reminder goes to Recently deleted for 30 days. Done follow-ups can simply stay checked off instead.',
+        title: '删除此跟进任务？',
+        message: '该提醒将移至“最近删除”保留 30 天。已完成的任务也可以直接保留在列表中作为记录。',
         run: () => store.deleteTask(task.id),
-        done: 'Follow-up deleted',
+        done: '跟进任务已删除',
         closeModal: () => modal.close(),
       }),
     })
   );
 
-  const modal = openModal({ title: task ? 'Edit follow-up' : 'New follow-up', content: form, guardUnsaved: true });
+  const modal = openModal({ title: task ? '编辑跟进任务' : '新建跟进任务', content: form, guardUnsaved: true });
 
   wireForm(form, async () => {
     const [every, unit] = repeat.select.value.split(':');
@@ -771,7 +771,7 @@ export function openTaskForm(task = null, { presets = {}, onSaved = null } = {})
       ? await store.updateTask(task.id, data)
       : await store.addTask(data);
     modal.close();
-    toast(task ? 'Follow-up updated' : 'Follow-up added');
+    toast(task ? '跟进任务已更新' : '跟进任务已添加');
     onSaved?.(saved);
   });
   return modal;

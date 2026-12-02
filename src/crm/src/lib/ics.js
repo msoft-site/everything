@@ -129,8 +129,8 @@ export function taskEvent(task, { contactName = '', dealName = '' } = {}) {
   const context = [contactName, dealName].filter(Boolean).join(' · ');
   return {
     uid: `crm-task-${task.id}@sales-crm.puter`,
-    summary: `Follow up: ${task.title}`,
-    description: context ? `${context}\nFrom your Sales CRM.` : 'From your Sales CRM.',
+    summary: `跟进：${task.title}`,
+    description: context ? `${context}\n来自您的销售 CRM。` : '来自您的销售 CRM。',
     date: task.due,
     time: task.dueTime || '',
     minutes: 30,
@@ -143,8 +143,8 @@ export function dealEvent(deal, { companyName = '', value = '' } = {}) {
   const parts = [value, companyName].filter(Boolean).join(' · ');
   return {
     uid: `crm-deal-${deal.id}@sales-crm.puter`,
-    summary: `Expected close: ${deal.name}`,
-    description: parts ? `${parts}\nFrom your Sales CRM.` : 'From your Sales CRM.',
+    summary: `预计成交：${deal.name}`,
+    description: parts ? `${parts}\n来自您的销售 CRM。` : '来自您的销售 CRM。',
     date: deal.expectedClose,
   };
 }

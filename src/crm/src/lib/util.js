@@ -72,9 +72,9 @@ export function daysBetween(a, b) {
   return Math.round((parse(b) - parse(a)) / 86400000);
 }
 
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_SHORT = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
-/** "Aug 12" or "Aug 12, 2025" when the year differs from today's. */
+/** "8月12日" or "2025年8月12日" when the year differs from today's. */
 export function formatDate(iso, { year = 'auto' } = {}) {
   if (!iso) return '';
   const [y, m, d] = String(iso).split('-').map(Number);
@@ -82,28 +82,27 @@ export function formatDate(iso, { year = 'auto' } = {}) {
   // helps nobody.
   if (!MONTHS_SHORT[m - 1] || !Number.isFinite(d)) return String(iso);
   const showYear = year === 'always' || (year === 'auto' && y !== new Date().getFullYear());
-  return `${MONTHS_SHORT[m - 1]} ${d}${showYear ? `, ${y}` : ''}`;
+  return `${showYear ? `${y}年` : ''}${m}月${d}日`;
 }
 
-/** "14:30" → "2:30pm" (en-US, matching the rest of the UI's formatting). */
+/** "14:30" → "下午2:30" */
 export function formatClock(hhmm) {
   if (!hhmm) return '';
   const [h, m] = hhmm.split(':').map(Number);
   if (!Number.isFinite(h) || !Number.isFinite(m)) return '';
-  const suffix = h < 12 ? 'am' : 'pm';
+  const suffix = h < 12 ? '上午' : '下午';
   const hour = h % 12 === 0 ? 12 : h % 12;
-  return m ? `${hour}:${pad2(m)}${suffix}` : `${hour}${suffix}`;
+  return m ? `${suffix}${hour}:${pad2(m)}` : `${suffix}${hour}:00`;
 }
 
 /**
- * "Aug 2026" for a YYYY-MM key. `year: 'auto'` drops the year inside the
- * current one, the way formatDate does - for labels sitting next to a
- * month that is already named ("Won in Aug ... vs Jul").
+ * "2026年8月" for a YYYY-MM key. `year: 'auto'` drops the year inside the
+ * current one, the way formatDate does.
  */
 export function formatMonth(key, { year = 'always' } = {}) {
   const [y, m] = key.split('-').map(Number);
   const showYear = year === 'always' || (year === 'auto' && y !== new Date().getFullYear());
-  return `${MONTHS_SHORT[m - 1]}${showYear ? ` ${y}` : ''}`;
+  return `${showYear ? `${y}年` : ''}${MONTHS_SHORT[m - 1]}`;
 }
 
 /**
@@ -113,34 +112,33 @@ export function formatMonth(key, { year = 'always' } = {}) {
  */
 export function dueLabel(iso, today = todayISO()) {
   const diff = daysBetween(today, iso);
-  if (diff < 0) return { text: `${-diff}d overdue`, status: 'overdue' };
-  if (diff === 0) return { text: 'Today', status: 'today' };
-  if (diff === 1) return { text: 'Tomorrow', status: 'soon' };
-  if (diff <= 7) return { text: `In ${diff}d`, status: 'soon' };
+  if (diff < 0) return { text: `已逾期 ${-diff} 天`, status: 'overdue' };
+  if (diff === 0) return { text: '今天', status: 'today' };
+  if (diff === 1) return { text: '明天', status: 'soon' };
+  if (diff <= 7) return { text: `${diff} 天后`, status: 'soon' };
   return { text: formatDate(iso), status: 'later' };
 }
 
 /**
  * How long ago a dated record happened, in the coarse units people use for
- * "when did we last talk": "today" / "yesterday" / "5d ago" / "3w ago" /
- * "4mo ago". Future dates read as today.
+ * "when did we last talk": "今天" / "昨天" / "5 天前" / "3 周前" / "4 个月前".
  */
 export function sinceLabel(iso, today = todayISO()) {
   const days = Math.max(0, daysBetween(iso, today));
-  if (days === 0) return { text: 'today', days };
-  if (days === 1) return { text: 'yesterday', days };
-  if (days < 14) return { text: `${days}d ago`, days };
-  if (days < 60) return { text: `${Math.round(days / 7)}w ago`, days };
-  return { text: `${Math.round(days / 30)}mo ago`, days };
+  if (days === 0) return { text: '今天', days };
+  if (days === 1) return { text: '昨天', days };
+  if (days < 14) return { text: `${days} 天前`, days };
+  if (days < 60) return { text: `${Math.round(days / 7)} 周前`, days };
+  return { text: `${Math.round(days / 30)} 个月前`, days };
 }
 
-/** "just now" / "5m ago" / "3h ago" / "Aug 12" for a timestamp. */
+/** "刚刚" / "5 分钟前" / "3 小时前" / "8月12日" for a timestamp. */
 export function timeAgo(ts, now = Date.now()) {
   const s = Math.max(0, Math.floor((now - ts) / 1000));
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)}d ago`;
+  if (s < 60) return '刚刚';
+  if (s < 3600) return `${Math.floor(s / 60)} 分钟前`;
+  if (s < 86400) return `${Math.floor(s / 3600)} 小时前`;
+  if (s < 86400 * 7) return `${Math.floor(s / 86400)} 天前`;
   return formatDate(todayISO(new Date(ts)));
 }
 
@@ -179,9 +177,9 @@ export function compactMoney(amount, currency = 'USD') {
   // own unit. The ladder has to reach a billion: a currency that trades at
   // a hundred or more to the dollar puts an ordinary book of business past
   // it, and the pipeline total read "¥1234.6M" instead of "¥1.2B".
-  if (abs >= 999_950_000) return `${sign}${sym}${trim1(abs / 1e9)}B`;
+  if (abs >= 999_950_000) return `${sign}${sym}${trim1(abs / 1e8)}亿`;
   if (abs >= 999_950) return `${sign}${sym}${trim1(abs / 1e6)}M`;
-  if (abs >= 10000) return `${sign}${sym}${trim1(abs / 1000)}K`;
+  if (abs >= 10000) return `${sign}${sym}${trim1(abs / 1e4)}万`;
   return `${sign}${sym}${abs.toLocaleString(MONEY_LOCALE, { maximumFractionDigits: 0 })}`;
 }
 

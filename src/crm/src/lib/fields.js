@@ -21,9 +21,9 @@ import { uid, isValidISODate } from './util.js';
 
 /** The record types that can carry custom fields, in Settings order. */
 export const CUSTOM_KINDS = [
-  { key: 'contacts', label: 'Leads', one: 'lead', icon: 'users' },
-  { key: 'companies', label: 'Companies', one: 'company', icon: 'company' },
-  { key: 'deals', label: 'Deals', one: 'deal', icon: 'deal' },
+  { key: 'contacts', label: '线索', one: '线索', icon: 'users' },
+  { key: 'companies', label: '公司', one: '公司', icon: 'company' },
+  { key: 'deals', label: '商机', one: '商机', icon: 'deal' },
 ];
 
 const KIND_KEYS = CUSTOM_KINDS.map((k) => k.key);
@@ -34,11 +34,11 @@ const KIND_KEYS = CUSTOM_KINDS.map((k) => k.key);
  */
 export const FIELD_TYPES = [
   // `noun` is how a sentence names the type: "a value that isn't a date".
-  { value: 'text', label: 'Text', noun: 'text' },
-  { value: 'number', label: 'Number', noun: 'a number' },
-  { value: 'date', label: 'Date', noun: 'a date' },
-  { value: 'select', label: 'Choice', noun: 'a choice', hasOptions: true },
-  { value: 'checkbox', label: 'Yes / no', noun: 'a yes or a no' },
+  { value: 'text', label: '文本', noun: '文本' },
+  { value: 'number', label: '数字', noun: '数字' },
+  { value: 'date', label: '日期', noun: '日期' },
+  { value: 'select', label: '单选', noun: '选项', hasOptions: true },
+  { value: 'checkbox', label: '是 / 否', noun: '是或否' },
 ];
 
 const TYPE_IDS = new Set(FIELD_TYPES.map((t) => t.value));
@@ -167,7 +167,7 @@ const boolOf = (value) => {
 };
 
 const textOf = (value) => {
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return value ? '是' : '否';
   if (typeof value === 'number') return String(value);
   return str(value).trim();
 };
@@ -275,7 +275,7 @@ export function retypeReport(records, field, nextType) {
 export function formatFieldValue(field, value, { formatDate = (v) => v } = {}) {
   if (isBlankValue(value)) return '';
   switch (field?.type) {
-    case 'checkbox': return value ? 'Yes' : 'No';
+    case 'checkbox': return value ? '是' : '否';
     case 'date': return formatDate(value);
     case 'number': return typeof value === 'number' ? value.toLocaleString('en-US') : textOf(value);
     default: return textOf(value);
@@ -298,7 +298,7 @@ export function filledFields(record, fields) {
  */
 export function filterOptionsFor(field, records = []) {
   if (field.type === 'checkbox') {
-    return [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
+    return [{ value: 'yes', label: '是' }, { value: 'no', label: '否' }];
   }
   const seen = new Map();
   for (const option of field.options || []) seen.set(option.toLowerCase(), option);
@@ -362,6 +362,6 @@ export function fieldSignature(fields) {
 
 /** A fresh field, ready for the Settings editor. */
 export function blankField(taken = new Set()) {
-  const name = 'New field';
+  const name = '新字段';
   return { id: makeFieldId(`${name}-${uid().slice(0, 4)}`, taken), name, type: 'text' };
 }

@@ -89,10 +89,10 @@ export function checkReminders(store, now = new Date()) {
     const dueToday = open.filter((t) => t.due === today).length;
     if (overdue || dueToday) {
       const parts = [
-        overdue && `${overdue} overdue`,
-        dueToday && `${dueToday} due today`,
+        overdue && `${overdue} 项已逾期`,
+        dueToday && `${dueToday} 项今日到期`,
       ].filter(Boolean).join(' · ');
-      show('Follow-ups need you', parts, '#/followups');
+      show('待处理的跟进任务', parts, '#/followups');
       sent++;
     }
   }
@@ -107,7 +107,7 @@ export function checkReminders(store, now = new Date()) {
     if (seen[key]) continue;
     seen[key] = today;
     // Same clock the rest of the app speaks ("2:30pm", not "14:30").
-    show(task.title, `Due at ${formatClock(task.dueTime)}`, `#/followups?task=${task.id}`);
+    show(task.title, `截止时间：${formatClock(task.dueTime)}`, `#/followups?task=${task.id}`);
     sent++;
   }
 

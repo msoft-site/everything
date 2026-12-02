@@ -24,7 +24,7 @@ import { openStages } from '../lib/forecast.js';
 /* ---------- editor (Settings) ---------- */
 
 const templateOptions = () => [
-  { value: '', label: 'No email' },
+  { value: '', label: '不关联邮件' },
   ...[...store.templates].sort((a, b) => a.name.localeCompare(b.name))
     .map((t) => ({ value: t.id, label: t.name })),
 ];
@@ -39,13 +39,13 @@ export function openPlaybookForm(playbook = null, { onSaved = null } = {}) {
   const source = playbook || blankPlaybook();
   const name = el('input.input', {
     type: 'text', value: source.name, required: true, maxlength: MAX_PLAYBOOK_NAME,
-    id: 'pb-name', autocomplete: 'off', placeholder: 'e.g. Proposal chase',
+    id: 'pb-name', autocomplete: 'off', placeholder: '例如：报价跟进节奏',
   });
 
   const stages = openStages(store.stages());
   const trigger = select([
-    { value: '', label: 'Only when I ask' },
-    ...stages.map((s) => ({ value: s.id, label: `When a deal enters ${s.label}` })),
+    { value: '', label: '仅手动应用' },
+    ...stages.map((s) => ({ value: s.id, label: `当商机进入「${s.label}」时` })),
   ], source.trigger, { id: 'pb-trigger' });
 
   const stepsWrap = el('div.playbook-steps');
@@ -54,11 +54,11 @@ export function openPlaybookForm(playbook = null, { onSaved = null } = {}) {
     type: 'button',
     html: icon('plus', 14, 2.2),
     onclick: () => addRow({}, { focus: true }),
-  }, ' Add step');
+  }, ' 添加步骤');
 
   function syncRows() {
     addBtn.disabled = rows.length >= MAX_PLAYBOOK_STEPS;
-    addBtn.title = addBtn.disabled ? `A playbook holds at most ${MAX_PLAYBOOK_STEPS} steps` : null;
+    addBtn.title = addBtn.disabled ? `每个标准流程最多包含 ${MAX_PLAYBOOK_STEPS} 个步骤` : null;
     for (const row of rows) row.remove.disabled = rows.length <= 1;
     renderPreview();
   }
@@ -66,20 +66,20 @@ export function openPlaybookForm(playbook = null, { onSaved = null } = {}) {
   function addRow(step = {}, { focus = false } = {}) {
     const title = el('input.input.playbook-title', {
       type: 'text', value: step.title || '', maxlength: MAX_STEP_TITLE,
-      autocomplete: 'off', placeholder: 'e.g. Send the recap email',
-      'aria-label': 'Step',
+      autocomplete: 'off', placeholder: '例如：发送会议纪要邮件',
+      'aria-label': '步骤内容',
     });
     const offset = el('input.input.prob-input.playbook-offset', {
       type: 'number', min: '0', max: String(MAX_STEP_OFFSET), step: '1', inputmode: 'numeric',
       value: String(step.offset ?? 0),
-      'aria-label': 'Days after the playbook is applied',
+      'aria-label': '应用后的延迟天数',
     });
     const template = select(templateOptions(), step.templateId || '',
-      { 'aria-label': 'Email template for this step' });
+      { 'aria-label': '此步骤关联的邮件模板' });
     const remove = el('button.icon-btn', {
       type: 'button',
       html: icon('x', 16, 2.2),
-      'aria-label': 'Remove this step',
+      'aria-label': '移除此步骤',
       onclick: () => {
         rows.splice(rows.indexOf(row), 1);
         node.remove();
@@ -90,7 +90,7 @@ export function openPlaybookForm(playbook = null, { onSaved = null } = {}) {
     const node = el('div.playbook-step', {},
       title,
       el('div.playbook-step-meta', {},
-        el('span.stage-prob-field', {}, offset, el('span.prob-unit', { 'aria-hidden': 'true' }, 'days')),
+        el('span.stage-prob-field', {}, offset, el('span.prob-unit', { 'aria-hidden': 'true' }, '天')),
         template.wrap,
         remove
       )
@@ -118,11 +118,11 @@ export function openPlaybookForm(playbook = null, { onSaved = null } = {}) {
     clear(preview);
     const tasks = playbookTasks(read());
     if (!tasks.length) {
-      preview.append(el('p.field-hint', {}, 'Give each step a title to see the dates it would create.'));
+      preview.append(el('p.field-hint', {}, '填写各步骤名称后，可在此预览生成的跟进日期。'));
       return;
     }
     preview.append(
-      el('p.field-hint', {}, 'Applied today, this would book:'),
+      el('p.field-hint', {}, '若今天应用此流程，将创建以下跟进任务：'),
       el('ul.playbook-dates', {}, tasks.map((t) =>
         el('li', {}, el('span.grow.min0', {}, t.title), el('span.playbook-date', {}, formatDate(t.due)))))
     );
@@ -132,17 +132,17 @@ export function openPlaybookForm(playbook = null, { onSaved = null } = {}) {
 
   const form = el('form.form', {},
     el('div.field', {},
-      el('label.field-label', { for: 'pb-name' }, 'Playbook name', requiredMark()), name),
+      el('label.field-label', { for: 'pb-name' }, '流程名称', requiredMark()), name),
     el('div.field', {},
-      el('label.field-label', {}, 'Steps'),
+      el('label.field-label', {}, '跟进步骤'),
       stepsWrap,
       addBtn,
-      el('p.field-hint', {}, 'Days are counted from the day you apply the playbook. 0 means the same day.')
+      el('p.field-hint', {}, '天数从应用流程当天起算，0 表示当天执行。')
     ),
     el('div.field', {},
-      el('label.field-label', { for: 'pb-trigger' }, 'Offer it automatically'),
+      el('label.field-label', { for: 'pb-trigger' }, '自动触发提示'),
       trigger.wrap,
-      el('p.field-hint', {}, 'A deal arriving in that stage offers this playbook - it always asks first, and only when nothing else is booked.')
+      el('p.field-hint', {}, '当商机进入该阶段且暂无待办任务时，系统会询问您是否应用此流程。')
     ),
     preview,
     el('div.form-actions', {},
@@ -150,28 +150,28 @@ export function openPlaybookForm(playbook = null, { onSaved = null } = {}) {
         type: 'button',
         onclick: async () => {
           const ok = await confirmDialog({
-            title: `Delete “${playbook.name}”?`,
-            message: 'Follow-ups it already created stay exactly as they are.',
+            title: `删除“${playbook.name}”？`,
+            message: '已创建的跟进任务将不受影响，继续保留。',
           });
           if (!ok) return;
           try {
             await store.setPlaybooks(store.playbooks().filter((p) => p.id !== playbook.id));
           } catch {
-            toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+            toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           modal.close();
-          toast('Playbook deleted', { icon: 'trash' });
+          toast('流程已删除', { icon: 'trash' });
           onSaved?.(null);
         },
-      }, 'Delete'),
+      }, '删除'),
       el('div.grow'),
-      el('button.btn.btn-primary', { type: 'submit' }, playbook ? 'Save changes' : 'Add playbook')
+      el('button.btn.btn-primary', { type: 'submit' }, playbook ? '保存修改' : '添加流程')
     )
   );
 
   const modal = openModal({
-    title: playbook ? 'Edit playbook' : 'New playbook',
+    title: playbook ? '编辑跟进流程' : '新建跟进流程',
     content: form,
     guardUnsaved: true,
   });
@@ -184,7 +184,7 @@ export function openPlaybookForm(playbook = null, { onSaved = null } = {}) {
     else list.push(next);
     const saved = await store.setPlaybooks(list.slice(0, MAX_PLAYBOOKS));
     modal.close();
-    toast(playbook ? 'Playbook updated' : 'Playbook added');
+    toast(playbook ? '流程已更新' : '流程已添加');
     onSaved?.(saved.find((p) => p.id === next.id) || null);
   });
   return modal;
@@ -211,26 +211,26 @@ export function openPlaybookPreview(playbook, { contactId = null, dealId = null,
     try {
       created = await store.applyPlaybook(playbook, { contactId, dealId });
     } catch {
-      toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
     const n = created.length;
-    toast(`${n} follow-up${n === 1 ? '' : 's'} added`, {
+    toast(`已添加 ${n} 项跟进任务`, {
       icon: 'followups',
       action: {
-        label: 'Undo',
+        label: '撤销',
         onClick: () => store.undoAddedTasks(created.map((t) => t.id))
-          .catch(() => toast('Couldn’t undo. Check your connection', { icon: 'wifiOff' })),
+          .catch(() => toast('撤销失败，请检查网络连接', { icon: 'wifiOff' })),
       },
     });
   };
 
   const modal = openModal({
-    title: title || `Apply “${playbook.name}”`,
+    title: title || `应用“${playbook.name}”`,
     content: el('div', {},
       el('p.settings-note.sheet-note', {}, tasks.length
-        ? `${tasks.length} follow-up${tasks.length === 1 ? '' : 's'}${who ? ` on ${who}` : ''}, dated from today:`
-        : 'This playbook has no steps yet. Add some in Settings.'),
+        ? `将${who ? `为 ${who} ` : ''}创建以下 ${tasks.length} 项跟进任务（从今天起算）：`
+        : '此流程暂无步骤，请先在“系统设置”中添加步骤。'),
       tasks.length > 0 && el('div.settings-body', {},
         el('ul.playbook-dates', {}, tasks.map((t) => el('li', {},
           el('span.grow.min0', {}, t.title),
@@ -239,9 +239,9 @@ export function openPlaybookPreview(playbook, { contactId = null, dealId = null,
       ),
       el('div.form-actions', {},
         el('div.grow'),
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Not now'),
+        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '暂不应用'),
         tasks.length > 0 && el('button.btn.btn-primary', { type: 'button', onclick: apply },
-          `Add ${tasks.length} follow-up${tasks.length === 1 ? '' : 's'}`)
+          `添加 ${tasks.length} 项跟进`)
       )
     ),
   });
@@ -254,12 +254,12 @@ export function openPlaybookPicker({ contactId = null, dealId = null } = {}) {
   const who = targetName({ contactId, dealId });
 
   const modal = openModal({
-    title: 'Apply playbook',
+    title: '应用跟进流程',
     content: el('div', {},
       books.length
         ? el('div', {},
             el('p.settings-note.sheet-note', {},
-              who ? `The cadence you run, booked against ${who}.` : 'The cadence you run, booked from today.'),
+              who ? `将按照以下预设节奏为 ${who} 创建跟进任务：` : '将从今天起按照以下预设节奏创建跟进任务：'),
             el('div.settings-list', {}, books.map((book) => el('button.settings-row', {
               type: 'button',
               onclick: () => {
@@ -276,7 +276,7 @@ export function openPlaybookPicker({ contactId = null, dealId = null } = {}) {
             )))
           )
         : el('p.settings-note.sheet-note', {},
-            'No playbooks yet. Save the follow-up cadence you run in Settings, and it appears here.')
+            '暂无跟进流程。在“系统设置”中保存常用的跟进节奏后，即可在此快速应用。')
     ),
   });
   return modal;
@@ -297,7 +297,7 @@ export function maybeOfferPlaybook(deal, stage) {
   openPlaybookPreview(book, {
     dealId: deal.id,
     contactId: deal.contactId,
-    title: `Apply “${book.name}”?`,
+    title: `是否应用“${book.name}”？`,
   });
   return true;
 }
@@ -310,7 +310,7 @@ export function playbookButton({ contactId = null, dealId = null } = {}) {
     html: icon('listChecks', 14, 2),
     'aria-haspopup': 'dialog',
     onclick: () => openPlaybookPicker({ contactId, dealId }),
-  }, ' Playbook');
+  }, ' 跟进流程');
 }
 
 export { MAX_PLAYBOOKS };

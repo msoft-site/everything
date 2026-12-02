@@ -1,7 +1,7 @@
 {
-  "name": "Sales CRM",
-  "short_name": "Sales CRM",
-  "description": "Leads, companies, deal stages, follow-ups, meeting history, and sales forecasts. Private, fast, on your own local storage.",
+  "name": "销售 CRM",
+  "short_name": "销售 CRM",
+  "description": "线索、客户公司、商机阶段、跟进任务、沟通记录与销售业绩预测。私密、快速，数据保存在本地存储中。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

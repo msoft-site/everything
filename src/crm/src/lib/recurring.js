@@ -18,9 +18,9 @@ import { monthKey, shiftMonthKey, round2, formatMoney, compactMoney } from './ut
 
 /** How a deal bills. `one-time` is the default and the historical behaviour. */
 export const BILLING_MODES = [
-  { value: 'one-time', label: 'One-time', per: '', valueLabel: 'Value' },
-  { value: 'monthly', label: 'Monthly', per: '/mo', valueLabel: 'Monthly value' },
-  { value: 'annual', label: 'Annual', per: '/yr', valueLabel: 'Annual value' },
+  { value: 'one-time', label: '一次性', per: '', valueLabel: '金额' },
+  { value: 'monthly', label: '按月', per: '/月', valueLabel: '月费金额' },
+  { value: 'annual', label: '按年', per: '/年', valueLabel: '年费金额' },
 ];
 
 const MODE_IDS = new Set(BILLING_MODES.map((m) => m.value));
@@ -189,19 +189,19 @@ export function rateText(deal, currency = 'USD', { compact = false } = {}) {
   return `${money(amountOf(deal), currency)}${billingInfo(deal).per}`;
 }
 
-/** "1 month" / "12 months" for a term, or null when there isn't one. */
+/** "1 个月" / "12 个月" for a term, or null when there isn't one. */
 export function termText(deal) {
   if (!isRecurring(deal)) return null;
   const term = termOf(deal);
-  return `${term} month${term === 1 ? '' : 's'}`;
+  return `${term} 个月`;
 }
 
 /**
- * What the whole contract comes to: "$24,000 over 12 months". Null for a
+ * What the whole contract comes to: "¥24,000（共 12 个月）". Null for a
  * one-time deal, whose value already says it.
  */
 export function contractText(deal, currency = 'USD', { compact = false } = {}) {
   if (!isRecurring(deal)) return null;
   const money = compact ? compactMoney : formatMoney;
-  return `${money(contractValue(deal), currency)} over ${termText(deal)}`;
+  return `${money(contractValue(deal), currency)}（共 ${termText(deal)}）`;
 }

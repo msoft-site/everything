@@ -53,11 +53,11 @@ async function moveDealTo(deal, stage) {
   try {
     await store.moveDeal(deal.id, stage);
   } catch {
-    toast('Couldn’t save the move. Check your connection', { icon: 'wifiOff' });
+    toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     return;
   }
   const undo = () => store.moveDeal(deal.id, from)
-    .catch(() => toast('Couldn’t undo. Check your connection', { icon: 'wifiOff' }));
+    .catch(() => toast('撤销失败，请检查网络连接', { icon: 'wifiOff' }));
   if (stage !== 'won' && stage !== 'lost') {
     // A stage change is a promise of momentum; if nothing is booked to
     // keep it, offer the follow-up while the move is still in hand. A
@@ -69,22 +69,22 @@ async function moveDealTo(deal, stage) {
     if (maybeOfferPlaybook(moved, stage)) return;
     if (maybeNudgeNextStep({
       dealId: moved.id, contactId: moved.contactId,
-      lead: `Now in ${label}`,
+      lead: `已进入「${label}」`,
     })) return;
     // Neither offer had anything to say - the deal already has its next
     // step booked, or nudges are off - and the move went through in
     // silence. Every other change in the app says it landed and hands
     // back a way out; a drag across a board is the easiest of them all to
     // do by accident, and this one had none.
-    toast(`Moved to ${label}`, {
+    toast(`已移至「${label}」`, {
       icon: 'pipeline',
-      action: { label: 'Undo', onClick: undo },
+      action: { label: '撤销', onClick: undo },
     });
     return;
   }
   const done = () => (stage === 'won'
-    ? toast(`${deal.name} won`, { icon: 'trophy', action: { label: 'Undo', onClick: undo } })
-    : toast('Marked as lost', { icon: 'circleX', action: { label: 'Undo', onClick: undo } }));
+    ? toast(`${deal.name} 已赢单`, { icon: 'trophy', action: { label: '撤销', onClick: undo } })
+    : toast('已标记为输单', { icon: 'circleX', action: { label: '撤销', onClick: undo } }));
   // Ask why while it is still fresh; the Undo toast waits its turn so the
   // two never fight over the bottom of the screen - and it is the
   // confirmation for this whole move, so the sheet doesn't raise its own.
@@ -94,7 +94,7 @@ async function moveDealTo(deal, stage) {
 /** Keyboard/touch alternative to drag & drop: pick the stage from a sheet. */
 function openMoveSheet(deal) {
   const modal = openModal({
-    title: 'Move deal',
+    title: '移动商机阶段',
     content: el('div.settings-list', {},
       store.stages().map((s) => el('button.settings-row', {
         type: 'button',
@@ -220,47 +220,47 @@ function dealsView(params) {
 
   function bulkActions() {
     const ids = () => selection.ids();
-    const fail = () => toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+    const fail = () => toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     return [
       {
-        icon: 'pipeline', label: 'Stage',
-        onClick: () => pickSheet('Move to stage',
+        icon: 'pipeline', label: '调整阶段',
+        onClick: () => pickSheet('移动至阶段',
           store.stages().map((s) => ({ value: s.id, node: stageBadge(s.id) })),
           async (v) => {
             try {
               const n = await store.bulkMoveDeals(ids(), v);
               selection.clear();
-              bulkToast(n, 'Stage set', 'pipeline');
+              bulkToast(n, '更新商机阶段', 'pipeline');
             } catch { fail(); }
           }),
       },
       {
-        icon: 'tag', label: 'Tag',
+        icon: 'tag', label: '打标签',
         onClick: () => openBulkTagSheet(async (tag) => {
           try {
             const n = await store.bulkTag('deals', ids(), tag);
             selection.clear();
-            bulkToast(n, `Tagged “${tag}”`, 'tag');
+            bulkToast(n, `添加标签“${tag}”`, 'tag');
           } catch { fail(); }
         }),
       },
       {
-        icon: 'fileDown', label: 'Export',
+        icon: 'fileDown', label: '导出',
         onClick: () => {
           const records = store.deals.filter((d) => selection.has(d.id));
           downloadFile(`crm-deals-selection-${todayISO()}.csv`,
             `﻿${exportRecords('deals', records, exportContext())}`, 'text/csv');
-          toast(`${records.length} deal${records.length === 1 ? '' : 's'} exported`, { icon: 'fileDown' });
+          toast(`已导出 ${records.length} 个商机`, { icon: 'fileDown' });
         },
       },
       {
-        icon: 'trash', label: 'Delete', danger: true,
+        icon: 'trash', label: '删除', danger: true,
         onClick: async () => {
-          if (!await confirmBulkDelete(selection.size, selection.size === 1 ? 'deal' : 'deals')) return;
+          if (!await confirmBulkDelete(selection.size, '个商机')) return;
           try {
             const entries = await store.bulkDelete('deals', ids());
             selection.clear();
-            toast(`${entries.length} deal${entries.length === 1 ? '' : 's'} deleted`, { icon: 'trash' });
+            toast(`已删除 ${entries.length} 个商机`, { icon: 'trash' });
           } catch { fail(); }
         },
       },
@@ -285,24 +285,24 @@ function dealsView(params) {
     clear(controls);
     const stages = store.stages();
     const chips = [
-      { value: 'open', label: 'Open' },
-      { value: 'all', label: 'All' },
+      { value: 'open', label: '进行中' },
+      { value: 'all', label: '全部' },
       ...stages.map((s) => ({ value: s.id, label: s.label })),
     ];
 
     const search = searchBox({
-      placeholder: 'Search deals, companies, notes…',
+      placeholder: '搜索商机名称、公司或备注…',
       value: query,
       oninput: (e) => { query = e.target.value.trim(); render(); },
     });
 
     const windowSelect = el('select.select', {
-      'aria-label': 'Filter by expected close date',
+      'aria-label': '按预计成交日筛选',
       onchange: (e) => { closeWindow = e.target.value; render(); },
     }, CLOSE_WINDOWS.map((w) =>
       el('option', { value: w.value, selected: w.value === closeWindow }, w.label)));
 
-    const filters = el('div.filter-row', { role: 'group', 'aria-label': 'Filter deals by stage' },
+    const filters = el('div.filter-row', { role: 'group', 'aria-label': '按商机阶段筛选' },
       chips.map((c) => el('button.filter-chip', {
         type: 'button',
         className: `filter-chip${stageFilter === c.value ? ' active' : ''}`,
@@ -336,7 +336,7 @@ function dealsView(params) {
     const isCollapsed = (s) => stageFilter === 'open'
       && isTerminalStage(s.id) && !expanded.has(s.id);
 
-    const board = el('div.board', { role: 'list', 'aria-label': 'Pipeline stages' });
+    const board = el('div.board', { role: 'list', 'aria-label': '销售漏斗阶段' });
     board.style.gridTemplateColumns = shown
       .map((s) => (isCollapsed(s) ? 'minmax(124px, 0.4fr)' : 'minmax(248px, 1fr)')).join(' ');
 
@@ -350,7 +350,7 @@ function dealsView(params) {
       const col = el('section.board-col', {
         role: 'listitem',
         dataset: { stage: s.id },
-        'aria-label': `${s.label}: ${deals.length} deal${deals.length === 1 ? '' : 's'}`,
+        'aria-label': `${s.label}：${deals.length} 个商机`,
       });
 
       // Folding a terminal column swaps one control for the other, and the
@@ -373,7 +373,7 @@ function dealsView(params) {
             el('span.row-chev', { html: icon('chevD', 16, 2.2) })
           ),
           el('div.col-collapsed-sum', {},
-            `${deals.length} deal${deals.length === 1 ? '' : 's'}`,
+            `${deals.length} 个商机`,
             total > 0 && el('span.col-total', {}, money)
           )
         ));
@@ -381,7 +381,7 @@ function dealsView(params) {
         const cards = el('div.col-cards');
         for (const d of deals) cards.append(dealCard(d));
         if (!deals.length) {
-          cards.append(el('div.col-empty', {}, filtersActive() ? 'No matches' : 'No deals'));
+          cards.append(el('div.col-empty', {}, filtersActive() ? '无匹配商机' : '暂无商机'));
         }
         col.append(
           el('header.col-head', {},
@@ -391,7 +391,7 @@ function dealsView(params) {
             total > 0 && el('span.col-total', {}, money),
             stageFilter === 'open' && isTerminalStage(s.id) && el('button.icon-btn.col-fold', {
               html: icon('chevU', 15, 2.2),
-              'aria-label': `Collapse ${s.label}`,
+              'aria-label': `收起${s.label}`,
               'aria-expanded': 'true',
               dataset: { focusKey: foldKey },
               onclick: refresh(() => { expanded.delete(s.id); }),
@@ -438,25 +438,25 @@ function dealsView(params) {
         // alone is a different deal.
         el('div.deal-card-value', {}, rateText(d, store.settings.currency),
           isRecurring(d) && el('span.deal-card-term', {},
-            ` · ${compactMoney(contractValue(d), store.settings.currency)} total`)),
+            ` · 总额 ${compactMoney(contractValue(d), store.settings.currency)}`)),
         (company || contact) && el('div.deal-card-sub', {}, company?.name || contact?.name),
         el('div.deal-card-pills', {},
           due && el('span.due-pill', { dataset: { status: due.status === 'overdue' ? 'overdue' : 'later' } },
             due.status === 'overdue' && el('span', { html: icon('alert', 12, 2.2) }),
-            due.status === 'overdue' ? `Close date ${due.text}`
-              : due.status === 'later' ? `Close ${due.text}` : `Close ${due.text.toLowerCase()}`),
+            due.status === 'overdue' ? `预计成交：${due.text}`
+              : `预计 ${due.text}`),
           // Only once it crosses the threshold: an age badge on every card
           // would be noise, and "stuck" is the signal worth surfacing.
           stalled && el('span.age-pill', {
             dataset: { tone: 'stalled' },
-            title: `No stage change since ${formatDate(todayISO(new Date(stageEnteredAt(d))), { year: 'always' })}`,
+            title: `自 ${formatDate(todayISO(new Date(stageEnteredAt(d))), { year: 'always' })} 起未变更阶段`,
           },
             el('span', { html: icon('clock', 12, 2.2), 'aria-hidden': 'true' }),
-            `${daysInStage(d)}d in stage`),
+            `停留 ${daysInStage(d)} 天`),
           // The board should explain the forecast: a card whose weight is
           // the founder's own call says so.
           confidence && el('span.age-pill.conf-pill', {
-            title: 'Forecast confidence set on this deal, overriding the stage weight',
+            title: '此商机已手动设置赢单把握度，覆盖默认阶段权重',
           },
             el('span', { html: icon('target', 12, 2.2), 'aria-hidden': 'true' }),
             confidence)
@@ -464,7 +464,7 @@ function dealsView(params) {
       ),
       el('button.icon-btn.deal-card-move', {
         html: icon('more', 16, 2),
-        'aria-label': `Move ${d.name} to another stage`,
+        'aria-label': `将 ${d.name} 移至其他阶段`,
         'aria-haspopup': 'dialog',
         onclick: () => openMoveSheet(d),
       })
@@ -513,13 +513,13 @@ function dealsView(params) {
     if (!rows.length && !filtersActive()) {
       return emptyState({
         icon: 'pipeline',
-        title: 'No open deals',
-        message: 'Every deal on your board is won or lost. Start the next one, or show all to look back over what closed.',
+        title: '暂无进行中商机',
+        message: '漏斗中的所有商机均已赢单或输单。您可以创建新商机，或切换到“全部”查看历史结单记录。',
         action: el('div.empty-actions', {},
-          el('button.btn.btn-primary', { onclick: () => openDealForm() }, 'New deal'),
+          el('button.btn.btn-primary', { onclick: () => openDealForm() }, '新建商机'),
           el('button.btn.btn-ghost', {
             onclick: refreshControls(() => { stageFilter = 'all'; }),
-          }, 'Show all deals')
+          }, '查看全部商机')
         ),
       });
     }
@@ -527,18 +527,18 @@ function dealsView(params) {
     if (!rows.length) {
       const fieldsOn = activeFields();
       return emptyState({
-        icon: 'search', title: 'No deals match',
+        icon: 'search', title: '无匹配商机',
         message: fieldsOn.length
-          ? `Nothing matches ${fieldsOn.map((f) => fieldFilterLabel(f.field, f.value)).join(' and ')} with the filters you have on.`
-          : 'Try a different search, stage, or close-date window.',
-        action: el('button.btn.btn-ghost', { onclick: clearFilters }, 'Clear filters'),
+          ? `没有商机同时符合 ${fieldsOn.map((f) => fieldFilterLabel(f.field, f.value)).join('、')} 及当前筛选条件。`
+          : '请尝试更换搜索词、阶段或预计成交时间范围。',
+        action: el('button.btn.btn-ghost', { onclick: clearFilters }, '清除筛选'),
       });
     }
 
     const total = rows.reduce((sum, d) => sum + contractValue(d), 0);
 
     const head = el('tr', {}, el('th.col-select', { scope: 'col' },
-      el('span.sr-only', {}, 'Select')), COLUMNS.map((c) => {
+      el('span.sr-only', {}, '选择')), COLUMNS.map((c) => {
       const active = sort.key === c.key;
       return el(`th${c.num ? '.num' : ''}${c.cls ? `.${c.cls}` : ''}`, {
         scope: 'col',
@@ -564,7 +564,7 @@ function dealsView(params) {
         )
       );
     }).concat(el('th.col-menu', { scope: 'col' },
-      el('span.sr-only', {}, 'Actions'))));
+      el('span.sr-only', {}, '操作'))));
 
     const table = el('table.data-table.deal-table', {},
       el('thead', {}, head),
@@ -573,9 +573,9 @@ function dealsView(params) {
 
     return el('div.card', {},
       el('div.list-summary', {},
-        el('span', {}, `${rows.length} deal${rows.length === 1 ? '' : 's'}`),
+        el('span', {}, `共 ${rows.length} 个商机`),
         el('span.list-summary-value', {}, moneyText(total)),
-        filtersActive() && el('button.btn-inline', { onclick: clearFilters }, 'Clear filters')
+        filtersActive() && el('button.btn-inline', { onclick: clearFilters }, '清除筛选')
       ),
       el('div.table-wrap', {}, table)
     );
@@ -591,7 +591,7 @@ function dealsView(params) {
       el('th', { scope: 'row' },
         el('a.deal-tr-name', { href }, d.name),
         isStalled(d, store.settings.staleDays) && el('span.age-pill', { dataset: { tone: 'stalled' } },
-          `${daysInStage(d)}d in stage`)
+          `停留 ${daysInStage(d)} 天`)
       ),
       el('td.col-link', {}, link?.name || '–'),
       el('td.col-stage', {}, stageBadge(d.stage, stages)),
@@ -607,7 +607,7 @@ function dealsView(params) {
       el('td.col-menu', {},
         el('button.icon-btn', {
           html: icon('more', 16, 2),
-          'aria-label': `Move ${d.name} to another stage`,
+          'aria-label': `将 ${d.name} 移至其他阶段`,
           'aria-haspopup': 'dialog',
           onclick: (e) => { e.stopPropagation(); openMoveSheet(d); },
         }))
@@ -635,9 +635,9 @@ function dealsView(params) {
       viewRow.hidden = true;
       body.append(emptyState({
         icon: 'pipeline',
-        title: 'Your pipeline is empty',
-        message: 'A deal is one opportunity with one buyer. Add the conversations you’re having right now and drag them through the stages as they progress.',
-        action: el('button.btn.btn-primary', { onclick: () => openDealForm() }, 'Add your first deal'),
+        title: '销售漏斗为空',
+        message: '每笔商机代表一个潜在客户的成交机会。添加您正在跟进的洽谈项目，并随着进展在不同阶段间拖拽推进。',
+        action: el('button.btn.btn-primary', { onclick: () => openDealForm() }, '添加第一个商机'),
       }));
       return;
     }
@@ -653,8 +653,8 @@ function dealsView(params) {
     board.scrollLeft = prevScroll;
   }
 
-  const viewToggle = el('div.seg-group.view-toggle', { role: 'group', 'aria-label': 'Deal layout' },
-    [['board', 'Board', 'pipeline'], ['list', 'List', 'listChecks']].map(([value, label, ic]) =>
+  const viewToggle = el('div.seg-group.view-toggle', { role: 'group', 'aria-label': '商机视图切换' },
+    [['board', '看板', 'pipeline'], ['list', '列表', 'listChecks']].map(([value, label, ic]) =>
       el('button.seg', {
         type: 'button',
         className: `seg${mode === value ? ' active' : ''}`,
@@ -705,14 +705,14 @@ function dealsView(params) {
   store.addEventListener('change', renderOnChange);
 
   root.append(
-    pageHead('Pipeline',
+    pageHead('销售漏斗',
       viewToggle,
       // label-hide-sm: with the view toggle also in this header, the label
       // is what pushes "Pipeline" into an ellipsis on phone widths.
       el('button.btn.btn-primary.label-hide-sm', {
         html: icon('plus', 16, 2.2),
         onclick: () => openDealForm(),
-      }, ' New deal')),
+      }, ' 新建商机')),
     viewRow,
     controls,
     body,
@@ -725,17 +725,17 @@ function dealsView(params) {
 /* ---------- deal detail ---------- */
 
 const DAY = 86400000;
-const daysText = (n) => `${n} day${n === 1 ? '' : 's'}`;
+const daysText = (n) => `${n} 天`;
 
 function stageLabelOf(stageId, stages) {
   return stages.find((s) => s.id === stageId)?.label ?? stageId;
 }
 
-/** "In Proposal for 12 days" - the question the board can't answer. */
+/** "在「方案报价」停留 12 天" - the question the board can't answer. */
 function timeInStageText(deal, stages) {
   const days = daysInStage(deal);
   const label = stageLabelOf(deal.stage, stages);
-  return days === 0 ? `Entered ${label} today` : `In ${label} for ${daysText(days)}`;
+  return days === 0 ? `今天进入「${label}」` : `在「${label}」停留 ${daysText(days)}`;
 }
 
 /**
@@ -753,14 +753,14 @@ function personRow(deal, contactId) {
     el('div.grow.min0', {},
       el('div.person-name', {}, contact.name),
       el('div.person-sub', {},
-        [contact.title, primary ? 'Primary contact' : null].filter(Boolean).join(' · ')
-        || 'No title yet')
+        [contact.title, primary ? '主要联系人' : null].filter(Boolean).join(' · ')
+        || '暂无职位')
     ),
     role && el('span.role-badge', {
       dataset: { role },
-      title: role === DECIDER_ROLE ? 'Signs the deal off' : null,
+      title: role === DECIDER_ROLE ? '拥有最终拍板与签字权' : null,
     }, roleLabel(role)),
-    el('span.mini-note', {}, lastAt ? sinceLabel(lastAt).text : 'no contact'),
+    el('span.mini-note', {}, lastAt ? sinceLabel(lastAt).text : '暂无联系'),
     el('span.row-chev', { html: icon('chevR', 18) })
   );
 }
@@ -774,7 +774,7 @@ function dealTouchChip(deal) {
   const cold = coldDays > 0 && days >= coldDays;
   return el('span.chip.static', { dataset: cold ? { tone: 'stalled' } : {} },
     el('span', { html: icon('video', 13, 2) }),
-    lastAt ? `Last touch ${text}` : 'No activity logged'
+    lastAt ? `最近联系：${text}` : '暂无动态记录'
   );
 }
 
@@ -790,7 +790,7 @@ function stageTimeline(deal, stages, now = Date.now()) {
       el('span.stage-timeline-date', {},
         formatDate(todayISO(new Date(entry.at)), { year: 'always' })),
       el('span.stage-timeline-days', {},
-        current && isOpen(deal) ? `${daysText(days)} · now` : daysText(days))
+        current && isOpen(deal) ? `${daysText(days)} · 当前` : daysText(days))
     );
   }));
 }
@@ -804,9 +804,9 @@ function dealDetail(id) {
     const deal = store.dealById(id);
     if (!deal) {
       body.append(emptyState({
-        icon: 'deal', title: 'Deal not found',
-        message: 'It may have been deleted.',
-        action: el('a.btn.btn-ghost', { href: '#/pipeline' }, 'Back to pipeline'),
+        icon: 'deal', title: '未找到该商机',
+        message: '该记录可能已被删除。',
+        action: el('a.btn.btn-ghost', { href: '#/pipeline' }, '返回销售漏斗'),
       }));
       return;
     }
@@ -821,7 +821,7 @@ function dealDetail(id) {
     const due = deal.expectedClose && isOpen(deal) ? dueLabel(deal.expectedClose) : null;
 
     /* Stage stepper: every stage a button, current one marked. */
-    const stepper = el('div.stage-stepper', { role: 'group', 'aria-label': 'Deal stage' },
+    const stepper = el('div.stage-stepper', { role: 'group', 'aria-label': '商机阶段' },
       stages.map((s) => el('button.stage-step', {
         type: 'button',
         className: `stage-step${deal.stage === s.id ? ' active' : ''}`,
@@ -843,9 +843,9 @@ function dealDetail(id) {
             isRecurring(deal) && el('span.deal-detail-contract', {},
               contractText(deal, store.settings.currency)),
             isOpen(deal) && el('span.deal-detail-prob', {},
-              `${probability}% likely · ${moneyText(contractValue(deal) * probability / 100)} weighted`),
+              `赢单概率 ${probability}% · 加权 ${moneyText(contractValue(deal) * probability / 100)}`),
             isOpen(deal) && confidenceLabel(deal.confidence) && el('span.age-pill.conf-pill', {
-              title: 'Your confidence override. The forecast uses this instead of the stage weight',
+              title: '您手动设置的赢单把握度，预测时将覆盖默认阶段权重',
             },
               el('span', { html: icon('target', 12, 2.2), 'aria-hidden': 'true' }),
               confidenceLabel(deal.confidence))
@@ -860,10 +860,10 @@ function dealDetail(id) {
               dataset: due?.status === 'overdue' ? { tone: 'overdue' } : {},
             },
               el('span', { html: icon('calendar', 13, 2) }),
-              due?.status === 'overdue' ? `Close date ${due.text}` : `Closes ${formatDate(deal.expectedClose)}`),
+              due?.status === 'overdue' ? `预计成交：${due.text}` : `预计 ${formatDate(deal.expectedClose)} 成交`),
             !isOpen(deal) && deal.closedAt && el('span.chip.static', {},
               el('span', { html: icon(deal.stage === 'won' ? 'trophy' : 'circleX', 13, 2) }),
-              `Closed ${timeAgo(deal.closedAt)}`),
+              `结单于 ${timeAgo(deal.closedAt)}`),
             isOpen(deal) && el('span.chip.static', {
               dataset: isStalled(deal, store.settings.staleDays) ? { tone: 'stalled' } : {},
             },
@@ -878,17 +878,17 @@ function dealDetail(id) {
           store.contactById(deal.contactId)?.email && el('button.btn.btn-ghost.btn-sm', {
             html: icon('mail', 15, 2),
             onclick: () => openEmailFlow({ contact: store.contactById(deal.contactId), deal }),
-          }, ' Email…'),
+          }, ' 发邮件…'),
           el('button.btn.btn-ghost.btn-sm', {
             html: icon('pencil', 15, 2),
             onclick: () => openDealForm(deal),
-          }, ' Edit'),
+          }, ' 编辑'),
           el('button.icon-btn', {
-            html: icon('trash', 17, 2), 'aria-label': `Delete ${deal.name}`,
+            html: icon('trash', 17, 2), 'aria-label': `删除 ${deal.name}`,
             onclick: async () => {
               const ok = await confirmDialog({
-                title: 'Delete this deal?',
-                message: 'Its history and follow-ups stay, but lose the link to this deal. It goes to Recently deleted in Settings for 30 days.',
+                title: '删除这个商机？',
+                message: '关联的沟通历史与跟进任务仍会保留，但会解除与该商机的关联。商机记录将在“系统设置 → 最近删除”中保留 30 天。',
               });
               if (!ok) return;
               // Leave first: the store empties memory and emits before its
@@ -897,9 +897,9 @@ function dealDetail(id) {
               location.hash = '#/pipeline';
               try {
                 const entry = await store.deleteDeal(id);
-                deletedToast('Deal deleted', entry);
+                deletedToast('商机已删除', entry);
               } catch {
-                toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+                toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
               }
             },
           })
@@ -910,20 +910,20 @@ function dealDetail(id) {
         el('div.settings-body', {}, stepper)
       ),
 
-      section('People',
+      section('相关联系人',
         el('button.btn.btn-ghost.btn-sm', {
           html: icon('userPlus', 14, 2),
           onclick: () => openDealForm(deal),
-        }, people.length ? ' Edit' : ' Add'),
+        }, people.length ? ' 编辑' : ' 添加'),
         people.length
           ? el('div', {},
               el('div.people-list', {}, people.map((contactId) => personRow(deal, contactId))),
               // The question that decides a B2B deal, asked where it can
               // be answered in one click.
               !hasDecisionMaker(deal) && isOpen(deal) && el('p.card-note', {},
-                'Nobody here is marked as the decision maker - the person who actually signs.')
+                '尚未标记“决策人” — 即拥有最终拍板与签字权的关键联系人。')
             )
-          : el('p.card-empty', {}, 'No people on this deal yet. Add the champion, and the person who signs.')
+          : el('p.card-empty', {}, '暂无关联联系人。建议添加内部推动者与最终决策人。')
       ),
 
       deal.notes && el('section.card', {},
@@ -932,54 +932,54 @@ function dealDetail(id) {
 
       (() => {
         const rows = customFieldRows('deals', deal);
-        return rows && section('Details', null, el('div.settings-body', {}, rows));
+        return rows && section('详细信息', null, el('div.settings-body', {}, rows));
       })(),
 
       /* Why it closed: captured at the transition, editable forever after. */
-      !isOpen(deal) && section('Why it closed',
+      !isOpen(deal) && section('结单原因复盘',
         el('button.btn.btn-ghost.btn-sm', {
           html: icon(deal.closeReason ? 'pencil' : 'plus', 14, 2.2),
           onclick: () => openCloseReasonForm(deal),
-        }, deal.closeReason ? ' Edit' : ' Add reason'),
+        }, deal.closeReason ? ' 编辑' : ' 添加原因'),
         deal.closeReason
           ? el('div.settings-body', {},
               el('div.chip-row', {}, closeReasonChip(deal)),
               deal.closeReasonNote && el('p.detail-notes.mt-sm', {}, deal.closeReasonNote)
             )
           : el('p.card-empty', {},
-              'No reason recorded. Three months from now, this is the field that tells you why you win.')
+              '尚未记录结单原因。坚持记录有助于在三个月后清晰总结出赢单规律。')
       ),
 
-      (deal.stageHistory?.length > 1) && section('Stage history', null,
+      (deal.stageHistory?.length > 1) && section('阶段流转记录', null,
         el('div.settings-body', {}, stageTimeline(deal, stages))
       ),
 
-      section('Follow-ups',
+      section('跟进待办',
         el('div.card-actions', {},
           playbookButton({ dealId: id, contactId: deal.contactId }),
           el('button.btn.btn-ghost.btn-sm', {
             html: icon('plus', 14, 2.2),
             onclick: () => openTaskForm(null, { presets: { dealId: id, contactId: deal.contactId } }),
-          }, ' Add')
+          }, ' 添加')
         ),
         tasks.length
           ? el('div.task-list', {}, tasks.map((t) =>
               taskRow(t, { context: { dealId: id }, onEdit: (task) => openTaskForm(task) })))
-          : el('p.card-empty', {}, 'Nothing scheduled for this deal.')
+          : el('p.card-empty', {}, '暂无针对该商机的跟进任务。')
       ),
 
-      section('History',
+      section('沟通历史',
         el('div.card-actions', {},
           catchUpButton({ deal }),
           el('button.btn.btn-ghost.btn-sm', {
             html: icon('plus', 14, 2.2),
             onclick: () => openActivityForm(null, { presets: { dealId: id, contactId: deal.contactId } }),
-          }, ' Log')
+          }, ' 记录')
         ),
         history.length
           ? el('div.activity-list', {}, history.map((a) =>
               activityRow(a, { context: { dealId: id }, onEdit: (act) => openActivityForm(act) })))
-          : el('p.card-empty', {}, 'Meetings, calls, emails, and notes about this deal show up here.')
+          : el('p.card-empty', {}, '关于该商机的会议、电话、邮件与备注将显示在这里。')
       ),
 
       attachmentsSection({ dealId: id }),
@@ -991,7 +991,7 @@ function dealDetail(id) {
   render();
 
   root.append(
-    el('a.back-link', { href: '#/pipeline', html: icon('chevL', 16, 2.2) }, 'Pipeline'),
+    el('a.back-link', { href: '#/pipeline', html: icon('chevL', 16, 2.2) }, '销售漏斗'),
     body
   );
   root.destroy = () => store.removeEventListener('change', renderOnChange);

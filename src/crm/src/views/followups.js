@@ -88,15 +88,15 @@ export function followupsView({ params } = {}) {
     try {
       await store.updateTask(task.id, { due: iso });
     } catch {
-      toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
-    toast(`Moved to ${formatDate(iso)}`, {
+    toast(`已调整至 ${formatDate(iso)}`, {
       icon: 'calendar',
       action: {
-        label: 'Undo',
+        label: '撤销',
         onClick: () => store.updateTask(task.id, prev)
-          .catch(() => toast('Couldn’t undo. Check your connection', { icon: 'wifiOff' })),
+          .catch(() => toast('撤销失败，请检查网络连接', { icon: 'wifiOff' })),
       },
     });
   }
@@ -148,7 +148,7 @@ export function followupsView({ params } = {}) {
             el('span.row-ic', { html: icon('deal', 20, 1.8) }),
             el('div.grow.min0', {},
               el('div.title', {}, deal.name),
-              el('div.sub', {}, 'Expected close')
+              el('div.sub', {}, '预计成交日')
             ),
             el('span.row-chev', { html: icon('chevR', 18) })
           ))),
@@ -169,7 +169,7 @@ export function followupsView({ params } = {}) {
     if (entry.kind === 'deal') {
       return el('a.cal-chip.cal-deal', {
         href: `#/pipeline?id=${entry.deal.id}`,
-        title: `${entry.deal.name} · expected close`,
+        title: `${entry.deal.name} · 预计成交日`,
       },
         el('span.cal-chip-ic', { html: icon('deal', 11, 2.4), 'aria-hidden': 'true' }),
         el('span.cal-chip-text', {}, entry.deal.name)
@@ -182,8 +182,8 @@ export function followupsView({ params } = {}) {
     },
       el('button.cal-chip-main', {
         type: 'button',
-        title: `${task.title} · move or edit`,
-        'aria-label': `${task.title}${task.dueTime ? ` at ${formatClock(task.dueTime)}` : ''}, ${formatDate(task.due)}`,
+        title: `${task.title} · 调整日期或编辑`,
+        'aria-label': `${task.title}${task.dueTime ? ` ${formatClock(task.dueTime)}` : ''}，${formatDate(task.due)}`,
         'aria-haspopup': 'dialog',
         dataset: { focusKey: `cal-task-${task.id}` },
         // Tap, click, or Enter: the keyboard-and-touch path to the same
@@ -214,8 +214,8 @@ export function followupsView({ params } = {}) {
         },
           el('span.row-ic', { html: icon('calendar', 20, 1.8) }),
           el('div.grow', {},
-            el('div.title', {}, 'Move to another day'),
-            el('div.sub', {}, `Now ${formatDate(task.due, { year: 'always' })}`)
+            el('div.title', {}, '调整到其他日期'),
+            el('div.sub', {}, `当前日期：${formatDate(task.due, { year: 'always' })}`)
           ),
           el('span.row-chev', { html: icon('chevR', 18) })
         ),
@@ -225,8 +225,8 @@ export function followupsView({ params } = {}) {
         },
           el('span.row-ic', { html: icon('pencil', 20, 1.8) }),
           el('div.grow', {},
-            el('div.title', {}, 'Edit the follow-up'),
-            el('div.sub', {}, 'Title, time, repeat, links')
+            el('div.title', {}, '编辑跟进任务'),
+            el('div.sub', {}, '修改标题、提醒时间、重复周期与关联对象')
           ),
           el('span.row-chev', { html: icon('chevR', 18) })
         )
@@ -259,7 +259,7 @@ export function followupsView({ params } = {}) {
 
     const cellsWrap = el('div.cal-cells', {
       role: 'list',
-      'aria-label': view === 'month' ? `${formatMonth(anchor)} follow-ups` : 'Week of follow-ups',
+      'aria-label': view === 'month' ? `${formatMonth(anchor)}跟进日程` : '本周跟进日程',
     });
     for (const cell of cells) {
       const dayRows = rows[cell.iso] || [];
@@ -270,8 +270,7 @@ export function followupsView({ params } = {}) {
         role: 'listitem',
         className: `cal-cell${cell.today ? ' today' : ''}${cell.past ? ' past' : ''}`
           + `${cell.inMonth ? '' : ' outside'}${cell.weekend ? ' weekend' : ''}`,
-        'aria-label': `${formatDate(cell.iso, { year: 'always' })}: `
-          + `${dayRows.length} item${dayRows.length === 1 ? '' : 's'}`,
+        'aria-label': `${formatDate(cell.iso, { year: 'always' })}：共 ${dayRows.length} 项`,
       },
         el('div.cal-cell-head', {},
           el('span.cal-day', {}, view === 'week'
@@ -280,14 +279,14 @@ export function followupsView({ params } = {}) {
           // The count is the point of a grid: an overloaded day is visible
           // before it arrives, not on the morning it does.
           dayRows.length > 1 && el('span.cal-count', {
-            title: `${dayRows.length} on this day`,
+            title: `当日共 ${dayRows.length} 项`,
           }, String(dayRows.length))
         ),
         el('div.cal-items', {}, shown.map(chip)),
         extra > 0 && el('button.cal-more', {
           type: 'button',
           onclick: () => openDaySheet(cell.iso, dayRows),
-        }, `+${extra} more`)
+        }, `还有 ${extra} 项`)
       );
 
       /* Dropzone: a follow-up dragged here is due here. */
@@ -317,7 +316,7 @@ export function followupsView({ params } = {}) {
         el('button.icon-btn', {
           type: 'button',
           html: icon('chevL', 18, 2.2),
-          'aria-label': view === 'month' ? 'Previous month' : 'Previous week',
+          'aria-label': view === 'month' ? '上个月' : '上一周',
           dataset: { focusKey: 'cal-prev' },
           onclick: keepingFocus(() => { anchor = shiftPeriod(view, anchor, -1); render(); }),
         }),
@@ -327,7 +326,7 @@ export function followupsView({ params } = {}) {
         el('button.icon-btn', {
           type: 'button',
           html: icon('chevR', 18, 2.2),
-          'aria-label': view === 'month' ? 'Next month' : 'Next week',
+          'aria-label': view === 'month' ? '下个月' : '下一周',
           dataset: { focusKey: 'cal-next' },
           onclick: keepingFocus(() => { anchor = shiftPeriod(view, anchor, 1); render(); }),
         }),
@@ -335,14 +334,14 @@ export function followupsView({ params } = {}) {
         anchor !== periodAnchor(view) && el('button.btn.btn-ghost.btn-sm', {
           type: 'button',
           onclick: keepingFocus(() => { anchor = periodAnchor(view); render(); }),
-        }, view === 'month' ? 'This month' : 'This week')
+        }, view === 'month' ? '本月' : '本周')
       ),
       grid,
       !anyItems && el('p.card-empty', {}, view === 'month'
-        ? 'Nothing due this month.'
-        : 'Nothing due this week.'),
+        ? '本月暂无待办或预计成交事项。'
+        : '本周暂无待办或预计成交事项。'),
       el('p.settings-note.cal-note', {},
-        'Drag a follow-up to another day, or tap it to move it. Deal close dates ride along and stay where they are.')
+        '可将跟进任务拖拽到其他日期，或点击任务条目调整日期。商机的预计成交日也会同步显示在日历中。')
     );
   }
 
@@ -370,7 +369,7 @@ export function followupsView({ params } = {}) {
           ),
           el('div.task-list', {}, tasks.map((t) => taskRow(t, { onEdit: (task) => openTaskForm(task) }))),
           total > tasks.length && el('div.list-more-note', {},
-            `Showing the ${tasks.length} most recent`)
+            `仅显示最近完成的 ${tasks.length} 项`)
         )
       : null;
 
@@ -383,11 +382,11 @@ export function followupsView({ params } = {}) {
          all-clear inside one. */
       !open.length && el('section.card', {},
         el('div.all-clear', { html: icon('check', 18, 2.4) },
-          el('span', {}, 'All caught up. Nothing due.'))),
-      group('Overdue', overdue, { tone: 'critical' }),
-      group('Today', dueToday),
-      group('Upcoming', upcoming),
-      group('Done', done, { total: doneAll.length }),
+          el('span', {}, '全部已处理，暂无待办跟进。'))),
+      group('已逾期', overdue, { tone: 'critical' }),
+      group('今日到期', dueToday),
+      group('即将到期', upcoming),
+      group('已完成', done, { total: doneAll.length }),
     ];
   }
 
@@ -395,15 +394,15 @@ export function followupsView({ params } = {}) {
     clear(controls);
     if (!store.tasks.length) return;
     const options = [
-      ['list', 'List', 'listChecks'],
-      ['week', 'Week', 'calendar'],
-      ...(wide() ? [['month', 'Month', 'calendar']] : []),
+      ['list', '列表', 'listChecks'],
+      ['week', '周视图', 'calendar'],
+      ...(wide() ? [['month', '月视图', 'calendar']] : []),
     ];
     // Not .view-toggle: that class trades its labels for icons on a narrow
     // screen because it shares the pipeline header with a primary action.
     // This one has a row to itself, where the words fit and read better.
     controls.append(el('div.seg-group.cal-toggle', {
-      role: 'group', 'aria-label': 'Follow-up layout',
+      role: 'group', 'aria-label': '跟进视图切换',
     }, options.map(([value, label, ic]) => el('button.seg', {
       type: 'button',
       className: `seg${effectiveMode() === value ? ' active' : ''}`,
@@ -420,9 +419,9 @@ export function followupsView({ params } = {}) {
     if (!store.tasks.length) {
       body.append(emptyState({
         icon: 'followups',
-        title: 'Nothing to chase yet',
-        message: 'Follow-ups are dated reminders tied to a lead or deal, so no conversation goes quiet by accident.',
-        action: el('button.btn.btn-primary', { onclick: () => openTaskForm() }, 'Add a follow-up'),
+        title: '暂无跟进任务',
+        message: '跟进任务是绑定到线索或商机的定时提醒，确保重要客户不会因遗忘而流失。',
+        action: el('button.btn.btn-primary', { onclick: () => openTaskForm() }, '添加跟进任务'),
       }));
       return;
     }
@@ -456,11 +455,11 @@ export function followupsView({ params } = {}) {
   render();
 
   root.append(
-    pageHead('Follow-ups',
+    pageHead('跟进待办',
       el('button.btn.btn-primary', {
         html: icon('plus', 16, 2.2),
         onclick: () => openTaskForm(),
-      }, ' New follow-up')),
+      }, ' 新建跟进')),
     controls,
     body
   );

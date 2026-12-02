@@ -20,11 +20,11 @@ async function download(attachment) {
   try {
     blob = await readFile(attachment.path);
   } catch {
-    toast('Couldn’t fetch the file. Check your connection', { icon: 'wifiOff' });
+    toast('无法获取文件，请检查网络连接', { icon: 'wifiOff' });
     return;
   }
   const url = URL.createObjectURL(blob);
-  const a = el('a', { href: url, download: attachment.name || 'file' });
+  const a = el('a', { href: url, download: attachment.name || '文件' });
   document.body.append(a);
   a.click();
   a.remove();
@@ -35,7 +35,7 @@ async function upload(owner, picker, button) {
   const file = picker.files?.[0];
   if (!file) return;
   if (file.size > MAX_FILE_BYTES) {
-    toast(`Files up to ${formatBytes(MAX_FILE_BYTES)}. This one is ${formatBytes(file.size)}`, { icon: 'alert' });
+    toast(`单个文件上限为 ${formatBytes(MAX_FILE_BYTES)}，当前文件为 ${formatBytes(file.size)}`, { icon: 'alert' });
     picker.value = '';
     return;
   }
@@ -44,16 +44,16 @@ async function upload(owner, picker, button) {
   // the whole label back, not just re-enable a button reading "Uploading…".
   const label = [...button.childNodes];
   button.disabled = true;
-  button.textContent = ' Uploading…';
+  button.textContent = ' 上传中…';
   try {
     const path = await uploadFile(file);
     await store.addAttachment({
       name: file.name, path, size: file.size, type: file.type, ...owner,
     });
-    toast('File attached', { icon: 'paperclip' });
+    toast('附件已上传', { icon: 'paperclip' });
   } catch (err) {
     console.error(err);
-    toast('Upload failed. Check your connection', { icon: 'wifiOff' });
+    toast('上传失败，请检查网络连接', { icon: 'wifiOff' });
   } finally {
     // The section re-renders on the store change; this button only
     // survives on the failure path, where it has to come back to life.
@@ -68,34 +68,34 @@ function attachmentRow(a) {
     el('span.attachment-ic', { html: icon('fileText', 17, 1.8), 'aria-hidden': 'true' }),
     el('button.attachment-name', {
       type: 'button',
-      title: `Download ${a.name}`,
+      title: `下载 ${a.name}`,
       onclick: () => download(a),
-    }, a.name || 'Untitled file'),
+    }, a.name || '未命名文件'),
     el('span.attachment-sub', {},
       `${formatBytes(a.size)} · ${formatDate(todayISO(new Date(a.uploadedAt)))}`),
     el('button.icon-btn.row-edit', {
       html: icon('download', 15, 2),
-      'aria-label': `Download ${a.name}`,
+      'aria-label': `下载 ${a.name}`,
       dataset: { focusKey: `file-download-${a.id}` },
       onclick: () => download(a),
     }),
     el('button.icon-btn.row-edit', {
       html: icon('trash', 15, 2),
-      'aria-label': `Delete attachment ${a.name}`,
+      'aria-label': `删除附件 ${a.name}`,
       // Two files on one record may carry the same name, and the rebuilt
       // list would find the wrong one by label - on the button that
       // deletes it. Keyed by the attachment instead.
       dataset: { focusKey: `file-delete-${a.id}` },
       onclick: async () => {
         const ok = await confirmDialog({
-          title: 'Delete this file?',
-          message: 'It goes to Recently deleted for 30 days; the file itself is removed from local storage when that runs out.',
+          title: '删除此文件？',
+          message: '文件将移至“最近删除”保留 30 天，到期后将从本地存储中永久移除。',
         });
         if (!ok) return;
         try {
-          deletedToast('File deleted', await store.deleteAttachment(a.id));
+          deletedToast('文件已删除', await store.deleteAttachment(a.id));
         } catch {
-          toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+          toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
         }
       },
     })
@@ -117,14 +117,14 @@ export function attachmentsSection(owner) {
   const addBtn = el('button.btn.btn-ghost.btn-sm', {
     html: icon('paperclip', 14, 2),
     onclick: () => picker.click(),
-  }, ' Attach');
+  }, ' 添加附件');
   picker.addEventListener('change', () => upload(owner, picker, addBtn));
 
-  return section('Files', addBtn,
+  return section('附件文件', addBtn,
     picker,
     files.length
       ? el('div.attachment-list', {}, files.map(attachmentRow))
       : el('p.card-empty', {},
-          `Proposals, order forms, and pricing sheets, kept with the record in your own local storage. Up to ${formatBytes(MAX_FILE_BYTES)} each.`)
+          `可将方案书、合同订单或报价单随记录保存在本地存储中。单个文件不超过 ${formatBytes(MAX_FILE_BYTES)}。`)
   );
 }

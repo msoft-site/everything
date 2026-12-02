@@ -16,10 +16,10 @@ import { ACTIVITY_TYPES } from './statuses.js';
 
 /** Windows the activity log offers, in display order. */
 export const ACTIVITY_WINDOWS = [
-  { value: 'week', label: 'This week' },
-  { value: '30', label: 'Last 30 days' },
-  { value: 'month', label: 'This month' },
-  { value: 'all', label: 'All time' },
+  { value: 'week', label: '本周' },
+  { value: '30', label: '近 30 天' },
+  { value: 'month', label: '本月' },
+  { value: 'all', label: '全部时间' },
 ];
 
 /**

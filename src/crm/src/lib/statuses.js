@@ -5,18 +5,18 @@
  * data layer they feed.
  */
 export const CONTACT_STATUSES = [
-  { value: 'lead', label: 'Lead' },
-  { value: 'active', label: 'In conversation' },
-  { value: 'customer', label: 'Customer' },
-  { value: 'lost', label: 'Lost touch' },
+  { value: 'lead', label: '潜在线索' },
+  { value: 'active', label: '沟通中' },
+  { value: 'customer', label: '已成交客户' },
+  { value: 'lost', label: '已失联' },
 ];
 
 /** The kinds of touch that can be logged against a record. */
 export const ACTIVITY_TYPES = [
-  { value: 'meeting', label: 'Meeting', icon: 'video' },
-  { value: 'call', label: 'Call', icon: 'phone' },
-  { value: 'email', label: 'Email', icon: 'mail' },
-  { value: 'note', label: 'Note', icon: 'note' },
+  { value: 'meeting', label: '会议', icon: 'video' },
+  { value: 'call', label: '电话', icon: 'phone' },
+  { value: 'email', label: '邮件', icon: 'mail' },
+  { value: 'note', label: '备注', icon: 'note' },
 ];
 
 /** The type record for an id; an unknown one reads as a note. */

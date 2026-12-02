@@ -24,7 +24,7 @@ function reasonColumn(title, tone, breakdown, max, currency) {
     el('h3.wl-col-title', {},
       el('span.stage-badge', { dataset: { stage: tone } },
         el('span.stage-dot', { 'aria-hidden': 'true' }), title),
-      el('span.wl-col-count', {}, `${total} with a reason`)
+      el('span.wl-col-count', {}, `${total} 笔已记录原因`)
     ),
     breakdown.rows.length
       ? el('div.stage-bars', {}, breakdown.rows.map((r) => el('div.wl-bar-row', {},
@@ -38,8 +38,8 @@ function reasonColumn(title, tone, breakdown, max, currency) {
             el('span.stage-bar-sub', {}, ` · ${compactMoney(r.value, currency)}`))
         )))
       : el('p.card-empty.flush', {}, breakdown.unrecorded
-          ? 'No reasons recorded yet.'
-          : `Nothing ${tone} yet.`)
+          ? '暂无原因记录。'
+          : `暂无${title}记录。`)
   );
 }
 
@@ -51,10 +51,10 @@ function rateTable(label, rows, currency) {
       el('table.data-table', {},
         el('thead', {}, el('tr', {},
           el('th', { scope: 'col' }, label),
-          el('th.num', { scope: 'col' }, 'Won'),
-          el('th.num', { scope: 'col' }, 'Lost'),
-          el('th.num', { scope: 'col' }, 'Win rate'),
-          el('th.num', { scope: 'col' }, 'Won value')
+          el('th.num', { scope: 'col' }, '赢单'),
+          el('th.num', { scope: 'col' }, '输单'),
+          el('th.num', { scope: 'col' }, '赢单率'),
+          el('th.num', { scope: 'col' }, '赢单金额')
         )),
         el('tbody', {}, rows.map((r) => el('tr', {},
           el('th', { scope: 'row' }, r.key),
@@ -84,9 +84,9 @@ export function forecastView() {
     if (!store.deals.length) {
       body.append(emptyState({
         icon: 'chart',
-        title: 'Nothing to forecast yet',
-        message: 'Give each deal a value and an expected close date, and this page turns your pipeline into a month-by-month revenue forecast.',
-        action: el('button.btn.btn-primary', { onclick: () => openDealForm() }, 'Add a deal'),
+        title: '暂无业绩预测数据',
+        message: '为商机填写金额和预计成交日期后，这里将自动生成按月度统计的业绩与回款预测。',
+        action: el('button.btn.btn-primary', { onclick: () => openDealForm() }, '添加商机'),
       }));
       return;
     }
@@ -126,51 +126,51 @@ export function forecastView() {
     append(body, [
       el('div.stat-grid', { className: `stat-grid${coverage === null ? '' : ' wide'}` },
         statTile({
-          label: 'Weighted pipeline',
+          label: '加权管道总额',
           value: compactMoney(weighted, currency),
-          sub: 'value × stage probability',
+          sub: '金额 × 阶段概率',
         }),
         coverage !== null && statTile({
-          label: 'Goal coverage',
+          label: '目标覆盖倍数',
           value: `${coverage}×`,
-          sub: `weighted vs ${compactMoney(goal.remaining, currency)} left this month`,
+          sub: `加权总额 / 本月剩余目标 ${compactMoney(goal.remaining, currency)}`,
         }),
         statTile({
-          label: 'Best case',
+          label: '乐观预测总额',
           value: compactMoney(pipelineValue(store.deals), currency),
-          sub: `${open.length} open deal${open.length === 1 ? '' : 's'}`,
+          sub: `${open.length} 个进行中商机`,
         }),
         statTile({
-          label: 'Win rate',
-          value: rate.rate === null ? 'n/a' : `${Math.round(rate.rate * 100)}%`,
-          sub: rate.rate === null ? 'no closed deals yet' : `${rate.won} won · ${rate.lost} lost`,
+          label: '赢单率',
+          value: rate.rate === null ? '暂无' : `${Math.round(rate.rate * 100)}%`,
+          sub: rate.rate === null ? '暂无已结单商机' : `赢单 ${rate.won} · 输单 ${rate.lost}`,
         }),
         statTile({
-          label: 'Sales cycle',
-          value: cycle === null ? 'n/a' : `${cycle}d`,
-          sub: cycle === null ? 'closes a deal to learn this' : 'average, created to won',
+          label: '平均成交周期',
+          value: cycle === null ? '暂无' : `${cycle} 天`,
+          sub: cycle === null ? '结单后将自动统计' : '从创建到赢单的平均天数',
         })
       ),
 
-      section(`Next ${HORIZON} months`, null,
+      section(`未来 ${HORIZON} 个月预测`, null,
         el('div.settings-body', {},
           forecastChart(rows, currency, { goal: goal.goal }),
           // Say it where the shape of the chart depends on it: a
           // subscription is not a spike in its close month.
           store.deals.some(isRecurring) && el('p.settings-note.mt-sm', {},
-            'Recurring deals are spread across the months they bill, not booked whole in the month they close.')
+            '周期性订阅商机已按合同期分摊至各计费月份，而非全部计入预计成交当月。')
         )
       ),
 
-      section('Month by month', null,
+      section('月度预测明细', null,
         el('div.table-wrap', {},
           el('table.data-table', {},
             el('thead', {}, el('tr', {},
-              el('th', { scope: 'col' }, 'Month'),
-              el('th.num', { scope: 'col' }, 'Deals'),
-              el('th.num', { scope: 'col' }, 'Best case'),
-              el('th.num', { scope: 'col' }, 'Weighted'),
-              el('th.num', { scope: 'col' }, 'Won')
+              el('th', { scope: 'col' }, '月份'),
+              el('th.num', { scope: 'col' }, '商机数'),
+              el('th.num', { scope: 'col' }, '乐观预测'),
+              el('th.num', { scope: 'col' }, '加权预测'),
+              el('th.num', { scope: 'col' }, '已赢单')
             )),
             el('tbody', {}, rows.map((r) => el('tr', {},
               el('th', { scope: 'row' }, formatMonth(r.key)),
@@ -185,32 +185,32 @@ export function forecastView() {
 
       /* The trajectory: is the top of the funnel keeping up with the
          bottom? Visible months before it hits revenue. */
-      anyFlow && section('Pipeline trends · last 12 months', null,
+      anyFlow && section('商机趋势 · 近 12 个月', null,
         el('div.settings-body', {},
           flowsChart(flows, currency),
           el('div.trend-minis', {},
             el('div', {},
-              el('h3.wl-col-title', {}, 'Win rate by close month'),
+              el('h3.wl-col-title', {}, '各结单月份赢单率'),
               miniTrend(rateTrend.map((r) => ({
                 key: r.key,
                 value: r.rate === null ? null : Math.round(r.rate * 100),
               })), {
                 format: (v) => `${v}%`,
-                series: 'Win rate',
-                ariaLabel: 'Win rate by close month',
+                series: '赢单率',
+                ariaLabel: '各结单月份赢单率',
               })
             ),
             el('div', {},
-              el('h3.wl-col-title', {}, 'Sales cycle by close month'),
+              el('h3.wl-col-title', {}, '各结单月份成交周期'),
               miniTrend(cycleTrend.map((r) => ({ key: r.key, value: r.days })), {
-                format: (v) => `${v}d`,
-                series: 'Created → won, average',
-                ariaLabel: 'Average sales cycle by close month',
+                format: (v) => `${v}天`,
+                series: '创建 → 赢单平均天数',
+                ariaLabel: '各结单月份平均成交周期',
               })
             )
           ),
           el('p.settings-note.mt-sm', {},
-            'Added counts deals by the month they were created, whatever became of them; won, lost, win rate, and cycle length go by the month deals closed.')
+            '“新增”按商机创建月份统计；“赢单”、“输单”、“赢单率”与“成交周期”按实际结单月份统计。')
         )
       ),
 
@@ -225,51 +225,51 @@ export function forecastView() {
         const anyJourney = funnel.rows.some((r) => r.entered > 0);
 
         const windowSelect = el('select.select', {
-          'aria-label': 'Which deals the funnel covers',
+          'aria-label': '选择统计范围',
           dataset: { focusKey: 'funnel-window' },
           onchange: keepingFocus((e) => { cohort = e.target.value; render(); }),
         }, FUNNEL_WINDOWS.map((w) =>
           el('option', { value: w.value, selected: w.value === cohort }, w.label)));
 
-        return section('Conversion',
+        return section('漏斗转化分析',
           el('div.select-wrap.close-window', {}, windowSelect),
           el('div.settings-body', {},
             anyJourney
               ? el('div', {},
                   el('div.funnel-summary', {},
                     el('div.funnel-summary-item', {},
-                      el('span.stat-label', {}, 'Entry to won'),
+                      el('span.stat-label', {}, '整体赢单转化率'),
                       el('span.funnel-summary-value', {},
-                        funnel.totals.wonRate === null ? 'n/a'
+                        funnel.totals.wonRate === null ? '暂无'
                           : `${Math.round(funnel.totals.wonRate * 100)}%`),
                       el('span.stat-sub', {},
-                        `${funnel.totals.won} of ${funnel.totals.deals} deal${funnel.totals.deals === 1 ? '' : 's'} that entered`
-                        + (funnel.totals.open ? ` · ${funnel.totals.open} still open` : ''))
+                        `共 ${funnel.totals.deals} 个商机进入，赢单 ${funnel.totals.won} 个`
+                        + (funnel.totals.open ? ` · ${funnel.totals.open} 个仍在跟进` : ''))
                     ),
                     worst?.lostHere > 0 && el('div.funnel-summary-item', {},
-                      el('span.stat-label', {}, 'Most losses'),
+                      el('span.stat-label', {}, '主要流失环节'),
                       el('span.funnel-summary-value', {}, worst.label),
                       el('span.stat-sub', {},
-                        `${worst.lostHere} deal${worst.lostHere === 1 ? '' : 's'} died here`
-                        + (worst.lossShare ? ` · ${Math.round(worst.lossShare * 100)}% of all losses` : ''))
+                        `在此阶段输单 ${worst.lostHere} 个`
+                        + (worst.lossShare ? ` · 占全部输单 ${Math.round(worst.lossShare * 100)}%` : ''))
                     )
                   ),
                   funnelChart(funnel.rows, stageList),
                   el('p.settings-note.mt-sm', {},
-                    'A deal counts as reaching a stage only if it was actually in it, and as advancing only if it later went further. ',
+                    '仅当商机实际经过某阶段时才计入该阶段，并仅在推进至后续阶段后计为转化。',
                     funnel.untracked > 0
-                      ? `${funnel.untracked} deal${funnel.untracked === 1 ? '' : 's'} closed before stage tracking began and ${funnel.untracked === 1 ? 'is' : 'are'} left out rather than counted as instant conversions.`
-                      : 'Deals still in play are counted where they sit, not as losses.')
+                      ? `另有 ${funnel.untracked} 个商机在启用阶段追踪前已结单，已从统计中排除。`
+                      : '仍在推进中的商机按当前所在阶段统计，不计为流失。')
                 )
               : el('p.card-empty.flush', {}, cohort === 'all'
-                  ? 'No stage history yet. Move a deal through the board and this fills in.'
-                  : 'No deal entered the funnel in that period. Try a wider one.')
+                  ? '暂无阶段流转记录。在看板中推进商机后，这里将自动生成漏斗数据。'
+                  : '该时间段内暂无进入漏斗的商机，请尝试选择更宽的时间范围。')
           )
         );
       })(),
 
       /* How long each stage actually takes, from accumulated history. */
-      velocity.some((v) => v.days !== null) && section('Time in each stage', null,
+      velocity.some((v) => v.days !== null) && section('各阶段平均停留时长', null,
         el('div.settings-body', {},
           el('div.stage-bars', {}, velocity.map((v) => el('div.stage-bar-row', {},
             stageBadge(v.stage, stageList),
@@ -278,44 +278,44 @@ export function forecastView() {
                 style: { width: `${Math.max(2, (v.days / maxVelocity) * 100)}%` },
               })),
             el('span.stage-bar-value', {},
-              v.days === null ? '–' : `${v.days}d`,
+              v.days === null ? '–' : `${v.days} 天`,
               el('span.stage-bar-sub', {}, v.count
-                ? ` · ${v.count} deal${v.count === 1 ? '' : 's'}`
-                : ' · no data yet'))
+                ? ` · ${v.count} 个商机`
+                : ' · 暂无数据'))
           ))),
           el('p.settings-note.mt-sm', {},
-            'Average days a deal spent in each stage before moving on. Deals still sitting in a stage aren’t counted until they move.')
+            '统计商机在推进至下一阶段前在各阶段停留的平均天数，当前仍停留在该阶段的商机暂不计入。')
         )
       ),
 
       /* Win/loss analysis: only worth a section once something has closed. */
-      closed.length > 0 && section('Why deals close', null,
+      closed.length > 0 && section('赢单与输单原因分析', null,
         el('div.settings-body', {},
           el('div.wl-cols', {},
-            reasonColumn('Won', 'won', wonReasons, maxReason, currency),
-            reasonColumn('Lost', 'lost', lostReasons, maxReason, currency)
+            reasonColumn('赢单', 'won', wonReasons, maxReason, currency),
+            reasonColumn('输单', 'lost', lostReasons, maxReason, currency)
           ),
           el('div.wl-averages', {},
             el('div.wl-average', {},
-              el('span.stat-label', {}, 'Average won'),
+              el('span.stat-label', {}, '平均赢单金额'),
               el('span.wl-average-value', {}, averages.won === null ? '–' : formatMoney(averages.won, currency))),
             el('div.wl-average', {},
-              el('span.stat-label', {}, 'Average lost'),
+              el('span.stat-label', {}, '平均输单金额'),
               el('span.wl-average-value', {}, averages.lost === null ? '–' : formatMoney(averages.lost, currency)))
           ),
           (wonReasons.unrecorded + lostReasons.unrecorded) > 0 && el('p.settings-note.mt-sm', {},
-            `${wonReasons.unrecorded + lostReasons.unrecorded} closed deal${wonReasons.unrecorded + lostReasons.unrecorded === 1 ? '' : 's'} with no reason recorded. Add one from the deal page to sharpen this.`)
+            `尚有 ${wonReasons.unrecorded + lostReasons.unrecorded} 个已结单商机未记录原因，可在商机详情页补充以完善复盘分析。`)
         )
       ),
 
-      (bySource.length > 0 || byIndustry.length > 0) && section('Where wins come from', null,
+      (bySource.length > 0 || byIndustry.length > 0) && section('赢单来源分布', null,
         el('div.settings-body', {},
-          bySource.length > 0 && rateTable('Lead source', bySource, currency),
-          byIndustry.length > 0 && rateTable('Company industry', byIndustry, currency)
+          bySource.length > 0 && rateTable('线索来源', bySource, currency),
+          byIndustry.length > 0 && rateTable('所属行业', byIndustry, currency)
         )
       ),
 
-      stages.length > 0 && section('Where the weighted number comes from', null,
+      stages.length > 0 && section('加权预测构成明细', null,
         el('div.settings-body', {},
           el('div.stage-bars', {}, stages.map((s) => el('div.stage-bar-row', {},
             stageBadge(s.stage, stageList),
@@ -323,10 +323,10 @@ export function forecastView() {
               el('div.stage-bar-fill', { style: { width: `${Math.max(2, (s.weighted / maxStage) * 100)}%` } })),
             el('span.stage-bar-value', {},
               `${compactMoney(s.weighted, currency)}`,
-              el('span.stage-bar-sub', {}, ` of ${compactMoney(s.value, currency)}`))
+              el('span.stage-bar-sub', {}, ` / ${compactMoney(s.value, currency)}`))
           ))),
           el('p.settings-note.mt-sm', {},
-            'Weights per stage can be tuned in Settings as you learn your real conversion rates.')
+            '随着实际转化率数据的积累，您可以在“系统设置”中微调各阶段的赢单权重。')
         )
       ),
     ]);
@@ -336,7 +336,7 @@ export function forecastView() {
   store.addEventListener('change', renderOnChange);
   render();
 
-  root.append(pageHead('Forecast'), body);
+  root.append(pageHead('业绩预测'), body);
   root.destroy = () => store.removeEventListener('change', renderOnChange);
   return root;
 }

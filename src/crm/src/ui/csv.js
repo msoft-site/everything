@@ -37,9 +37,9 @@ const rowCount = (key) => EXPORT_SETS[key].rows(store).length;
 
 export function openCSVExport() {
   const modal = openModal({
-    title: 'Export as CSV',
+    title: '导出为 CSV',
     content: el('div', {},
-      el('p.settings-note.sheet-note', {}, 'One file per record type, ready for a spreadsheet.'),
+      el('p.settings-note.sheet-note', {}, '按数据类型分别导出为 CSV 表格文件。'),
       el('div.settings-list', {}, Object.entries(EXPORT_SETS).map(([key, set]) => {
         const n = rowCount(key);
         return el('button.settings-row', {
@@ -51,13 +51,13 @@ export function openCSVExport() {
             downloadFile(`crm-${key}-${todayISO()}.csv`,
               `﻿${exportSet(key, store, exportContext())}`, 'text/csv');
             modal.close();
-            toast(`${set.label} exported`, { icon: 'fileDown' });
+            toast(`已导出 ${set.label}`, { icon: 'fileDown' });
           },
         },
           el('span.row-ic', { html: icon(set.icon, 20, 1.8) }),
           el('div.grow', {},
             el('div.title', {}, set.label),
-            el('div.sub', {}, n ? `${n} row${n === 1 ? '' : 's'}` : 'Nothing to export yet')
+            el('div.sub', {}, n ? `共 ${n} 条记录` : '暂无可导出数据')
           ),
           el('span.row-chev', { html: icon('fileDown', 18) })
         );
@@ -71,9 +71,9 @@ export function openCSVExport() {
 
 export function openCSVImport() {
   const modal = openModal({
-    title: 'Import from CSV',
+    title: '从 CSV 导入',
     content: el('div', {},
-      el('p.settings-note.sheet-note', {}, 'What does this file hold? Rows are added to your data; nothing is replaced.'),
+      el('p.settings-note.sheet-note', {}, '请选择此文件包含的数据类型。导入会追加到现有数据中，不会清空原数据。'),
       el('div.settings-list', {}, IMPORT_KINDS.map((kind) => el('button.settings-row', {
         type: 'button',
         onclick: () => { modal.close(); pickCSV(kind); },
@@ -81,7 +81,7 @@ export function openCSVImport() {
         el('span.row-ic', { html: icon(kind.icon, 20, 1.8) }),
         el('div.grow', {},
           el('div.title', {}, kind.label),
-          el('div.sub', {}, `Matched on ${kind.matchOn}`)
+          el('div.sub', {}, `按${kind.matchOn}匹配已有记录`)
         ),
         el('span.row-chev', { html: icon('chevR', 18) })
       )))
@@ -96,11 +96,11 @@ function pickCSV(kind) {
     try {
       rows = parseCSV(await file.text());
     } catch {
-      toast('Couldn’t read that file', { icon: 'alert' });
+      toast('无法读取该文件', { icon: 'alert' });
       return;
     }
     if (rows.length < 2) {
-      toast('That file has no data rows', { icon: 'alert' });
+      toast('该文件中没有数据行', { icon: 'alert' });
       return;
     }
     openMapping(kind, rows, file.name);
@@ -114,7 +114,7 @@ function openMapping(kind, rows, filename) {
   // against a spreadsheet formula should match its field by name again, and
   // read back to the user as the name they gave it.
   const headers = rows[0].map((h, i) =>
-    unguardFormula(String(h || '').trim()) || `Column ${i + 1}`);
+    unguardFormula(String(h || '').trim()) || `第 ${i + 1} 列`);
   const mapping = autoMap(headers, fields);
   let update = true;
 
@@ -137,9 +137,9 @@ function openMapping(kind, rows, filename) {
     const skipped = mapped.filter((r) => !String(r.name || '').trim()).length;
 
     clear(summary);
-    summary.append(`${rows.length - 1} row${rows.length === 2 ? '' : 's'} in ${filename}`
-      + (used.length ? ` · ${used.length} column${used.length === 1 ? '' : 's'} mapped` : '')
-      + (mapping.name >= 0 ? '' : ' · pick a Name column to continue'));
+    summary.append(`${filename} 共 ${rows.length - 1} 行数据`
+      + (used.length ? ` · 已映射 ${used.length} 列` : '')
+      + (mapping.name >= 0 ? '' : ' · 请先选择名称列以继续'));
 
     if (!used.length) return;
     preview.append(el('div.table-wrap.flush', {},
@@ -150,13 +150,13 @@ function openMapping(kind, rows, filename) {
       )
     ));
     if (skipped) {
-      preview.append(el('p.field-hint', {}, `${skipped} of these rows have no name and will be skipped.`));
+      preview.append(el('p.field-hint', {}, `其中 ${skipped} 行缺少名称，将被跳过。`));
     }
   }
 
   const fieldRows = fields.map((field) => {
     const select = el('select.select', {
-      'aria-label': `Column for ${field.label}`,
+      'aria-label': `选择${field.label}对应的列`,
       onchange: () => {
         mapping[field.key] = Number(select.value);
         renderPreview();
@@ -164,7 +164,7 @@ function openMapping(kind, rows, filename) {
         importBtn.disabled = mapping.name < 0;
       },
     },
-      el('option', { value: '-1', selected: mapping[field.key] < 0 }, 'Not imported'),
+      el('option', { value: '-1', selected: mapping[field.key] < 0 }, '不导入'),
       headers.map((h, i) => {
         const sample = sampleFor(i);
         return el('option', { value: String(i), selected: mapping[field.key] === i },
@@ -194,10 +194,10 @@ function openMapping(kind, rows, filename) {
       } catch (err) {
         console.error(err);
         importBtn.disabled = false;
-        toast('Import failed. Check your connection', { icon: 'wifiOff' });
+        toast('导入失败，请检查网络连接', { icon: 'wifiOff' });
       }
     },
-  }, 'Import');
+  }, '开始导入');
 
   /* The merge needs a column to match rows against - the email column for
      leads, the name for companies and deals. A file without one left this
@@ -224,27 +224,27 @@ function openMapping(kind, rows, filename) {
     updateToggle.setAttribute('aria-checked', String(on));
     updateToggle.disabled = !canMatch();
     updateSub.textContent = canMatch()
-      ? `Rows matching an existing ${kind.one} by ${kind.matchOn} update it instead of adding a duplicate.`
-      : `Map a column to ${matchField.label} to match on it. Without one, every row is added as a new ${kind.one}.`;
+      ? `按${kind.matchOn}匹配到已有${kind.one}时，将更新该记录而非重复创建。`
+      : `请先映射“${matchField.label}”列以启用去重更新；未映射时每行都会作为新${kind.one}导入。`;
   }
 
   const modal = openModal({
-    title: `Import ${kind.label.toLowerCase()}`,
+    title: `导入${kind.label}`,
     wide: true,
     content: el('div.csv-mapping', {},
       summary,
       el('div.csv-fields', {}, fieldRows),
       el('div.switch-row.csv-merge', {},
         el('div.grow.min0', {},
-          el('label.title', { for: 'csv-update' }, 'Update records that already exist'),
+          el('label.title', { for: 'csv-update' }, '更新已存在的记录'),
           updateSub
         ),
         updateToggle
       ),
-      el('h3.csv-preview-title', {}, 'Preview'),
+      el('h3.csv-preview-title', {}, '数据预览'),
       preview,
       el('div.form-actions', {},
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
+        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '取消'),
         el('div.grow'),
         importBtn
       )
@@ -262,20 +262,20 @@ function showSummary(kind, result) {
     el('span', { className: `csv-result-value ${tone}` }, String(value))
   );
   const modal = openModal({
-    title: 'Import complete',
+    title: '导入完成',
     content: el('div', {},
       el('div.csv-results', {},
-        line(`${kind.label} added`, result.added, 'good'),
-        result.updated > 0 && line(`${kind.label} updated`, result.updated),
-        result.companiesCreated > 0 && line('Companies created', result.companiesCreated),
-        result.skipped > 0 && line('Rows skipped (no name)', result.skipped, 'muted')
+        line(`新增${kind.label}`, result.added, 'good'),
+        result.updated > 0 && line(`更新${kind.label}`, result.updated),
+        result.companiesCreated > 0 && line('自动创建企业客户', result.companiesCreated),
+        result.skipped > 0 && line('已跳过（缺少名称）', result.skipped, 'muted')
       ),
-      el('p.settings-note.mt-sm', {}, 'A snapshot of your data from before this import is in Settings under “Restore previous data”.'),
+      el('p.settings-note.mt-sm', {}, '导入前的数据快照已自动保存，可在“系统设置 → 恢复之前的数据”中回滚。'),
       el('div.row.row-end.mt-sm', {},
-        el('button.btn.btn-primary', { type: 'button', onclick: () => modal.close() }, 'Done')
+        el('button.btn.btn-primary', { type: 'button', onclick: () => modal.close() }, '完成')
       )
     ),
   });
-  toast(`${result.added + result.updated} record${result.added + result.updated === 1 ? '' : 's'} imported`,
+  toast(`已导入 ${result.added + result.updated} 条记录`,
     { icon: 'fileUp' });
 }

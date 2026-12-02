@@ -22,9 +22,9 @@ import { uid } from './util.js';
 
 /** The lists that can carry views, with the words the UI uses for them. */
 export const VIEW_KINDS = [
-  { key: 'contacts', label: 'Leads', hash: '#/leads' },
-  { key: 'companies', label: 'Companies', hash: '#/companies' },
-  { key: 'deals', label: 'Deals', hash: '#/pipeline' },
+  { key: 'contacts', label: '线索', hash: '#/leads' },
+  { key: 'companies', label: '公司', hash: '#/companies' },
+  { key: 'deals', label: '商机', hash: '#/pipeline' },
 ];
 
 const KEYS = VIEW_KINDS.map((k) => k.key);
@@ -49,12 +49,12 @@ export const DEFAULT_DEAL_SORT = { key: 'updatedAt', dir: 'desc' };
  * words they clicked on.
  */
 export const DEAL_SORT_COLUMNS = [
-  { key: 'name', label: 'Deal' },
-  { key: 'link', label: 'Company / contact' },
-  { key: 'stage', label: 'Stage' },
-  { key: 'value', label: 'Value' },
-  { key: 'expectedClose', label: 'Expected close' },
-  { key: 'updatedAt', label: 'Last updated' },
+  { key: 'name', label: '商机名称' },
+  { key: 'link', label: '公司 / 联系人' },
+  { key: 'stage', label: '阶段' },
+  { key: 'value', label: '金额' },
+  { key: 'expectedClose', label: '预计成交日' },
+  { key: 'updatedAt', label: '最近更新' },
 ];
 
 /** A deal sort column's heading, or the raw key when nothing answers to it. */
@@ -209,7 +209,7 @@ export function applyFilters(kind, raw, context = {}) {
     const known = new Set(context.tags.map((t) => String(t).toLowerCase()));
     const kept = filters.tags.filter((tag) => known.has(tag.toLowerCase()));
     for (const tag of filters.tags) {
-      if (!known.has(tag.toLowerCase())) dropped.push(`the tag “${tag}”`);
+      if (!known.has(tag.toLowerCase())) dropped.push(`标签“${tag}”`);
     }
     filters.tags = kept;
   }
@@ -219,7 +219,7 @@ export function applyFilters(kind, raw, context = {}) {
     const next = {};
     for (const [id, value] of Object.entries(filters.fields)) {
       if (known.has(id)) next[id] = value;
-      else dropped.push('a field that was removed');
+      else dropped.push('已移除的自定义字段');
     }
     filters.fields = next;
   }
@@ -227,14 +227,14 @@ export function applyFilters(kind, raw, context = {}) {
   if (kind === 'deals' && Array.isArray(context.stages)) {
     const known = new Set([...context.stages, 'open', 'all']);
     if (filters.stage && !known.has(filters.stage)) {
-      dropped.push('a stage that was removed');
+      dropped.push('已移除的商机阶段');
       filters.stage = 'open';
     }
   }
 
   if (kind === 'deals' && Array.isArray(context.sortKeys) && filters.sort) {
     if (!context.sortKeys.includes(filters.sort.key)) {
-      dropped.push('a sort column that no longer exists');
+      dropped.push('已不存在的排序列');
       filters.sort = null;
     }
   }
@@ -267,11 +267,11 @@ export function describeFilters(kind, raw, {
   if (kind === 'deals' && f.closeWindow && f.closeWindow !== 'any') {
     parts.push(windowLabel(f.closeWindow));
   }
-  if (f.tags.length) parts.push(f.tags.length === 1 ? `tag ${f.tags[0]}` : `${f.tags.length} tags`);
+  if (f.tags.length) parts.push(f.tags.length === 1 ? `标签 ${f.tags[0]}` : `${f.tags.length} 个标签`);
   const fields = Object.keys(f.fields).length;
-  if (fields) parts.push(fields === 1 ? '1 field' : `${fields} fields`);
-  if (kind === 'deals' && f.sort) parts.push(`sorted by ${sortLabel(f.sort.key)}`);
-  return parts.join(' · ') || 'no filters';
+  if (fields) parts.push(`${fields} 个字段`);
+  if (kind === 'deals' && f.sort) parts.push(`按 ${sortLabel(f.sort.key)} 排序`);
+  return parts.join(' · ') || '无筛选条件';
 }
 
 /** Move a view within its list. Returns a new list. */

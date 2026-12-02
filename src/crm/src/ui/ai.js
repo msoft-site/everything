@@ -40,7 +40,7 @@ async function withPending(button, label, run) {
   }
 }
 
-const failed = () => toast('The model didn’t answer. Nothing was changed', { icon: 'alert' });
+const failed = () => toast('智能引擎未响应，内容未作修改', { icon: 'alert' });
 
 /* ---------- 1. paste to create ---------- */
 
@@ -56,7 +56,7 @@ export function pasteToFillButton({ kind, fields, onFilled = null }) {
     html: icon('sparkle', 14, 2),
     'aria-haspopup': 'dialog',
     onclick: () => openPasteSheet({ kind, fields, onFilled }),
-  }, ' Paste details');
+  }, ' 智能粘贴识别');
 }
 
 function openPasteSheet({ kind, fields, onFilled }) {
@@ -65,15 +65,15 @@ function openPasteSheet({ kind, fields, onFilled }) {
     rows: 7,
     id: 'ai-paste',
     placeholder: isCompany
-      ? 'Paste an About page, a footer, anything that names the company…'
-      : 'Paste an email signature, a LinkedIn blurb, your notes from the call…',
+      ? '请粘贴公司简介、官网页脚或任何包含企业信息的文本…'
+      : '请粘贴邮件签名、个人简介或您的通话记录笔记…',
   });
 
-  const fill = el('button.btn.btn-primary', { type: 'button' }, 'Fill the form');
-  fill.addEventListener('click', () => withPending(fill, 'Reading…', async () => {
+  const fill = el('button.btn.btn-primary', { type: 'button' }, '智能填充表单');
+  fill.addEventListener('click', () => withPending(fill, '识别中…', async () => {
     const source = text.value.trim();
     if (!source) {
-      toast('Paste something first', { icon: 'alert' });
+      toast('请先粘贴文本内容', { icon: 'alert' });
       return;
     }
     let draft;
@@ -86,7 +86,7 @@ function openPasteSheet({ kind, fields, onFilled }) {
     }
     const keys = Object.keys(draft);
     if (!keys.length) {
-      toast('Couldn’t find any details in that', { icon: 'alert' });
+      toast('未能从文本中识别出有效信息', { icon: 'alert' });
       return;
     }
     // Only empty fields are filled: an extraction is a suggestion, and it
@@ -111,20 +111,20 @@ function openPasteSheet({ kind, fields, onFilled }) {
   }));
 
   const modal = openModal({
-    title: 'Paste details',
+    title: '智能粘贴识别',
     focusFirst: true,
     content: el('div', {},
       el('p.settings-note.sheet-note', {},
-        'What you paste is sent to your 本地智能引擎 to be read back as fields. Nothing is saved until you save the form.'),
+        '您粘贴的内容将发送给本地智能引擎提取为表单字段。在您保存表单前不会写入任何数据。'),
       el('div.settings-body', {},
         el('div.field', {},
-          el('label.field-label', { for: 'ai-paste' }, 'Text to read'),
+          el('label.field-label', { for: 'ai-paste' }, '待识别文本'),
           text
         )
       ),
       el('div.form-actions', {},
         el('div.grow'),
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
+        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '取消'),
         fill
       )
     ),
@@ -132,15 +132,15 @@ function openPasteSheet({ kind, fields, onFilled }) {
   return modal;
 }
 
-/** "Name, title, and email filled" - what a paste actually did. */
+/** "已填充姓名、职位、邮箱" - what a paste actually did. */
 export function fillSummary({ filled, skipped }) {
-  const label = (k) => (k === 'name' ? 'name' : k === 'title' ? 'job title' : k);
-  if (!filled.length) return 'Nothing new to fill - those fields already have values';
+  const map = { name: '姓名', title: '职位', email: '邮箱', phone: '电话', company: '公司', industry: '行业', website: '官网' };
+  const label = (k) => map[k] || k;
+  if (!filled.length) return '没有需要填充的新字段 — 相关字段均已有值';
   const names = filled.map(label);
-  const list = names.length === 1 ? names[0]
-    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-  const left = skipped.length ? ` · ${skipped.length} left alone` : '';
-  return `${list.charAt(0).toUpperCase()}${list.slice(1)} filled${left}`;
+  const list = names.length === 1 ? names[0] : names.join('、');
+  const left = skipped.length ? ` · ${skipped.length} 个字段已保留原值` : '';
+  return `已填充${list}${left}`;
 }
 
 /* ---------- 2. draft this email ---------- */
@@ -155,8 +155,8 @@ export function draftEmailButton({ contact, deal, subject, body }) {
   const button = el('button.btn.btn-ghost.btn-sm.btn-dashed.ai-btn', {
     type: 'button',
     html: icon('sparkle', 14, 2),
-  }, ' Draft it for me');
-  button.addEventListener('click', () => withPending(button, 'Writing…', async () => {
+  }, ' AI 帮我起草');
+  button.addEventListener('click', () => withPending(button, '撰稿中…', async () => {
     const { emailPrompt } = await import('../lib/ai.js');
     const context = contextFor({ contact, deal });
     let text;
@@ -172,7 +172,7 @@ export function draftEmailButton({ contact, deal, subject, body }) {
     }
     body.value = text;
     body.focus();
-    toast('Draft written - edit it before you send', { icon: 'sparkle' });
+    toast('邮件草稿已生成 — 发送前请核对并修改', { icon: 'sparkle' });
   }));
   return button;
 }
@@ -217,8 +217,8 @@ export function catchUpButton({ contact = null, deal = null }) {
     type: 'button',
     html: icon('sparkle', 14, 2),
     'aria-haspopup': 'dialog',
-  }, ' Catch me up');
-  button.addEventListener('click', () => withPending(button, 'Reading…', async () => {
+  }, ' AI 速览进展');
+  button.addEventListener('click', () => withPending(button, '分析中…', async () => {
     let text;
     try {
       text = await askAI(summaryPrompt(contextFor({ contact, deal })));
@@ -234,19 +234,19 @@ export function catchUpButton({ contact = null, deal = null }) {
 function openSummary(text, who) {
   const area = el('textarea.input.textarea.ai-summary', { rows: 8, value: text, id: 'ai-summary' });
   const modal = openModal({
-    title: who ? `Where ${who} stands` : 'Catch me up',
+    title: who ? `${who} · 当前进展` : 'AI 速览进展',
     content: el('div', {},
       el('div.settings-body', {},
         el('div.field', {},
-          el('label.field-label.sr-only', { for: 'ai-summary' }, 'Summary'),
+          el('label.field-label.sr-only', { for: 'ai-summary' }, '进展摘要'),
           area,
           el('p.field-hint', {},
-            'Written by your 本地智能引擎 from this record’s own history. Nothing is saved - copy what is useful.')
+            '由本地智能引擎根据此记录的历史动态自动生成。内容不会自动保存，请按需复制使用。')
         )
       ),
       el('div.form-actions', {},
         el('div.grow'),
-        el('button.btn.btn-primary', { type: 'button', onclick: () => modal.close() }, 'Done')
+        el('button.btn.btn-primary', { type: 'button', onclick: () => modal.close() }, '完成')
       )
     ),
   });

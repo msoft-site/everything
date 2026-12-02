@@ -26,7 +26,7 @@ function taskContext(task) {
 export function downloadTaskICS(task) {
   downloadFile(`${slug(task.title)}.ics`,
     buildCalendar([taskEvent(task, taskContext(task))]), 'text/calendar');
-  toast('Calendar event downloaded', { icon: 'calendar' });
+  toast('日历日程已下载', { icon: 'calendar' });
 }
 
 /**
@@ -45,9 +45,9 @@ export function downloadOpenICS() {
     }));
   }
   if (!events.length) {
-    toast('Nothing open to export', { icon: 'calendar' });
+    toast('暂无可导出的待办或未结单商机', { icon: 'calendar' });
     return;
   }
   downloadFile(`crm-followups-${todayISO()}.ics`, buildCalendar(events), 'text/calendar');
-  toast(`${events.length} event${events.length === 1 ? '' : 's'} downloaded`, { icon: 'calendar' });
+  toast(`已下载 ${events.length} 个日历日程`, { icon: 'calendar' });
 }

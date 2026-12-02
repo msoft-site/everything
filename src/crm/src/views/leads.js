@@ -49,7 +49,7 @@ function statusBadge(status) {
 
 /** A filter chip's own words - including the cross-cut that isn't a status. */
 function filterLabel(value) {
-  return value === 'cold' ? 'Going cold' : statusLabel(value);
+  return value === 'cold' ? '久未联系' : statusLabel(value);
 }
 
 /**
@@ -64,11 +64,11 @@ function lastTouchNote(contact, coldDays) {
   // June is not a problem.
   const cold = coldDays > 0 && days >= coldDays
     && (contact.status === 'lead' || contact.status === 'active');
-  const label = lastAt ? `Last touch ${text}` : `Added ${text}, no contact logged`;
+  const label = lastAt ? `最近联系：${text}` : `创建于 ${text}，暂无联系记录`;
   return el('span.mini-note', {
     className: `mini-note touch-note${cold ? ' cold' : ''}`,
     title: label,
-  }, lastAt ? text : 'no contact');
+  }, lastAt ? text : '暂无联系');
 }
 
 /* ---------- list ---------- */
@@ -105,10 +105,10 @@ function leadsList(params) {
 
   const selection = rowSelection(() => renderList());
 
-  const filters = el('div.filter-row', { role: 'group', 'aria-label': 'Filter by status' });
+  const filters = el('div.filter-row', { role: 'group', 'aria-label': '按状态筛选' });
 
   const search = searchBox({
-    placeholder: 'Search leads, emails, companies…',
+    placeholder: '搜索姓名、邮箱或所属公司…',
     oninput: (e) => { query = e.target.value.trim(); renderList(); },
   });
 
@@ -145,50 +145,50 @@ function leadsList(params) {
       selection.clear();
       bulkToast(n, what, iconName);
     };
-    const fail = () => toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+    const fail = () => toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     return [
       {
-        icon: 'listChecks', label: 'Status',
-        onClick: () => pickSheet('Set status', CONTACT_STATUSES, async (v) => {
-          try { done(await store.bulkUpdateContacts(ids(), { status: v }), 'Status set'); }
+        icon: 'listChecks', label: '跟进状态',
+        onClick: () => pickSheet('设置跟进状态', CONTACT_STATUSES, async (v) => {
+          try { done(await store.bulkUpdateContacts(ids(), { status: v }), '更新跟进状态'); }
           catch { fail(); }
         }),
       },
       {
-        icon: 'company', label: 'Company',
-        onClick: () => pickSheet('Set company', [
-          { value: '', label: 'No company' },
+        icon: 'company', label: '所属公司',
+        onClick: () => pickSheet('设置所属公司', [
+          { value: '', label: '无关联公司' },
           ...[...store.companies].sort((a, b) => a.name.localeCompare(b.name))
             .map((c) => ({ value: c.id, label: c.name })),
         ], async (v) => {
-          try { done(await store.bulkUpdateContacts(ids(), { companyId: v || null }), 'Company set', 'company'); }
+          try { done(await store.bulkUpdateContacts(ids(), { companyId: v || null }), '更新所属公司', 'company'); }
           catch { fail(); }
         }),
       },
       {
-        icon: 'tag', label: 'Tag',
+        icon: 'tag', label: '打标签',
         onClick: () => openBulkTagSheet(async (tag) => {
-          try { done(await store.bulkTag('contacts', ids(), tag), `Tagged “${tag}”`, 'tag'); }
+          try { done(await store.bulkTag('contacts', ids(), tag), `添加标签“${tag}”`, 'tag'); }
           catch { fail(); }
         }),
       },
       {
-        icon: 'fileDown', label: 'Export',
+        icon: 'fileDown', label: '导出',
         onClick: () => {
           const records = store.contacts.filter((c) => selection.has(c.id));
           downloadFile(`crm-leads-selection-${todayISO()}.csv`,
             `﻿${exportRecords('contacts', records, exportContext())}`, 'text/csv');
-          toast(`${records.length} lead${records.length === 1 ? '' : 's'} exported`, { icon: 'fileDown' });
+          toast(`已导出 ${records.length} 条线索`, { icon: 'fileDown' });
         },
       },
       {
-        icon: 'trash', label: 'Delete', danger: true,
+        icon: 'trash', label: '删除', danger: true,
         onClick: async () => {
-          if (!await confirmBulkDelete(selection.size, selection.size === 1 ? 'lead' : 'leads')) return;
+          if (!await confirmBulkDelete(selection.size, '条线索')) return;
           try {
             const entries = await store.bulkDelete('contacts', ids());
             selection.clear();
-            toast(`${entries.length} lead${entries.length === 1 ? '' : 's'} deleted`, { icon: 'trash' });
+            toast(`已删除 ${entries.length} 条线索`, { icon: 'trash' });
           } catch { fail(); }
         },
       },
@@ -209,10 +209,10 @@ function leadsList(params) {
   function renderFilters() {
     clear(filters);
     const options = [
-      { value: 'all', label: 'All' },
+      { value: 'all', label: '全部' },
       ...CONTACT_STATUSES,
       // Not a status: a cross-cut of the two chaseable ones, oldest first.
-      { value: 'cold', label: 'Going cold' },
+      { value: 'cold', label: '久未联系' },
     ];
     for (const o of options) {
       filters.append(el('button.filter-chip', {
@@ -249,17 +249,17 @@ function leadsList(params) {
       if (dupePairs > 0) {
         listWrap.append(el('div.dupe-hint', {},
           el('span', { html: icon('merge', 14, 2), 'aria-hidden': 'true' }),
-          el('span.grow', {}, `${dupePairs} possible duplicate ${dupePairs === 1 ? 'pair' : 'pairs'} in your leads`),
-          el('button.btn-inline', { onclick: () => openDuplicatesReview() }, 'Review')
+          el('span.grow', {}, `线索中发现 ${dupePairs} 组疑似重复记录`),
+          el('button.btn-inline', { onclick: () => openDuplicatesReview() }, '去处理')
         ));
       }
     }
     if (!store.contacts.length) {
       listWrap.append(emptyState({
         icon: 'users',
-        title: 'No leads yet',
-        message: 'Everyone you might sell to lives here: name, company, and every conversation you’ve had.',
-        action: el('button.btn.btn-primary', { onclick: () => openContactForm() }, 'Add your first lead'),
+        title: '暂无线索潜客',
+        message: '所有潜在客户联系人都会集中在这里：姓名、所属公司以及每一次沟通记录。',
+        action: el('button.btn.btn-primary', { onclick: () => openContactForm() }, '添加第一条线索'),
       }));
       return;
     }
@@ -297,10 +297,10 @@ function leadsList(params) {
       if (statusFilter === 'cold' && !query && !tagsFilter.length && !activeFields.length) {
         listWrap.append(emptyState({
           icon: 'check',
-          title: 'Nobody is going cold',
+          title: '暂无久未联系的线索',
           message: coldDays
-            ? `Every lead and live conversation has been touched in the last ${coldDays} days.`
-            : 'Cold-lead flagging is turned off in Settings.',
+            ? `过去 ${coldDays} 天内，所有潜在线索和沟通中客户均已跟进过。`
+            : '久未联系提醒已在“系统设置”中关闭。',
         }));
         return;
       }
@@ -309,19 +309,16 @@ function leadsList(params) {
       // when it was a status chip or a tag doing it - over no way back at
       // all. Name what is on, and offer the way out, as Companies does.
       const active = [
-        query && 'that search',
-        tagsFilter.length && (tagsFilter.length === 1 ? 'that tag' : 'those tags'),
-        statusFilter !== 'all' && `the ${filterLabel(statusFilter)} filter`,
+        query && '当前搜索词',
+        tagsFilter.length && '所选标签',
+        statusFilter !== 'all' && `「${filterLabel(statusFilter)}」筛选`,
         ...activeFields.map((f) => `${fieldFilterLabel(f.field, f.value)}`),
       ].filter(Boolean);
-      const last = active[active.length - 1];
       listWrap.append(emptyState({
         icon: 'search',
-        title: 'No matches',
-        message: active.length > 1
-          ? `No lead matches ${active.slice(0, -1).join(', ')} and ${last} at once.`
-          : `No lead matches ${last}.`,
-        action: el('button.btn.btn-ghost', { onclick: clearFilters }, 'Clear filters'),
+        title: '无匹配线索',
+        message: `没有线索同时符合 ${active.join('、')}。`,
+        action: el('button.btn.btn-ghost', { onclick: clearFilters }, '清除筛选'),
       }));
       return;
     }
@@ -337,10 +334,10 @@ function leadsList(params) {
           el('div.grow.min0', {},
             el('div.person-name', {}, c.name),
             el('div.person-sub', {},
-              [c.title, company?.name].filter(Boolean).join(' · ') || c.email || 'No details yet')
+              [c.title, company?.name].filter(Boolean).join(' · ') || c.email || '暂无详细信息')
           ),
           openDeals.length > 0 && el('span.mini-note.hide-sm', {},
-            `${openDeals.length} open deal${openDeals.length === 1 ? '' : 's'}`),
+            `${openDeals.length} 个进行中商机`),
           touch,
           statusBadge(c.status),
           el('span.row-chev', { html: icon('chevR', 18) })
@@ -378,11 +375,11 @@ function leadsList(params) {
   store.addEventListener('change', rerenderOnChange);
 
   root.append(
-    pageHead('Leads',
+    pageHead('线索潜客',
       el('button.btn.btn-primary', {
         html: icon('userPlus', 16, 2),
         onclick: () => openContactForm(),
-      }, ' New lead')),
+      }, ' 新建线索')),
     controls,
     listWrap,
     bulkWrap
@@ -401,7 +398,7 @@ function lastTouchChip(contact) {
     && (contact.status === 'lead' || contact.status === 'active');
   return el('span.chip.static', { dataset: cold ? { tone: 'stalled' } : {} },
     el('span', { html: icon('clock', 13, 2) }),
-    lastAt ? `Last touch ${text}` : `No contact logged · added ${text}`
+    lastAt ? `最近联系：${text}` : `暂无联系 · 创建于 ${text}`
   );
 }
 
@@ -416,9 +413,9 @@ function leadDetail(id) {
     const contact = store.contactById(id);
     if (!contact) {
       body.append(emptyState({
-        icon: 'users', title: 'Lead not found',
-        message: 'It may have been deleted.',
-        action: el('a.btn.btn-ghost', { href: '#/leads' }, 'Back to leads'),
+        icon: 'users', title: '未找到该线索',
+        message: '该记录可能已被删除。',
+        action: el('a.btn.btn-ghost', { href: '#/leads' }, '返回线索列表'),
       }));
       return;
     }
@@ -442,7 +439,7 @@ function leadDetail(id) {
             statusBadge(contact.status)
           ),
           el('p.detail-sub', {}, [contact.title, company?.name].filter(Boolean).join(' · ')
-            || 'No title or company yet'),
+            || '暂无职位或公司信息'),
           el('div.chip-row', {},
             companyChip(contact.companyId),
             contact.source && el('span.chip.static', {},
@@ -461,17 +458,17 @@ function leadDetail(id) {
               // open one, the same deal a check-in would be nudging along.
               deal: deals.find((d) => isOpen(d)) || null,
             }),
-          }, ' Email…'),
+          }, ' 发邮件…'),
           el('button.btn.btn-ghost.btn-sm', {
             html: icon('pencil', 15, 2),
             onclick: () => openContactForm(contact),
-          }, ' Edit'),
+          }, ' 编辑'),
           el('button.icon-btn', {
-            html: icon('trash', 17, 2), 'aria-label': `Delete ${contact.name}`,
+            html: icon('trash', 17, 2), 'aria-label': `删除 ${contact.name}`,
             onclick: async () => {
               const ok = await confirmDialog({
-                title: 'Delete this lead?',
-                message: 'Their deals and history stay, but lose the link to this person. They go to Recently deleted in Settings for 30 days.',
+                title: '删除这条线索？',
+                message: '关联的商机与历史记录仍会保留，但会解除与该联系人的关联。线索将在“系统设置 → 最近删除”中保留 30 天。',
               });
               if (!ok) return;
               // Leave first - see the note on the deal delete: waiting out
@@ -479,9 +476,9 @@ function leadDetail(id) {
               location.hash = '#/leads';
               try {
                 const entry = await store.deleteContact(id);
-                deletedToast('Lead deleted', entry);
+                deletedToast('线索已删除', entry);
               } catch {
-                toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+                toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
               }
             },
           })
@@ -498,20 +495,20 @@ function leadDetail(id) {
 
       (() => {
         const rows = customFieldRows('contacts', contact);
-        return rows && section('Details', null, el('div.settings-body', {}, rows));
+        return rows && section('详细信息', null, el('div.settings-body', {}, rows));
       })(),
 
-      section('Deals',
+      section('关联商机',
         el('button.btn.btn-ghost.btn-sm', {
           html: icon('plus', 14, 2.2),
           onclick: () => openDealForm(null, { presets: { contactId: id, companyId: contact.companyId } }),
-        }, ' Add'),
+        }, ' 添加'),
         deals.length
           ? el('div.deal-list', {}, deals.map((d) => el('a.deal-row', { href: `#/pipeline?id=${d.id}` },
               el('div.grow.min0', {},
                 el('div.deal-row-name', {}, d.name),
                 el('div.person-sub', {}, d.expectedClose && isOpen(d)
-                  ? `Expected ${formatDate(d.expectedClose)}` : `Updated ${timeAgo(d.updatedAt)}`)
+                  ? `预计成交：${formatDate(d.expectedClose)}` : `更新于 ${timeAgo(d.updatedAt)}`)
               ),
               // What this person is on that deal, where they are one of
               // several people on it.
@@ -520,35 +517,35 @@ function leadDetail(id) {
               el('span.deal-row-value', {}, rateText(d, store.settings.currency)),
               stageBadge(d.stage)
             )))
-          : el('p.card-empty', {}, 'No deals with this lead yet.')
+          : el('p.card-empty', {}, '暂无与该联系人关联的商机。')
       ),
 
-      section('Follow-ups',
+      section('跟进待办',
         el('div.card-actions', {},
           playbookButton({ contactId: id }),
           el('button.btn.btn-ghost.btn-sm', {
             html: icon('plus', 14, 2.2),
             onclick: () => openTaskForm(null, { presets: { contactId: id } }),
-          }, ' Add')
+          }, ' 添加')
         ),
         tasks.length
           ? el('div.task-list', {}, tasks.map((t) =>
               taskRow(t, { context: { contactId: id }, onEdit: (task) => openTaskForm(task) })))
-          : el('p.card-empty', {}, 'Nothing scheduled with this lead.')
+          : el('p.card-empty', {}, '暂无针对该联系人的跟进任务。')
       ),
 
-      section('History',
+      section('沟通历史',
         el('div.card-actions', {},
           catchUpButton({ contact }),
           el('button.btn.btn-ghost.btn-sm', {
             html: icon('plus', 14, 2.2),
             onclick: () => openActivityForm(null, { presets: { contactId: id } }),
-          }, ' Log')
+          }, ' 记录')
         ),
         history.length
           ? el('div.activity-list', {}, history.map((a) =>
               activityRow(a, { context: { contactId: id }, onEdit: (act) => openActivityForm(act) })))
-          : el('p.card-empty', {}, 'Meetings, calls, emails, and notes with this lead show up here.')
+          : el('p.card-empty', {}, '与该联系人的会议、电话、邮件与备注将显示在这里。')
       ),
 
       attachmentsSection({ contactId: id }),
@@ -560,7 +557,7 @@ function leadDetail(id) {
   render();
 
   root.append(
-    el('a.back-link', { href: '#/leads', html: icon('chevL', 16, 2.2) }, 'Leads'),
+    el('a.back-link', { href: '#/leads', html: icon('chevL', 16, 2.2) }, '线索潜客'),
     body
   );
   root.destroy = () => store.removeEventListener('change', renderOnChange);

@@ -143,36 +143,36 @@ export function recordContext({
 } = {}) {
   let out = '';
   if (contact) {
-    out += line('Contact', contact.name)
-      + line('Title', contact.title)
-      + line('Email', contact.email)
-      + line('Status', contact.status)
-      + line('Source', contact.source)
-      + line('Notes', contact.notes);
+    out += line('联系人', contact.name)
+      + line('职位', contact.title)
+      + line('邮箱', contact.email)
+      + line('状态', contact.status)
+      + line('来源', contact.source)
+      + line('备注', contact.notes);
   }
   if (company) {
-    out += line('Company', company.name)
-      + line('Industry', company.industry)
-      + line('Company notes', company.notes);
+    out += line('公司', company.name)
+      + line('行业', company.industry)
+      + line('公司备注', company.notes);
   }
   if (deal) {
-    out += line('Deal', deal.name)
-      + line('Value', dealRate || formatMoney(deal.value, currency))
-      + line('Stage', deal.stage)
-      + line('Expected close', deal.expectedClose ? formatDate(deal.expectedClose, { year: 'always' }) : '')
-      + line('Deal notes', deal.notes);
+    out += line('商机', deal.name)
+      + line('金额', dealRate || formatMoney(deal.value, currency))
+      + line('阶段', deal.stage)
+      + line('预计成交日', deal.expectedClose ? formatDate(deal.expectedClose, { year: 'always' }) : '')
+      + line('商机备注', deal.notes);
   }
   if (activities.length) {
-    out += '\nRecent history, newest first:\n';
+    out += '\n最近沟通记录（按时间倒序）：\n';
     for (const a of activities.slice(0, 12)) {
       out += `- ${formatDate(a.date, { year: 'always' })} · ${a.type}: ${a.summary}`
         + `${a.notes ? ` - ${a.notes}` : ''}\n`;
     }
   }
   if (tasks.length) {
-    out += '\nOpen follow-ups:\n';
+    out += '\n待处理跟进任务：\n';
     for (const t of tasks.slice(0, 8)) {
-      out += `- due ${formatDate(t.due, { year: 'always' })}: ${t.title}\n`;
+      out += `- 截止 ${formatDate(t.due, { year: 'always' })}: ${t.title}\n`;
     }
   }
   return out.trim();
@@ -181,21 +181,21 @@ export function recordContext({
 /* ---------- draft an email ---------- */
 
 export function emailPrompt(context, { subject = '', body = '', sender = '' } = {}) {
-  return 'Write a short, plain sales email to the contact below, from what the record says. '
-    + 'Two or three sentences, specific to what actually happened, no filler, no subject line, '
-    + 'no placeholder brackets. Reply with the email body only.\n'
-    + (subject ? `\nThe subject line is already: ${subject}\n` : '')
-    + (body ? `\nThere is a draft already; improve it rather than starting over:\n"""\n${body}\n"""\n` : '')
-    + (sender ? `\nSign off as ${sender}.\n` : '')
-    + `\nRecord:\n"""\n${context}\n"""`;
+  return '请根据以下客户记录，用简体中文撰写一封简短、自然、专业的销售跟进邮件。'
+    + '控制在两到三句话，结合实际沟通进展，不要空话套话，不要输出邮件主题，'
+    + '不要使用占位符方括号。仅回复邮件正文内容。\n'
+    + (subject ? `\n邮件主题已确定为：${subject}\n` : '')
+    + (body ? `\n已有邮件草稿，请在此基础上润色完善，不要完全重写：\n"""\n${body}\n"""\n` : '')
+    + (sender ? `\n落款署名为：${sender}。\n` : '')
+    + `\n客户记录：\n"""\n${context}\n"""`;
 }
 
 /* ---------- catch me up ---------- */
 
 export function summaryPrompt(context) {
-  return 'Sum up where this stands for the person selling, in at most four short lines: '
-    + 'what has happened, what is outstanding, and the single next thing worth doing. '
-    + 'Use only what the record says - do not guess, and say plainly if something important is missing. '
-    + 'Plain sentences, no headings, no bullet characters.\n'
-    + `\nRecord:\n"""\n${context}\n"""`;
+  return '请用简体中文为销售人员总结当前进展，最多四行短句：'
+    + '已推进的情况、待解决的事项，以及下一步最值得做的一件事。'
+    + '仅依据记录中的事实回答，不要猜测；如有关键信息缺失请直接说明。'
+    + '使用纯文本句子，不要使用标题或项目符号。\n'
+    + `\n客户记录：\n"""\n${context}\n"""`;
 }

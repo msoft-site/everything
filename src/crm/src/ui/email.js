@@ -27,15 +27,15 @@ import { todayISO } from '../lib/util.js';
 export function openTemplateForm(template = null, { onSaved = null } = {}) {
   const name = el('input.input', {
     type: 'text', value: template?.name || '', required: true, maxlength: 80,
-    id: 'tpl-name', placeholder: 'e.g. Proposal follow-up', autocomplete: 'off',
+    id: 'tpl-name', placeholder: '例如：报价跟进邮件', autocomplete: 'off',
   });
   const subject = el('input.input', {
     type: 'text', value: template?.subject || '', maxlength: 200,
-    id: 'tpl-subject', placeholder: 'e.g. Next steps for {{company}}', autocomplete: 'off',
+    id: 'tpl-subject', placeholder: '例如：关于 {{company}} 方案的后续安排', autocomplete: 'off',
   });
   const body = el('textarea.input.textarea', {
     rows: 8, value: template?.body || '', id: 'tpl-body',
-    placeholder: 'Hi {{firstName}},\n\n…',
+    placeholder: '{{firstName}} 您好：\n\n…',
   });
 
   /* Merge-field chips insert at the caret of whichever text field was
@@ -47,7 +47,7 @@ export function openTemplateForm(template = null, { onSaved = null } = {}) {
   const chips = el('div.chip-row.tpl-chips', {}, MERGE_FIELDS.map((f) =>
     el('button.filter-chip', {
       type: 'button',
-      title: `Insert ${f.token}`,
+      title: `插入 ${f.token}`,
       onclick: () => {
         const at = target.selectionStart ?? target.value.length;
         target.setRangeText(f.token, at, target.selectionEnd ?? at, 'end');
@@ -57,21 +57,21 @@ export function openTemplateForm(template = null, { onSaved = null } = {}) {
 
   const form = el('form.form', {},
     el('div.field', {},
-      el('label.field-label', { for: 'tpl-name' }, 'Template name', requiredMark()), name),
-    el('div.field', {}, el('label.field-label', { for: 'tpl-subject' }, 'Subject'), subject),
+      el('label.field-label', { for: 'tpl-name' }, '模板名称', requiredMark()), name),
+    el('div.field', {}, el('label.field-label', { for: 'tpl-subject' }, '邮件主题'), subject),
     el('div.field', {},
-      el('label.field-label', { for: 'tpl-body' }, 'Body'),
+      el('label.field-label', { for: 'tpl-body' }, '正文内容'),
       body,
-      el('p.field-hint', {}, 'Click to insert a merge field. It fills from the lead or deal when you use the template:'),
+      el('p.field-hint', {}, '点击下方变量即可插入，使用模板时将自动替换为联系人或商机信息：'),
       chips
     ),
     el('div.form-actions', {},
       el('div.grow'),
-      el('button.btn.btn-primary', { type: 'submit' }, template ? 'Save changes' : 'Add template')
+      el('button.btn.btn-primary', { type: 'submit' }, template ? '保存修改' : '添加模板')
     )
   );
 
-  const modal = openModal({ title: template ? 'Edit template' : 'New email template', content: form, guardUnsaved: true });
+  const modal = openModal({ title: template ? '编辑邮件模板' : '新建邮件模板', content: form, guardUnsaved: true });
 
   // The same wiring every other form in the app uses, for the same reason:
   // it disables the submit button before awaiting the save, so a second
@@ -82,7 +82,7 @@ export function openTemplateForm(template = null, { onSaved = null } = {}) {
       ? await store.updateTemplate(template.id, data)
       : await store.addTemplate(data);
     modal.close();
-    toast(template ? 'Template updated' : 'Template added');
+    toast(template ? '模板已更新' : '模板已添加');
     onSaved?.(saved);
   });
   return modal;
@@ -96,19 +96,19 @@ async function logEmail({ subject, contact, deal }) {
     await store.addActivity({
       type: 'email',
       date: todayISO(),
-      summary: subject.trim() || `Email to ${contact.name}`,
+      summary: subject.trim() || `发送邮件给 ${contact.name}`,
       contactId: contact.id,
       dealId: deal?.id || null,
       companyId: contact.companyId || deal?.companyId || null,
     });
   } catch {
-    toast('Couldn’t log it. Check your connection', { icon: 'wifiOff' });
+    toast('记录失败，请检查网络连接', { icon: 'wifiOff' });
     return;
   }
   const nudged = maybeNudgeNextStep({
-    contactId: contact.id, dealId: deal?.id || null, lead: 'Email logged',
+    contactId: contact.id, dealId: deal?.id || null, lead: '邮件已记录',
   });
-  if (!nudged) toast('Email logged', { icon: 'mail' });
+  if (!nudged) toast('邮件已记录', { icon: 'mail' });
 }
 
 /** Compose: filled subject/body, editable, then off to the mail client. */
@@ -126,12 +126,12 @@ function openCompose({ template, contact, deal }) {
 
   const form = el('form.form', {},
     el('div.compose-to', {},
-      el('span.field-label', {}, 'To'),
+      el('span.field-label', {}, '收件人'),
       el('span.compose-addr', {}, contact.email)
     ),
-    el('div.field', {}, el('label.field-label', { for: 'compose-subject' }, 'Subject'), subject),
+    el('div.field', {}, el('label.field-label', { for: 'compose-subject' }, '邮件主题'), subject),
     el('div.field', {},
-      el('label.field-label', { for: 'compose-body' }, 'Body'),
+      el('label.field-label', { for: 'compose-body' }, '正文内容'),
       body,
       // A first pass from what the record says, into this same field - the
       // founder edits it and still sends from their own mail client.
@@ -140,13 +140,13 @@ function openCompose({ template, contact, deal }) {
     el('div.form-actions', {},
       // Through the unsaved-work guard, like Escape and the scrim: Cancel
       // is a dismissing gesture, not a decision to discard the draft.
-      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.requestClose() }, 'Cancel'),
+      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.requestClose() }, '取消'),
       el('div.grow'),
-      el('button.btn.btn-primary', { type: 'submit', html: icon('mail', 15, 2) }, ' Open in mail app')
+      el('button.btn.btn-primary', { type: 'submit', html: icon('mail', 15, 2) }, ' 在邮件客户端中打开')
     )
   );
 
-  const modal = openModal({ title: `Email ${contact.name}`, content: form, wide: true, guardUnsaved: true });
+  const modal = openModal({ title: `写邮件给 ${contact.name}`, content: form, wide: true, guardUnsaved: true });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -154,11 +154,11 @@ function openCompose({ template, contact, deal }) {
     location.href = buildMailto(contact.email, subjectText, body.value);
     modal.close();
     // The draft is in their mail client now; one click books the record.
-    toast('Draft opened in your mail app', {
+    toast('已在邮件客户端中打开草稿', {
       icon: 'mail',
       duration: 10000,
       action: {
-        label: 'Log it',
+        label: '记为已发送',
         onClick: () => logEmail({ subject: subjectText, contact, deal }),
       },
     });
@@ -185,7 +185,7 @@ export function openEmailFlow({ contact, deal = null, template = undefined }) {
   };
 
   const modal = openModal({
-    title: `Email ${contact.name}`,
+    title: `发邮件给 ${contact.name}`,
     content: el('div', {},
       templates.length
         ? el('div.settings-list', {}, templates.map((t) => el('button.settings-row', {
@@ -205,13 +205,13 @@ export function openEmailFlow({ contact, deal = null, template = undefined }) {
             el('span.row-chev', { html: icon('chevR', 18) })
           )))
         : el('p.settings-note.sheet-note', {},
-            'No templates yet. The ones you create in Settings appear here with their merge fields filled from this record.'),
+            '暂无邮件模板。您可以在“系统设置”中创建模板，之后即可在此直接调用并自动填充客户信息。'),
       el('div.settings-body', {},
         el('button.btn.btn-ghost.btn-sm.btn-dashed', {
           type: 'button',
           html: icon('pencil', 14, 2),
           onclick: () => pick(null),
-        }, ' Blank email')
+        }, ' 空白邮件')
       )
     ),
   });

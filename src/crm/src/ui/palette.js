@@ -26,14 +26,14 @@ let openPaletteModal = null;
 /** The four things a founder starts from a blank prompt. */
 function quickActions() {
   return [
-    { id: 'new-deal', title: 'New deal', sub: 'An opportunity to move through the pipeline', icon: 'deal', run: () => openDealForm() },
-    { id: 'new-lead', title: 'New lead', sub: 'A person you might sell to', icon: 'userPlus', run: () => openContactForm() },
-    { id: 'log-activity', title: 'Log activity', sub: 'A meeting, call, email, or note', icon: 'video', run: () => openActivityForm() },
-    { id: 'new-task', title: 'New follow-up', sub: 'A dated reminder to reach out', icon: 'followups', run: () => openTaskForm() },
-    { id: 'go-pipeline', title: 'Go to Pipeline', sub: 'The board and the deal list', icon: 'pipeline', run: () => { location.hash = '#/pipeline'; } },
-    { id: 'go-forecast', title: 'Go to Forecast', sub: 'Weighted pipeline and win/loss', icon: 'chart', run: () => { location.hash = '#/forecast'; } },
-    { id: 'go-followups', title: 'Go to Follow-ups', sub: 'Everything you owe someone', icon: 'followups', run: () => { location.hash = '#/followups'; } },
-    { id: 'go-settings', title: 'Go to Settings', sub: 'Stages, goal, reminders, and your data', icon: 'gear', run: () => { location.hash = '#/settings'; } },
+    { id: 'new-deal', title: '新建商机', sub: '在销售漏斗中推进的新商业机会', icon: 'deal', run: () => openDealForm() },
+    { id: 'new-lead', title: '新建线索', sub: '可能成交的潜在客户联系人', icon: 'userPlus', run: () => openContactForm() },
+    { id: 'log-activity', title: '记录跟进动态', sub: '会议、电话、邮件或沟通备注', icon: 'video', run: () => openActivityForm() },
+    { id: 'new-task', title: '新建跟进任务', sub: '设置指定日期的联系提醒', icon: 'followups', run: () => openTaskForm() },
+    { id: 'go-pipeline', title: '前往销售漏斗', sub: '查看商机看板与商机列表', icon: 'pipeline', run: () => { location.hash = '#/pipeline'; } },
+    { id: 'go-forecast', title: '前往业绩预测', sub: '查看加权回款与赢单/输单分析', icon: 'chart', run: () => { location.hash = '#/forecast'; } },
+    { id: 'go-followups', title: '前往跟进待办', sub: '查看所有待联系的跟进任务', icon: 'followups', run: () => { location.hash = '#/followups'; } },
+    { id: 'go-settings', title: '前往系统设置', sub: '销售阶段、业绩目标、提醒与数据管理', icon: 'gear', run: () => { location.hash = '#/settings'; } },
   ];
 }
 
@@ -57,7 +57,7 @@ function searchGroups(query) {
   return [
     {
       key: 'leads',
-      label: 'Leads',
+      label: '线索潜客',
       items: store.contacts
         .map((c) => ({
           score: best(query, c.name, c.email, c.phone, c.title, companyName(c.companyId),
@@ -69,14 +69,14 @@ function searchGroups(query) {
           score,
           key: `lead-${c.id}`,
           title: c.name,
-          sub: [c.title, companyName(c.companyId), c.email].filter(Boolean).join(' · ') || 'Lead',
+          sub: [c.title, companyName(c.companyId), c.email].filter(Boolean).join(' · ') || '线索',
           lead: avatar(c.name),
           run: goTo(`#/leads?id=${c.id}`),
         })),
     },
     {
       key: 'companies',
-      label: 'Companies',
+      label: '企业客户',
       items: store.companies
         .map((c) => ({
           score: best(query, c.name, c.industry, c.website, c.notes, ...(c.tags || [])),
@@ -87,14 +87,14 @@ function searchGroups(query) {
           score,
           key: `company-${c.id}`,
           title: c.name,
-          sub: [c.industry, c.size && `${c.size} people`].filter(Boolean).join(' · ') || 'Company',
+          sub: [c.industry, c.size && `${c.size}`].filter(Boolean).join(' · ') || '公司',
           icon: 'building',
           run: goTo(`#/companies?id=${c.id}`),
         })),
     },
     {
       key: 'deals',
-      label: 'Deals',
+      label: '商机',
       items: store.deals
         .map((d) => ({
           score: best(query, d.name, companyName(d.companyId), contactName(d.contactId),
@@ -115,7 +115,7 @@ function searchGroups(query) {
     },
     {
       key: 'views',
-      label: 'Saved views',
+      label: '已保存视图',
       items: VIEW_KINDS.flatMap((kind) => viewsOf(store.settings, kind.key).map((view) => ({
         score: best(query, view.name, kind.label),
         item: { view, kind },
@@ -125,7 +125,7 @@ function searchGroups(query) {
           score,
           key: `view-${item.view.id}`,
           title: item.view.name,
-          sub: `${item.kind.label} · saved view`,
+          sub: `${item.kind.label} · 已保存视图`,
           icon: 'listChecks',
           // The list opens on the view rather than filtering itself after
           // arriving, so Back goes back to wherever the palette was opened.
@@ -134,7 +134,7 @@ function searchGroups(query) {
     },
     {
       key: 'tasks',
-      label: 'Follow-ups',
+      label: '跟进任务',
       items: store.tasks
         .map((t) => ({
           score: best(query, t.title, contactName(t.contactId), store.dealById(t.dealId)?.name),
@@ -145,7 +145,7 @@ function searchGroups(query) {
           score,
           key: `task-${t.id}`,
           title: t.title,
-          sub: [t.done ? 'Done' : `Due ${formatDate(t.due)}`,
+          sub: [t.done ? '已完成' : `截止 ${formatDate(t.due)}`,
             contactName(t.contactId), store.dealById(t.dealId)?.name].filter(Boolean).join(' · '),
           icon: t.done ? 'checkbox' : 'followups',
           run: () => openTaskForm(t),
@@ -153,7 +153,7 @@ function searchGroups(query) {
     },
     {
       key: 'activities',
-      label: 'Activity',
+      label: '动态记录',
       items: store.activities
         .map((a) => ({
           score: best(query, a.summary, a.notes, contactName(a.contactId), companyName(a.companyId)),
@@ -163,7 +163,7 @@ function searchGroups(query) {
         .map(({ score, item: a }) => ({
           score,
           key: `activity-${a.id}`,
-          title: a.summary || 'Untitled note',
+          title: a.summary || '无标题备注',
           sub: [formatDate(a.date), contactName(a.contactId) || companyName(a.companyId)]
             .filter(Boolean).join(' · '),
           icon: activityTypeInfo(a.type).icon,
@@ -179,7 +179,7 @@ function emptyStateGroups() {
     ...store.deals.map((d) => ({ at: d.updatedAt, node: {
       key: `deal-${d.id}`,
       title: d.name,
-      sub: [rateText(d, store.settings.currency), `updated ${timeAgo(d.updatedAt)}`].join(' · '),
+      sub: [rateText(d, store.settings.currency), `更新于 ${timeAgo(d.updatedAt)}`].join(' · '),
       trailing: stageBadge(d.stage),
       icon: 'deal',
       run: goTo(`#/pipeline?id=${d.id}`),
@@ -191,7 +191,7 @@ function emptyStateGroups() {
         node: {
           key: `lead-${c.id}`,
           title: c.name,
-          sub: last ? `Last touch ${sinceLabel(last).text}` : 'No contact logged',
+          sub: last ? `最近联系：${sinceLabel(last).text}` : '暂无联系记录',
           lead: avatar(c.name),
           run: goTo(`#/leads?id=${c.id}`),
         },
@@ -200,8 +200,8 @@ function emptyStateGroups() {
   ].sort((a, b) => b.at - a.at).slice(0, MAX_RECENT).map((r) => r.node);
 
   return [
-    { key: 'actions', label: 'Actions', items: quickActions().slice(0, 4) },
-    { key: 'recent', label: 'Recent', items: recent },
+    { key: 'actions', label: '快捷操作', items: quickActions().slice(0, 4) },
+    { key: 'recent', label: '最近更新', items: recent },
   ].filter((g) => g.items.length);
 }
 
@@ -224,8 +224,8 @@ export function openPalette() {
   // active option that aria-activedescendant points at.
   const input = el('input.input.palette-input', {
     type: 'text',
-    placeholder: 'Search leads, companies, deals, follow-ups…',
-    'aria-label': 'Search everything',
+    placeholder: '搜索线索、公司、商机、跟进任务…',
+    'aria-label': '全局搜索',
     role: 'combobox',
     'aria-expanded': 'true',
     'aria-autocomplete': 'list',
@@ -238,13 +238,13 @@ export function openPalette() {
   const results = el('div.palette-results', {
     id: 'palette-results',
     role: 'listbox',
-    'aria-label': 'Search results',
+    'aria-label': '搜索结果',
   });
 
   const head = el('div.palette-head', {},
     el('span.palette-icon', { html: icon('search', 18, 2), 'aria-hidden': 'true' }),
     input,
-    el('button.icon-btn', { html: icon('x', 18), 'aria-label': 'Close search', onclick: () => modal.close() })
+    el('button.icon-btn', { html: icon('x', 18), 'aria-label': '关闭搜索', onclick: () => modal.close() })
   );
 
   function groupsFor(query) {
@@ -258,7 +258,7 @@ export function openPalette() {
       }))
       .filter((g) => g.items.length);
     // Records first: a query is far more often a name than a command.
-    return actions.length ? [...found, { key: 'actions', label: 'Actions', items: actions }] : found;
+    return actions.length ? [...found, { key: 'actions', label: '快捷操作', items: actions }] : found;
   }
 
   function render() {
@@ -273,8 +273,8 @@ export function openPalette() {
       input.removeAttribute('aria-activedescendant');
       results.append(el('div.palette-empty', {},
         el('span', { html: icon('search', 22, 1.8), 'aria-hidden': 'true' }),
-        el('p', {}, `Nothing matches “${query}”`),
-        el('p.palette-empty-sub', {}, 'Try a name, a company, or part of a note.')
+        el('p', {}, `未找到与“${query}”匹配的内容`),
+        el('p.palette-empty-sub', {}, '请尝试搜索姓名、公司名称或备注关键词。')
       ));
       return;
     }
@@ -380,7 +380,7 @@ export function openPalette() {
   });
 
   const modal = openModal({
-    title: 'Search',
+    title: '搜索',
     head,
     content: results,
     variant: 'palette',

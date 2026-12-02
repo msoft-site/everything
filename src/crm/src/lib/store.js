@@ -122,7 +122,7 @@ export { CONTACT_STATUSES } from './statuses.js';
 export { normalizeRepeat, nextRepeatDue, repeatLabel } from './repeat.js';
 
 export const LEAD_SOURCES = [
-  'Referral', 'Website', 'Cold outreach', 'Conference', 'Social', 'Inbound', 'Other',
+  '朋友推荐', '官网咨询', '主动开发', '展会活动', '社交媒体', '自然获客', '其他',
 ];
 
 export { ACTIVITY_TYPES, activityTypeInfo } from './statuses.js';
@@ -1844,7 +1844,7 @@ class Store extends EventTarget {
       id: uid(),
       kind,
       at: Date.now(),
-      name: str(record.name) || str(record.title) || str(record.summary) || 'Untitled',
+      name: str(record.name) || str(record.title) || str(record.summary) || '未命名',
       record: JSON.parse(JSON.stringify(record)),
       refs,
     };
@@ -2280,7 +2280,7 @@ class Store extends EventTarget {
    */
   async importAll(data, { reason = 'import' } = {}) {
     if (!data || data.app !== 'crm' || !Number.isInteger(data.version)) {
-      throw new Error('Not a CRM export file');
+      throw new Error('不是有效的 CRM 导出文件');
     }
     // Snapshot first: everything below is a replace, and the user's only
     // other copy is whatever they remembered to export.

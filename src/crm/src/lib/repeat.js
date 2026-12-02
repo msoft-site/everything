@@ -38,9 +38,12 @@ export function nextRepeatDue(fromISO, repeat) {
   return addMonthsClamped(fromISO, rule.every);
 }
 
-/** "Every day" / "Every 2 weeks" / "Every 3 months", or '' for no rule. */
+const UNIT_LABELS = { day: '天', week: '周', month: '个月' };
+
+/** "每天" / "每 2 周" / "每 3 个月", or '' for no rule. */
 export function repeatLabel(repeat) {
   const rule = normalizeRepeat(repeat);
   if (!rule) return '';
-  return rule.every === 1 ? `Every ${rule.unit}` : `Every ${rule.every} ${rule.unit}s`;
+  const unit = UNIT_LABELS[rule.unit] || rule.unit;
+  return rule.every === 1 ? `每${unit}` : `每 ${rule.every} ${unit}`;
 }

@@ -11,11 +11,11 @@ import { rateText } from './recurring.js';
 
 /** The fields a template may reference, shown as helper chips in the editor. */
 export const MERGE_FIELDS = [
-  { key: 'firstName', token: '{{firstName}}', label: 'First name' },
-  { key: 'name', token: '{{name}}', label: 'Full name' },
-  { key: 'company', token: '{{company}}', label: 'Company' },
-  { key: 'dealName', token: '{{dealName}}', label: 'Deal name' },
-  { key: 'dealValue', token: '{{dealValue}}', label: 'Deal value' },
+  { key: 'firstName', token: '{{firstName}}', label: '名字' },
+  { key: 'name', token: '{{name}}', label: '姓名' },
+  { key: 'company', token: '{{company}}', label: '公司' },
+  { key: 'dealName', token: '{{dealName}}', label: '商机名称' },
+  { key: 'dealValue', token: '{{dealValue}}', label: '商机金额' },
 ];
 
 /**

@@ -120,21 +120,21 @@ export function playbookTasks(playbook, from = todayISO()) {
 /** "Today" / "in 3 days" - how a step's offset reads in a preview. */
 export function offsetLabel(offset) {
   const n = offsetOf(offset);
-  if (n === 0) return 'the day it is applied';
-  if (n === 1) return 'the next day';
-  if (n % 7 === 0) return `${n / 7} week${n === 7 ? '' : 's'} later`;
-  return `${n} days later`;
+  if (n === 0) return '应用当天';
+  if (n === 1) return '次日';
+  if (n % 7 === 0) return `${n / 7} 周后`;
+  return `${n} 天后`;
 }
 
-/** "4 steps over 3 weeks" - a playbook in one line. */
+/** "4 个步骤 · 跨越 3 周" - a playbook in one line. */
 export function playbookSummary(playbook) {
   const steps = normalizePlaybookSteps(playbook?.steps);
-  if (!steps.length) return 'No steps yet';
+  if (!steps.length) return '暂无步骤';
   const span = steps[steps.length - 1].offset;
-  const over = span === 0 ? 'all on the same day'
-    : span % 7 === 0 ? `over ${span / 7} week${span === 7 ? '' : 's'}`
-      : `over ${span} days`;
-  return `${steps.length} step${steps.length === 1 ? '' : 's'} · ${over}`;
+  const over = span === 0 ? '全部在当天执行'
+    : span % 7 === 0 ? `跨越 ${span / 7} 周`
+      : `跨越 ${span} 天`;
+  return `${steps.length} 个步骤 · ${over}`;
 }
 
 /** A fresh playbook for the Settings editor. */

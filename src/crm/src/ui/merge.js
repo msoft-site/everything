@@ -19,28 +19,28 @@ import { avatar } from './bits.js';
 
 const KINDS = {
   contact: {
-    title: 'Merge leads',
+    title: '合并线索',
     fields: [
-      { key: 'name', label: 'Name' },
-      { key: 'title', label: 'Job title' },
-      { key: 'email', label: 'Email' },
-      { key: 'phone', label: 'Phone' },
-      { key: 'companyId', label: 'Company', display: (v) => store.companyById(v)?.name || '' },
-      { key: 'source', label: 'Source' },
-      { key: 'status', label: 'Status', display: (v) => CONTACT_STATUSES.find((s) => s.value === v)?.label || String(v || '') },
-      { key: 'notes', label: 'Notes' },
+      { key: 'name', label: '姓名' },
+      { key: 'title', label: '职位' },
+      { key: 'email', label: '邮箱' },
+      { key: 'phone', label: '电话' },
+      { key: 'companyId', label: '所属公司', display: (v) => store.companyById(v)?.name || '' },
+      { key: 'source', label: '线索来源' },
+      { key: 'status', label: '状态', display: (v) => CONTACT_STATUSES.find((s) => s.value === v)?.label || String(v || '') },
+      { key: 'notes', label: '备注' },
     ],
     sub: (c) => [c.title, store.companyById(c.companyId)?.name, c.email].filter(Boolean).join(' · '),
     merge: (survivorId, mergedId, patch) => store.mergeContacts(survivorId, mergedId, patch),
   },
   company: {
-    title: 'Merge companies',
+    title: '合并企业客户',
     fields: [
-      { key: 'name', label: 'Name' },
-      { key: 'industry', label: 'Industry' },
-      { key: 'website', label: 'Website' },
-      { key: 'size', label: 'Company size' },
-      { key: 'notes', label: 'Notes' },
+      { key: 'name', label: '公司名称' },
+      { key: 'industry', label: '所属行业' },
+      { key: 'website', label: '公司官网' },
+      { key: 'size', label: '公司规模' },
+      { key: 'notes', label: '备注' },
     ],
     sub: (c) => [c.industry, c.website].filter(Boolean).join(' · '),
     merge: (survivorId, mergedId, patch) => store.mergeCompanies(survivorId, mergedId, patch),
@@ -48,10 +48,10 @@ const KINDS = {
 };
 
 const REASON_LABELS = {
-  email: 'same email', name: 'same name', phone: 'same phone', domain: 'same domain',
+  email: '邮箱相同', name: '名称相同', phone: '电话相同', domain: '官网域名相同',
 };
 
-const addedOn = (r) => `Added ${formatDate(todayISO(new Date(r.createdAt || Date.now())), { year: 'always' })}`;
+const addedOn = (r) => `创建于 ${formatDate(todayISO(new Date(r.createdAt || Date.now())), { year: 'always' })}`;
 
 /* ---------- merge form ---------- */
 
@@ -104,9 +104,9 @@ export function openMergeForm(kind, a, b) {
         ? avatar(record.name)
         : el('span.avatar.square', { 'aria-hidden': 'true', html: icon('building', 18, 1.8) }),
       el('div.grow.min0', {},
-        el('div.title', {}, record.name || 'Untitled'),
+        el('div.title', {}, record.name || '未命名'),
         el('div.sub', {}, spec.sub(record) || addedOn(record)),
-        el('div.merge-keep', {}, record === survivor ? 'Kept · links move here' : 'Merged away · goes to trash')
+        el('div.merge-keep', {}, record === survivor ? '保留 · 关联数据将合并至此' : '将被合并 · 移入最近删除')
       )
     );
 
@@ -129,15 +129,15 @@ export function openMergeForm(kind, a, b) {
 
     body.append(
       el('p.settings-note.sheet-note', {},
-        'Pick the record to keep. Deals, activities, and follow-ups from the other one move to it; the other record goes to Recently deleted for 30 days.'),
+        '请选择要保留的记录。另一条记录关联的商机、动态与跟进任务将全部迁移至此，原记录将移至“最近删除”保留 30 天。'),
       el('div.merge-records', {}, card(a, b), card(b, a)),
       rows.length
         ? el('div.merge-conflicts', {},
-            el('h3.csv-preview-title', {}, 'Where they differ'),
+            el('h3.csv-preview-title', {}, '存在差异的字段'),
             rows)
-        : el('p.settings-note', {}, 'No conflicting fields. Anything one record is missing fills in from the other.'),
+        : el('p.settings-note', {}, '没有冲突字段，一方缺失的内容将自动从另一方补全。'),
       el('div.form-actions', {},
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
+        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '取消'),
         el('div.grow'),
         el('button.btn.btn-primary', {
           type: 'button',
@@ -161,20 +161,20 @@ export function openMergeForm(kind, a, b) {
               entry = await spec.merge(survivor.id, merged.id, patch);
             } catch {
               btn.disabled = false;
-              toast('Couldn’t merge. Check your connection', { icon: 'wifiOff' });
+              toast('合并失败，请检查网络连接', { icon: 'wifiOff' });
               return;
             }
             modal.close();
-            toast(`Merged into ${survivor.name}`, {
+            toast(`已合并至 ${survivor.name}`, {
               icon: 'merge',
               action: entry && {
-                label: 'Undo',
+                label: '撤销',
                 onClick: () => store.restoreTrash(entry.id)
-                  .catch(() => toast('Couldn’t restore. Check your connection', { icon: 'wifiOff' })),
+                  .catch(() => toast('恢复失败，请检查网络连接', { icon: 'wifiOff' })),
               },
             });
           },
-        }, 'Merge records')
+        }, '确认合并')
       )
     );
 
@@ -197,7 +197,7 @@ export function openDuplicatesReview() {
     const line = (r) => el('div.dupe-line', {},
       kind === 'contact' ? avatar(r.name) : el('span.avatar.square', { 'aria-hidden': 'true', html: icon('building', 16, 1.8) }),
       el('div.grow.min0', {},
-        el('div.title', {}, r.name || 'Untitled'),
+        el('div.title', {}, r.name || '未命名'),
         el('div.sub', {}, spec.sub(r) || addedOn(r))
       )
     );
@@ -212,7 +212,7 @@ export function openDuplicatesReview() {
         html: icon('merge', 14, 2),
         dataset: { focusKey: `merge-${pair.a.id}-${pair.b.id}` },
         onclick: () => openMergeForm(kind, pair.a, pair.b),
-      }, ' Merge…')
+      }, ' 合并…')
     );
   }
 
@@ -231,18 +231,18 @@ export function openDuplicatesReview() {
 
     if (!contactPairs.length && !companyPairs.length) {
       body.append(el('div.all-clear', { html: icon('check', 18, 2.4) },
-        el('span', {}, 'No possible duplicates. Every contact and company looks unique.')));
+        el('span', {}, '未发现疑似重复项，所有联系人与企业客户均唯一。')));
       return;
     }
     if (contactPairs.length) {
       body.append(
-        el('h3.csv-preview-title', {}, `Leads (${contactPairs.length})`),
+        el('h3.csv-preview-title', {}, `线索 (${contactPairs.length})`),
         el('div.dupe-list', {}, contactPairs.map((p) => pairRow('contact', p)))
       );
     }
     if (companyPairs.length) {
       body.append(
-        el('h3.csv-preview-title', {}, `Companies (${companyPairs.length})`),
+        el('h3.csv-preview-title', {}, `企业客户 (${companyPairs.length})`),
         el('div.dupe-list', {}, companyPairs.map((p) => pairRow('company', p)))
       );
     }
@@ -258,12 +258,12 @@ export function openDuplicatesReview() {
   const onChange = () => render();
   store.addEventListener('change', onChange);
   return openModal({
-    title: 'Possible duplicates',
+    title: '疑似重复记录',
     wide: true,
     onClose: () => store.removeEventListener('change', onChange),
     content: el('div', {},
       el('p.settings-note.sheet-note', {},
-        'Matched by identical email, name, or phone (leads) and name or website domain (companies), after normalizing case and punctuation.'),
+        '系统已对大小写和标点进行标准化处理，并按相同邮箱、姓名、电话（线索）或名称、官网域名（企业）进行匹配。'),
       body
     ),
   });

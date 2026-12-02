@@ -44,7 +44,7 @@ function companiesList(params) {
   let fieldFilters = {};
 
   const search = searchBox({
-    placeholder: 'Search companies…',
+    placeholder: '搜索企业名称或行业…',
     oninput: (e) => { query = e.target.value.trim(); renderList(); },
   });
 
@@ -88,35 +88,35 @@ function companiesList(params) {
 
   function bulkActions() {
     const ids = () => selection.ids();
-    const fail = () => toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+    const fail = () => toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     return [
       {
-        icon: 'tag', label: 'Tag',
+        icon: 'tag', label: '打标签',
         onClick: () => openBulkTagSheet(async (tag) => {
           try {
             const n = await store.bulkTag('companies', ids(), tag);
             selection.clear();
-            bulkToast(n, `Tagged “${tag}”`, 'tag');
+            bulkToast(n, `添加标签“${tag}”`, 'tag');
           } catch { fail(); }
         }),
       },
       {
-        icon: 'fileDown', label: 'Export',
+        icon: 'fileDown', label: '导出',
         onClick: () => {
           const records = store.companies.filter((c) => selection.has(c.id));
           downloadFile(`crm-companies-selection-${todayISO()}.csv`,
             `﻿${exportRecords('companies', records, exportContext())}`, 'text/csv');
-          toast(`${records.length} compan${records.length === 1 ? 'y' : 'ies'} exported`, { icon: 'fileDown' });
+          toast(`已导出 ${records.length} 家企业客户`, { icon: 'fileDown' });
         },
       },
       {
-        icon: 'trash', label: 'Delete', danger: true,
+        icon: 'trash', label: '删除', danger: true,
         onClick: async () => {
-          if (!await confirmBulkDelete(selection.size, selection.size === 1 ? 'company' : 'companies')) return;
+          if (!await confirmBulkDelete(selection.size, '家企业客户')) return;
           try {
             const entries = await store.bulkDelete('companies', ids());
             selection.clear();
-            toast(`${entries.length} compan${entries.length === 1 ? 'y' : 'ies'} deleted`, { icon: 'trash' });
+            toast(`已删除 ${entries.length} 家企业客户`, { icon: 'trash' });
           } catch { fail(); }
         },
       },
@@ -155,9 +155,9 @@ function companiesList(params) {
     if (!store.companies.length) {
       listWrap.append(emptyState({
         icon: 'company',
-        title: 'No companies yet',
-        message: 'Companies group your leads and deals by account, so you see everything happening with one customer in one place.',
-        action: el('button.btn.btn-primary', { onclick: () => openCompanyForm() }, 'Add your first company'),
+        title: '暂无企业客户',
+        message: '将您的线索和商机按所属企业归类，方便在同一页面全面掌握客户动态。',
+        action: el('button.btn.btn-primary', { onclick: () => openCompanyForm() }, '添加第一家企业客户'),
       }));
       return;
     }
@@ -180,16 +180,16 @@ function companiesList(params) {
       // the wrong place. Name both, and offer the way out.
       listWrap.append(emptyState({
         icon: 'search',
-        title: 'No matches',
+        title: '无匹配企业',
         message: activeFields.length
-          ? `No company matches ${activeFields.map((f) => fieldFilterLabel(f.field, f.value)).join(' and ')}${query || tagsFilter.length ? ' alongside the other filters' : ''}.`
+          ? `没有符合 ${activeFields.map((f) => fieldFilterLabel(f.field, f.value)).join('、')}${query || tagsFilter.length ? ' 及其他筛选条件' : ''}的企业客户。`
           : tagsFilter.length && query
-            ? 'Nothing matches that search inside the tags you picked.'
+            ? '在所选标签下没有匹配该搜索词的企业客户。'
             : tagsFilter.length
-              ? 'No company wears every tag you picked.'
-              : 'Try a different search.',
+              ? '没有同时包含所选全部标签的企业客户。'
+              : '请尝试更换搜索关键词。',
         action: (query || tagsFilter.length || activeFields.length)
-          && el('button.btn.btn-ghost', { onclick: clearFilters }, 'Clear filters'),
+          && el('button.btn.btn-ghost', { onclick: clearFilters }, '清除筛选'),
       }));
       return;
     }
@@ -206,8 +206,8 @@ function companiesList(params) {
             el('div.person-name', {}, c.name),
             el('div.person-sub', {}, [
               c.industry,
-              people ? `${people} ${people === 1 ? 'person' : 'people'}` : null,
-            ].filter(Boolean).join(' · ') || 'No details yet')
+              people ? `${people} 位联系人` : null,
+            ].filter(Boolean).join(' · ') || '暂无详细信息')
           ),
           open > 0 && el('span.deal-row-value', {}, moneyText(open)),
           el('span.row-chev', { html: icon('chevR', 18) })
@@ -243,11 +243,11 @@ function companiesList(params) {
   store.addEventListener('change', rerenderOnChange);
 
   root.append(
-    pageHead('Companies',
+    pageHead('企业客户',
       el('button.btn.btn-primary', {
         html: icon('plus', 16, 2.2),
         onclick: () => openCompanyForm(),
-      }, ' New company')),
+      }, ' 新建企业')),
     controls,
     listWrap,
     bulkWrap
@@ -267,9 +267,9 @@ function companyDetail(id) {
     const company = store.companyById(id);
     if (!company) {
       body.append(emptyState({
-        icon: 'company', title: 'Company not found',
-        message: 'It may have been deleted.',
-        action: el('a.btn.btn-ghost', { href: '#/companies' }, 'Back to companies'),
+        icon: 'company', title: '未找到该企业客户',
+        message: '该记录可能已被删除。',
+        action: el('a.btn.btn-ghost', { href: '#/companies' }, '返回企业列表'),
       }));
       return;
     }
@@ -281,7 +281,7 @@ function companyDetail(id) {
 
     const meta = [
       company.industry,
-      company.size && `${company.size} people`,
+      company.size && `${company.size}`,
     ].filter(Boolean).join(' · ');
 
     append(body, [
@@ -289,7 +289,7 @@ function companyDetail(id) {
         el('span.avatar.lg.square', { 'aria-hidden': 'true', html: icon('building', 24, 1.6) }),
         el('div.grow.min0', {},
           el('h1.detail-title', {}, company.name),
-          el('p.detail-sub', {}, meta || 'No details yet'),
+          el('p.detail-sub', {}, meta || '暂无详细信息'),
           el('div.chip-row', {},
             company.website && el('a.chip', {
               href: /^https?:/i.test(company.website) ? company.website : `https://${company.website}`,
@@ -298,7 +298,7 @@ function companyDetail(id) {
               el('span', { html: icon('globe', 13, 2) }),
               el('span.chip-label', {}, company.website)),
             openValue > 0 && el('span.chip.static', {},
-              el('span', { html: icon('money', 13, 2) }), `${moneyText(openValue)} open`),
+              el('span', { html: icon('money', 13, 2) }), `进行中 ${moneyText(openValue)}`),
             (company.tags || []).map((t) => el('span.chip.static', {},
               el('span', { html: icon('tag', 13, 2) }), t))
           )
@@ -307,13 +307,13 @@ function companyDetail(id) {
           el('button.btn.btn-ghost.btn-sm', {
             html: icon('pencil', 15, 2),
             onclick: () => openCompanyForm(company),
-          }, ' Edit'),
+          }, ' 编辑'),
           el('button.icon-btn', {
-            html: icon('trash', 17, 2), 'aria-label': `Delete ${company.name}`,
+            html: icon('trash', 17, 2), 'aria-label': `删除 ${company.name}`,
             onclick: async () => {
               const ok = await confirmDialog({
-                title: 'Delete this company?',
-                message: 'People, deals, and history stay, but lose their link to this company. It goes to Recently deleted in Settings for 30 days.',
+                title: '删除这家企业客户？',
+                message: '关联的联系人、商机与历史记录仍会保留，但会解除与该企业的关联。企业记录将在“系统设置 → 最近删除”中保留 30 天。',
               });
               if (!ok) return;
               // Leave first - see the note on the deal delete: waiting out
@@ -321,9 +321,9 @@ function companyDetail(id) {
               location.hash = '#/companies';
               try {
                 const entry = await store.deleteCompany(id);
-                deletedToast('Company deleted', entry);
+                deletedToast('企业客户已删除', entry);
               } catch {
-                toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+                toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
               }
             },
           })
@@ -332,18 +332,18 @@ function companyDetail(id) {
 
       (() => {
         const rows = customFieldRows('companies', company);
-        return rows && section('Details', null, el('div.settings-body', {}, rows));
+        return rows && section('详细信息', null, el('div.settings-body', {}, rows));
       })(),
 
       company.notes && el('section.card', {},
         el('div.settings-body', {}, el('p.detail-notes', {}, company.notes))
       ),
 
-      section('People',
+      section('联系人',
         el('button.btn.btn-ghost.btn-sm', {
           html: icon('userPlus', 14, 2),
           onclick: () => openContactForm(null, { presets: { companyId: id } }),
-        }, ' Add'),
+        }, ' 添加'),
         people.length
           ? el('div.deal-list', {}, people.map((p) => el('a.person-row.inset', { href: `#/leads?id=${p.id}` },
               avatar(p.name),
@@ -353,36 +353,36 @@ function companyDetail(id) {
               ),
               el('span.row-chev', { html: icon('chevR', 18) })
             )))
-          : el('p.card-empty', {}, 'No people at this company yet.')
+          : el('p.card-empty', {}, '该企业下暂无联系人。')
       ),
 
-      section('Deals',
+      section('关联商机',
         el('button.btn.btn-ghost.btn-sm', {
           html: icon('plus', 14, 2.2),
           onclick: () => openDealForm(null, { presets: { companyId: id } }),
-        }, ' Add'),
+        }, ' 添加'),
         deals.length
           ? el('div.deal-list', {}, deals.map((d) => el('a.deal-row', { href: `#/pipeline?id=${d.id}` },
               el('div.grow.min0', {},
                 el('div.deal-row-name', {}, d.name),
                 el('div.person-sub', {}, d.expectedClose && isOpen(d)
-                  ? `Expected ${formatDate(d.expectedClose)}` : `Updated ${timeAgo(d.updatedAt)}`)
+                  ? `预计成交：${formatDate(d.expectedClose)}` : `更新于 ${timeAgo(d.updatedAt)}`)
               ),
               el('span.deal-row-value', {}, rateText(d, store.settings.currency)),
               stageBadge(d.stage)
             )))
-          : el('p.card-empty', {}, 'No deals with this company yet.')
+          : el('p.card-empty', {}, '暂无与该企业关联的商机。')
       ),
 
-      section('History',
+      section('沟通历史',
         el('button.btn.btn-ghost.btn-sm', {
           html: icon('plus', 14, 2.2),
           onclick: () => openActivityForm(null, { presets: { companyId: id } }),
-        }, ' Log'),
+        }, ' 记录'),
         history.length
           ? el('div.activity-list', {}, history.map((a) =>
               activityRow(a, { context: { companyId: id }, onEdit: (act) => openActivityForm(act) })))
-          : el('p.card-empty', {}, 'Meetings, calls, emails, and notes involving this company show up here.')
+          : el('p.card-empty', {}, '涉及该企业的会议、电话、邮件与备注将显示在这里。')
       ),
 
       attachmentsSection({ companyId: id }),
@@ -394,7 +394,7 @@ function companyDetail(id) {
   render();
 
   root.append(
-    el('a.back-link', { href: '#/companies', html: icon('chevL', 16, 2.2) }, 'Companies'),
+    el('a.back-link', { href: '#/companies', html: icon('chevL', 16, 2.2) }, '企业客户'),
     body
   );
   root.destroy = () => store.removeEventListener('change', renderOnChange);

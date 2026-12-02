@@ -13,16 +13,18 @@ import { sampleDataset } from '../lib/sample.js';
 import { openContactForm } from './forms.js';
 
 const CURRENCIES = [
-  { code: 'USD', name: 'US Dollar' },
-  { code: 'EUR', name: 'Euro' },
-  { code: 'GBP', name: 'British Pound' },
-  { code: 'CAD', name: 'Canadian Dollar' },
-  { code: 'AUD', name: 'Australian Dollar' },
-  { code: 'INR', name: 'Indian Rupee' },
-  { code: 'JPY', name: 'Japanese Yen' },
-  { code: 'BRL', name: 'Brazilian Real' },
-  { code: 'CHF', name: 'Swiss Franc' },
-  { code: 'SEK', name: 'Swedish Krona' },
+  { code: 'CNY', name: '人民币' },
+  { code: 'USD', name: '美元' },
+  { code: 'EUR', name: '欧元' },
+  { code: 'GBP', name: '英镑' },
+  { code: 'HKD', name: '港币' },
+  { code: 'JPY', name: '日元' },
+  { code: 'CAD', name: '加元' },
+  { code: 'AUD', name: '澳元' },
+  { code: 'INR', name: '印度卢比' },
+  { code: 'BRL', name: '巴西雷亚尔' },
+  { code: 'CHF', name: '瑞士法郎' },
+  { code: 'SEK', name: '瑞典克朗' },
 ];
 
 export function shouldOnboard(store) {
@@ -77,12 +79,12 @@ export function openOnboarding() {
       await store.importAll(sampleDataset(store));
     } catch (err) {
       console.error(err);
-      toast('Couldn’t load the sample data. Check your connection', { icon: 'wifiOff' });
+      toast('无法加载示例数据，请检查网络连接', { icon: 'wifiOff' });
       btn.disabled = false;
       return;
     }
     modal.close();
-    toast('Sample data loaded. Wipe it anytime from the banner', { icon: 'sparkle' });
+    toast('已加载示例数据，可随时在顶部横幅中一键清除', { icon: 'sparkle' });
   }
 
   /* Step 1 - currency, then straight into the first lead */
@@ -90,12 +92,12 @@ export function openOnboarding() {
     clear(body);
     let picked = store.settings.currency;
     append(body, [
-      el('h3.onboard-h', {}, 'What currency do you sell in?'),
-      el('p.onboard-p', {}, 'Deal values, pipeline totals, and forecasts are shown in this currency.'),
+      el('h3.onboard-h', {}, '您使用哪种结算币种？'),
+      el('p.onboard-p', {}, '商机金额、销售漏斗汇总与业绩预测将以此币种显示。'),
       el('div.field', {},
         el('div.select-wrap', {},
           el('select.select', {
-            'aria-label': 'Currency',
+            'aria-label': '币种',
             onchange: (ev) => { picked = ev.target.value; },
           }, CURRENCIES.map((c) =>
             el('option', { value: c.code, selected: c.code === picked }, `${c.code} · ${c.name}`)))
@@ -110,7 +112,7 @@ export function openOnboarding() {
           // The natural first move in an empty CRM: add the first lead.
           openContactForm();
         },
-      }, 'Add my first lead'),
+      }, '添加第一条线索'),
       skipBtn(),
     ]);
   }

@@ -38,11 +38,11 @@ export function forecastChart(rows, currency, { goal = 0 } = {}) {
     const upside = Math.max(0, r.best - r.weighted);
     tooltip.append(
       el('div.tip-title', {}, formatMonth(r.key)),
-      tipRow('weighted', 'Weighted', formatMoney(r.weighted, currency)),
-      upside > 0 && tipRow('upside', 'Upside', formatMoney(upside, currency)) || '',
-      r.won > 0 && tipRow('won', 'Already won', formatMoney(r.won, currency)) || '',
+      tipRow('weighted', '加权预测', formatMoney(r.weighted, currency)),
+      upside > 0 && tipRow('upside', '冲刺空间', formatMoney(upside, currency)) || '',
+      r.won > 0 && tipRow('won', '已赢单', formatMoney(r.won, currency)) || '',
       el('div.tip-sub', {},
-        `Best case ${formatMoney(r.best, currency)} · ${r.count} deal${r.count === 1 ? '' : 's'}`)
+        `乐观预测 ${formatMoney(r.best, currency)} · ${r.count} 个商机`)
     );
     tooltip.hidden = false;
     // Clamp the tip inside the chart so edge columns don't overflow it.
@@ -85,10 +85,10 @@ export function forecastChart(rows, currency, { goal = 0 } = {}) {
 
     const col = el('button.chart-col', {
       type: 'button',
-      'aria-label': `${formatMonth(r.key)}: ${formatMoney(r.weighted, currency)} weighted, `
-        + `${formatMoney(r.best, currency)} best case`
-        + (r.won ? `, ${formatMoney(r.won, currency)} already won` : '')
-        + `, ${r.count} deal${r.count === 1 ? '' : 's'}`,
+      'aria-label': `${formatMonth(r.key)}：加权预测 ${formatMoney(r.weighted, currency)}，`
+        + `乐观预测 ${formatMoney(r.best, currency)}`
+        + (r.won ? `，已赢单 ${formatMoney(r.won, currency)}` : '')
+        + `，共 ${r.count} 个商机`,
     },
       el('div.col-plot', { style: { height: `${PLOT_H}px` } },
         hasBar && el('div.col-stack', {},
@@ -97,7 +97,7 @@ export function forecastChart(rows, currency, { goal = 0 } = {}) {
         ),
         !hasBar && el('div.col-zero', { 'aria-hidden': 'true' })
       ),
-      el('div.col-month', {}, formatMonth(r.key).split(' ')[0])
+      el('div.col-month', {}, `${Number(r.key.slice(5))}月`)
     );
     col.addEventListener('pointerenter', () => showTip(col, r));
     col.addEventListener('focus', () => showTip(col, r));
@@ -109,16 +109,16 @@ export function forecastChart(rows, currency, { goal = 0 } = {}) {
   const goalLine = goal > 0 && el('div.chart-goal', {
     style: { top: `${PLOT_H - px(goal)}px` },
     role: 'img',
-    'aria-label': `Monthly goal ${formatMoney(goal, currency)}`,
-  }, el('span.chart-goal-label', {}, `Goal ${compactMoney(goal, currency)}`));
+    'aria-label': `月度目标 ${formatMoney(goal, currency)}`,
+  }, el('span.chart-goal-label', {}, `目标 ${compactMoney(goal, currency)}`));
 
   chart.append(
     el('div.chart-legend', {},
-      legendKey('weighted', 'Weighted'),
-      legendKey('upside', 'Upside to best case'),
-      rows.some((r) => r.won > 0) && legendKey('won', 'Already won'),
+      legendKey('weighted', '加权预测'),
+      legendKey('upside', '乐观冲刺空间'),
+      rows.some((r) => r.won > 0) && legendKey('won', '已赢单'),
       goal > 0 && el('span.legend-key', {},
-        el('span.legend-goal', { 'aria-hidden': 'true' }), 'Monthly goal')
+        el('span.legend-goal', { 'aria-hidden': 'true' }), '月度目标')
     ),
     el('div.chart-plot-row', {}, goalLine, cols),
     tooltip

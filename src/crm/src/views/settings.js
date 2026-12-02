@@ -33,9 +33,9 @@ import { todayISO, clamp, formatMoney, timeAgo, formatDate } from '../lib/util.j
 
 export async function confirmSignOut() {
   const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: 'Your data stays safe in your local account and will be here when you sign back in.',
-    confirmLabel: 'Sign out',
+    title: '退出登录？',
+    message: '您的数据会安全保留在本地账户中，下次登录时即可恢复查看。',
+    confirmLabel: '退出登录',
     danger: false,
   });
   if (!ok) return;
@@ -48,18 +48,18 @@ export async function confirmSignOut() {
 }
 
 const THEMES = [
-  { value: 'light', label: 'Light', icon: 'sun' },
-  { value: 'system', label: 'System', icon: 'monitor' },
-  { value: 'dark', label: 'Dark', icon: 'moon' },
+  { value: 'light', label: '浅色', icon: 'sun' },
+  { value: 'system', label: '跟随系统', icon: 'monitor' },
+  { value: 'dark', label: '深色', icon: 'moon' },
 ];
 
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR', 'JPY', 'BRL', 'CHF', 'SEK'];
+const CURRENCIES = ['CNY', 'USD', 'EUR', 'GBP', 'HKD', 'JPY', 'CAD', 'AUD', 'INR', 'BRL', 'CHF', 'SEK'];
 
 export function settingsView() {
   const root = el('div.view');
 
   /* ----- appearance ----- */
-  const themeGroup = el('div.seg-group', { role: 'group', 'aria-label': 'Theme' });
+  const themeGroup = el('div.seg-group', { role: 'group', 'aria-label': '主题外观' });
   function renderThemes() {
     clear(themeGroup);
     const current = store.settings.theme || 'system';
@@ -72,7 +72,7 @@ export function settingsView() {
         onclick: (e) => {
           applyTheme(t.value);
           store.updateSettings({ theme: t.value })
-            .catch(() => toast('Couldn’t save. Check your connection', { icon: 'wifiOff' }));
+            .catch(() => toast('保存失败，请检查网络连接', { icon: 'wifiOff' }));
           // Move the highlight in place instead of rebuilding the group -
           // a rebuild drops keyboard focus on the floor mid-interaction.
           for (const b of e.currentTarget.parentElement.children) {
@@ -87,7 +87,7 @@ export function settingsView() {
   renderThemes();
 
   const currencySelect = el('select.select', {
-    'aria-label': 'Currency',
+    'aria-label': '币种',
     onchange: async (e) => {
       const saved = store.updateSettings({ currency: e.target.value });
       // The goal field spells the currency out beside the number; it has to
@@ -96,10 +96,10 @@ export function settingsView() {
       try {
         await saved;
       } catch {
-        toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+        toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
         return;
       }
-      toast('Currency updated');
+      toast('币种已更新');
     },
   }, CURRENCIES.map((c) => el('option', { value: c, selected: c === store.settings.currency }, c)));
 
@@ -130,7 +130,7 @@ export function settingsView() {
       if (message) toast(typeof message === 'function' ? message(moved) : message);
     } catch {
       renderStageRows(focus);
-      toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -139,10 +139,10 @@ export function settingsView() {
     return new Promise((resolve) => {
       let picked = null;
       const modal = openModal({
-        title: `Remove ${stage.label}?`,
+        title: `移除阶段「${stage.label}」？`,
         content: el('div', {},
           el('p.confirm-message', {},
-            `${count} deal${count === 1 ? '' : 's'} sit${count === 1 ? 's' : ''} in this stage. Choose the stage to move ${count === 1 ? 'it' : 'them'} to.`),
+            `当前有 ${count} 个商机处于该阶段，请选择将它们迁移至哪个阶段。`),
           el('div.settings-list', {}, targets.map((t) => el('button.settings-row', {
             type: 'button',
             onclick: () => { picked = t.id; modal.close(); },
@@ -168,7 +168,7 @@ export function settingsView() {
 
       const name = el('input.input.stage-name-input', {
         type: 'text', value: s.label, maxlength: 40, autocomplete: 'off',
-        'aria-label': `Stage ${i + 1} name`,
+        'aria-label': `第 ${i + 1} 阶段名称`,
         onchange: () => {
           const label = name.value.trim();
           if (!label || label === s.label) { name.value = s.label; return; }
@@ -187,20 +187,20 @@ export function settingsView() {
         // then stored exactly as typed. Same trade the deal form's
         // confidence percent already makes.
         type: 'number', min: '0', max: '100', step: '1', value: String(pct),
-        'aria-label': `${s.label} win probability, percent`,
+        'aria-label': `${s.label}赢单概率（百分比）`,
         onchange: async () => {
           const v = clamp(Math.round(Number(prob.value) || 0), 0, 100);
           prob.value = String(v);
           await store.updateSettings({
             stageProbabilities: { ...store.settings.stageProbabilities, [s.id]: v / 100 },
-          }).catch(() => toast('Couldn’t save. Check your connection', { icon: 'wifiOff' }));
+          }).catch(() => toast('保存失败，请检查网络连接', { icon: 'wifiOff' }));
         },
       });
 
       const move = (dir) => el(`button.icon-btn.stage-move.stage-move-${dir > 0 ? 'down' : 'up'}`, {
         type: 'button',
         html: icon(dir > 0 ? 'chevD' : 'chevU', 17, 2.2),
-        'aria-label': `Move ${s.label} ${dir > 0 ? 'later' : 'earlier'}`,
+        'aria-label': `将「${s.label}」${dir > 0 ? '后移' : '前移'}`,
         disabled: dir > 0 ? i === open.length - 1 : i === 0,
         onclick: () => {
           const list = currentOpen();
@@ -221,9 +221,9 @@ export function settingsView() {
       const remove = el('button.icon-btn.stage-remove', {
         type: 'button',
         html: icon('trash', 16, 2),
-        'aria-label': `Remove stage ${s.label}`,
+        'aria-label': `移除阶段 ${s.label}`,
         disabled: open.length <= 1,
-        title: open.length <= 1 ? 'A pipeline needs at least one open stage' : null,
+        title: open.length <= 1 ? '销售漏斗至少需要保留一个进行中阶段' : null,
         onclick: async () => {
           const held = store.deals.filter((d) => d.stage === s.id);
           const targets = open.filter((o) => o.id !== s.id);
@@ -234,17 +234,17 @@ export function settingsView() {
             remap = { [s.id]: to };
           } else {
             const ok = await confirmDialog({
-              title: `Remove ${s.label}?`,
-              message: 'No deals are in this stage, so nothing moves. You can add it back later.',
-              confirmLabel: 'Remove stage',
+              title: `移除「${s.label}」？`,
+              message: '当前没有商机处于该阶段，不会影响现有数据。您随时可以重新添加。',
+              confirmLabel: '移除阶段',
             });
             if (!ok) return;
           }
           await saveStages(targets, {
             remap,
             message: (moved) => moved
-              ? `${s.label} removed · ${moved} deal${moved === 1 ? '' : 's'} moved`
-              : `${s.label} removed`,
+              ? `已移除「${s.label}」· ${moved} 个商机已迁移`
+              : `已移除「${s.label}」`,
           });
         },
       });
@@ -278,31 +278,31 @@ export function settingsView() {
         type: 'button',
         html: icon('plus', 14, 2.2),
         disabled: atCap,
-        title: atCap ? `A board holds at most ${MAX_OPEN_STAGES} open stages` : null,
+        title: atCap ? `最多支持 ${MAX_OPEN_STAGES} 个进行中阶段` : null,
         onclick: () => {
           const list = currentOpen();
-          const label = 'New stage';
+          const label = '新阶段';
           const id = makeStageId(label, new Set(list.map((x) => x.id)));
           list.push({ id, label, probability: 0.5 });
           // Land the caret in the new name so it can be typed over at once.
           saveStages(list, { focus: { id, control: '.stage-name-input', select: true } });
         },
-      }, ' Add stage'),
+      }, ' 添加阶段'),
       el('button.btn.btn-ghost.btn-sm', {
         type: 'button',
         html: icon('reset', 14, 2),
         onclick: async () => {
           const ok = await confirmDialog({
-            title: 'Reset stages?',
-            message: 'The default funnel (New, Qualified, Proposal, Negotiation) and default win probabilities come back. Deals in stages that no longer exist move to the first stage.',
-            confirmLabel: 'Reset stages',
+            title: '重置销售阶段？',
+            message: '将恢复默认漏斗阶段（初步接触、需求确认、方案报价、商务谈判）及默认赢单概率。处于已删除阶段的商机将移至第一个阶段。',
+            confirmLabel: '重置阶段',
             danger: false,
           });
           if (!ok) return;
           await store.updateSettings({ stageProbabilities: {} }).catch(() => {});
-          await saveStages(null, { message: 'Stages reset to defaults' });
+          await saveStages(null, { message: '已重置为默认销售阶段' });
         },
-      }, ' Reset to defaults')
+      }, ' 恢复默认')
     ));
 
     if (focus) {
@@ -325,7 +325,7 @@ export function settingsView() {
      One record type is edited at a time, because a founder adds a field
      while thinking about one kind of record. */
   let fieldKind = CUSTOM_KINDS[0].key;
-  const fieldKindGroup = el('div.seg-group', { role: 'group', 'aria-label': 'Fields for' });
+  const fieldKindGroup = el('div.seg-group', { role: 'group', 'aria-label': '选择记录类型' });
   const fieldRows = el('div.stage-edit-list.field-edit-list');
 
   /** The current definitions as a fresh, mutable copy. */
@@ -349,8 +349,8 @@ export function settingsView() {
       // The store refuses a type change it can't make without losing a
       // value; anything else is the connection.
       toast(err.message === 'custom-field-type'
-        ? 'Some records hold a value that can’t be read as that type'
-        : 'Couldn’t save. Check your connection',
+        ? '部分记录中的值无法转换为该字段类型'
+        : '保存失败，请检查网络连接',
       { icon: err.message === 'custom-field-type' ? 'alert' : 'wifiOff' });
     }
   }
@@ -382,7 +382,7 @@ export function settingsView() {
     fields.forEach((field, i) => {
       const name = el('input.input.field-name-input', {
         type: 'text', value: field.name, maxlength: MAX_FIELD_NAME, autocomplete: 'off',
-        'aria-label': `Field ${i + 1} name`,
+        'aria-label': `第 ${i + 1} 个字段名称`,
         onchange: () => {
           const label = name.value.trim();
           if (!label || label === field.name) { name.value = field.name; return; }
@@ -393,7 +393,7 @@ export function settingsView() {
       });
 
       const type = el('select.select.field-type-select', {
-        'aria-label': `${field.name} type`,
+        'aria-label': `${field.name} 字段类型`,
         onchange: async () => {
           const next = type.value;
           if (next === field.type) return;
@@ -404,9 +404,9 @@ export function settingsView() {
             type.value = field.type;
             const n = report.blocked.length;
             await confirmDialog({
-              title: `Can’t make ${field.name} a ${fieldTypeInfo(next).label} field`,
-              message: `${n} ${n === 1 ? kind.one : kind.label.toLowerCase()} hold${n === 1 ? 's' : ''} a value that isn’t ${fieldTypeInfo(next).noun}, and changing the type would throw ${n === 1 ? 'it' : 'them'} away. Clear or fix those values first.`,
-              confirmLabel: 'Got it',
+              title: `无法将“${field.name}”更改为${fieldTypeInfo(next).label}类型`,
+              message: `有 ${n} 条${kind.label}记录的值无法识别为${fieldTypeInfo(next).noun}，直接更改会丢失这些数据。请先清空或修正这些记录中的值。`,
+              confirmLabel: '知道了',
               danger: false,
               cancelLabel: null,
             });
@@ -414,9 +414,9 @@ export function settingsView() {
           }
           if (report.total) {
             const ok = await confirmDialog({
-              title: `Change ${field.name} to ${fieldTypeInfo(next).label}?`,
-              message: `${report.total} stored value${report.total === 1 ? '' : 's'} will be converted.`,
-              confirmLabel: 'Change type',
+              title: `将“${field.name}”更改为${fieldTypeInfo(next).label}类型？`,
+              message: `将有 ${report.total} 条已保存的记录值随之转换。`,
+              confirmLabel: '确认更改',
               danger: false,
             });
             if (!ok) { type.value = field.type; return; }
@@ -433,7 +433,7 @@ export function settingsView() {
       const move = (dir) => el(`button.icon-btn.stage-move.stage-move-${dir > 0 ? 'down' : 'up'}`, {
         type: 'button',
         html: icon(dir > 0 ? 'chevD' : 'chevU', 17, 2.2),
-        'aria-label': `Move ${field.name} ${dir > 0 ? 'later' : 'earlier'}`,
+        'aria-label': `将 ${field.name} ${dir > 0 ? '下移' : '上移'}`,
         disabled: dir > 0 ? i === fields.length - 1 : i === 0,
         onclick: () => {
           const list = currentFields();
@@ -451,29 +451,29 @@ export function settingsView() {
       const remove = el('button.icon-btn.stage-remove', {
         type: 'button',
         html: icon('trash', 16, 2),
-        'aria-label': `Remove field ${field.name}`,
+        'aria-label': `删除字段 ${field.name}`,
         onclick: async () => {
           const n = valueCount(field);
           const ok = await confirmDialog({
-            title: `Remove ${field.name}?`,
+            title: `删除字段“${field.name}”？`,
             message: n
-              ? `${n} ${n === 1 ? kind.one : kind.label.toLowerCase()} ${n === 1 ? 'has' : 'have'} a value in this field, and ${n === 1 ? 'it goes' : 'they go'} with it. This can’t be undone.`
-              : 'No records have a value in this field, so nothing else changes. You can add it back later.',
-            confirmLabel: 'Remove field',
+              ? `有 ${n} 条${kind.label}记录在该字段存有数据，删除字段后这些数据也将一并移除且不可恢复。`
+              : '目前没有记录使用该字段，删除不会影响其他数据。您随时可以重新添加。',
+            confirmLabel: '删除字段',
           });
           if (!ok) return;
           await saveFields(fields.filter((f) => f.id !== field.id), {
             message: (result) => (result.removed
-              ? `${field.name} removed · ${result.removed} value${result.removed === 1 ? '' : 's'} deleted`
-              : `${field.name} removed`),
+              ? `已删除“${field.name}” · 同时清除了 ${result.removed} 条字段值`
+              : `已删除“${field.name}”`),
           });
         },
       });
 
       const optionsInput = hasOptions(field.type) && el('input.input.field-options-input', {
         type: 'text', value: (field.options || []).join(', '), autocomplete: 'off',
-        placeholder: 'e.g. Strong, Medium, Weak',
-        'aria-label': `${field.name} choices, comma separated`,
+        placeholder: '例如：高意向, 中意向, 待观察',
+        'aria-label': `${field.name} 的选项列表（英文逗号分隔）`,
         onchange: () => {
           const list = currentFields();
           list[i].options = optionsInput.value.split(',')
@@ -493,16 +493,16 @@ export function settingsView() {
         el('div.stage-edit-controls', {}, move(-1), move(1), remove),
         optionsInput && el('div.field-edit-options', {},
           optionsInput,
-          el('span.field-hint', {}, 'Choices, separated by commas.')
+          el('span.field-hint', {}, '多个选项请用英文逗号分隔。')
         ),
         n > 0 && el('span.field-edit-note', {},
-          `${n} ${n === 1 ? kind.one : kind.label.toLowerCase()} with a value`)
+          `${n} 条${kind.label}已填写该字段`)
       ));
     });
 
     if (!fields.length) {
       fieldRows.append(el('p.card-empty', {},
-        `No extra fields on ${kind.label.toLowerCase()} yet. Add one for whatever this business tracks that the built-in fields don’t.`));
+        `${kind.label}暂无自定义字段。您可以添加业务所需的额外字段，来补充内置字段未覆盖的信息。`));
     }
 
     const atCap = fields.length >= MAX_CUSTOM_FIELDS;
@@ -511,7 +511,7 @@ export function settingsView() {
         type: 'button',
         html: icon('plus', 14, 2.2),
         disabled: atCap,
-        title: atCap ? `At most ${MAX_CUSTOM_FIELDS} fields per record type` : null,
+        title: atCap ? `每种记录类型最多支持 ${MAX_CUSTOM_FIELDS} 个自定义字段` : null,
         onclick: () => {
           const field = blankField(new Set(fields.map((f) => f.id)));
           // Land the caret in the new name so it can be typed over at once.
@@ -519,7 +519,7 @@ export function settingsView() {
             focus: { id: field.id, control: '.field-name-input', select: true },
           });
         },
-      }, ' Add field')
+      }, ' 添加字段')
     ));
 
     if (focus) {
@@ -560,7 +560,7 @@ export function settingsView() {
           try {
             await store.updateSettings({ notifications: false });
           } catch {
-            toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+            toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           }
           renderNotify();
           return;
@@ -569,8 +569,8 @@ export function settingsView() {
         if (result !== 'granted') {
           renderNotify();
           toast(result === 'denied'
-            ? 'Your browser is blocking notifications for this site'
-            : 'Notifications weren’t enabled', { icon: 'alert' });
+            ? '您的浏览器已拦截本站的通知权限'
+            : '未能开启桌面通知', { icon: 'alert' });
           return;
         }
         // The success message is reserved for a save that actually
@@ -580,22 +580,22 @@ export function settingsView() {
           await store.updateSettings({ notifications: true });
         } catch {
           renderNotify();
-          toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         renderNotify();
-        toast('Reminders on. You’ll get a nudge while the app is open', { icon: 'check' });
+        toast('提醒已开启，应用打开期间将按时向您推送提醒', { icon: 'check' });
       },
     }, el('span.switch-knob', { 'aria-hidden': 'true' }));
 
     notifyRow.append(el('div.switch-row', {},
       el('div.grow.min0', {},
-        el('label.title', { for: 'notify-switch' }, 'Browser notifications'),
+        el('label.title', { for: 'notify-switch' }, '浏览器桌面通知'),
         el('div.sub', {}, unsupported
-          ? 'This browser doesn’t support notifications.'
+          ? '当前浏览器不支持桌面通知功能。'
           : blocked
-            ? 'Blocked for this site. Allow notifications in your browser settings first.'
-            : 'A summary the first time you open the app each day, plus a nudge when a timed follow-up comes due.')
+            ? '本站的通知权限已被拦截，请先在浏览器设置中允许通知。'
+            : '每天首次打开应用时发送待办摘要，并在定时跟进任务到期时发出提醒。')
       ),
       toggle
     ));
@@ -619,15 +619,15 @@ export function settingsView() {
         try {
           await store.updateSettings({ nextStepNudges: !on });
         } catch {
-          toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
         }
         renderNudges();
       },
     }, el('span.switch-knob', { 'aria-hidden': 'true' }));
     nudgeRow.append(el('div.switch-row', {},
       el('div.grow.min0', {},
-        el('label.title', { for: 'nudge-switch' }, 'Next-step nudges'),
-        el('div.sub', {}, 'After you complete a follow-up, log an activity, or move a deal, offer to schedule the next one when nothing else is booked.')
+        el('label.title', { for: 'nudge-switch' }, '下一步跟进提示'),
+        el('div.sub', {}, '当您完成跟进任务、记录动态或推进商机阶段后，若该客户暂无后续计划，系统会主动提示安排下一步。')
       ),
       toggle
     ));
@@ -656,7 +656,7 @@ export function settingsView() {
         try {
           await store.updateSettings({ aiAssist: !on });
         } catch {
-          toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
         }
         renderAI();
       },
@@ -664,16 +664,16 @@ export function settingsView() {
 
     aiRow.append(el('div.switch-row', {},
       el('div.grow.min0', {},
-        el('label.title', { for: 'ai-switch' }, 'AI assist'),
+        el('label.title', { for: 'ai-switch' }, 'AI 智能辅助'),
         el('div.sub', {}, available
-          ? 'Adds three buttons: read pasted text into a new lead or company, draft an email, and catch up on a long history. Each one is a button you press, the result lands in a field you can edit, and nothing is saved on its own.'
-          : 'This local session doesn’t offer AI, so the assist buttons stay hidden.')
+          ? '提供三项快捷功能：从粘贴文本自动识别填充线索/公司信息、AI 起草邮件正文、AI 速览长历史动态。所有操作均由您主动点击触发，生成内容可供编辑，不会自动保存。'
+          : '当前本地会话暂不支持 AI 引擎，相关辅助按钮已隐藏。')
       ),
       toggle
     ));
     if (available) {
       aiRow.append(el('p.settings-note.mt-sm', {},
-        'When you press one, the record you pressed it on - and nothing else - is sent to local AI for that one request. Turn this off and the app never contacts a model.'));
+        '仅在您主动点击辅助按钮时，当前这一条记录的必要上下文才会发送至本地 AI 引擎处理。关闭此开关后，应用将完全不会调用任何模型。'));
     }
     if (hadFocus && !toggle.disabled) toggle.focus();
   }
@@ -690,14 +690,14 @@ export function settingsView() {
         const v = clamp(Math.round(Number(input.value) || 0), 0, 365);
         input.value = String(v);
         await store.updateSettings({ [key]: v })
-          .catch(() => toast('Couldn’t save. Check your connection', { icon: 'wifiOff' }));
+          .catch(() => toast('保存失败，请检查网络连接', { icon: 'wifiOff' }));
       },
     });
     settingsFields.push(() => { input.value = String(store.settings[key] ?? fallback); });
     return el('div.threshold-field', {},
       el('label.field-label.grow', { for: id }, label),
       input,
-      el('span.prob-unit', {}, 'days'),
+      el('span.prob-unit', {}, '天'),
       el('span.field-hint', {}, hint)
     );
   }
@@ -711,17 +711,17 @@ export function settingsView() {
     type: 'number', min: '0', step: '1', inputmode: 'decimal',
     value: store.settings.revenueGoal ? String(store.settings.revenueGoal) : '',
     placeholder: '0',
-    'aria-label': `Monthly revenue goal in ${store.settings.currency}`,
+    'aria-label': `月度营收目标（${store.settings.currency}）`,
     onchange: async () => {
       const v = Math.max(0, Math.round(Number(goalInput.value) || 0));
       goalInput.value = v ? String(v) : '';
       try {
         await store.updateSettings({ revenueGoal: v });
       } catch {
-        toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+        toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
         return;
       }
-      toast(v ? `Goal set to ${formatMoney(v, store.settings.currency)}` : 'Goal cleared');
+      toast(v ? `月度目标已设为 ${formatMoney(v, store.settings.currency)}` : '月度目标已清除');
     },
   });
 
@@ -745,7 +745,7 @@ export function settingsView() {
         try {
           await store.updateSettings({ touchTargets: next });
         } catch {
-          toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         syncTouchHint();
@@ -761,9 +761,9 @@ export function settingsView() {
   function touchTotalField() {
     const { id, input } = touchInput('all');
     return el('div.threshold-field', {},
-      el('label.field-label.grow', { for: id }, 'Touches of any kind'),
+      el('label.field-label.grow', { for: id }, '任意类型触达总数'),
       input,
-      el('span.prob-unit', {}, 'a week')
+      el('span.prob-unit', {}, '次/周')
     );
   }
 
@@ -773,7 +773,7 @@ export function settingsView() {
     return el('div.touch-types', {}, ACTIVITY_TYPES.map((t) => {
       const { id, input } = touchInput(t.value);
       return el('div.touch-type', {},
-        el('label.field-label', { for: id }, `${t.label}s`),
+        el('label.field-label', { for: id }, `${t.label}`),
         input
       );
     }));
@@ -784,19 +784,19 @@ export function settingsView() {
     const total = touchTarget(store.settings.touchTargets);
     const targets = normalizeTouchTargets(store.settings.touchTargets);
     const perType = ACTIVITY_TYPES.filter((t) => targets[t.value] > 0)
-      .map((t) => `${targets[t.value]} ${t.label.toLowerCase()}${targets[t.value] === 1 ? '' : 's'}`);
+      .map((t) => `${targets[t.value]} 次${t.label}`);
     touchHint.textContent = total
-      ? `Aiming at ${total} touch${total === 1 ? '' : 'es'} a week`
-        + (perType.length ? ` · ${perType.join(', ')}` : '')
-        + (targets.all && perType.length ? ' (the overall figure is the one measured)' : '')
-      : 'No target set. The dashboard and the activity log show one once you set a number here.';
+      ? `每周目标：${total} 次跟进触达`
+        + (perType.length ? ` · ${perType.join('、')}` : '')
+        + (targets.all && perType.length ? '（以总目标数为准）' : '')
+      : '未设置目标。设置后将在“首页概览”和“动态记录”中显示本周进度。';
   }
   syncTouchHint();
   touchInputs.push(syncTouchHint);
 
   function syncCurrencyLabels() {
     goalCurrency.textContent = store.settings.currency;
-    goalInput.setAttribute('aria-label', `Monthly revenue goal in ${store.settings.currency}`);
+    goalInput.setAttribute('aria-label', `月度营收目标（${store.settings.currency}）`);
   }
 
   settingsFields.push(() => {
@@ -858,7 +858,7 @@ export function settingsView() {
     clear(templatesList);
     if (!store.templates.length) {
       templatesList.append(el('p.card-empty', {},
-        'The emails you send on repeat (cold intro, recap, check-in), written once and filled from the record you send them from.'));
+        '把常用的开发信、会议纪要或回访邮件保存为模板，发送时会自动填入客户与商机信息。'));
       return;
     }
     templatesList.append(el('div.settings-list', {},
@@ -866,27 +866,27 @@ export function settingsView() {
         el('div.settings-row.static', {},
           el('span.row-ic', { html: icon('mail', 20, 1.8) }),
           el('div.grow.min0', {},
-            el('div.title', {}, t.name || 'Untitled'),
+            el('div.title', {}, t.name || '未命名模板'),
             t.subject && el('div.sub', {}, t.subject)
           ),
           el('button.icon-btn', {
             html: icon('pencil', 16, 2),
-            'aria-label': `Edit template ${t.name}`,
+            'aria-label': `编辑模板 ${t.name}`,
             onclick: () => openTemplateForm(t, { onSaved: renderTemplates }),
           }),
           el('button.icon-btn', {
             html: icon('trash', 16, 2),
-            'aria-label': `Delete template ${t.name}`,
+            'aria-label': `删除模板 ${t.name}`,
             onclick: async () => {
               const ok = await confirmDialog({
-                title: `Delete “${t.name}”?`,
-                message: 'The template goes to Recently deleted for 30 days. Emails already logged stay.',
+                title: `删除“${t.name}”？`,
+                message: '模板将移至“最近删除”保留 30 天，已记录的邮件动态不受影响。',
               });
               if (!ok) return;
               try {
-                deletedToast('Template deleted', await store.deleteTemplate(t.id));
+                deletedToast('模板已删除', await store.deleteTemplate(t.id));
               } catch {
-                toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+                toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
               }
               renderTemplates();
             },
@@ -901,7 +901,7 @@ export function settingsView() {
   const newPlaybookBtn = el('button.btn.btn-ghost.btn-sm', {
     html: icon('plus', 14, 2.2),
     onclick: () => openPlaybookForm(null, { onSaved: renderPlaybooks }),
-  }, ' New');
+  }, ' 新建');
   const renderPlaybooks = () => refocusList(playbooksList, buildPlaybooks);
   function buildPlaybooks() {
     clear(playbooksList);
@@ -910,10 +910,10 @@ export function settingsView() {
     // itself on every render rather than at page build time.
     newPlaybookBtn.disabled = books.length >= MAX_PLAYBOOKS;
     newPlaybookBtn.title = newPlaybookBtn.disabled
-      ? `At most ${MAX_PLAYBOOKS} playbooks` : null;
+      ? `最多支持 ${MAX_PLAYBOOKS} 个跟进流程` : null;
     if (!books.length) {
       playbooksList.append(el('p.card-empty', {},
-        'No playbooks yet. Save the steps you run after a demo - recap the same day, nudge in three days, check in after two weeks - and apply them to a lead or deal in one click.'));
+        '暂无跟进流程。将常用的销售跟进节奏保存为标准流程（如：演示当天发纪要、3 天后跟进、2 周后回访），即可在客户或商机页一键生成整套待办。'));
       return;
     }
     const stages = store.stages();
@@ -924,11 +924,11 @@ export function settingsView() {
         el('div.grow.min0', {},
           el('div.title', {}, book.name),
           el('div.sub', {}, playbookSummary(book)
-            + (stage ? ` · offered on ${stage.label}` : ''))
+            + (stage ? ` · 进入「${stage.label}」时提示` : ''))
         ),
         el('button.icon-btn', {
           html: icon('pencil', 16, 2),
-          'aria-label': `Edit playbook ${book.name}`,
+          'aria-label': `编辑流程 ${book.name}`,
           onclick: () => openPlaybookForm(book, { onSaved: renderPlaybooks }),
         })
       );
@@ -939,27 +939,27 @@ export function settingsView() {
   /* ----- tags ----- */
   const tagsList = el('div');
   const renderTags = (renamedTo = null) =>
-    refocusList(tagsList, buildTags, renamedTo && `Rename tag ${renamedTo}`);
+    refocusList(tagsList, buildTags, renamedTo && `重命名标签 ${renamedTo}`);
   function buildTags() {
     clear(tagsList);
     const all = store.allTags();
     if (!all.length) {
       tagsList.append(el('p.card-empty', {},
-        'No tags yet. Add them on a lead, company, or deal to slice your book any way a fixed field can’t.'));
+        '暂无标签。在线索、公司或商机上添加标签后，可在此统一重命名或清理。'));
       return;
     }
     tagsList.append(el('div.settings-list', {}, all.map((t) => {
       const name = el('input.input.tag-name-input', {
         type: 'text', value: t.name, maxlength: 40, autocomplete: 'off',
-        'aria-label': `Rename tag ${t.name}`,
+        'aria-label': `重命名标签 ${t.name}`,
         onchange: async () => {
           const next = name.value.trim();
           if (!next || next === t.name) { name.value = t.name; return; }
           try {
             const n = await store.renameTag(t.name, next);
-            toast(`Tag renamed on ${n} record${n === 1 ? '' : 's'}`);
+            toast(`已更新 ${n} 条记录上的标签`);
           } catch {
-            toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+            toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           }
           renderTags(next);
         },
@@ -968,23 +968,23 @@ export function settingsView() {
         el('span.row-ic', { html: icon('tag', 18, 2) }),
         el('div.grow.min0', {},
           name,
-          el('div.sub', {}, `${t.count} record${t.count === 1 ? '' : 's'}`)
+          el('div.sub', {}, `${t.count} 条记录`)
         ),
         el('button.icon-btn', {
           html: icon('trash', 16, 2),
-          'aria-label': `Delete tag ${t.name}`,
+          'aria-label': `删除标签 ${t.name}`,
           onclick: async () => {
             const ok = await confirmDialog({
-              title: `Delete the tag “${t.name}”?`,
-              message: `It comes off ${t.count} record${t.count === 1 ? '' : 's'}. The records themselves stay exactly as they are.`,
-              confirmLabel: 'Delete tag',
+              title: `删除标签“${t.name}”？`,
+              message: `将从 ${t.count} 条记录中移除该标签，记录本身的数据不受影响。`,
+              confirmLabel: '删除标签',
             });
             if (!ok) return;
             try {
               await store.deleteTag(t.name);
-              toast('Tag deleted', { icon: 'trash' });
+              toast('标签已删除', { icon: 'trash' });
             } catch {
-              toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+              toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
             }
             renderTags();
           },
@@ -1001,16 +1001,16 @@ export function settingsView() {
     try {
       await store.restoreBackup();
       syncSettingsUI();
-      toast('Previous data restored', { icon: 'undo' });
+      toast('已恢复之前的数据', { icon: 'undo' });
     } catch {
-      toast('Couldn’t restore. Check your connection', { icon: 'wifiOff' });
+      toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
   function exportData() {
     downloadFile(`crm-export-${todayISO()}.json`,
       JSON.stringify(store.exportAll(), null, 2), 'application/json');
-    toast('Export downloaded', { icon: 'fileDown' });
+    toast('导出文件已下载', { icon: 'fileDown' });
   }
 
   function importData() {
@@ -1019,13 +1019,13 @@ export function settingsView() {
       try {
         data = JSON.parse(await file.text());
       } catch {
-        toast('That file isn’t valid JSON', { icon: 'alert' });
+        toast('该文件不是有效的 JSON 格式', { icon: 'alert' });
         return;
       }
       const ok = await confirmDialog({
-        title: 'Replace everything?',
-        message: 'Importing replaces all current leads, companies, deals, follow-ups, and history with the file’s contents. A snapshot of what you have now is kept, so this is reversible.',
-        confirmLabel: 'Import and replace',
+        title: '覆盖当前所有数据？',
+        message: '导入将使用文件中的内容替换当前所有线索、企业客户、商机、跟进任务与动态记录。导入前会自动保留一份当前数据快照，支持随时撤销恢复。',
+        confirmLabel: '导入并覆盖',
       });
       if (!ok) return;
       const hadData = store.hasData();
@@ -1035,23 +1035,23 @@ export function settingsView() {
         // the app and this view now rather than on the next full reload.
         syncSettingsUI();
         // The snapshot taken inside importAll makes this reversible.
-        toast('Import complete', {
+        toast('导入完成', {
           icon: 'fileUp',
-          action: hadData && { label: 'Undo', onClick: undoBulk },
+          action: hadData && { label: '撤销', onClick: undoBulk },
         });
       } catch (err) {
         console.error(err);
-        toast(err.message === 'Not a CRM export file'
-          ? 'That file isn’t a CRM export' : 'Import failed. Check your connection', { icon: 'alert' });
+        toast(err.message === '不是有效的 CRM 导出文件'
+          ? '该文件不是有效的 CRM 导出文件' : '导入失败，请检查网络连接', { icon: 'alert' });
       }
     });
   }
 
   async function loadSample() {
     const ok = await confirmDialog({
-      title: 'Load sample data?',
-      message: 'Your current data is replaced with a demo pipeline you can explore. A snapshot is kept first, so you can bring your data back.',
-      confirmLabel: 'Load sample data',
+      title: '加载示例数据？',
+      message: '当前数据将被替换为一套可供体验的演示数据。替换前会自动保留当前数据快照，您可以随时恢复。',
+      confirmLabel: '加载示例数据',
       danger: store.contacts.length > 0 || store.deals.length > 0,
     });
     if (!ok) return;
@@ -1059,20 +1059,20 @@ export function settingsView() {
     try {
       await store.importAll(sampleDataset(store), { reason: 'sample' });
       syncSettingsUI();
-      toast('Sample data loaded', {
+      toast('示例数据已加载', {
         icon: 'sparkle',
-        action: hadData && { label: 'Undo', onClick: undoBulk },
+        action: hadData && { label: '撤销', onClick: undoBulk },
       });
     } catch {
-      toast('Couldn’t load sample data. Check your connection', { icon: 'wifiOff' });
+      toast('加载示例数据失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
   async function eraseAll() {
     const ok = await confirmDialog({
-      title: 'Erase all data?',
-      message: 'Every lead, company, deal, follow-up, and activity is removed from your local account. A one-slot snapshot is kept so you can undo it from here - nothing else is.',
-      confirmLabel: 'Erase everything',
+      title: '清空所有数据？',
+      message: '此操作将清除当前本地账户中的所有线索、企业客户、商机、跟进任务与动态记录。系统会保留一份快照供您在此页面撤销恢复。',
+      confirmLabel: '全部清空',
     });
     if (!ok) return;
     const hadData = store.hasData();
@@ -1084,13 +1084,13 @@ export function settingsView() {
       }, { reason: 'erase' });
       await store.emptyTrash();
       syncSettingsUI();
-      toast('All data erased', {
+      toast('所有数据已清空', {
         icon: 'trash',
-        action: hadData && { label: 'Undo', onClick: undoBulk },
+        action: hadData && { label: '撤销', onClick: undoBulk },
       });
       location.hash = '#/';
     } catch {
-      toast('Couldn’t erase. Check your connection', { icon: 'wifiOff' });
+      toast('清空失败，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -1114,8 +1114,8 @@ export function settingsView() {
     if (!pending.length) {
       syncRow.append(el('p.card-empty', {},
         store.offline.offline
-          ? 'Working offline. Everything you have changed is already in your cloud; anything you change now is kept here and sent when it answers.'
-          : 'Everything is in local storage. Changes made offline wait here until it answers.'));
+          ? '当前处于离线模式。之前的更改已保存在存储中，您现在做的修改会暂存本地并在恢复连接后自动同步。'
+          : '所有数据均已保存在本地存储中。离线期间的修改会暂存于此，待连接恢复后同步。'));
       return;
     }
     syncRow.append(el('div.settings-list', {},
@@ -1124,8 +1124,8 @@ export function settingsView() {
         el('div.grow.min0', {},
           el('div.title', {}, kvLabel(row.key)),
           el('div.sub', {}, row.conflict
-            ? 'Also changed somewhere else - needs a decision'
-            : `Saved on this device ${timeAgo(row.at)}`)
+            ? '另一处也发生了变更 — 需要您确认'
+            : `于 ${timeAgo(row.at)} 保存在此设备`)
         )
       ))
     ),
@@ -1134,7 +1134,7 @@ export function settingsView() {
         type: 'button',
         html: icon(conflicts.length ? 'alert' : 'upload', 14, 2),
         onclick: openOfflineSheet,
-      }, conflicts.length ? ' Review' : ' Try again now')
+      }, conflicts.length ? ' 查看冲突' : ' 立即重试')
     ));
   }
   renderSync();
@@ -1149,27 +1149,27 @@ export function settingsView() {
     try {
       data = await readBackup(b.path);
     } catch {
-      toast('Couldn’t read that backup. Check your connection', { icon: 'wifiOff' });
+      toast('无法读取该备份，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
     const ok = await confirmDialog({
-      title: 'Restore this backup?',
-      message: `Everything is replaced with the backup from ${formatDate(todayISO(new Date(b.at)), { year: 'always' })}. A snapshot of what you have now is kept first, so the restore itself is reversible.`,
-      confirmLabel: 'Restore backup',
+      title: '恢复此备份？',
+      message: `将使用 ${formatDate(todayISO(new Date(b.at)), { year: 'always' })} 的备份替换当前所有数据。恢复前会自动保留当前数据快照，支持随时撤销。`,
+      confirmLabel: '恢复备份',
     });
     if (!ok) return;
     const hadData = store.hasData();
     try {
       await store.importAll(data, { reason: 'cloud-backup' });
       syncSettingsUI();
-      toast('Backup restored', {
+      toast('备份已恢复', {
         icon: 'undo',
-        action: hadData && { label: 'Undo', onClick: undoBulk },
+        action: hadData && { label: '撤销', onClick: undoBulk },
       });
     } catch (err) {
       console.error(err);
-      toast(err.message === 'Not a CRM export file'
-        ? 'That file isn’t a CRM backup' : 'Restore failed. Check your connection', { icon: 'alert' });
+      toast(err.message === '不是有效的 CRM 导出文件'
+        ? '该文件不是有效的 CRM 备份' : '恢复失败，请检查网络连接', { icon: 'alert' });
     }
   }
 
@@ -1177,9 +1177,9 @@ export function settingsView() {
     btn.disabled = true;
     try {
       await writeBackup(store);
-      toast('Backed up to local storage', { icon: 'check' });
+      toast('已备份至本地存储', { icon: 'check' });
     } catch {
-      toast('Backup failed. Check your connection', { icon: 'wifiOff' });
+      toast('备份失败，请检查网络连接', { icon: 'wifiOff' });
     }
     btn.disabled = false;
     renderCloudBackups();
@@ -1191,7 +1191,7 @@ export function settingsView() {
     // a slow connection it stood blank and read as "no backups" - the one
     // wrong answer to give about the copies that exist to be relied on.
     clear(cloudBackups);
-    cloudBackups.append(el('p.card-empty', {}, 'Checking your backups folder…'));
+    cloudBackups.append(el('p.card-empty', {}, '正在检查备份目录…'));
     let backups;
     try {
       backups = await listBackups();
@@ -1201,17 +1201,17 @@ export function settingsView() {
     clear(cloudBackups);
     if (backups === null) {
       cloudBackups.append(el('p.card-empty', {},
-        'Couldn’t reach your backups folder. Check your connection.'));
+        '无法访问备份目录，请检查网络连接。'));
       return;
     }
     if (!backups.length) {
       cloudBackups.append(el('p.card-empty', {},
-        'No backups yet. One is written automatically when you open the app, or make one now.'));
+        '暂无备份。打开应用时会自动创建备份，您也可以立即手动备份。'));
       return;
     }
     cloudBackups.append(
       el('div.settings-body', {},
-        el('p.settings-note', {}, `Last automatic backup: ${timeAgo(backups[0].at)}.`)
+        el('p.settings-note', {}, `最近一次自动备份：${timeAgo(backups[0].at)}。`)
       ),
       el('div.settings-list', {}, backups.map((b) => el('div.settings-row.static', {},
         el('span.row-ic', { html: icon('fileDown', 20, 1.8) }),
@@ -1221,21 +1221,21 @@ export function settingsView() {
         ),
         el('button.icon-btn', {
           html: icon('download', 16, 2),
-          'aria-label': `Download backup from ${timeAgo(b.at)}`,
+          'aria-label': `下载 ${timeAgo(b.at)} 的备份`,
           onclick: async () => {
             try {
               const data = await readBackup(b.path);
               downloadFile(b.name, JSON.stringify(data, null, 2), 'application/json');
-              toast('Backup downloaded', { icon: 'fileDown' });
+              toast('备份已下载', { icon: 'fileDown' });
             } catch {
-              toast('Couldn’t read that backup. Check your connection', { icon: 'wifiOff' });
+              toast('无法读取该备份，请检查网络连接', { icon: 'wifiOff' });
             }
           },
         }),
         el('button.btn.btn-ghost.btn-sm', {
           html: icon('undo', 14, 2),
           onclick: () => restoreCloudBackup(b),
-        }, ' Restore')
+        }, ' 恢复')
       )))
     );
   }
@@ -1243,13 +1243,13 @@ export function settingsView() {
 
   /* ----- recently deleted ----- */
   const TRASH_KINDS = {
-    company: { icon: 'company', label: 'Company' },
-    contact: { icon: 'user', label: 'Lead' },
-    deal: { icon: 'deal', label: 'Deal' },
-    activity: { icon: 'video', label: 'Activity' },
-    task: { icon: 'followups', label: 'Follow-up' },
-    template: { icon: 'mail', label: 'Email template' },
-    attachment: { icon: 'paperclip', label: 'File' },
+    company: { icon: 'company', label: '企业客户' },
+    contact: { icon: 'user', label: '线索' },
+    deal: { icon: 'deal', label: '商机' },
+    activity: { icon: 'video', label: '动态记录' },
+    task: { icon: 'followups', label: '跟进任务' },
+    template: { icon: 'mail', label: '邮件模板' },
+    attachment: { icon: 'paperclip', label: '附件文件' },
   };
 
   const trashSection = el('div');
@@ -1260,17 +1260,17 @@ export function settingsView() {
     clear(trashSection);
     if (!store.trash.length) {
       trashSection.append(el('p.card-empty', {},
-        'Nothing deleted recently. Deleted records wait here for 30 days before they go for good.'));
+        '暂无最近删除的记录。删除的记录会在此保留 30 天，到期后永久清除。'));
       return;
     }
     trashSection.append(
       el('div.settings-list', {}, store.trash.map((entry) => {
-        const kind = TRASH_KINDS[entry.kind] || { icon: 'inbox', label: 'Record' };
+        const kind = TRASH_KINDS[entry.kind] || { icon: 'inbox', label: '记录' };
         return el('div.settings-row.static', {},
           el('span.row-ic', { html: icon(kind.icon, 20, 1.8) }),
           el('div.grow.min0', {},
-            el('div.title', {}, entry.name || 'Untitled'),
-            el('div.sub', {}, `${kind.label} · deleted ${timeAgo(entry.at)}`)
+            el('div.title', {}, entry.name || '未命名'),
+            el('div.sub', {}, `${kind.label} · 删除于 ${timeAgo(entry.at)}`)
           ),
           el('button.btn.btn-ghost.btn-sm', {
             type: 'button',
@@ -1278,13 +1278,13 @@ export function settingsView() {
             onclick: async () => {
               try {
                 await store.restoreTrash(entry.id);
-                toast(`${kind.label} restored`, { icon: 'undo' });
+                toast(`${kind.label}已恢复`, { icon: 'undo' });
               } catch {
-                toast('Couldn’t restore. Check your connection', { icon: 'wifiOff' });
+                toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
               }
               renderTrash();
             },
-          }, ' Restore')
+          }, ' 恢复')
         );
       })),
       el('div.settings-body', {},
@@ -1294,20 +1294,20 @@ export function settingsView() {
           onclick: async () => {
             const n = store.trash.length;
             const ok = await confirmDialog({
-              title: 'Empty the trash?',
-              message: `${n} deleted record${n === 1 ? '' : 's'} will be gone for good. This cannot be undone.`,
-              confirmLabel: 'Empty trash',
+              title: '清空回收站？',
+              message: `这 ${n} 条已删除的记录将被永久清除，无法恢复。`,
+              confirmLabel: '清空回收站',
             });
             if (!ok) return;
             try {
               await store.emptyTrash();
-              toast('Trash emptied', { icon: 'trash' });
+              toast('回收站已清空', { icon: 'trash' });
             } catch {
-              toast('Couldn’t empty. Check your connection', { icon: 'wifiOff' });
+              toast('清空失败，请检查网络连接', { icon: 'wifiOff' });
             }
             renderTrash();
           },
-        }, ' Empty trash')
+        }, ' 清空回收站')
       )
     );
     if (hadFocus) trashSection.querySelector('button')?.focus();
@@ -1321,27 +1321,27 @@ export function settingsView() {
     if (!store.backup) return;
     const when = timeAgo(store.backup.at);
     const why = {
-      sample: 'loading sample data',
-      erase: 'erasing everything',
-      restore: 'the last restore',
-      wipe: 'clearing the sample data',
-      'cloud-backup': 'restoring a cloud backup',
-    }[store.backup.reason] || 'the last import';
-    backupRow.append(dataRow('undo', 'Restore previous data',
-      `Snapshot taken ${when}, before ${why}`, async () => {
+      sample: '加载示例数据',
+      erase: '清空数据',
+      restore: '上次恢复快照',
+      wipe: '清除示例数据',
+      'cloud-backup': '恢复云端备份',
+    }[store.backup.reason] || '上次导入';
+    backupRow.append(dataRow('undo', '恢复之前的数据',
+      `快照保存于 ${when}（${why}前）`, async () => {
         const ok = await confirmDialog({
-          title: 'Restore the snapshot?',
-          message: `Everything goes back to how it was ${when}. Your current data is snapshotted first, so you can swap back.`,
-          confirmLabel: 'Restore',
+          title: '恢复此数据快照？',
+          message: `所有数据将回滚至 ${when} 的状态。回滚前会再次保存当前数据快照，方便您随时切回。`,
+          confirmLabel: '恢复',
           danger: false,
         });
         if (!ok) return;
         try {
           await store.restoreBackup();
           syncSettingsUI();
-          toast('Previous data restored', { icon: 'undo' });
+          toast('已恢复之前的数据', { icon: 'undo' });
         } catch {
-          toast('Couldn’t restore. Check your connection', { icon: 'wifiOff' });
+          toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
         }
       }));
   }
@@ -1357,17 +1357,17 @@ export function settingsView() {
     );
 
   /* ----- account ----- */
-  const username = store.user?.username || 'Local user';
+  const username = store.user?.username || '本地用户';
   const accountRows = el('div.settings-list', {},
     el('div.settings-row.static', {},
       el('span.avatar', {}, username.charAt(0).toUpperCase()),
       el('div.grow', {},
         el('div.title', {}, username),
-        el('div.sub', {}, 'Signed in')
+        el('div.sub', {}, '已登录')
       )
     ),
     // Inside Puter's desktop the platform owns the session - no sign-out.
-    puter.env !== 'app' && dataRow('logout', 'Sign out', 'Your data stays in your local account', confirmSignOut)
+    puter.env !== 'app' && dataRow('logout', '退出登录', '您的数据会安全保存在本地账户中', confirmSignOut)
   );
 
   renderBackup();
@@ -1390,133 +1390,133 @@ export function settingsView() {
   };
 
   root.append(
-    pageHead('Settings'),
-    section('Appearance', null,
+    pageHead('系统设置'),
+    section('外观与币种', null,
       el('div.settings-body', {},
         el('div.field', {},
-          el('label.field-label', {}, 'Theme'),
+          el('label.field-label', {}, '主题模式'),
           themeGroup
         ),
         el('div.field', {},
-          el('label.field-label', { for: 'currency-select' }, 'Currency'),
+          el('label.field-label', { for: 'currency-select' }, '结算币种'),
           el('div.select-wrap', {}, Object.assign(currencySelect, { id: 'currency-select' }))
         )
       )
     ),
-    section('Pipeline stages', null,
+    section('销售漏斗阶段', null,
       el('div.settings-body', {},
-        el('p.settings-note', {}, 'Your funnel, in order. Rename, reorder, add, or remove stages to match how you actually sell. The percentage is how likely a deal in that stage is to close; the forecast multiplies deal values by it.'),
+        el('p.settings-note', {}, '按销售流程顺序排列的商机阶段。您可以重命名、调整顺序、新增或移除阶段以贴合实际业务。右侧百分比为各阶段的赢单概率，用于计算加权业绩预测。'),
         stageRows
       )
     ),
-    section('Custom fields', null,
+    section('自定义字段', null,
       el('div.settings-body', {},
-        el('p.settings-note', {}, 'Whatever this business tracks that the built-in fields don’t: seats, trial end date, ICP fit, who referred them. Fields appear on the add and edit forms and on detail pages, and choice and yes/no fields can filter the lists.'),
+        el('p.settings-note', {}, '用于记录内置字段以外的业务信息（如席位数、试用期结束日、客户匹配度、推荐人等）。字段会显示在新建/编辑表单与详情页中，其中单选和是/否字段还支持在列表页筛选。'),
         fieldKindGroup,
         fieldRows
       )
     ),
-    section('Reminders', null,
+    section('提醒与日历', null,
       el('div.settings-body', {},
         notifyRow,
         nudgeRow,
-        el('p.settings-note.mt-sm', {}, 'Notifications only fire while the app is open in a tab. For reminders that survive a closed laptop, send your follow-ups to your calendar.')
+        el('p.settings-note.mt-sm', {}, '桌面通知仅在浏览器标签页打开时生效。如需在关闭网页后仍能收到提醒，建议将跟进任务导出至系统日历。')
       ),
       el('div.settings-list', {},
-        dataRow('calendar', 'Export open follow-ups (.ics)',
-          'Every open follow-up and open deal close date, for any calendar app',
+        dataRow('calendar', '导出待办日程 (.ics)',
+          '包含所有待处理跟进任务与进行中商机的预计成交日，兼容各类日历应用',
           downloadOpenICS)
       )
     ),
-    section('AI assist', null,
+    section('AI 智能辅助', null,
       el('div.settings-body', {}, aiRow)
     ),
-    section('What needs attention', null,
+    section('预警阈值', null,
       el('div.settings-body', {},
-        el('p.settings-note', {}, 'When the board and the dashboard should start nudging you. Set either to 0 to turn that flag off.'),
-        daysField('stale-days', 'A deal has stalled after', 'staleDays', DEFAULT_STALE_DAYS,
-          'Marks board cards and lists the worst on the dashboard.'),
-        daysField('cold-days', 'A lead is going cold after', 'coldDays', DEFAULT_COLD_DAYS,
-          'Drives the Going cold filter on Leads and the dashboard card.')
+        el('p.settings-note', {}, '设置看板与首页概览在何时发出提醒。设为 0 表示关闭该项提醒。'),
+        daysField('stale-days', '商机停滞超过', 'staleDays', DEFAULT_STALE_DAYS,
+          '在看板卡片上标记停滞状态，并在首页列出停滞最久的商机。'),
+        daysField('cold-days', '线索未联系超过', 'coldDays', DEFAULT_COLD_DAYS,
+          '用于驱动线索列表的“久未联系”筛选与首页提醒卡片。')
       )
     ),
-    section('Monthly revenue goal', null,
+    section('月度营收目标', null,
       el('div.settings-body', {},
-        el('p.settings-note', {}, 'The number you sell against. The dashboard shows won revenue as progress against it (with pace for the day of the month), and the forecast draws it across the months ahead.'),
+        el('p.settings-note', {}, '您的月度销售目标。首页概览将展示本月已赢单金额的达标进度（按当月已过天数计算进度条），业绩预测页也会将其绘制为目标参考线。'),
         el('div.goal-field', {},
           goalCurrency,
           Object.assign(goalInput, { id: 'revenue-goal' }),
-          el('label.field-hint', { for: 'revenue-goal' }, 'per month · leave empty for no goal')
+          el('label.field-hint', { for: 'revenue-goal' }, '每月 · 留空表示不设目标')
         )
       )
     ),
-    section('Weekly activity target', null,
+    section('每周跟进目标', null,
       el('div.settings-body', {},
-        el('p.settings-note', {}, 'Revenue is what already happened; touches are what you can still do something about today. Set how many meetings, calls, emails, and notes a week you mean to log, and the dashboard and the activity log track this week against it - with pace for the day of the week.'),
+        el('p.settings-note', {}, '营收是结果指标，每周跟进触达才是今天就能掌控的行动指标。设置每周计划记录的会议、电话、邮件与备注次数，首页与动态记录页将实时追踪本周进度。'),
         touchTotalField(),
-        el('p.field-hint.mt-sm', {}, 'Or set them per type - a cadence of so many calls and so many meetings.'),
+        el('p.field-hint.mt-sm', {}, '或按跟进方式分别设定每周目标（例如：每周电话和会议次数）：'),
         touchTypeFields(),
         touchHint
       )
     ),
-    section('Email templates',
+    section('邮件模板',
       el('button.btn.btn-ghost.btn-sm', {
         html: icon('plus', 14, 2.2),
         onclick: () => openTemplateForm(null, { onSaved: renderTemplates }),
-      }, ' New'),
+      }, ' 新建'),
       el('div.settings-body', {},
-        el('p.settings-note', {}, 'Use them from the Email button on a lead or deal page. Merge fields like {{firstName}} and {{dealValue}} fill from the record.')
+        el('p.settings-note', {}, '可在商机或线索详情页点击“发邮件”按钮直接调用。支持 {{firstName}}、{{dealValue}} 等变量自动填充客户信息。')
       ),
       templatesList
     ),
-    section('Follow-up playbooks',
+    section('标准跟进流程',
       newPlaybookBtn,
       el('div.settings-body', {},
-        el('p.settings-note', {}, 'The steps you run every time, saved once: apply one to a lead or deal and it books the whole cadence, dated from today. A playbook can also offer itself when a deal reaches a stage - it always asks first.')
+        el('p.settings-note', {}, '将常用的跟进节奏保存为标准流程：在线索或商机页面一键应用即可生成整套定时待办；也可设置为当商机进入特定阶段时自动弹出提示。')
       ),
       playbooksList
     ),
-    section('Tags', null,
+    section('标签管理', null,
       el('div.settings-body', {},
-        el('p.settings-note', {}, 'Every tag in use across leads, companies, and deals. Renaming updates every record wearing it; deleting only removes the label.')
+        el('p.settings-note', {}, '汇总了线索、公司与商机中使用的全部标签。重命名标签会同步更新所有关联记录；删除标签仅移除该标签本身。')
       ),
       tagsList
     ),
-    section('Your data', null,
+    section('数据管理', null,
       el('div.settings-list', {},
-        dataRow('merge', 'Review possible duplicates', 'Contacts and companies that look like the same record twice', openDuplicatesReview),
-        dataRow('fileUp', 'Import from CSV', 'Bring leads, companies, or deals in from a spreadsheet', openCSVImport),
-        dataRow('fileDown', 'Export as CSV', 'One file per record type, for spreadsheets and other tools', openCSVExport),
-        dataRow('fileDown', 'Export everything', 'Download a JSON file of all your data', exportData),
-        dataRow('fileUp', 'Import from export', 'Replace your data with a previously exported file', importData),
-        dataRow('sparkle', 'Load sample data', 'Explore the app with a demo pipeline', loadSample),
-        dataRow('trash', 'Erase all data', 'Clear everything from this account', eraseAll, true)
+        dataRow('merge', '查重与合并', '检查并合并姓名、邮箱、电话或域名疑似重复的线索与企业客户', openDuplicatesReview),
+        dataRow('fileUp', '从 CSV 导入', '从电子表格批量导入线索、企业客户或商机', openCSVImport),
+        dataRow('fileDown', '导出为 CSV', '按数据类型分别导出为 CSV 表格文件', openCSVExport),
+        dataRow('fileDown', '导出全部数据', '下载包含所有 CRM 数据的 JSON 备份文件', exportData),
+        dataRow('fileUp', '从导出文件恢复', '使用之前导出的 JSON 文件覆盖当前数据', importData),
+        dataRow('sparkle', '加载示例数据', '生成一套完整的演示数据以探索各项功能', loadSample),
+        dataRow('trash', '清空所有数据', '清除当前本地账户下的全部业务数据', eraseAll, true)
       ),
       backupRow
     ),
-    section('Waiting to sync', null,
+    section('待同步更改', null,
       el('div.settings-body', {},
-        el('p.settings-note', {}, 'Changes are saved on this device first, so nothing is lost when the connection is - then they go to local storage. Anything still on its way shows here.')
+        el('p.settings-note', {}, '所有修改会优先保存在当前设备，确保断网时也不会丢失，随后再写入本地存储。尚未完成同步的项目会显示在这里。')
       ),
       syncRow
     ),
-    section('Cloud backups',
+    section('本地定期备份',
       (() => {
         const btn = el('button.btn.btn-ghost.btn-sm', {
           html: icon('upload', 14, 2),
-        }, ' Back up now');
+        }, ' 立即备份');
         btn.addEventListener('click', () => backupNow(btn));
         return btn;
       })(),
       el('div.settings-body', {},
-        el('p.settings-note', {}, 'A rolling copy of everything, kept in a backups folder in your own local storage: insurance against a bad bulk edit or a corrupt write that the 30-day trash can’t cover. The oldest copies prune themselves.'),
-        daysField('backup-days', 'Back up automatically every', 'autoBackupDays', 7,
-          'Checked when you open the app. 0 turns automatic backups off.')
+        el('p.settings-note', {}, '自动在本地存储的 backups 目录中保留滚动备份，防止误操作或批量修改造成数据损失。过期旧备份会自动清理。'),
+        daysField('backup-days', '自动备份间隔', 'autoBackupDays', 7,
+          '每次打开应用时检查。设为 0 表示关闭自动备份。')
       ),
       cloudBackups
     ),
-    section('Recently deleted', null, trashSection),
-    section('Account', null, accountRows)
+    section('最近删除', null, trashSection),
+    section('账户信息', null, accountRows)
   );
 
   return root;

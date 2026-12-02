@@ -29,35 +29,35 @@ export function funnelChart(rows, stages) {
     el('div.chart-legend', {},
       el('span.legend-key', {},
         el('span.tip-swatch', { dataset: { kind: 'advanced' }, 'aria-hidden': 'true' }),
-        'Advanced past this stage'),
+        '已推进至下一阶段'),
       el('span.legend-key', {},
         el('span.tip-swatch', { dataset: { kind: 'stalled-here' }, 'aria-hidden': 'true' }),
-        'Lost or still here')
+        '输单或仍停留于此')
     ),
     rows.map((row) => {
       const width = (row.entered / max) * 100;
       const fill = row.entered ? (row.advanced / row.entered) * 100 : 0;
       const words = row.entered
         ? [
-            `${plural(row.advanced, 'deal')} advanced`,
+            `${row.advanced} 个商机已推进`,
             row.advanceRate === null ? null : pct(row.advanceRate),
             row.lostHere
-              ? `${row.lostHere} lost here${row.lossShare ? ` · ${pct(row.lossShare)} of all losses` : ''}`
+              ? `${row.lostHere} 个在此输单${row.lossShare ? ` · 占全部输单 ${pct(row.lossShare)}` : ''}`
               : null,
-            row.open ? `${row.open} still in play` : null,
+            row.open ? `${row.open} 个仍在跟进` : null,
           ].filter(Boolean).join(' · ')
-        : 'No deal has reached this stage yet';
+        : '尚无商机进入此阶段';
 
       return el('div.funnel-row', {},
         el('div.funnel-head', {},
           stageBadge(row.stage, stages),
           el('span.funnel-count', {},
-            row.entered ? `${plural(row.entered, 'deal')} reached it` : 'never reached')
+            row.entered ? `${row.entered} 个商机进入` : '尚未进入')
         ),
         el('div.funnel-track', {
           role: 'img',
-          'aria-label': `${row.label}: ${plural(row.entered, 'deal')} reached it, ${row.advanced} advanced`
-            + (row.advanceRate === null ? '' : ` (${pct(row.advanceRate)})`),
+          'aria-label': `${row.label}：${row.entered} 个商机进入，${row.advanced} 个已推进`
+            + (row.advanceRate === null ? '' : `（${pct(row.advanceRate)}）`),
         },
           el('div.funnel-bar', { style: { width: `${Math.max(width, row.entered ? 3 : 0)}%` } },
             el('div.funnel-bar-fill', { style: { width: `${fill}%` } })

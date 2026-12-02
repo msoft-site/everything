@@ -63,12 +63,12 @@ export function mountShell(appRoot) {
     if (!store.settings.sampleData) return;
     sampleBanner.append(el('div.sample-banner', {},
       el('span.sample-banner-ic', { html: icon('sparkle', 14, 2.2) }),
-      el('span.grow', {}, 'Sample data: explore freely, nothing here is yours'),
+      el('span.grow', {}, '当前正在体验示例数据，可随时自由探索（并非您的真实数据）'),
       el('button', {
         onclick: async () => {
           const ok = await confirmDialog({
             title: '重新开始？',
-            message: 'All sample data is removed and you start with an empty CRM.',
+            message: '将清空所有示例数据，让您从一个全新的空白 CRM 开始。',
             confirmLabel: '清除示例数据',
           });
           if (!ok) return;
@@ -76,7 +76,7 @@ export function mountShell(appRoot) {
             await wipeSampleData(store);
           } catch (err) {
             console.error(err);
-            toast('Couldn’t wipe. Check your connection', { icon: 'wifiOff' });
+            toast('清除失败，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           openOnboarding();
@@ -109,7 +109,7 @@ export function mountShell(appRoot) {
     const dueToday = open.filter((t) => t.due === today).length;
     const n = overdue || dueToday;
     if (!n) return null;
-    const label = overdue ? `${overdue} overdue` : `${dueToday} due today`;
+    const label = overdue ? `${overdue} 项已逾期` : `${dueToday} 项今日到期`;
     return el(`span.nav-badge${overdue ? '' : '.info'}`, {
       role: 'img', 'aria-label': label, title: label,
     }, n > 9 ? '9+' : String(n));
@@ -141,23 +141,23 @@ export function mountShell(appRoot) {
       el('span.row-chev', { html: icon('chevR', 18) })
     );
     const modal = openModal({
-      title: 'Add',
+      title: '快速新建',
       content: el('div.settings-list', {},
-        entry('deal', 'Deal', 'An opportunity to move through the pipeline', () => openDealForm()),
-        entry('userPlus', 'Lead', 'A person you might sell to', () => openContactForm()),
-        entry('video', '动态', 'Log a meeting, call, email, or note', () => openActivityForm()),
-        entry('followups', 'Follow-up', 'A dated reminder to reach out', () => openTaskForm())
+        entry('deal', '商机', '在销售漏斗中推进的新商业机会', () => openDealForm()),
+        entry('userPlus', '线索', '可能成交的潜在客户联系人', () => openContactForm()),
+        entry('video', '跟进动态', '记录会议、电话、邮件或备注', () => openActivityForm()),
+        entry('followups', '跟进任务', '设置指定日期的联系提醒', () => openTaskForm())
       ),
     });
   }
 
   /* Sidebar (desktop) */
-  const username = store.user?.username || 'Local user';
+  const username = store.user?.username || '本地用户';
   const sidebarNav = el('div', { style: { display: 'contents' } });
-  const sidebar = el('nav.sidebar', { 'aria-label': 'Main navigation' },
+  const sidebar = el('nav.sidebar', { 'aria-label': '主导航' },
     el('div.brand', {},
       el('img.brand-mark', { src: './icon-192.png', alt: '', 'aria-hidden': 'true' }),
-      'Sales CRM'
+      '销售 CRM'
     ),
     el('button.sidebar-search', {
       type: 'button',
@@ -165,7 +165,7 @@ export function mountShell(appRoot) {
       'aria-haspopup': 'dialog',
       onclick: openPalette,
     },
-      el('span.grow', {}, 'Search'),
+      el('span.grow', {}, '搜索'),
       el('kbd.kbd', { 'aria-hidden': 'true' }, shortcutHint())
     ),
     sidebarNav,
@@ -175,7 +175,7 @@ export function mountShell(appRoot) {
     el('button.btn.btn-primary.sidebar-add', {
       html: icon('plus', 17, 2.2),
       onclick: openQuickAdd,
-    }, ' New'),
+    }, ' 新建'),
     el('div.sidebar-user', {},
       el('span.avatar', {}, username.charAt(0).toUpperCase()),
       el('span.name', { title: username }, username),
@@ -190,7 +190,7 @@ export function mountShell(appRoot) {
   );
 
   /* Tab bar (mobile) */
-  const tabbar = el('nav.tabbar', { 'aria-label': 'Main navigation' });
+  const tabbar = el('nav.tabbar', { 'aria-label': '主导航' });
 
   function openMoreSheet() {
     const modal = openModal({
@@ -202,8 +202,8 @@ export function mountShell(appRoot) {
         },
           el('span.row-ic', { html: icon('search', 20, 1.8) }),
           el('div.grow', {},
-            el('div.title', {}, 'Search'),
-            el('div.sub', {}, 'Every lead, company, deal, and follow-up')
+            el('div.title', {}, '全局搜索'),
+            el('div.sub', {}, '快速检索所有线索、公司、商机与跟进任务')
           ),
           el('span.row-chev', { html: icon('chevR', 18) })
         ),
@@ -296,7 +296,7 @@ export function mountShell(appRoot) {
   function renderRoute({ resumeScroll = false } = {}) {
     const route = routeFor(location.hash);
     // Name the page in the tab and in history, not just the app.
-    document.title = route === ROUTES[0] ? 'Sales CRM' : `${route.label} · Sales CRM`;
+    document.title = route === ROUTES[0] ? '销售 CRM' : `${route.label} · 销售 CRM`;
     renderNav();
     currentView?.destroy?.();
     clear(viewWrap);
@@ -310,7 +310,7 @@ export function mountShell(appRoot) {
 
   const fab = el('button.fab', {
     html: icon('plus', 26, 2.2),
-    'aria-label': 'Add',
+    'aria-label': '新建',
     onclick: openQuickAdd,
   });
 

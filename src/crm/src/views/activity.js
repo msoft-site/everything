@@ -63,9 +63,9 @@ export function activityView() {
       return options.length ? { label, options } : null;
     };
     return [
-      group('Leads', 'contact', seen.contacts, (id) => store.contactById(id)?.name),
-      group('Deals', 'deal', seen.deals, (id) => store.dealById(id)?.name),
-      group('Companies', 'company', seen.companies, (id) => store.companyById(id)?.name),
+      group('线索', 'contact', seen.contacts, (id) => store.contactById(id)?.name),
+      group('商机', 'deal', seen.deals, (id) => store.dealById(id)?.name),
+      group('公司', 'company', seen.companies, (id) => store.companyById(id)?.name),
     ].filter(Boolean);
   }
 
@@ -100,13 +100,13 @@ export function activityView() {
   function renderControls() {
     clear(controls);
     const search = searchBox({
-      placeholder: 'Search what you logged…',
+      placeholder: '搜索动态摘要、备注或关联客户…',
       value: query,
       oninput: (e) => { query = e.target.value.trim(); shown = PAGE; render(); },
     });
 
     const windowSelect = el('select.select', {
-      'aria-label': 'Filter by date',
+      'aria-label': '按日期筛选',
       dataset: { focusKey: 'activity-window' },
       onchange: refresh((e) => { dateWindow = e.target.value; }),
     }, ACTIVITY_WINDOWS.map((w) =>
@@ -119,16 +119,16 @@ export function activityView() {
        logged activity is linked to nobody printed a bare 0 beside the date
        filter. */
     const linkSelect = groups.length ? el('select.select', {
-      'aria-label': 'Filter by linked record',
+      'aria-label': '按关联记录筛选',
       dataset: { focusKey: 'activity-link' },
       onchange: refresh((e) => { linked = e.target.value; }),
     },
-      el('option', { value: '', selected: !linked }, 'Any record'),
+      el('option', { value: '', selected: !linked }, '全部关联对象'),
       groups.map((g) => el('optgroup', { label: g.label }, g.options.map(option)))
     ) : null;
 
-    const chips = el('div.filter-row', { role: 'group', 'aria-label': 'Filter by type' },
-      [{ value: 'all', label: 'All' }, ...ACTIVITY_TYPES].map((t) =>
+    const chips = el('div.filter-row', { role: 'group', 'aria-label': '按类型筛选' },
+      [{ value: 'all', label: '全部' }, ...ACTIVITY_TYPES].map((t) =>
         el('button.filter-chip', {
           type: 'button',
           className: `filter-chip${typeFilter === t.value ? ' active' : ''}`,
@@ -153,30 +153,30 @@ export function activityView() {
     const { from, to } = weekRange();
     targets.append(el('div.stat-grid', { className: 'stat-grid wide' },
       statTile({
-        label: 'Touches this week',
-        value: `${progress.logged} of ${progress.target}`,
+        label: '本周跟进触达',
+        value: `${progress.logged} / ${progress.target}`,
         progress: {
           pct: progress.pct,
           tone: progress.pace === 'met' ? 'good' : progress.pace === 'behind' ? 'warn' : '',
-          label: `${Math.round(progress.pct * 100)}% of ${progress.target}`,
+          label: `已完成目标的 ${Math.round(progress.pct * 100)}%`,
         },
         sub: el('span', {},
           `${formatDate(from)} – ${formatDate(to)} · `,
           el('span', { className: `stat-pace ${progress.pace === 'behind' ? 'warn' : 'good'}` },
-            progress.pace === 'met' ? 'target met'
-              : progress.pace === 'on-track' ? 'on track'
-              : `${progress.gap} behind pace`)
+            progress.pace === 'met' ? '已达标'
+              : progress.pace === 'on-track' ? '进度正常'
+              : `落后 ${progress.gap} 次`)
         ),
       }),
       progress.byType.map((row) => statTile({
-        label: `${row.label}s`,
-        value: `${row.logged} of ${row.target}`,
+        label: `${row.label}`,
+        value: `${row.logged} / ${row.target}`,
         progress: {
           pct: Math.min(1, row.pct ?? 0),
           tone: row.logged >= row.target ? 'good' : '',
-          label: `${row.logged} of ${row.target} ${row.label.toLowerCase()}s`,
+          label: `${row.label}：${row.logged} / ${row.target}`,
         },
-        sub: 'this week',
+        sub: '本周',
       }))
     ));
   }
@@ -188,9 +188,9 @@ export function activityView() {
     if (!store.activities.length) {
       body.append(emptyState({
         icon: 'video',
-        title: 'Nothing logged yet',
-        message: 'Every meeting, call, email, and note you log lands here, newest first - the record of the work, whatever became of the deals.',
-        action: el('button.btn.btn-primary', { onclick: () => openActivityForm() }, 'Log your first activity'),
+        title: '暂无动态记录',
+        message: '您记录的每一次会议、电话、邮件和沟通备注都会按时间倒序汇总在这里，完整留存您的跟进轨迹。',
+        action: el('button.btn.btn-primary', { onclick: () => openActivityForm() }, '记录第一条动态'),
       }));
       return;
     }
@@ -202,9 +202,9 @@ export function activityView() {
     if (!rows.length) {
       body.append(emptyState({
         icon: 'search',
-        title: 'Nothing matches',
-        message: 'No activity matches the filters you have on.',
-        action: el('button.btn.btn-ghost', { onclick: clearFilters }, 'Clear filters'),
+        title: '无匹配记录',
+        message: '当前筛选条件下没有找到动态记录。',
+        action: el('button.btn.btn-ghost', { onclick: clearFilters }, '清除筛选'),
       }));
       return;
     }
@@ -212,8 +212,8 @@ export function activityView() {
     const page = rows.slice(0, shown);
     body.append(el('section.card', {},
       el('div.list-summary', {},
-        el('span', {}, `${rows.length} activit${rows.length === 1 ? 'y' : 'ies'}`),
-        filtersActive() && el('button.btn-inline', { onclick: clearFilters }, 'Clear filters')
+        el('span', {}, `共 ${rows.length} 条动态`),
+        filtersActive() && el('button.btn-inline', { onclick: clearFilters }, '清除筛选')
       ),
       el('div.activity-list', {}, page.map((a) =>
         activityRow(a, { onEdit: (act) => openActivityForm(act) }))),
@@ -221,8 +221,8 @@ export function activityView() {
         el('button.btn-inline', {
           onclick: keepingFocus(() => { shown += PAGE; render(); }),
           dataset: { focusKey: 'activity-more' },
-        }, `Show ${Math.min(PAGE, rows.length - page.length)} more`),
-        ` · ${page.length} of ${rows.length} shown`)
+        }, `再显示 ${Math.min(PAGE, rows.length - page.length)} 条`),
+        ` · 已显示 ${page.length} / ${rows.length} 条`)
     ));
   }
 
@@ -249,11 +249,11 @@ export function activityView() {
   store.addEventListener('change', renderOnChange);
 
   root.append(
-    pageHead('Activity',
+    pageHead('动态记录',
       el('button.btn.btn-primary', {
         html: icon('plus', 16, 2.2),
         onclick: () => openActivityForm(),
-      }, ' Log activity')),
+      }, ' 记录动态')),
     targets,
     controls,
     body

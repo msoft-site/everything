@@ -68,12 +68,12 @@ export function flowsChart(flows, currency) {
     const closed = r.won.count + r.lost.count;
     tooltip.append(
       el('div.tip-title', {}, formatMonth(r.key)),
-      tipRow('added', `Added (${r.added.count})`, formatMoney(r.added.value, currency)),
-      tipRow('won', `Won (${r.won.count})`, formatMoney(r.won.value, currency)),
-      tipRow('lost', `Lost (${r.lost.count})`, formatMoney(r.lost.value, currency)),
+      tipRow('added', `新增 (${r.added.count})`, formatMoney(r.added.value, currency)),
+      tipRow('won', `赢单 (${r.won.count})`, formatMoney(r.won.value, currency)),
+      tipRow('lost', `输单 (${r.lost.count})`, formatMoney(r.lost.value, currency)),
       // Native append stringifies a bare false into visible text.
       closed > 0 && el('div.tip-sub', {},
-        `Win rate ${Math.round((r.won.count / closed) * 100)}% over ${closed} closed`) || ''
+        `结单 ${closed} 个 · 赢单率 ${Math.round((r.won.count / closed) * 100)}%`) || ''
     );
     placeTip(tooltip, chart, col);
   };
@@ -85,9 +85,8 @@ export function flowsChart(flows, currency) {
       : el('div.trend-seg.zero'));
     const col = el('button.chart-col', {
       type: 'button',
-      'aria-label': `${formatMonth(r.key)}: added ${r.added.count} deal${r.added.count === 1 ? '' : 's'} `
-        + `worth ${formatMoney(r.added.value, currency)}, won ${formatMoney(r.won.value, currency)}, `
-        + `lost ${formatMoney(r.lost.value, currency)}`,
+      'aria-label': `${formatMonth(r.key)}：新增 ${r.added.count} 个商机（${formatMoney(r.added.value, currency)}），`
+        + `赢单 ${formatMoney(r.won.value, currency)}，输单 ${formatMoney(r.lost.value, currency)}`,
     },
       el('div.col-plot', { style: { height: `${PLOT_H}px` } },
         el('div.trend-group', {},
@@ -96,7 +95,7 @@ export function flowsChart(flows, currency) {
           seg('lost', r.lost)
         )
       ),
-      el('div.col-month', {}, formatMonth(r.key).split(' ')[0])
+      el('div.col-month', {}, `${Number(r.key.slice(5))}月`)
     );
     col.addEventListener('pointerenter', () => showTip(col, r));
     col.addEventListener('focus', () => showTip(col, r));
@@ -113,9 +112,9 @@ export function flowsChart(flows, currency) {
   // one thing that says what the dark bars are was the one thing missing.
   return el('div.trend-block', {},
     el('div.chart-legend', {},
-      legendKey('added', 'Pipeline added'),
-      legendKey('won', 'Won'),
-      legendKey('lost', 'Lost')
+      legendKey('added', '新增商机金额'),
+      legendKey('won', '赢单'),
+      legendKey('lost', '输单')
     ),
     chart
   );
@@ -138,7 +137,7 @@ export function miniTrend(rows, { format, series, ariaLabel }) {
     tooltip.append(
       el('div.tip-title', {}, formatMonth(r.key)),
       el('div.tip-row', {}, el('span.tip-label', {}, series),
-        el('span.tip-value', {}, r.value === null ? 'no data' : format(r.value)))
+        el('span.tip-value', {}, r.value === null ? '暂无数据' : format(r.value)))
     );
     placeTip(tooltip, chart, col);
   };
@@ -147,7 +146,7 @@ export function miniTrend(rows, { format, series, ariaLabel }) {
   const cols = rows.map((r) => {
     const col = el('button.chart-col', {
       type: 'button',
-      'aria-label': `${formatMonth(r.key)}: ${r.value === null ? 'no data' : format(r.value)}`,
+      'aria-label': `${formatMonth(r.key)}：${r.value === null ? '暂无数据' : format(r.value)}`,
     },
       el('div.col-plot', { style: { height: `${MINI_H}px` } },
         r.value === null
@@ -156,7 +155,7 @@ export function miniTrend(rows, { format, series, ariaLabel }) {
               el('div.col-cap-label.mini-cap', {}, format(r.value)),
               el('div.trend-seg.mini-seg', { style: { height: `${Math.max(px(r.value), 3)}px` } }))
       ),
-      el('div.col-month', {}, formatMonth(r.key).split(' ')[0])
+      el('div.col-month', {}, `${Number(r.key.slice(5))}月`)
     );
     col.addEventListener('pointerenter', () => showTip(col, r));
     col.addEventListener('focus', () => showTip(col, r));

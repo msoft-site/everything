@@ -82,7 +82,7 @@ export function selectBox(selection, id, order, label) {
     type: 'button',
     role: 'checkbox',
     'aria-checked': String(selection.has(id)),
-    'aria-label': `Select ${label}`,
+    'aria-label': `选择 ${label}`,
     // Found again by the record, not by its name: two leads may share one
     // (this app has a whole screen for that), and the rebuilt list would
     // hand the keyboard to the first of them - a box the user had not
@@ -116,11 +116,11 @@ export function selectableRow(box, row) {
  */
 export function bulkBar(selection, { total, order, actions }) {
   if (!selection.size) return null;
-  return el('div.bulk-bar', { role: 'toolbar', 'aria-label': 'Bulk actions' },
-    el('span.bulk-count', {}, `${selection.size} selected`),
+  return el('div.bulk-bar', { role: 'toolbar', 'aria-label': '批量操作' },
+    el('span.bulk-count', {}, `已选 ${selection.size} 项`),
     selection.size < total && el('button.btn-inline.bulk-all', {
       onclick: () => selection.selectAll(order),
-    }, `Select all ${total}`),
+    }, `全选 ${total} 项`),
     el('span.bulk-sep', { 'aria-hidden': 'true' }),
     actions.map((a) => el(`button.btn.btn-ghost.btn-sm${a.danger ? '.btn-danger-ghost' : ''}`, {
       html: icon(a.icon, 14, 2),
@@ -128,7 +128,7 @@ export function bulkBar(selection, { total, order, actions }) {
     }, ` ${a.label}`)),
     el('button.icon-btn.bulk-clear', {
       html: icon('x', 16, 2.2),
-      'aria-label': 'Clear selection',
+      'aria-label': '清空选择',
       onclick: () => selection.clear(),
     })
   );
@@ -156,8 +156,8 @@ export function pickSheet(title, options, onPick) {
 /** Tag picker for bulk tagging: existing tags one tap away, new ones typed. */
 export function openBulkTagSheet(onPick) {
   const input = el('input.input', {
-    type: 'text', placeholder: 'New or existing tag…', maxlength: 40,
-    autocomplete: 'off', 'aria-label': 'Tag name',
+    type: 'text', placeholder: '输入新标签或选择已有标签…', maxlength: 40,
+    autocomplete: 'off', 'aria-label': '标签名称',
   });
   const apply = (tag) => {
     const clean = cleanTag(tag);
@@ -173,12 +173,12 @@ export function openBulkTagSheet(onPick) {
   });
   const existing = store.allTags();
   const modal = openModal({
-    title: 'Add a tag',
+    title: '添加标签',
     content: el('div', {},
       el('div.settings-body', {},
         el('div.snooze-pick', {},
           input,
-          el('button.btn.btn-primary', { type: 'button', onclick: () => apply(input.value) }, 'Add')
+          el('button.btn.btn-primary', { type: 'button', onclick: () => apply(input.value) }, '添加')
         )
       ),
       existing.length > 0 && el('div.settings-list', {}, existing.map((t) =>
@@ -200,15 +200,15 @@ export function openBulkTagSheet(onPick) {
 export async function confirmBulkDelete(count, noun) {
   const overCap = count > TRASH_MAX;
   return confirmDialog({
-    title: `Delete ${count} ${noun}?`,
+    title: `删除这 ${count} 条${noun}？`,
     message: overCap
-      ? `Recently deleted holds ${TRASH_MAX} records, so only the last ${TRASH_MAX} of these will be restorable - the rest are gone for good. Consider exporting first.`
-      : `Linked deals, history, and follow-ups stay, but lose their link. Everything goes to Recently deleted in Settings for 30 days.`,
-    confirmLabel: 'Delete',
+      ? `“最近删除”最多保留 ${TRASH_MAX} 条记录，因此只有最后 ${TRASH_MAX} 条可以恢复，其余将被永久删除。建议先导出备份。`
+      : `关联的商机、动态记录与跟进任务仍会保留，但会解除关联。删除的内容将在“系统设置 → 最近删除”中保留 30 天。`,
+    confirmLabel: '删除',
   });
 }
 
 /** One toast for a finished bulk action. */
 export function bulkToast(n, what, iconName = 'check') {
-  toast(`${what} on ${n} record${n === 1 ? '' : 's'}`, { icon: iconName });
+  toast(`已对 ${n} 条记录${what}`, { icon: iconName });
 }

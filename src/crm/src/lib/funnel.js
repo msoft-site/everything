@@ -22,10 +22,10 @@ import { isTerminalStage, openStages } from './forecast.js';
  * one has no close date, and an expected one is a guess.
  */
 export const FUNNEL_WINDOWS = [
-  { value: 'all', label: 'All time' },
-  { value: 'quarter', label: 'Entered this quarter' },
-  { value: 'last-quarter', label: 'Entered last quarter' },
-  { value: 'year', label: 'Entered this year' },
+  { value: 'all', label: '全部时间' },
+  { value: 'quarter', label: '本季度进入' },
+  { value: 'last-quarter', label: '上季度进入' },
+  { value: 'year', label: '今年进入' },
 ];
 
 /** When a deal joined the funnel: its first stage entry, else its clock. */
