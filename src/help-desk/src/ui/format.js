@@ -1,15 +1,15 @@
-/** Date, time and number formatting in the viewer's locale. */
-const rtf = typeof Intl !== 'undefined' && Intl.RelativeTimeFormat ? new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' }) : null;
-const dateFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-const dateYearFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-const fullFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+/** Date, time and number formatting in zh-CN locale. */
+const rtf = typeof Intl !== 'undefined' && Intl.RelativeTimeFormat ? new Intl.RelativeTimeFormat('zh-CN', { numeric: 'auto', style: 'short' }) : null;
+const dateFmt = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' });
+const dateYearFmt = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', year: 'numeric' });
+const timeFmt = new Intl.DateTimeFormat('zh-CN', { hour: 'numeric', minute: '2-digit' });
+const fullFmt = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function relTime(ts, now = Date.now()) {
   if (!ts) return '';
   const diff = (ts - now) / 1000;
   const abs = Math.abs(diff);
-  if (abs < 45) return 'just now';
+  if (abs < 45) return '刚刚';
   if (!rtf) return shortDate(ts);
   if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute');
   if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour');
@@ -53,7 +53,7 @@ export function fileSize(bytes) {
   return `${n < 10 && i ? n.toFixed(1) : Math.round(n)} ${units[i]}`;
 }
 
-export function plural(n, one, many = `${one}s`) {
+export function plural(n, one, many = one) {
   return `${n.toLocaleString()} ${n === 1 ? one : many}`;
 }
 
@@ -61,7 +61,7 @@ export function plural(n, one, many = `${one}s`) {
 export function localTimeIn(tz) {
   if (!tz) return '';
   try {
-    return new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: tz }).format(new Date());
+    return new Intl.DateTimeFormat('zh-CN', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: tz }).format(new Date());
   } catch {
     return '';
   }

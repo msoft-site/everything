@@ -13,22 +13,22 @@ import { go } from '../ui/router.js';
 import { app } from '../app.js';
 
 export const SECTIONS = [
-  { group: 'Settings', items: [
-    { id: 'general', label: 'General', icon: 'sliders-horizontal', load: () => import('./admin-settings.js'), fn: 'renderGeneral' },
-    { id: 'team', label: 'Team', icon: 'users', load: () => import('./admin-team.js'), fn: 'renderTeam' },
-    { id: 'groups', label: 'Groups', icon: 'users-round', load: () => import('./admin-team.js'), fn: 'renderGroups' },
-    { id: 'help-center', label: 'Help center', icon: 'globe', load: () => import('./admin-settings.js'), fn: 'renderHelpCenter' },
-    { id: 'email', label: 'Email', icon: 'mail', load: () => import('./admin-settings.js'), fn: 'renderEmail' },
+  { group: '基础设置', items: [
+    { id: 'general', label: '常规', icon: 'sliders-horizontal', load: () => import('./admin-settings.js'), fn: 'renderGeneral' },
+    { id: 'team', label: '团队', icon: 'users', load: () => import('./admin-team.js'), fn: 'renderTeam' },
+    { id: 'groups', label: '分组', icon: 'users-round', load: () => import('./admin-team.js'), fn: 'renderGroups' },
+    { id: 'help-center', label: '帮助中心', icon: 'globe', load: () => import('./admin-settings.js'), fn: 'renderHelpCenter' },
+    { id: 'email', label: '邮件', icon: 'mail', load: () => import('./admin-settings.js'), fn: 'renderEmail' },
   ] },
-  { group: 'Workflow', items: [
-    { id: 'macros', label: 'Macros', icon: 'zap', rules: true },
-    { id: 'views', label: 'Views', icon: 'layout-list', rules: true },
-    { id: 'triggers', label: 'Triggers', icon: 'workflow', rules: true },
-    { id: 'fields', label: 'Ticket fields', icon: 'text-cursor-input', rules: true },
-    { id: 'sla', label: 'Service levels', icon: 'timer', rules: true },
+  { group: '工作流', items: [
+    { id: 'macros', label: '快捷宏', icon: 'zap', rules: true },
+    { id: 'views', label: '视图', icon: 'layout-list', rules: true },
+    { id: 'triggers', label: '触发器', icon: 'workflow', rules: true },
+    { id: 'fields', label: '工单字段', icon: 'text-cursor-input', rules: true },
+    { id: 'sla', label: '服务级别', icon: 'timer', rules: true },
   ] },
-  { group: 'Account', items: [
-    { id: 'data', label: 'Data', icon: 'archive', load: () => import('./admin-data.js'), fn: 'renderData' },
+  { group: '账户', items: [
+    { id: 'data', label: '数据管理', icon: 'archive', load: () => import('./admin-data.js'), fn: 'renderData' },
   ] },
 ];
 
@@ -45,38 +45,38 @@ export function mount(main, ctx) {
   if (!app.isAdmin) {
     main.append(h('div.page', h('div.page-inner', emptyState({
       glyph: 'shield',
-      title: 'Only administrators can change settings',
-      text: 'Ask an administrator of this help desk if something needs to change.',
-      action: h('button.btn', { type: 'button', onclick: () => go('/home') }, 'Back to Home'),
+      title: '仅管理员可修改设置',
+      text: '如需调整服务台配置，请联系管理员。',
+      action: h('button.btn', { type: 'button', onclick: () => go('/home') }, '返回首页'),
     }))));
     return null;
   }
   const current = sectionById(ctx.sub) || ALL[0];
   if (!ctx.sub) history.replaceState(null, '', `#/admin/${current.id}`);
 
-  const nav = h('nav.side-nav.admin-nav', { 'aria-label': 'Admin sections' },
-    h('div.side-nav-head', h('h2', 'Admin')),
+  const nav = h('nav.side-nav.admin-nav', { 'aria-label': '管理分区' },
+    h('div.side-nav-head', h('h2', '管理')),
     SECTIONS.map((g) => [
       h('div.side-group', g.group),
       h('div', g.items.map((s) => h('a.side-link', { href: `#/admin/${s.id}`, 'aria-current': s.id === current.id ? 'page' : undefined }, icon(s.icon, { size: 16 }), h('span.ellipsis', s.label)))),
     ]));
 
   const picker = h('button.select-btn.admin-picker', {
-    type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': `Admin section: ${current.label}`,
+    type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': `管理分区：${current.label}`,
     onclick: () => openMenu(picker, SECTIONS.flatMap((g) => [
       { heading: g.group },
       ...g.items.map((s) => ({ label: s.label, icon: s.icon, checked: s.id === current.id, run: () => go(`/admin/${s.id}`) })),
-    ]), { label: 'Admin sections' }),
+    ]), { label: '管理分区' }),
   }, icon(current.icon, { size: 16 }), h('span.value', current.label), icon('chevron-down', { size: 16 }));
 
   const body = h('div.admin-body', { 'aria-labelledby': 'admin-title' });
   const scroller = h('section.admin-main', h('div.admin-mobile-bar', picker), body);
   main.append(h('div.split-page.admin', nav, scroller));
-  document.title = `${current.label} - Admin - Help Desk`;
+  document.title = `${current.label} - 管理 - 客服工单系统`;
 
   let cleanup = null;
   let gone = false;
-  body.append(h('div.admin-loading', spinner('Loading')));
+  body.append(h('div.admin-loading', spinner('加载中')));
   (async () => {
     let render = null;
     let failed = false;
@@ -100,14 +100,14 @@ export function mount(main, ctx) {
     if (failed) {
       // Offline, or the app was updated and its old files are gone.
       body.append(emptyState({
-        glyph: 'triangle-alert', title: `${current.label} could not be loaded`,
-        text: 'Check your connection, then reload the page.',
-        action: h('button.btn', { type: 'button', onclick: () => location.reload() }, icon('rotate-ccw', { size: 14 }), 'Reload'),
+        glyph: 'triangle-alert', title: `无法加载“${current.label}”`,
+        text: '请检查网络连接后刷新页面。',
+        action: h('button.btn', { type: 'button', onclick: () => location.reload() }, icon('rotate-ccw', { size: 14 }), '重新加载'),
       }));
       return;
     }
     if (!render) {
-      body.append(emptyState({ glyph: current.icon, title: `${current.label} is not available yet`, text: 'This part of Admin is still being built. Check back soon.' }));
+      body.append(emptyState({ glyph: current.icon, title: `“${current.label}”暂不可用`, text: '该管理模块正在建设中，敬请期待。' }));
       return;
     }
     cleanup = render(body) || null;
@@ -115,7 +115,7 @@ export function mount(main, ctx) {
 
   return () => {
     gone = true;
-    document.title = 'Help Desk';
+    document.title = '客服工单系统';
     if (typeof cleanup === 'function') cleanup();
   };
 }

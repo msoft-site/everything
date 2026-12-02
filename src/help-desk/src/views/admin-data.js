@@ -17,14 +17,15 @@ export function csvCell(value) {
 
 export function ticketsCsv(tickets, { userName, memberName, groupName, orgName }) {
   const iso = (ts) => (ts ? new Date(ts).toISOString() : '');
-  const header = ['ID', 'Subject', 'Status', 'Priority', 'Type', 'Channel', 'Requester', 'Organization', 'Assignee', 'Group', 'Tags', 'Created', 'Updated', 'Solved', 'First reply', 'Satisfaction'];
+  const csatText = (score) => (score === 'good' ? '满意' : score === 'bad' ? '不满意' : score || '');
+  const header = ['编号', '主题', '状态', '优先级', '类型', '渠道', '请求人', '组织', '负责人', '客服组', '标签', '创建时间', '更新时间', '解决时间', '首次回复时间', '满意度'];
   const rows = tickets
     .slice()
     .sort((a, b) => a.id - b.id)
     .map((t) => [
       t.id, t.subject, STATUS_LABEL[t.status] || t.status, PRIORITY_LABEL[t.priority] || '', TYPE_LABEL[t.type] || '', CHANNEL_LABEL[t.via] || t.via,
       userName(t.requester), t.org ? orgName(t.org) : '', t.assignee ? memberName(t.assignee) : '', t.group ? groupName(t.group) : '',
-      t.tags || [], iso(t.createdAt), iso(t.updatedAt), iso(t.solvedAt), iso(t.firstReplyAt), t.csat?.score || '',
+      t.tags || [], iso(t.createdAt), iso(t.updatedAt), iso(t.solvedAt), iso(t.firstReplyAt), csatText(t.csat?.score),
     ]);
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
 }
@@ -38,23 +39,23 @@ const stamp = () => localDay();
 export function renderData(container) {
   const isOwner = app.me?.role === 'owner';
   const r = app.replica;
-  const jsonBtn = h('button.btn', { type: 'button', onclick: () => exportJson() }, icon('download', { size: 15 }), 'Export everything (JSON)');
-  const csvBtn = h('button.btn', { type: 'button', onclick: () => exportCsv() }, icon('download', { size: 15 }), 'Export tickets (CSV)');
+  const jsonBtn = h('button.btn', { type: 'button', onclick: () => exportJson() }, icon('download', { size: 15 }), '导出全部数据（JSON）');
+  const csvBtn = h('button.btn', { type: 'button', onclick: () => exportCsv() }, icon('download', { size: 15 }), '导出工单（CSV）');
   const progress = h('p.muted.export-progress', { role: 'status', 'aria-live': 'polite' });
 
   container.append(
-    sectionHead('Data', 'Your help desk data belongs to you. Take a full copy at any time.'),
-    panel('Export', `${plural(r.tickets.size, 'ticket')}, ${plural(r.users.size, 'customer')}, ${plural(r.orgs.size, 'organization')} and ${plural(r.articles.size, 'article')}.`,
+    sectionHead('数据管理', '您的服务台数据完全归您所有，随时可以导出完整备份。'),
+    panel('数据导出', `${plural(r.tickets.size, '个工单')}、${plural(r.users.size, '位客户')}、${plural(r.orgs.size, '个组织')}及 ${plural(r.articles.size, '篇文章')}。`,
       h('div.export-grid',
-        h('div.export-card', h('div.export-icon', icon('file-text', { size: 18 })), h('div.grow', h('h3', 'Everything'), h('p.muted', 'Settings, agents, tickets with their full conversations, customers, organizations and article summaries, as one JSON file.')), jsonBtn),
-        h('div.export-card', h('div.export-icon', icon('columns-3', { size: 18 })), h('div.grow', h('h3', 'Tickets spreadsheet'), h('p.muted', 'One row per ticket, ready for a spreadsheet app.')), csvBtn)),
+        h('div.export-card', h('div.export-icon', icon('file-text', { size: 18 })), h('div.grow', h('h3', '全部数据'), h('p.muted', '包含系统设置、客服人员、工单及完整对话记录、客户、组织与文章摘要，打包为单个 JSON 文件。')), jsonBtn),
+        h('div.export-card', h('div.export-icon', icon('columns-3', { size: 18 })), h('div.grow', h('h3', '工单电子表格'), h('p.muted', '每行对应一个工单，便于在表格软件中打开与分析。')), csvBtn)),
       progress),
-    isOwner
-      ? panel('Delete help desk', null,
+    ...(isOwner
+      ? [panel('删除服务台', null,
           h('div.danger-zone',
-            h('div.grow', h('h3', 'Delete this help desk permanently'), h('p.muted', 'Removes every ticket, conversation, customer, article and setting, and ends access for all agents. Attachments in local storage under help-desk/ stay until you delete them.')),
-            h('button.btn.btn-danger', { type: 'button', onclick: () => deleteDialog() }, icon('trash', { size: 15 }), 'Delete help desk')))
-      : null,
+            h('div.grow', h('h3', '永久删除此服务台'), h('p.muted', '将清除所有工单、对话记录、客户、文章和配置，并终止所有客服的访问权限。本地存储 help-desk/ 目录中的附件将保留，直至您手动删除。')),
+            h('button.btn.btn-danger', { type: 'button', onclick: () => deleteDialog() }, icon('trash', { size: 15 }), '删除服务台')))]
+      : []),
   );
 
   async function exportJson() {
@@ -66,7 +67,7 @@ export function renderData(container) {
         const page = await app.api.get(`/export/events${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
         events.push(...(page.items || []));
         cursor = page.cursor;
-        progress.textContent = `Collected ${plural(events.length, 'conversation event')}`;
+        progress.textContent = `已收集 ${plural(events.length, '条对话事件')}`;
       } while (cursor);
       const byTicket = new Map();
       for (const e of events) {
@@ -88,7 +89,7 @@ export function renderData(container) {
       };
       download(`${slug(r.meta?.name)}-${stamp()}.json`, JSON.stringify(data, null, 2));
       progress.textContent = '';
-      toast('Export downloaded.', { kind: 'success' });
+      toast('导出文件已开始下载。', { kind: 'success' });
     } catch (e) {
       progress.textContent = '';
       toastError(e);
@@ -105,7 +106,7 @@ export function renderData(container) {
       orgName: (id) => r.orgs.get(id)?.name || '',
     });
     download(`${slug(r.meta?.name)}-tickets-${stamp()}.csv`, `﻿${csv}`, 'text/csv;charset=utf-8');
-    toast('Spreadsheet downloaded.', { kind: 'success' });
+    toast('工单表格已开始下载。', { kind: 'success' });
   }
 
   function deleteDialog() {
@@ -115,21 +116,21 @@ export function renderData(container) {
     const status = h('p.muted', { role: 'status', 'aria-live': 'polite' });
     let busy = false;
     const dlg = openDialog({
-      title: 'Delete this help desk?',
+      title: '确定要删除此服务台吗？',
       size: 'sm',
       body: h('div.stack',
-        callout('error', 'triangle-alert', 'This cannot be undone. Export your data first if you might need it.'),
-        h('div.field', h('label.field-label', { for: inputId }, 'Type ', h('strong', name), ' to confirm'), input),
+        callout('error', 'triangle-alert', '此操作无法撤销。如果日后可能需要，请先导出备份数据。'),
+        h('div.field', h('label.field-label', { for: inputId }, '请输入 ', h('strong', name), ' 以确认删除'), input),
         status),
       actions: [
-        { label: 'Cancel' },
+        { label: '取消' },
         {
-          label: 'Delete permanently', danger: true,
+          label: '永久删除', danger: true,
           run: async () => {
             if (busy) return false;
             if (input.value.trim() !== name) {
               input.setAttribute('aria-invalid', 'true');
-              status.textContent = 'The name does not match.';
+              status.textContent = '输入的名称不匹配。';
               input.focus();
               return false;
             }
@@ -139,7 +140,7 @@ export function renderData(container) {
               for (;;) {
                 const res = await app.api.del('');
                 rounds++;
-                status.textContent = `Deleting${'.'.repeat(rounds % 4)}`;
+                status.textContent = `正在删除${'.'.repeat(rounds % 4)}`;
                 if (!res?.remaining || rounds > 200) break;
               }
               const ref = app.ref;
@@ -147,7 +148,7 @@ export function renderData(container) {
               await forgetDesk(ref).catch(() => {});
               await clearDesk(ref).catch(() => {});
               delete app.doc.desks[ref];
-              toast(`${name} was deleted.`);
+              toast(`已删除“${name}”。`);
               const next = app.desks()[0];
               if (next) app.emit('switch', { server: next.server, desk: next.desk });
               else app.emit('create');

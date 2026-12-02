@@ -51,7 +51,7 @@ export function guardLeave(isDirty) {
   return () => guards.delete(isDirty);
 }
 
-const DISCARD = { title: 'Discard your changes?', message: 'You have changes that are not saved yet.', confirmLabel: 'Discard', danger: true, cancelLabel: 'Keep editing' };
+const DISCARD = { title: '放弃未保存的更改？', message: '您有尚未保存的更改。', confirmLabel: '放弃更改', danger: true, cancelLabel: '继续编辑' };
 
 /**
  * Ask before leaving the screen some other way than navigating (switching

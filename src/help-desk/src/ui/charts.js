@@ -81,10 +81,10 @@ export function createChart(spec) {
       plot.hidden = show || isEmpty();
       toggle.setAttribute('aria-expanded', String(show));
       clear(toggle);
-      toggle.append(icon(show ? 'chart-column' : 'list', { size: 14 }), show ? 'View as chart' : 'View as table');
+      toggle.append(icon(show ? 'chart-column' : 'list', { size: 14 }), show ? '以图表查看' : '以表格查看');
       if (!show) schedule();
     },
-  }, icon('list', { size: 14 }), 'View as table');
+  }, icon('list', { size: 14 }), '以表格查看');
   const titleEl = h(`h3#${titleId}.chart-title`, spec.title);
   const fig = h('figure.chart', { 'data-kind': spec.kind },
     h('figcaption.chart-head', h('div.chart-head-text', titleEl, spec.subtitle ? h('p.chart-subtitle', spec.subtitle) : null), toggle),
@@ -108,7 +108,7 @@ export function createChart(spec) {
     desc.textContent = current.summary || '';
     clear(legend);
     if (current.kind === 'heatmap') {
-      legend.append(h('li', h('span.chart-swatch.heat-low'), 'Fewer'), h('li', h('span.chart-swatch', { style: { background: cssVar(current.color || '--chart-1') } }), 'More'));
+      legend.append(h('li', h('span.chart-swatch.heat-low'), '较少'), h('li', h('span.chart-swatch', { style: { background: cssVar(current.color || '--chart-1') } }), '较多'));
     } else if (current.kind === 'hbar') {
       legend.hidden = true;
     } else {
@@ -117,7 +117,7 @@ export function createChart(spec) {
     }
     const empty = isEmpty();
     emptyEl.hidden = !empty;
-    emptyEl.textContent = current.empty || 'No data for this period';
+    emptyEl.textContent = current.empty || '该时段暂无数据';
     plot.hidden = empty || !tableWrap.hidden;
     paintTable();
   }

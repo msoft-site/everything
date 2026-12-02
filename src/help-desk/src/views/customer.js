@@ -39,19 +39,19 @@ export function mount(main, { id }) {
     table?.destroy();
     table = null;
     if (!u && app.replica.status !== 'live') {
-      page.append(h('div.page-inner.profile-loading', spinner('Loading customer')));
+      page.append(h('div.page-inner.profile-loading', spinner('正在加载客户')));
       return;
     }
     if (!u) {
       page.append(h('div.page-inner', emptyState({
-        glyph: 'user', title: 'Customer not found',
-        text: 'This customer may have been deleted, or the link is wrong.',
-        action: h('a.btn', { href: '#/customers' }, icon('arrow-left', { size: 14 }), 'All customers'),
+        glyph: 'user', title: '未找到该客户',
+        text: '此客户可能已被删除，或链接有误。',
+        action: h('a.btn', { href: '#/customers' }, icon('arrow-left', { size: 14 }), '全部客户'),
       })));
-      document.title = 'Customer not found - Help Desk';
+      document.title = '未找到客户 - 客服工单系统';
       return;
     }
-    document.title = `${u.name} - Help Desk`;
+    document.title = `${u.name} - 客服工单系统`;
     lastPaint = JSON.stringify(u);
     const list = tickets();
     shown = new Set(list.map((t) => t.id));
@@ -64,18 +64,18 @@ export function mount(main, { id }) {
 
     /* Stats */
     const csat = satisfaction(list);
-    const stats = h('div.profile-stats', { role: 'list', 'aria-label': 'Summary' },
-      stat('Open tickets', open),
-      stat('All tickets', list.length),
-      stat('Satisfaction', csat.percent === null ? '-' : `${csat.percent}%`, csat.rated ? plural(csat.rated, 'rating') : 'No ratings'),
-      stat('Customer since', shortDate(u.createdAt)));
+    const stats = h('div.profile-stats', { role: 'list', 'aria-label': '统计概览' },
+      stat('未解决工单', open),
+      stat('全部工单', list.length),
+      stat('满意度', csat.percent === null ? '-' : `${csat.percent}%`, csat.rated ? plural(csat.rated, '条评价') : '暂无评价'),
+      stat('创建日期', shortDate(u.createdAt)));
 
     /* Tickets / activity */
     const body = h('div.profile-tab');
     const seg = segmented({
-      label: 'Customer sections',
+      label: '客户分区',
       value: tab,
-      items: [{ value: 'tickets', label: `Requests (${list.length})` }, { value: 'activity', label: 'Activity' }],
+      items: [{ value: 'tickets', label: `请求（${list.length}）` }, { value: 'activity', label: '动态' }],
       onChange: (v) => {
         tab = v;
         paintTab();
@@ -87,7 +87,7 @@ export function mount(main, { id }) {
       table = null;
       if (tab === 'tickets') {
         if (!list.length) {
-          body.append(emptyState({ glyph: 'inbox', title: 'No requests yet', text: `Tickets ${u.name} asks for will show up here.`, action: h('button.btn', { type: 'button', onclick: newTicket }, icon('plus', { size: 14 }), 'New ticket') }));
+          body.append(emptyState({ glyph: 'inbox', title: '暂无请求', text: `${u.name} 提交的工单会显示在这里。`, action: h('button.btn', { type: 'button', onclick: newTicket }, icon('plus', { size: 14 }), '新建工单') }));
           return;
         }
         table = ticketList(list);
@@ -100,31 +100,31 @@ export function mount(main, { id }) {
     /* Details panel */
     const details = detailsPanel(u, status);
 
-    page.append(h('div.profile-inner', header, h('div.profile-grid', h('section.profile-main', { 'aria-label': 'Requests and activity' }, stats, h('div.profile-tabs', seg), body), details)));
+    page.append(h('div.profile-inner', header, h('div.profile-grid', h('section.profile-main', { 'aria-label': '请求与动态' }, stats, h('div.profile-tabs', seg), body), details)));
   }
 
   /** The header: name, contact details and actions. Repainted on its own after a save. */
   function profileHead(u, status) {
     const org = u.org ? app.replica.orgs.get(u.org) : null;
-    const moreBtn = h('button.btn.icon-only', { type: 'button', 'aria-label': 'More actions', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => openMenu(moreBtn, [
-      { label: u.suspended ? 'Unsuspend' : 'Suspend', icon: u.suspended ? 'circle-check' : 'ban', desc: u.suspended ? 'Accept their requests again' : 'Quietly file their new requests as spam', run: () => setSuspended(!u.suspended) },
-      u.email ? { label: 'Copy email address', icon: 'copy', run: () => { navigator.clipboard?.writeText(u.email); toast('Email address copied.'); } } : null,
+    const moreBtn = h('button.btn.icon-only', { type: 'button', 'aria-label': '更多操作', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => openMenu(moreBtn, [
+      { label: u.suspended ? '取消停用' : '停用客户', icon: u.suspended ? 'circle-check' : 'ban', desc: u.suspended ? '恢复接收其提交的请求' : '静默将其新请求归入已拦截工单', run: () => setSuspended(!u.suspended) },
+      u.email ? { label: '复制电子邮箱', icon: 'copy', run: () => { navigator.clipboard?.writeText(u.email); toast('电子邮箱已复制。'); } } : null,
       app.isAdmin ? { separator: true } : null,
-      app.isAdmin ? { label: 'Delete customer', icon: 'trash', danger: true, run: remove } : null,
-    ], { align: 'end', label: 'Customer actions' }) }, icon('ellipsis', { size: 18 }));
+      app.isAdmin ? { label: '删除客户', icon: 'trash', danger: true, run: remove } : null,
+    ], { align: 'end', label: '客户操作' }) }, icon('ellipsis', { size: 18 }));
     head = h('header.profile-head',
-      h('a.back-link', { href: '#/customers' }, icon('arrow-left', { size: 15 }), 'Customers'),
+      h('a.back-link', { href: '#/customers' }, icon('arrow-left', { size: 15 }), '客户'),
       h('div.profile-id',
         avatar(u.name, { size: 'xl' }),
         h('div.profile-name',
-          h('h1', u.name, u.suspended ? h('span.badge.badge-danger', 'Suspended') : null),
+          h('h1', u.name, u.suspended ? h('span.badge.badge-danger', '已停用') : null),
           h('div.profile-sub',
             u.email ? h('a', { href: `mailto:${u.email}` }, icon('mail', { size: 14 }), u.email) : null,
             org ? h('a', { href: `#/orgs/${org.id}` }, icon('building', { size: 14 }), org.name) : null,
-            u.tz ? h('span', icon('clock', { size: 14 }), `${localTimeIn(u.tz)} local time`) : null)),
+            u.tz ? h('span', icon('clock', { size: 14 }), `当地时间 ${localTimeIn(u.tz)}`) : null)),
         h('div.profile-actions',
           status,
-          h('button.btn.btn-primary', { type: 'button', onclick: newTicket }, icon('plus', { size: 15 }), h('span.btn-text', 'New ticket')),
+          h('button.btn.btn-primary', { type: 'button', onclick: newTicket }, icon('plus', { size: 15 }), h('span.btn-text', '新建工单')),
           moreBtn)),
     );
     return head;
@@ -149,7 +149,7 @@ export function mount(main, { id }) {
       // The rest of the page is left alone while it is being edited, but the
       // header and title follow the saved name, email and organization at once.
       if (head?.isConnected) {
-        document.title = `${res.user.name} - Help Desk`;
+        document.title = `${res.user.name} - 客服工单系统`;
         const old = head;
         preserveFocus(old.parentNode, () => old.replaceWith(profileHead(res.user, headStatus)));
       }
@@ -163,7 +163,7 @@ export function mount(main, { id }) {
   async function setSuspended(on) {
     try {
       await save({ suspended: on });
-      toast(on ? 'Customer suspended. Their new requests go to Suspended tickets.' : 'Customer unsuspended.', { kind: 'success' });
+      toast(on ? '客户已停用，其新请求将被归入已拦截工单。' : '已取消停用该客户。', { kind: 'success' });
       paint();
     } catch (e) {
       toastError(e);
@@ -177,19 +177,19 @@ export function mount(main, { id }) {
     const count = app.replica.ticketsFor((t) => t.requester === id).length;
     if (count) {
       await confirmDialog({
-        title: 'This customer has tickets',
-        message: `${u.name} has ${plural(count, 'ticket')}. Delete those tickets for good (from Deleted tickets) or change their requester before deleting this customer.`,
-        confirmLabel: 'Got it',
-        cancelLabel: 'Close',
+        title: '此客户名下存在工单',
+        message: `${u.name} 名下仍有 ${plural(count, '个工单')}。请先在“已删除工单”中彻底清除这些工单，或将其请求人更改为其他客户后再删除。`,
+        confirmLabel: '知道了',
+        cancelLabel: '关闭',
       });
       return;
     }
-    const ok = await confirmDialog({ title: `Delete ${u.name}?`, message: 'Their profile and notes will be removed. This cannot be undone.', confirmLabel: 'Delete customer', danger: true });
+    const ok = await confirmDialog({ title: `删除 ${u.name}？`, message: '其个人资料和备注将被移除，此操作无法撤销。', confirmLabel: '删除客户', danger: true });
     if (!ok) return;
     try {
       await app.api.del(`/users/${id}`);
       app.replica.drop('u', id);
-      toast(`${u.name} was deleted.`, { kind: 'success' });
+      toast(`已删除客户 ${u.name}。`, { kind: 'success' });
       go('/customers');
     } catch (e) {
       toastError(e);
@@ -211,7 +211,7 @@ export function mount(main, { id }) {
           return;
         }
         if (key === 'name' && !v) {
-          err.textContent = 'A customer needs a name';
+          err.textContent = '客户姓名不能为空';
           input.setAttribute('aria-invalid', 'true');
           input.value = u.name;
           return;
@@ -228,53 +228,53 @@ export function mount(main, { id }) {
       });
       return input;
     };
-    const tzSel = selectField({ id: ids.tz, value: u.tz || null, options: () => tzOptions(timeZones()), label: 'Time zone', placeholder: 'Not set', onChange: (v) => save({ tz: v }, status).catch(() => {}) });
-    const localeSel = selectField({ id: ids.locale, value: u.locale || null, options: localeOptions, label: 'Language', placeholder: 'Not set', onChange: (v) => save({ locale: v }, status).catch(() => {}) });
-    const orgSel = selectField({ id: ids.org, value: u.org || null, options: orgOptions, label: 'Organization', placeholder: 'No organization', onChange: (v) => save({ org: v }, status).catch(() => {}) });
-    const tags = tagsInput({ id: ids.tags, value: u.tags || [], label: 'Tags', placeholder: 'Add tags', onChange: (v) => save({ tags: v }, status).catch(() => {}), suggestions: () => [...new Set([...app.replica.users.values()].flatMap((x) => x.tags || []))].sort() });
-    const notes = h(`textarea#${ids.notes}.textarea`, { rows: 5, maxlength: 4000, placeholder: 'Notes are visible to your team, never to the customer' }, u.notes || '');
+    const tzSel = selectField({ id: ids.tz, value: u.tz || null, options: () => tzOptions(timeZones()), label: '时区', placeholder: '未设置', onChange: (v) => save({ tz: v }, status).catch(() => {}) });
+    const localeSel = selectField({ id: ids.locale, value: u.locale || null, options: localeOptions, label: '语言', placeholder: '未设置', onChange: (v) => save({ locale: v }, status).catch(() => {}) });
+    const orgSel = selectField({ id: ids.org, value: u.org || null, options: orgOptions, label: '组织', placeholder: '无组织', onChange: (v) => save({ org: v }, status).catch(() => {}) });
+    const tags = tagsInput({ id: ids.tags, value: u.tags || [], label: '标签', placeholder: '添加标签', onChange: (v) => save({ tags: v }, status).catch(() => {}), suggestions: () => [...new Set([...app.replica.users.values()].flatMap((x) => x.tags || []))].sort() });
+    const notes = h(`textarea#${ids.notes}.textarea`, { rows: 5, maxlength: 4000, placeholder: '备注仅团队成员可见，客户无法查看' }, u.notes || '');
     notes.addEventListener('change', () => save({ notes: notes.value }, status).catch(() => {}));
-    return h('aside.profile-details', { 'aria-label': 'Customer details' },
+    return h('aside.profile-details', { 'aria-label': '客户详情' },
       h('div.card',
-        h('div.card-head', h('h2', 'Details')),
+        h('div.card-head', h('h2', '详细信息')),
         h('div.card-body.stack',
-          field('Name', text('name', 'text', 'name', nameErr), { id: ids.name, error: nameErr }),
-          field('Email', text('email', 'email', 'email', emailErr), { id: ids.email, error: emailErr }),
-          field('Phone', text('phone', 'tel', 'phone'), { id: ids.phone }),
-          field('Organization', orgSel, { id: ids.org }),
-          field('Time zone', tzSel, { id: ids.tz }),
-          field('Language', localeSel, { id: ids.locale }),
-          field('Tags', tags, { id: ids.tags }),
-          field('Notes', notes, { id: ids.notes }),
-          h('p.field-hint', `Added ${fullDate(u.createdAt)}. Changes save automatically.`))));
+          field('姓名', text('name', 'text', 'name', nameErr), { id: ids.name, error: nameErr }),
+          field('电子邮箱', text('email', 'email', 'email', emailErr), { id: ids.email, error: emailErr }),
+          field('电话', text('phone', 'tel', 'phone'), { id: ids.phone }),
+          field('组织', orgSel, { id: ids.org }),
+          field('时区', tzSel, { id: ids.tz }),
+          field('语言', localeSel, { id: ids.locale }),
+          field('标签', tags, { id: ids.tags }),
+          field('备注', notes, { id: ids.notes }),
+          h('p.field-hint', `添加于 ${fullDate(u.createdAt)}，修改会自动保存。`))));
   }
 
   function ticketList(list) {
     return dataTable({
-      label: 'Requests',
+      label: '请求',
       href: (t) => `#/tickets/${t.id}`,
       onOpen: (t) => go(`/tickets/${t.id}`),
       sort: { id: 'updated', dir: 'desc' },
       columns: [
-        { id: 'status', label: 'Status', width: 92, sort: (t) => Object.keys(STATUS_LABEL).indexOf(t.status), render: (t) => statusBadge(t.status) },
-        { id: 'subject', label: 'Subject', sort: (t) => t.subject, render: (t) => h('a.row-link.subject-link', { href: `#/tickets/${t.id}`, tabindex: '-1' }, h('span.ellipsis', t.subject), h('span.subtle.mono', ` #${t.id}`)) },
-        { id: 'priority', label: 'Priority', cls: 'hide-sm', width: 100, sort: (t) => ({ low: 1, normal: 2, high: 3, urgent: 4 }[t.priority] || 0), defaultDir: 'desc', render: (t) => priorityLabel(t.priority) },
-        { id: 'assignee', label: 'Assignee', cls: 'hide-md', width: 160, sort: (t) => app.memberName(t.assignee), render: (t) => (t.assignee ? h('span.ellipsis', app.memberName(t.assignee)) : h('span.subtle', 'Unassigned')) },
-        { id: 'updated', label: 'Updated', cls: 'hide-sm', width: 120, defaultDir: 'desc', sort: (t) => t.updatedAt, render: (t) => h('span', { title: fullDate(t.updatedAt) }, relTime(t.updatedAt)) },
+        { id: 'status', label: '状态', width: 92, sort: (t) => Object.keys(STATUS_LABEL).indexOf(t.status), render: (t) => statusBadge(t.status) },
+        { id: 'subject', label: '主题', sort: (t) => t.subject, render: (t) => h('a.row-link.subject-link', { href: `#/tickets/${t.id}`, tabindex: '-1' }, h('span.ellipsis', t.subject), h('span.subtle.mono', ` #${t.id}`)) },
+        { id: 'priority', label: '优先级', cls: 'hide-sm', width: 100, sort: (t) => ({ low: 1, normal: 2, high: 3, urgent: 4 }[t.priority] || 0), defaultDir: 'desc', render: (t) => priorityLabel(t.priority) },
+        { id: 'assignee', label: '负责人', cls: 'hide-md', width: 160, sort: (t) => app.memberName(t.assignee), render: (t) => (t.assignee ? h('span.ellipsis', app.memberName(t.assignee)) : h('span.subtle', '未分配')) },
+        { id: 'updated', label: '更新时间', cls: 'hide-sm', width: 120, defaultDir: 'desc', sort: (t) => t.updatedAt, render: (t) => h('span', { title: fullDate(t.updatedAt) }, relTime(t.updatedAt)) },
       ],
     });
   }
 
   function activity(u, list) {
     const events = [];
-    events.push({ at: u.createdAt, icon: 'user-plus', text: 'Became a customer' });
+    events.push({ at: u.createdAt, icon: 'user-plus', text: '创建了客户档案' });
     for (const t of list) {
-      events.push({ at: t.createdAt, icon: 'inbox', text: h('span', 'Requested ', h('a', { href: `#/tickets/${t.id}` }, t.subject)) });
-      if (t.solvedAt) events.push({ at: t.solvedAt, icon: 'circle-check', text: h('span', 'Request solved: ', h('a', { href: `#/tickets/${t.id}` }, t.subject)) });
-      if (t.csat?.at) events.push({ at: t.csat.at, icon: t.csat.score === 'good' ? 'thumbs-up' : 'thumbs-down', text: h('span', `Rated support ${t.csat.score === 'good' ? 'good' : 'bad'}`, t.csat.comment ? h('span.muted', `: "${t.csat.comment}"`) : '') });
+      events.push({ at: t.createdAt, icon: 'inbox', text: h('span', '提交了请求：', h('a', { href: `#/tickets/${t.id}` }, t.subject)) });
+      if (t.solvedAt) events.push({ at: t.solvedAt, icon: 'circle-check', text: h('span', '请求已解决：', h('a', { href: `#/tickets/${t.id}` }, t.subject)) });
+      if (t.csat?.at) events.push({ at: t.csat.at, icon: t.csat.score === 'good' ? 'thumbs-up' : 'thumbs-down', text: h('span', `评价服务为“${t.csat.score === 'good' ? '满意' : '不满意'}”`, t.csat.comment ? h('span.muted', `：“${t.csat.comment}”`) : '') });
     }
     events.sort((a, b) => b.at - a.at);
-    return h('ol.timeline', { 'aria-label': 'Activity' }, events.slice(0, 100).map((e) => h('li.tl-item',
+    return h('ol.timeline', { 'aria-label': '动态' }, events.slice(0, 100).map((e) => h('li.tl-item',
       h('span.tl-icon', icon(e.icon, { size: 14 })),
       h('div.tl-body', h('div', e.text), h('time.subtle', { datetime: new Date(e.at).toISOString(), title: fullDate(e.at) }, relTime(e.at))))));
   }
@@ -299,6 +299,6 @@ export function mount(main, { id }) {
   return () => {
     app.replica.removeEventListener('change', onChange);
     table?.destroy();
-    document.title = 'Help Desk';
+    document.title = '客服工单系统';
   };
 }

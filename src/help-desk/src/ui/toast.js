@@ -10,7 +10,7 @@ let region = null;
 // The container is the live region: screen readers announce what is added
 // to a region that already exists, and often miss a region that arrives
 // already filled in.
-const makeRegion = () => h('div.toasts', { role: 'region', 'aria-label': 'Notifications', 'aria-live': 'polite' });
+const makeRegion = () => h('div.toasts', { role: 'region', 'aria-label': '通知', 'aria-live': 'polite' });
 
 /**
  * A toast region for a modal dialog, added as it opens. A modal dialog makes
@@ -59,7 +59,7 @@ export function toast(message, { kind = 'info', action = null, timeout = 5000, t
     action
       ? h('button.btn.btn-ghost.btn-sm.toast-action', { type: 'button', onclick: () => { action.run(); close(); } }, action.label)
       : null,
-    h('button.icon-btn.toast-close', { type: 'button', 'aria-label': 'Dismiss', onclick: close }, icon('x', { size: 14 })),
+    h('button.icon-btn.toast-close', { type: 'button', 'aria-label': '关闭', onclick: close }, icon('x', { size: 14 })),
   );
   root.appendChild(el);
   let timer = persistent ? null : setTimeout(close, timeout);
@@ -74,7 +74,7 @@ export function toast(message, { kind = 'info', action = null, timeout = 5000, t
   return { close };
 }
 
-export function toastError(e, fallback = 'Something went wrong') {
+export function toastError(e, fallback = '操作失败，请重试') {
   const message = (e && (e.message || e.error)) || fallback;
   return toast(String(message), { kind: 'error', timeout: 7000 });
 }

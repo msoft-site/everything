@@ -59,7 +59,7 @@ export function filterArticles(list, { status = null, section = null, q = '' } =
 }
 
 function statusBadge(a) {
-  return a.status === 'published' ? h('span.badge.kb-published', 'Published') : h('span.badge.kb-draft', 'Draft');
+  return a.status === 'published' ? h('span.badge.kb-published', '已发布') : h('span.badge.kb-draft', '草稿');
 }
 
 function articleUrl(id) {
@@ -115,60 +115,60 @@ function sideNav(side, current) {
   const link = (href, label, n, active, glyph) =>
     h('a.side-link', { href, 'aria-current': active ? 'page' : undefined }, glyph ? icon(glyph, { size: 16 }) : null, h('span.ellipsis', label), h('span.count', String(n)));
   side.append(
-    h('div.side-nav-head', h('h2', 'Knowledge base'),
-      h('button.icon-btn', { type: 'button', 'aria-label': 'New article', title: 'New article', onclick: () => go('/kb/new') }, icon('plus', { size: 16 }))),
-    link('#/kb', 'All articles', counts.all, !current.status && !current.section, 'book-open'),
-    link('#/kb?status=draft', 'Drafts', counts.draft, current.status === 'draft' && !current.section, 'pencil'),
-    link('#/kb?status=published', 'Published', counts.published, current.status === 'published' && !current.section, 'globe'),
+    h('div.side-nav-head', h('h2', '知识库'),
+      h('button.icon-btn', { type: 'button', 'aria-label': '新建文章', title: '新建文章', onclick: () => go('/kb/new') }, icon('plus', { size: 16 }))),
+    link('#/kb', '全部文章', counts.all, !current.status && !current.section, 'book-open'),
+    link('#/kb?status=draft', '草稿', counts.draft, current.status === 'draft' && !current.section, 'pencil'),
+    link('#/kb?status=published', '已发布', counts.published, current.status === 'published' && !current.section, 'globe'),
   );
   const tree = kbStructure(app.replica.cfg.kb);
-  side.append(h('div.side-group.kb-tree-head', h('span', 'Categories'),
-    app.isAdmin ? h('button.link-btn', { type: 'button', onclick: () => manageCategories() }, 'Manage') : null));
-  if (!tree.length) side.append(h('p.kb-side-empty', 'No categories yet.'));
+  side.append(h('div.side-group.kb-tree-head', h('span', '分类'),
+    app.isAdmin ? h('button.link-btn', { type: 'button', onclick: () => manageCategories() }, '管理') : null));
+  if (!tree.length) side.append(h('p.kb-side-empty', '暂无分类。'));
   for (const c of tree) {
     side.append(h('div.kb-cat', h('span.ellipsis', c.name)));
     for (const s of c.sections) {
       side.append(link(`#/kb?section=${s.id}`, s.name, bySection.get(s.id) || 0, current.section === s.id, null));
     }
   }
-  if (bySection.get('none')) side.append(link('#/kb?section=none', 'Not in a section', bySection.get('none'), current.section === 'none', 'folder'));
+  if (bySection.get('none')) side.append(link('#/kb?section=none', '未归入分区', bySection.get('none'), current.section === 'none', 'folder'));
 }
 
 function mountList(main, query) {
-  const side = h('nav.side-nav.kb-nav', { 'aria-label': 'Knowledge base' });
+  const side = h('nav.side-nav.kb-nav', { 'aria-label': '知识库' });
   const content = h('section.page.kb-main', { 'aria-labelledby': 'kb-title' });
   main.append(h('div.split-page', side, content));
   const state = { status: ['draft', 'published'].includes(query.status) ? query.status : null, section: query.section || null, q: query.q || '' };
 
   const searchId = uid('kb-q');
-  const search = h(`input#${searchId}.input`, { type: 'search', placeholder: 'Search articles', value: state.q, autocomplete: 'off', 'aria-label': 'Search articles' });
+  const search = h(`input#${searchId}.input`, { type: 'search', placeholder: '搜索文章', value: state.q, autocomplete: 'off', 'aria-label': '搜索文章' });
   const body = h('div.kb-list-body');
   const countEl = h('p.page-sub');
   const title = () => {
     if (state.section) {
-      if (state.section === 'none') return 'Not in a section';
-      return sectionPath(app.replica.cfg.kb, state.section).section?.name || 'Section';
+      if (state.section === 'none') return '未归入分区';
+      return sectionPath(app.replica.cfg.kb, state.section).section?.name || '分区';
     }
-    return state.status === 'draft' ? 'Drafts' : state.status === 'published' ? 'Published articles' : 'All articles';
+    return state.status === 'draft' ? '草稿' : state.status === 'published' ? '已发布文章' : '全部文章';
   };
   const titleEl = h('h1#kb-title');
-  const newBtn = h('button.btn.btn-primary', { type: 'button', onclick: () => go(`/kb/new${state.section && state.section !== 'none' ? `?section=${state.section}` : ''}`) }, icon('plus', { size: 15 }), 'New article');
+  const newBtn = h('button.btn.btn-primary', { type: 'button', onclick: () => go(`/kb/new${state.section && state.section !== 'none' ? `?section=${state.section}` : ''}`) }, icon('plus', { size: 15 }), '新建文章');
   const hc = app.helpCenterUrl();
   // Phones hide the side navigation, so the same choices live in a select.
   const filterId = uid('kb-filter');
   const filter = h(`select#${filterId}.input.kb-mobile-filter`, {
-    'aria-label': 'Show',
+    'aria-label': '显示范围',
     onchange: () => {
       const v = filter.value;
       go(v.startsWith('section:') ? `/kb?section=${v.slice(8)}` : v ? `/kb?status=${v}` : '/kb');
     },
   },
-  h('option', { value: '' }, 'All articles'), h('option', { value: 'draft' }, 'Drafts'), h('option', { value: 'published' }, 'Published'),
+  h('option', { value: '' }, '全部文章'), h('option', { value: 'draft' }, '草稿'), h('option', { value: 'published' }, '已发布'),
   kbStructure(app.replica.cfg.kb).map((c) => h('optgroup', { label: c.name }, c.sections.map((s) => h('option', { value: `section:${s.id}` }, s.name)))));
   filter.value = state.section ? `section:${state.section}` : state.status || '';
   content.append(h('div.page-inner',
     h('header.page-head', h('div.grow', titleEl, countEl),
-      hc ? h('a.btn', { href: hc, target: '_blank', rel: 'noopener' }, icon('external-link', { size: 14 }), 'Help center') : null,
+      hc ? h('a.btn', { href: hc, target: '_blank', rel: 'noopener' }, icon('external-link', { size: 14 }), '帮助中心') : null,
       newBtn),
     h('div.toolbar.kb-toolbar', h('div.search-input', icon('search', { size: 14 }), search), filter),
     body));
@@ -177,19 +177,19 @@ function mountList(main, query) {
     const all = [...app.replica.articles.values()];
     const list = filterArticles(all, state);
     titleEl.textContent = title();
-    countEl.textContent = plural(list.length, 'article');
+    countEl.textContent = plural(list.length, '篇文章');
     clear(body);
     if (!all.length) {
       body.append(emptyState({
         glyph: 'book-open',
-        title: 'Write your first article',
-        text: 'Articles answer common questions so customers can help themselves in your help center, and agents can link them in replies.',
-        action: h('button.btn.btn-primary', { type: 'button', onclick: () => go('/kb/new') }, icon('plus', { size: 14 }), 'New article'),
+        title: '撰写您的第一篇文章',
+        text: '帮助文章可以解答常见问题，方便客户在帮助中心自助查询，也便于客服在回复时直接引用链接。',
+        action: h('button.btn.btn-primary', { type: 'button', onclick: () => go('/kb/new') }, icon('plus', { size: 14 }), '新建文章'),
       }));
       return;
     }
     if (!list.length) {
-      body.append(emptyState({ glyph: 'search', title: 'No matching articles', text: state.q ? 'Try different words or clear the search.' : 'Nothing here yet.' }));
+      body.append(emptyState({ glyph: 'search', title: '无匹配文章', text: state.q ? '请尝试更换关键词或清除搜索条件。' : '此处暂无内容。' }));
       return;
     }
     const kb = app.replica.cfg.kb;
@@ -199,16 +199,16 @@ function mountList(main, query) {
       const open = () => go(`/kb/articles/${a.id}`);
       return h('tr', { tabindex: '0', onclick: open, onkeydown: (e) => { if (e.key === 'Enter') open(); } },
         h('td.kb-col-title', h('div.kb-title-cell',
-          h('a.kb-title-link', { href: `#/kb/articles/${a.id}`, onclick: (e) => e.stopPropagation() }, a.promoted ? icon('star', { size: 13, label: 'Promoted' }) : null, a.title),
+          h('a.kb-title-link', { href: `#/kb/articles/${a.id}`, onclick: (e) => e.stopPropagation() }, a.promoted ? icon('star', { size: 13, label: '推荐' }) : null, a.title),
           a.excerpt ? h('span.ellipsis.kb-excerpt', a.excerpt) : null)),
         h('td.kb-col-section', section ? h('span.ellipsis', { title: `${category?.name || ''} / ${section.name}` }, section.name) : h('span.subtle', '-')),
         h('td.kb-col-status', statusBadge(a)),
         h('td.kb-col-updated', h('span', { title: fullDate(a.updatedAt) }, relTime(a.updatedAt))),
         h('td.kb-col-num', String(a.views || 0)),
-        h('td.kb-col-num', help === null ? h('span.subtle', '-') : h('span', { title: `${a.up || 0} helpful, ${a.down || 0} not helpful` }, `${help}%`)));
+        h('td.kb-col-num', help === null ? h('span.subtle', '-') : h('span', { title: `${a.up || 0} 次有帮助，${a.down || 0} 次没帮助` }, `${help}%`)));
     });
     body.append(h('div.kb-table-wrap', h('table.table.kb-table', { 'aria-label': title() },
-      h('thead', h('tr', h('th', 'Title'), h('th.kb-col-section', 'Section'), h('th', 'Status'), h('th.kb-col-updated', 'Updated'), h('th.kb-col-num', 'Views'), h('th.kb-col-num', 'Helpful'))),
+      h('thead', h('tr', h('th', '标题'), h('th.kb-col-section', '分区'), h('th', '状态'), h('th.kb-col-updated', '更新时间'), h('th.kb-col-num', '浏览量'), h('th.kb-col-num', '有帮助率'))),
       h('tbody', rows))));
   }
 
@@ -236,10 +236,10 @@ function mountList(main, query) {
 /* ------------------------------------------------------------ article */
 
 function mountArticle(main, id) {
-  const side = h('nav.side-nav.kb-nav', { 'aria-label': 'Knowledge base' });
+  const side = h('nav.side-nav.kb-nav', { 'aria-label': '知识库' });
   // Not a live region: it holds the whole article, which screen readers
   // would read out on every repaint. Actions announce themselves in toasts.
-  const content = h('section.page.kb-main', { 'aria-label': 'Article' });
+  const content = h('section.page.kb-main', { 'aria-label': '文章' });
   main.append(h('div.split-page', side, content));
   let destroyed = false;
   let body = null;
@@ -252,54 +252,54 @@ function mountArticle(main, id) {
     const a = summary();
     clear(content);
     if (!a) {
-      content.append(h('div.page-inner', emptyState({ glyph: 'file-text', title: 'Article not found', text: 'It may have been deleted.', action: h('a.btn', { href: '#/kb' }, 'Back to the knowledge base') })));
+      content.append(h('div.page-inner', emptyState({ glyph: 'file-text', title: '未找到文章', text: '该文章可能已被删除。', action: h('a.btn', { href: '#/kb' }, '返回知识库') })));
       return;
     }
     sideNav(side, { section: a.section });
     const { section, category } = sectionPath(app.replica.cfg.kb, a.section);
     const help = helpfulness(a);
     const url = articleUrl(a.id);
-    const moreBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'More article actions', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+    const moreBtn = h('button.icon-btn', { type: 'button', 'aria-label': '更多文章操作', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
       onclick: () => openMenu(moreBtn, [
-        url ? { label: 'Copy help center link', icon: 'link', disabled: a.status !== 'published', run: () => copyLink(url) } : null,
-        url ? { label: 'View in help center', icon: 'external-link', disabled: a.status !== 'published', run: () => window.open(url, '_blank', 'noopener') } : null,
-        { label: a.promoted ? 'Stop promoting' : 'Promote on the help center home', icon: 'star', run: () => save({ promoted: !a.promoted }, a.promoted ? 'No longer promoted.' : 'Promoted.') },
+        url ? { label: '复制帮助中心链接', icon: 'link', disabled: a.status !== 'published', run: () => copyLink(url) } : null,
+        url ? { label: '在帮助中心查看', icon: 'external-link', disabled: a.status !== 'published', run: () => window.open(url, '_blank', 'noopener') } : null,
+        { label: a.promoted ? '取消首页推荐' : '推荐到帮助中心首页', icon: 'star', run: () => save({ promoted: !a.promoted }, a.promoted ? '已取消推荐。' : '已推荐到首页。') },
         { separator: true },
-        { label: 'Delete article', icon: 'trash', danger: true, run: () => remove(a) },
-      ].filter(Boolean), { align: 'end', label: 'Article actions' }) }, icon('ellipsis', { size: 18 }));
+        { label: '删除文章', icon: 'trash', danger: true, run: () => remove(a) },
+      ].filter(Boolean), { align: 'end', label: '文章操作' }) }, icon('ellipsis', { size: 18 }));
     const publishBtn = a.status === 'published'
-      ? h('button.btn', { type: 'button', onclick: () => save({ status: 'draft' }, 'Unpublished. It is no longer visible in the help center.') }, 'Unpublish')
+      ? h('button.btn', { type: 'button', onclick: () => save({ status: 'draft' }, '已取消发布，客户将无法在帮助中心看到此文章。') }, '取消发布')
       : h('button.btn', {
         type: 'button',
         // Wait for the body, and never publish an empty page (as in the editor).
         disabled: body === null,
-        onclick: () => (body ? save({ status: 'published' }, 'Published to the help center.') : toastError({ message: 'Write the article before publishing it.' })),
-      }, icon('globe', { size: 14 }), 'Publish');
+        onclick: () => (body ? save({ status: 'published' }, '已发布到帮助中心。') : toastError({ message: '请先撰写文章内容再发布。' })),
+      }, icon('globe', { size: 14 }), '发布');
     const bodyEl = h('div.prose.kb-body');
-    if (body === null) bodyEl.append(h('div.kb-loading', spinner('Loading article')));
-    else if (!body) bodyEl.append(h('p.muted', 'This article has no content yet.'));
+    if (body === null) bodyEl.append(h('div.kb-loading', spinner('正在加载文章')));
+    else if (!body) bodyEl.append(h('p.muted', '此文章暂无正文内容。'));
     else bodyEl.innerHTML = sanitizeHtml(body);
     content.append(h('div.page-inner.kb-article',
-      h('nav.kb-crumbs', { 'aria-label': 'Breadcrumb' }, h('a', { href: '#/kb' }, 'Knowledge base'),
+      h('nav.kb-crumbs', { 'aria-label': '面包屑导航' }, h('a', { href: '#/kb' }, '知识库'),
         category ? [icon('chevron-right', { size: 12 }), h('span', category.name)] : null,
         section ? [icon('chevron-right', { size: 12 }), h('a', { href: `#/kb?section=${section.id}` }, section.name)] : null),
       h('header.kb-article-head',
         h('div.grow', h('h1', a.title),
           h('div.kb-meta',
             statusBadge(a),
-            a.promoted ? h('span.kb-meta-item', icon('star', { size: 13 }), 'Promoted') : null,
-            h('span.kb-meta-item', avatar(app.memberName(a.author) || 'Agent', { size: 'sm', agent: true }), app.memberName(a.updatedBy || a.author) || 'An agent'),
-            h('span.kb-meta-item', { title: fullDate(a.updatedAt) }, `Updated ${relTime(a.updatedAt)}`),
-            a.words ? h('span.kb-meta-item', `${Math.max(1, Math.round(a.words / 220))} min read`) : null)),
-        h('div.kb-actions', h('a.btn.btn-primary', { href: `#/kb/articles/${a.id}/edit` }, icon('pencil', { size: 14 }), 'Edit'), publishBtn, moreBtn)),
+            a.promoted ? h('span.kb-meta-item', icon('star', { size: 13 }), '已推荐') : null,
+            h('span.kb-meta-item', avatar(app.memberName(a.author) || '客服', { size: 'sm', agent: true }), app.memberName(a.updatedBy || a.author) || '客服人员'),
+            h('span.kb-meta-item', { title: fullDate(a.updatedAt) }, `更新于 ${relTime(a.updatedAt)}`),
+            a.words ? h('span.kb-meta-item', `预计阅读 ${Math.max(1, Math.round(a.words / 220))} 分钟`) : null)),
+        h('div.kb-actions', h('a.btn.btn-primary', { href: `#/kb/articles/${a.id}/edit` }, icon('pencil', { size: 14 }), '编辑'), publishBtn, moreBtn)),
       h('div.kb-article-grid',
         bodyEl,
-        h('aside.kb-stats', { 'aria-label': 'Article statistics' },
-          h('div.kb-stat', h('span.kb-stat-value', String(a.views || 0)), h('span.kb-stat-label', 'Views')),
-          h('div.kb-stat', h('span.kb-stat-value', help === null ? '-' : `${help}%`), h('span.kb-stat-label', 'Found it helpful')),
-          h('div.kb-stat', h('span.kb-stat-value', `${a.up || 0} / ${a.down || 0}`), h('span.kb-stat-label', 'Helpful / not helpful')),
-          a.labels?.length ? h('div.kb-labels', h('span.kb-stat-label', 'Labels'), h('div.chips', a.labels.map((l) => h('span.chip.static', l)))) : null,
-          !url ? h('p.kb-note', icon('info', { size: 13 }), 'Turn on the help center in Admin to share published articles with customers.') : null))));
+        h('aside.kb-stats', { 'aria-label': '文章统计' },
+          h('div.kb-stat', h('span.kb-stat-value', String(a.views || 0)), h('span.kb-stat-label', '浏览量')),
+          h('div.kb-stat', h('span.kb-stat-value', help === null ? '-' : `${help}%`), h('span.kb-stat-label', '觉得有帮助')),
+          h('div.kb-stat', h('span.kb-stat-value', `${a.up || 0} / ${a.down || 0}`), h('span.kb-stat-label', '有帮助 / 没帮助')),
+          a.labels?.length ? h('div.kb-labels', h('span.kb-stat-label', '标签'), h('div.chips', a.labels.map((l) => h('span.chip.static', l)))) : null,
+          !url ? h('p.kb-note', icon('info', { size: 13 }), '请在“管理”中开启帮助中心，以向客户展示已发布的文章。') : null))));
   }
 
   async function load() {
@@ -331,13 +331,13 @@ function mountArticle(main, id) {
   }
 
   async function remove(a) {
-    const ok = await confirmDialog({ title: 'Delete this article?', message: `"${a.title}" will be removed from the knowledge base${a.status === 'published' ? ' and the help center' : ''}. This cannot be undone.`, confirmLabel: 'Delete', danger: true });
+    const ok = await confirmDialog({ title: '删除此文章？', message: `“${a.title}”将从知识库${a.status === 'published' ? '和帮助中心' : ''}中移除，此操作无法撤销。`, confirmLabel: '删除', danger: true });
     if (!ok) return;
     try {
       await app.api.del(`/articles/${a.id}`);
       app.replica.drop('a', a.id);
       writeDraft(a.id, null);
-      toast('Article deleted.', { kind: 'success' });
+      toast('文章已删除。', { kind: 'success' });
       go('/kb');
     } catch (e) {
       toastError(e);
@@ -363,16 +363,16 @@ function mountArticle(main, id) {
 async function copyLink(url) {
   try {
     await navigator.clipboard.writeText(url);
-    toast('Link copied.');
+    toast('链接已复制。');
   } catch {
-    toast(url, { title: 'Copy this link', timeout: 10000 });
+    toast(url, { title: '请复制此链接', timeout: 10000 });
   }
 }
 
 /* ------------------------------------------------------------- editor */
 
 function sectionOptions() {
-  const out = [{ value: null, label: 'Not in a section' }];
+  const out = [{ value: null, label: '未归入分区' }];
   for (const c of kbStructure(app.replica.cfg.kb)) {
     for (const s of c.sections) out.push({ value: s.id, label: s.name, group: c.name });
   }
@@ -395,12 +395,12 @@ function mountEditor(main, id, query) {
   let loaded = isNew;
 
   const titleId = uid('kb-title');
-  const titleIn = h(`input#${titleId}.kb-title-input`, { type: 'text', placeholder: 'Article title', maxlength: 200, value: saved.title, 'aria-label': 'Article title', autocomplete: 'off' });
-  const editor = createEditor({ article: true, label: 'Article body', placeholder: 'Write the article. Use headings, lists and links to make it easy to scan.', minHeight: 360, onChange: () => changed() });
+  const titleIn = h(`input#${titleId}.kb-title-input`, { type: 'text', placeholder: '文章标题', maxlength: 200, value: saved.title, 'aria-label': '文章标题', autocomplete: 'off' });
+  const editor = createEditor({ article: true, label: '文章正文', placeholder: '开始撰写文章内容。合理使用标题、列表和链接可让阅读更清晰。', minHeight: 360, onChange: () => changed() });
   const sectionId = uid('kb-sec');
-  const sectionBtn = selectField({ id: sectionId, value: saved.section, options: sectionOptions, label: 'Section', onChange: (v) => { current.section = v; changed(); } });
+  const sectionBtn = selectField({ id: sectionId, value: saved.section, options: sectionOptions, label: '分区', onChange: (v) => { current.section = v; changed(); } });
   const labelsId = uid('kb-labels');
-  const labels = tagsInput({ id: labelsId, value: saved.labels, label: 'Labels', placeholder: 'Add labels', onChange: (v) => { current.labels = v; changed(); },
+  const labels = tagsInput({ id: labelsId, value: saved.labels, label: '标签', placeholder: '添加标签', onChange: (v) => { current.labels = v; changed(); },
     suggestions: () => [...new Set([...app.replica.articles.values()].flatMap((a) => a.labels || []))].sort() });
   const promotedId = uid('kb-prom');
   const promoted = h(`input#${promotedId}.switch`, { type: 'checkbox', role: 'switch', checked: saved.promoted, onchange: () => { current.promoted = promoted.checked; changed(); } });
@@ -414,26 +414,26 @@ function mountEditor(main, id, query) {
 
   main.append(h('div.kb-editor',
     h('header.kb-editor-bar',
-      h('a.icon-btn', { href: back, 'aria-label': 'Back', title: 'Back' }, icon('arrow-left', { size: 18 })),
-      h('div.kb-editor-crumb', h('span.subtle', isNew ? 'New article' : 'Edit article'), isNew ? null : statusBadgeFor(statusNow())),
+      h('a.icon-btn', { href: back, 'aria-label': '返回', title: '返回' }, icon('arrow-left', { size: 18 })),
+      h('div.kb-editor-crumb', h('span.subtle', isNew ? '新建文章' : '编辑文章'), isNew ? null : statusBadgeFor(statusNow())),
       statusEl,
       h('span.spacer'),
       draftBtn, publishBtn),
     restoreBar,
     h('div.kb-editor-grid',
       h('div.kb-editor-main', titleIn, editor.el),
-      h('aside.kb-editor-side', { 'aria-label': 'Article settings' },
-        h('div.field', h('label.field-label', { for: sectionId }, 'Section'), sectionBtn,
-          app.isAdmin ? h('button.link-btn.kb-manage', { type: 'button', onclick: () => manageCategories(() => sectionBtn.repaint()) }, 'Manage categories and sections') : null),
-        h('div.field', h('label.field-label', { for: labelsId }, 'Labels'), labels, h('p.field-hint', 'Labels help agents and customers find the article in search.')),
-        h('div.field.kb-switch-row', h('label.field-label', { for: promotedId }, 'Promote'), promoted, h('p.field-hint', 'Promoted articles are featured on the help center home page.')),
-        h('div.kb-tips', h('h3', 'Writing tips'), h('ul',
-          h('li', 'Start with the answer, then the details.'),
-          h('li', 'Use numbered lists for steps.'),
-          h('li', 'Keep each article to one topic.')))))));
+      h('aside.kb-editor-side', { 'aria-label': '文章设置' },
+        h('div.field', h('label.field-label', { for: sectionId }, '分区'), sectionBtn,
+          app.isAdmin ? h('button.link-btn.kb-manage', { type: 'button', onclick: () => manageCategories(() => sectionBtn.repaint()) }, '管理分类与分区') : null),
+        h('div.field', h('label.field-label', { for: labelsId }, '标签'), labels, h('p.field-hint', '标签可帮助客服和客户通过搜索更快找到此文章。')),
+        h('div.field.kb-switch-row', h('label.field-label', { for: promotedId }, '首页推荐'), promoted, h('p.field-hint', '推荐文章会重点展示在帮助中心首页。')),
+        h('div.kb-tips', h('h3', '写作建议'), h('ul',
+          h('li', '开门见山先给结论，再展开细节。'),
+          h('li', '操作步骤建议使用有序列表。'),
+          h('li', '每篇文章聚焦一个明确主题。')))))));
 
   function statusBadgeFor(s) {
-    return s === 'published' ? h('span.badge.kb-published', 'Published') : h('span.badge.kb-draft', 'Draft');
+    return s === 'published' ? h('span.badge.kb-published', '已发布') : h('span.badge.kb-draft', '草稿');
   }
 
   function snapshot() {
@@ -454,12 +454,12 @@ function mountEditor(main, id, query) {
 
   function paintButtons() {
     const published = statusNow() === 'published';
-    draftBtn.textContent = published ? 'Unpublish' : 'Save draft';
-    publishBtn.textContent = published ? 'Update' : 'Publish';
+    draftBtn.textContent = published ? '取消发布' : '保存草稿';
+    publishBtn.textContent = published ? '更新文章' : '发布';
     draftBtn.disabled = saving || !loaded;
     publishBtn.disabled = saving || !loaded;
     const dirty = isDirty();
-    statusEl.textContent = saving ? 'Saving' : dirty ? 'Unsaved changes' : isNew ? '' : 'All changes saved';
+    statusEl.textContent = saving ? '正在保存' : dirty ? '有未保存的更改' : isNew ? '' : '所有更改已保存';
     statusEl.classList.toggle('dirty', dirty && !saving);
   }
 
@@ -483,12 +483,12 @@ function mountEditor(main, id, query) {
     if (!s.title) {
       titleIn.setAttribute('aria-invalid', 'true');
       titleIn.focus();
-      toastError({ message: 'Give the article a title.' });
+      toastError({ message: '请为文章填写标题。' });
       return;
     }
     titleIn.removeAttribute('aria-invalid');
     if (target === 'published' && !s.body) {
-      toastError({ message: 'Write the article before publishing it.' });
+      toastError({ message: '请先撰写文章内容再发布。' });
       editor.focus();
       return;
     }
@@ -502,8 +502,8 @@ function mountEditor(main, id, query) {
       app.replica.upsert('a', res.article);
       saved = { ...s };
       writeDraft(id, null);
-      announce('Article saved');
-      toast(target === 'published' ? (wasLive ? 'Article updated in the help center.' : 'Article published.') : 'Draft saved.', { kind: 'success' });
+      announce('文章已保存');
+      toast(target === 'published' ? (wasLive ? '帮助中心文章已更新。' : '文章已发布。') : '草稿已保存。', { kind: 'success' });
       if (isNew) {
         destroyed = true;
         go(`/kb/articles/${res.article.id}`, { replace: true });
@@ -528,7 +528,7 @@ function mountEditor(main, id, query) {
     }
     clear(restoreBar);
     restoreBar.hidden = false;
-    restoreBar.append(icon('rotate-ccw-clock', { size: 15 }), h('span', `You have unsaved changes from ${relTime(d.at)}.`),
+    restoreBar.append(icon('rotate-ccw-clock', { size: 15 }), h('span', `您有 ${relTime(d.at)} 未保存的本地草稿。`),
       h('button.btn.btn-sm', { type: 'button', onclick: () => {
         titleIn.value = d.title || '';
         current = { ...current, section: d.section ?? null, labels: d.labels || [], promoted: !!d.promoted };
@@ -538,8 +538,8 @@ function mountEditor(main, id, query) {
         editor.setHtml(d.body || '');
         restoreBar.hidden = true;
         changed();
-      } }, 'Restore'),
-      h('button.btn.btn-sm.btn-ghost', { type: 'button', onclick: () => { writeDraft(id, null); restoreBar.hidden = true; } }, 'Discard'));
+      } }, '恢复'),
+      h('button.btn.btn-sm.btn-ghost', { type: 'button', onclick: () => { writeDraft(id, null); restoreBar.hidden = true; } }, '丢弃'));
   }
 
   async function load() {
@@ -595,7 +595,7 @@ function mountEditor(main, id, query) {
     const dirty = isDirty();
     if (dirty) {
       writeDraft(id, { ...snapshot(), at: Date.now() });
-      toast('Your unsaved article changes were kept on this device. Open the editor again to restore them.');
+      toast('您未保存的文章更改已暂存在此设备上，再次打开编辑器即可恢复。');
     }
     destroyed = true;
     window.removeEventListener('beforeunload', beforeUnload);
@@ -651,7 +651,7 @@ export function manageCategories(onSaved) {
   const articleCount = (sectionId) => [...app.replica.articles.values()].filter((a) => a.section === sectionId).length;
   const list = h('div.kb-manage-list');
   const newCatId = uid('newcat');
-  const newCat = h(`input#${newCatId}.input`, { placeholder: 'New category name', maxlength: 100 });
+  const newCat = h(`input#${newCatId}.input`, { placeholder: '新分类名称', maxlength: 100 });
 
   function nameInput(value, label, onCommit) {
     const input = h('input.input.kb-name-input', { value, maxlength: 100, 'aria-label': label });
@@ -665,17 +665,17 @@ export function manageCategories(onSaved) {
 
   function moveBtns(kind, id, label) {
     return [
-      h('button.icon-btn.sm', { type: 'button', 'aria-label': `Move ${label} up`, title: 'Move up', onclick: () => { kb = kbOps.move(kb, kind, id, -1); paint(); } }, icon('arrow-up', { size: 14 })),
-      h('button.icon-btn.sm', { type: 'button', 'aria-label': `Move ${label} down`, title: 'Move down', onclick: () => { kb = kbOps.move(kb, kind, id, 1); paint(); } }, icon('arrow-down', { size: 14 })),
+      h('button.icon-btn.sm', { type: 'button', 'aria-label': `上移 ${label}`, title: '上移', onclick: () => { kb = kbOps.move(kb, kind, id, -1); paint(); } }, icon('arrow-up', { size: 14 })),
+      h('button.icon-btn.sm', { type: 'button', 'aria-label': `下移 ${label}`, title: '下移', onclick: () => { kb = kbOps.move(kb, kind, id, 1); paint(); } }, icon('arrow-down', { size: 14 })),
     ];
   }
 
   function paint() {
     clear(list);
     const tree = kbStructure(kb);
-    if (!tree.length) list.append(h('p.muted', 'No categories yet. Add one below.'));
+    if (!tree.length) list.append(h('p.muted', '暂无分类，请在下方添加。'));
     for (const c of tree) {
-      const sectionName = h('input.input', { placeholder: 'New section name', maxlength: 100, 'aria-label': `New section in ${c.name}` });
+      const sectionName = h('input.input', { placeholder: '新分区名称', maxlength: 100, 'aria-label': `在 ${c.name} 下新建分区` });
       const addSection = () => {
         const v = sectionName.value.trim();
         if (!v) return;
@@ -687,24 +687,24 @@ export function manageCategories(onSaved) {
       list.append(h('section.kb-manage-cat', { dataset: { cat: c.id } },
         h('div.kb-manage-row.kb-manage-cat-row',
           icon('folder', { size: 16 }),
-          nameInput(c.name, `Category name`, (v) => { kb = kbOps.rename(kb, 'category', c.id, v); }),
+          nameInput(c.name, '分类名称', (v) => { kb = kbOps.rename(kb, 'category', c.id, v); }),
           moveBtns('category', c.id, c.name),
           h('button.icon-btn.sm', {
-            type: 'button', 'aria-label': `Delete category ${c.name}`, title: c.sections.length ? 'Delete its sections first' : 'Delete category', disabled: c.sections.length > 0,
+            type: 'button', 'aria-label': `删除分类 ${c.name}`, title: c.sections.length ? '请先删除其下所有分区' : '删除分类', disabled: c.sections.length > 0,
             onclick: () => { kb = kbOps.remove(kb, 'category', c.id); paint(); },
           }, icon('trash', { size: 14 }))),
         h('ul.kb-manage-sections', c.sections.map((s) => {
           const n = articleCount(s.id);
           return h('li.kb-manage-row',
-            nameInput(s.name, 'Section name', (v) => { kb = kbOps.rename(kb, 'section', s.id, v); }),
-            h('span.subtle.kb-manage-count', plural(n, 'article')),
+            nameInput(s.name, '分区名称', (v) => { kb = kbOps.rename(kb, 'section', s.id, v); }),
+            h('span.subtle.kb-manage-count', plural(n, '篇文章')),
             moveBtns('section', s.id, s.name),
             h('button.icon-btn.sm', {
-              type: 'button', 'aria-label': `Delete section ${s.name}`, title: n ? 'Move or delete its articles first' : 'Delete section', disabled: n > 0,
+              type: 'button', 'aria-label': `删除分区 ${s.name}`, title: n ? '请先移走或删除分区下的文章' : '删除分区', disabled: n > 0,
               onclick: () => { kb = kbOps.remove(kb, 'section', s.id); paint(); },
             }, icon('trash', { size: 14 })));
         })),
-        h('div.kb-add-section', sectionName, h('button.btn.btn-sm', { type: 'button', onclick: addSection }, icon('plus', { size: 13 }), 'Add section'))));
+        h('div.kb-add-section', sectionName, h('button.btn.btn-sm', { type: 'button', onclick: addSection }, icon('plus', { size: 13 }), '添加分区'))));
     }
   }
 
@@ -722,18 +722,18 @@ export function manageCategories(onSaved) {
   newCat.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !composing(e)) { e.preventDefault(); addCategory(); } });
   paint();
   openDialog({
-    title: 'Categories and sections',
-    description: 'Organize articles for the help center. Categories group sections; articles belong to a section.',
+    title: '分类与分区',
+    description: '组织帮助中心的文章结构。分类包含分区，文章归属于分区。',
     size: 'lg',
-    body: h('div.stack', list, h('div.kb-add-cat', h('label.sr-only', { for: newCatId }, 'New category name'), newCat, h('button.btn', { type: 'button', onclick: addCategory }, icon('plus', { size: 14 }), 'Add category'))),
+    body: h('div.stack', list, h('div.kb-add-cat', h('label.sr-only', { for: newCatId }, '新分类名称'), newCat, h('button.btn', { type: 'button', onclick: addCategory }, icon('plus', { size: 14 }), '添加分类'))),
     actions: [
-      { label: 'Cancel' },
+      { label: '取消' },
       {
-        label: 'Save', primary: true,
+        label: '保存', primary: true,
         run: async () => {
           try {
             await app.saveConfig('kb', kb);
-            toast('Categories saved.', { kind: 'success' });
+            toast('分类已保存。', { kind: 'success' });
             onSaved?.();
             return true;
           } catch (e) {

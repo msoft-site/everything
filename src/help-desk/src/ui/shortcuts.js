@@ -107,43 +107,43 @@ export function label(binding) {
         .map((k) => ({ mod: isMac ? '⌘' : 'Ctrl', alt: isMac ? '⌥' : 'Alt', shift: isMac ? '⇧' : 'Shift', enter: 'Enter', escape: 'Esc', arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→' }[k] || k.toUpperCase()))
         .join(isMac ? '' : '+'),
     )
-    .join(' then ');
+    .join(' 然后 ');
 }
 
 /** The list shown in the keyboard shortcuts dialog. */
 export const SHORTCUT_HELP = [
-  ['General', [
-    ['?', 'Show keyboard shortcuts'],
-    ['/', 'Search'],
-    ['mod+k', 'Search'],
-    ['c', 'New ticket'],
-    ['g h', 'Go to Home'],
-    ['g v', 'Go to Views'],
-    ['g u', 'Go to Customers'],
-    ['g o', 'Go to Organizations'],
-    ['g k', 'Go to Knowledge base'],
-    ['g r', 'Go to Reports'],
-    ['g a', 'Go to Admin'],
-    ['alt+w', 'Close the current tab'],
-    ['alt+arrowright', 'Next tab'],
-    ['alt+arrowleft', 'Previous tab'],
+  ['通用', [
+    ['?', '显示快捷键说明'],
+    ['/', '搜索'],
+    ['mod+k', '搜索'],
+    ['c', '新建工单'],
+    ['g h', '前往首页'],
+    ['g v', '前往视图'],
+    ['g u', '前往客户'],
+    ['g o', '前往组织'],
+    ['g k', '前往知识库'],
+    ['g r', '前往报表'],
+    ['g a', '前往管理设置'],
+    ['alt+w', '关闭当前标签页'],
+    ['alt+arrowright', '下一个标签页'],
+    ['alt+arrowleft', '上一个标签页'],
   ]],
-  ['Ticket lists', [
-    ['j', 'Next ticket'],
-    ['k', 'Previous ticket'],
-    ['enter', 'Open ticket'],
-    ['x', 'Select ticket'],
+  ['工单列表', [
+    ['j', '下一条工单'],
+    ['k', '上一条工单'],
+    ['enter', '打开工单'],
+    ['x', '选中工单'],
   ]],
-  ['Ticket', [
-    ['r', 'Public reply'],
-    ['n', 'Internal note'],
-    ['mod+enter', 'Submit'],
-    ['alt+shift+o', 'Submit as Open'],
-    ['alt+shift+p', 'Submit as Pending'],
-    ['alt+shift+h', 'Submit as On hold'],
-    ['alt+shift+s', 'Submit as Solved'],
-    ['m', 'Apply a macro'],
-    ['a', 'Assign to me'],
-    ['alt+j', 'Next ticket in view'],
+  ['工单详情', [
+    ['r', '公开回复'],
+    ['n', '内部备注'],
+    ['mod+enter', '提交'],
+    ['alt+shift+o', '提交为处理中'],
+    ['alt+shift+p', '提交为待回复'],
+    ['alt+shift+h', '提交为挂起'],
+    ['alt+shift+s', '提交为已解决'],
+    ['m', '应用宏'],
+    ['a', '分配给我'],
+    ['alt+j', '视图中的下一条工单'],
   ]],
 ];

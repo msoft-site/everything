@@ -34,20 +34,20 @@ export function myGroup() {
  * ticket in that group's queue; picking an agent sets both.
  */
 export function assigneeOptions() {
-  const out = [{ value: '|', label: 'Unassigned', group: 'General' }];
+  const out = [{ value: '|', label: '未分配', group: '常规' }];
   const me = app.me;
-  if (me) out.push({ value: `${myGroup() || ''}|${me.uuid}`, label: `${me.name} (you)`, group: 'General', icon: avatar(me.name, { size: 'sm', agent: true }) });
+  if (me) out.push({ value: `${myGroup() || ''}|${me.uuid}`, label: `${me.name}（我）`, group: '常规', icon: avatar(me.name, { size: 'sm', agent: true }) });
   const agents = app.replica.agents();
   for (const g of app.replica.cfg.groups || []) {
-    out.push({ value: `${g.id}|`, label: g.name, group: 'Groups', desc: 'Group' });
+    out.push({ value: `${g.id}|`, label: g.name, group: '分组', desc: '分组' });
   }
   for (const g of app.replica.cfg.groups || []) {
     for (const a of agents.filter((x) => (x.groups || []).includes(g.id))) {
-      out.push({ value: `${g.id}|${a.uuid}`, label: `${a.name}`, desc: g.name, keywords: a.username, group: 'Agents', icon: avatar(a.name, { size: 'sm', agent: true }) });
+      out.push({ value: `${g.id}|${a.uuid}`, label: `${a.name}`, desc: g.name, keywords: a.username, group: '客服人员', icon: avatar(a.name, { size: 'sm', agent: true }) });
     }
   }
   for (const a of agents.filter((x) => !(x.groups || []).length)) {
-    out.push({ value: `|${a.uuid}`, label: a.name, keywords: a.username, group: 'Agents', icon: avatar(a.name, { size: 'sm', agent: true }) });
+    out.push({ value: `|${a.uuid}`, label: a.name, keywords: a.username, group: '客服人员', icon: avatar(a.name, { size: 'sm', agent: true }) });
   }
   return out;
 }
@@ -66,7 +66,7 @@ export function assigneeLabel(t) {
   const g = (app.replica.cfg.groups || []).find((x) => x.id === t.group);
   if (t.assignee) return `${g ? `${g.name} / ` : ''}${app.memberName(t.assignee)}`;
   if (g) return g.name;
-  return 'Unassigned';
+  return '未分配';
 }
 
 export function agentOptions() {
@@ -80,7 +80,7 @@ export function userOption(u) {
 export function fieldValueLabel(def, v) {
   if (v === undefined || v === null || v === '') return '';
   if (def.type === 'dropdown') return def.options?.find((o) => o.value === v)?.label || v;
-  if (def.type === 'checkbox') return v ? 'Yes' : 'No';
+  if (def.type === 'checkbox') return v ? '是' : '否';
   return String(v);
 }
 

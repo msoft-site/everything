@@ -117,16 +117,16 @@ export function toCsv(rows) {
 
 /** The customer fields an import can fill, with header names that map to them. */
 export const IMPORT_FIELDS = [
-  { id: 'name', label: 'Name', aliases: ['name', 'full name', 'fullname', 'customer', 'contact', 'contact name', 'display name'] },
-  { id: 'first', label: 'First name', aliases: ['first name', 'firstname', 'given name', 'first'] },
-  { id: 'last', label: 'Last name', aliases: ['last name', 'lastname', 'surname', 'family name', 'last'] },
-  { id: 'email', label: 'Email', aliases: ['email', 'e-mail', 'email address', 'mail', 'e-mail address'] },
-  { id: 'phone', label: 'Phone', aliases: ['phone', 'phone number', 'telephone', 'mobile', 'tel', 'cell'] },
-  { id: 'organization', label: 'Organization', aliases: ['organization', 'organisation', 'company', 'account', 'org', 'company name'] },
-  { id: 'tags', label: 'Tags', aliases: ['tags', 'tag', 'labels', 'segments'] },
-  { id: 'tz', label: 'Time zone', aliases: ['time zone', 'timezone', 'tz'] },
-  { id: 'locale', label: 'Language', aliases: ['language', 'locale', 'lang'] },
-  { id: 'notes', label: 'Notes', aliases: ['notes', 'note', 'details', 'comments', 'description'] },
+  { id: 'name', label: '姓名', aliases: ['姓名', '名称', '客户姓名', '联系人', 'name', 'full name', 'fullname', 'customer', 'contact', 'contact name', 'display name'] },
+  { id: 'first', label: '名', aliases: ['名', '名字', 'first name', 'firstname', 'given name', 'first'] },
+  { id: 'last', label: '姓', aliases: ['姓', '姓氏', 'last name', 'lastname', 'surname', 'family name', 'last'] },
+  { id: 'email', label: '电子邮箱', aliases: ['电子邮箱', '邮箱', '邮件', '邮箱地址', 'email', 'e-mail', 'email address', 'mail', 'e-mail address'] },
+  { id: 'phone', label: '电话', aliases: ['电话', '手机', '手机号', '联系电话', 'phone', 'phone number', 'telephone', 'mobile', 'tel', 'cell'] },
+  { id: 'organization', label: '组织', aliases: ['组织', '公司', '企业', '公司名称', 'organization', 'organisation', 'company', 'account', 'org', 'company name'] },
+  { id: 'tags', label: '标签', aliases: ['标签', 'tags', 'tag', 'labels', 'segments'] },
+  { id: 'tz', label: '时区', aliases: ['时区', 'time zone', 'timezone', 'tz'] },
+  { id: 'locale', label: '语言', aliases: ['语言', 'language', 'locale', 'lang'] },
+  { id: 'notes', label: '备注', aliases: ['备注', '说明', '描述', 'notes', 'note', 'details', 'comments', 'description'] },
 ];
 
 /** Guess a column index for each import field from the header row (-1 when none). */
@@ -274,7 +274,7 @@ export function satisfaction(tickets) {
 
 /** Rows for a customer CSV export. */
 export function customersToCsv(users, orgs) {
-  const header = ['Name', 'Email', 'Phone', 'Organization', 'Tags', 'Time zone', 'Language', 'Notes', 'Created'];
+  const header = ['姓名', '电子邮箱', '电话', '组织', '标签', '时区', '语言', '备注', '创建时间'];
   const rows = users.map((u) => [
     u.name,
     u.email || '',

@@ -41,7 +41,7 @@ export function emptyState({ glyph = 'inbox', title, text = '', action = null })
  * A button that shows a value and opens a picker. `options` may be a
  * function so it is computed when opened.
  */
-export function selectField({ id = uid('sel'), value, options, onChange, placeholder = 'Choose', label = 'Choose', disabled = false, search = true, render = null, describedBy = null }) {
+export function selectField({ id = uid('sel'), value, options, onChange, placeholder = '请选择', label = '请选择', disabled = false, search = true, render = null, describedBy = null }) {
   let current = value;
   const valueEl = h('span.value');
   const btn = h('button.select-btn', {
@@ -88,7 +88,7 @@ export function selectField({ id = uid('sel'), value, options, onChange, placeho
  * Free-form tags with suggestions. Enter, comma or space adds a tag;
  * Backspace on an empty input removes the last one.
  */
-export function tagsInput({ id = uid('tags'), value = [], onChange, suggestions = () => [], label = 'Tags', normalize = normTag, placeholder = '' }) {
+export function tagsInput({ id = uid('tags'), value = [], onChange, suggestions = () => [], label = '标签', normalize = normTag, placeholder = '' }) {
   let tags = [...value];
   const input = h('input', { id, type: 'text', autocomplete: 'off', placeholder: tags.length ? '' : placeholder, 'aria-label': label, list: undefined });
   const listId = uid('tag-sugg');
@@ -98,7 +98,7 @@ export function tagsInput({ id = uid('tags'), value = [], onChange, suggestions 
   function paint() {
     clear(box);
     for (const t of tags) {
-      box.append(h('span.chip', h('span.ellipsis', t), h('button', { type: 'button', 'aria-label': `Remove tag ${t}`, onclick: (e) => { e.stopPropagation(); removeTag(t); } }, icon('x', { size: 12 }))));
+      box.append(h('span.chip', h('span.ellipsis', t), h('button', { type: 'button', 'aria-label': `移除标签 ${t}`, onclick: (e) => { e.stopPropagation(); removeTag(t); } }, icon('x', { size: 12 }))));
     }
     input.placeholder = tags.length ? '' : placeholder;
     box.append(input, datalist);
@@ -168,7 +168,7 @@ export function field(labelText, control, { hint = null, error = null, action = 
   );
 }
 
-export function spinner(label = 'Loading') {
+export function spinner(label = '加载中') {
   return h('div.spinner', { role: 'status', 'aria-label': label });
 }
 

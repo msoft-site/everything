@@ -43,7 +43,7 @@ export function createBackend(options) {
 
   async function identity(req) {
     const who = await req.who?.();
-    if (!who || !who.uuid) fail(401, 'unauthorized', '请登录本地账户 以继续');
+    if (!who || !who.uuid) fail(401, 'unauthorized', '请登录本地账户以继续');
     return who;
   }
 
@@ -1054,11 +1054,11 @@ export function createBackend(options) {
     if (ticket.status === 'closed') {
       // A closed request takes no more replies; the reply opens a follow-up.
       const res = await createTicket(env, p.desk, p, {
-        subject: ticket.subject.startsWith('Re: ') ? ticket.subject : `Re: ${ticket.subject}`,
+        subject: (ticket.subject.startsWith('回复：') || ticket.subject.startsWith('Re: ')) ? ticket.subject : `回复：${ticket.subject}`,
         requester: ticket.requester,
         comment: { html: textToHtml(`${text}\n\n（针对请求 #${ticket.id} 的跟进）`), public: true },
         via: 'portal',
-        tags: ['follow_up'],
+        tags: ['跟进'],
         submitterPuter: ticket.submitterPuter,
         unverified: ticket.unverified,
       }, actor);

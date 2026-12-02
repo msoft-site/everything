@@ -16,22 +16,22 @@ import { orgMark, segmented } from './people-ui.js';
 
 const RECENT_KEY = 'help-desk:recent-searches';
 const TYPES = [
-  { id: 'tickets', label: 'Tickets' },
-  { id: 'customers', label: 'Customers' },
-  { id: 'orgs', label: 'Organizations' },
-  { id: 'articles', label: 'Articles' },
+  { id: 'tickets', label: '工单' },
+  { id: 'customers', label: '客户' },
+  { id: 'orgs', label: '组织' },
+  { id: 'articles', label: '文章' },
 ];
 
 export const FILTER_HELP = [
-  ['status:open', 'Status (new, open, pending, hold, solved, closed, unsolved)'],
-  ['assignee:me', 'Assigned to you (or a name, or none)'],
-  ['priority:urgent', 'Priority (low, normal, high, urgent)'],
-  ['tag:billing', 'Has a tag'],
-  ['requester:ana', 'Requester name or email'],
-  ['org:acme', 'Organization'],
-  ['type:incident', 'Type (question, incident, problem, task)'],
-  ['via:email', 'Channel (email, portal, phone, web)'],
-  ['#123', 'Ticket number'],
+  ['status:open', '状态（new、open、pending、hold、solved、closed、unsolved）'],
+  ['assignee:me', '负责人（me 表示我，或输入姓名，none 表示未分配）'],
+  ['priority:urgent', '优先级（low、normal、high、urgent）'],
+  ['tag:账单', '包含指定标签'],
+  ['requester:张', '请求人姓名或邮箱'],
+  ['org:星云', '所属组织'],
+  ['type:incident', '类型（question、incident、problem、task）'],
+  ['via:email', '渠道（email、portal、phone、web）'],
+  ['#123', '工单编号'],
 ];
 
 export function loadRecent() {
@@ -84,16 +84,16 @@ export function mount(main, { route }) {
   const inputId = uid('search');
   const input = h(`input#${inputId}.search-big-input`, {
     type: 'search', value: query, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search',
-    placeholder: 'Search tickets, customers, organizations and articles',
-    'aria-label': 'Search', 'aria-describedby': `${inputId}-hint`, 'aria-controls': `${inputId}-results`,
+    placeholder: '搜索工单、客户、组织和文章',
+    'aria-label': '搜索', 'aria-describedby': `${inputId}-hint`, 'aria-controls': `${inputId}-results`,
   });
-  const tipsBtn = h('button.btn.btn-ghost.btn-sm.tips-btn', { type: 'button', 'aria-expanded': 'false', 'aria-controls': `${inputId}-tips`, onclick: () => toggleTips() }, icon('circle-question-mark', { size: 15 }), h('span.btn-text', 'Search tips'));
+  const tipsBtn = h('button.btn.btn-ghost.btn-sm.tips-btn', { type: 'button', 'aria-expanded': 'false', 'aria-controls': `${inputId}-tips`, onclick: () => toggleTips() }, icon('circle-question-mark', { size: 15 }), h('span.btn-text', '搜索技巧'));
   const tips = h(`div#${inputId}-tips.search-tips`, { hidden: true },
-    h('p.muted', 'Narrow ticket results with filters. Combine them with words, for example ', h('code', 'status:open tag:billing refund'), '.'),
-    h('ul.tips-list', FILTER_HELP.map(([f, d]) => h('li', h('button.tip-chip', { type: 'button', onclick: () => insertFilter(f), 'aria-label': `Add filter ${f}: ${d}` }, h('code', f)), h('span.muted', d)))));
+    h('p.muted', '使用筛选条件精确缩小工单结果，可与关键词组合，例如 ', h('code', 'status:open tag:账单 退款'), '。'),
+    h('ul.tips-list', FILTER_HELP.map(([f, d]) => h('li', h('button.tip-chip', { type: 'button', onclick: () => insertFilter(f), 'aria-label': `添加筛选条件 ${f}：${d}` }, h('code', f)), h('span.muted', d)))));
   const status = h(`p#${inputId}-hint.search-status`, { role: 'status', 'aria-live': 'polite' });
   const seg = segmented({
-    label: 'Result type',
+    label: '结果类型',
     value: type,
     items: TYPES.map((t) => ({ value: t.id, label: t.label, count: 0 })),
     onChange: (v) => {
@@ -147,7 +147,7 @@ export function mount(main, { route }) {
     }
     const c = counts();
     const total = c.tickets + c.customers + c.orgs + c.articles;
-    status.textContent = total ? `${plural(total, 'result')} for "${query}"` : `No results for "${query}"`;
+    status.textContent = total ? `找到 ${plural(total, '条结果')}（“${query}”）` : `未找到与“${query}”相关的结果`;
   }
 
   function open(href, q = query) {
@@ -183,11 +183,11 @@ export function mount(main, { route }) {
     const recent = loadRecent();
     const wrap = h('div.search-empty');
     if (recent.length) {
-      wrap.append(h('h2.search-h', 'Recent searches'), h('ul.recent-list', recent.map((r) => h('li.recent-item',
+      wrap.append(h('h2.search-h', '最近搜索'), h('ul.recent-list', recent.map((r) => h('li.recent-item',
         h('button.recent-btn', { type: 'button', onclick: () => { input.value = r; run(); input.focus(); } }, icon('rotate-ccw-clock', { size: 15 }), h('span.ellipsis', r)),
-        h('button.icon-btn.sm', { type: 'button', 'aria-label': `Remove "${r}" from recent searches`, onclick: () => { forget(r); paintResults(); } }, icon('x', { size: 13 }))))));
+        h('button.icon-btn.sm', { type: 'button', 'aria-label': `从最近搜索中移除“${r}”`, onclick: () => { forget(r); paintResults(); } }, icon('x', { size: 13 }))))));
     }
-    wrap.append(h('h2.search-h', 'Try a filter'), h('div.tip-row', FILTER_HELP.slice(0, 6).map(([f, d]) => h('button.tip-chip', { type: 'button', title: d, onclick: () => insertFilter(f) }, h('code', f)))));
+    wrap.append(h('h2.search-h', '试试筛选条件'), h('div.tip-row', FILTER_HELP.slice(0, 6).map(([f, d]) => h('button.tip-chip', { type: 'button', title: d, onclick: () => insertFilter(f) }, h('code', f)))));
     resultsEl.append(wrap);
   }
 
@@ -209,28 +209,28 @@ export function mount(main, { route }) {
           statusBadge(t.status),
           h('div.sr-main',
             h('div.sr-title', h('span.ellipsis', highlight(t.subject, words)), h('span.subtle.sr-id', `#${t.id}`)),
-            h('div.sr-sub.ellipsis', u ? highlight(u.name, words) : 'Unknown customer', t.desc ? h('span.subtle', ' · ', highlight(t.desc.slice(0, 160), words)) : null)),
+            h('div.sr-sub.ellipsis', u ? highlight(u.name, words) : '未知客户', t.desc ? h('span.subtle', ' · ', highlight(t.desc.slice(0, 160), words)) : null)),
           h('time.sr-time', { title: fullDate(t.updatedAt) }, relTime(t.updatedAt)),
-        ], `Ticket ${t.id}: ${t.subject}`);
+        ], `工单 #${t.id}：${t.subject}`);
       });
     } else if (type === 'customers') {
       list = results.customers.map((u) => {
         const o = u.org ? app.replica.orgs.get(u.org) : null;
         return row(`#/customers/${u.id}`, [
           avatar(u.name, { size: '' }),
-          h('div.sr-main', h('div.sr-title', h('span.ellipsis', highlight(u.name, words))), h('div.sr-sub.ellipsis', highlight(u.email || 'No email', words), o ? h('span.subtle', ` · ${o.name}`) : null)),
-          u.suspended ? h('span.badge', 'Suspended') : null,
+          h('div.sr-main', h('div.sr-title', h('span.ellipsis', highlight(u.name, words))), h('div.sr-sub.ellipsis', highlight(u.email || '无电子邮箱', words), o ? h('span.subtle', ` · ${o.name}`) : null)),
+          u.suspended ? h('span.badge', '已停用') : null,
         ], u.name);
       });
     } else if (type === 'orgs') {
       list = results.orgs.map((o) => row(`#/orgs/${o.id}`, [
         orgMark(o.name),
-        h('div.sr-main', h('div.sr-title', h('span.ellipsis', highlight(o.name, words))), h('div.sr-sub.ellipsis', (o.domains || []).length ? highlight(o.domains.join(', '), words) : 'No domains')),
+        h('div.sr-main', h('div.sr-title', h('span.ellipsis', highlight(o.name, words))), h('div.sr-sub.ellipsis', (o.domains || []).length ? highlight(o.domains.join('、'), words) : '无域名')),
       ], o.name));
     } else {
       list = results.articles.map((a) => row(`#/kb/articles/${a.id}`, [
         h('span.sr-doc', icon('file-text', { size: 16 })),
-        h('div.sr-main', h('div.sr-title', h('span.ellipsis', highlight(a.title, words)), a.status !== 'published' ? h('span.badge', 'Draft') : null), a.excerpt ? h('div.sr-sub.ellipsis', highlight(a.excerpt, words)) : null),
+        h('div.sr-main', h('div.sr-title', h('span.ellipsis', highlight(a.title, words)), a.status !== 'published' ? h('span.badge', '草稿') : null), a.excerpt ? h('div.sr-sub.ellipsis', highlight(a.excerpt, words)) : null),
         h('time.sr-time', { title: fullDate(a.updatedAt) }, relTime(a.updatedAt)),
       ], a.title));
     }
@@ -238,11 +238,11 @@ export function mount(main, { route }) {
       const other = TYPES.find((t) => t.id !== type && counts()[t.id] > 0);
       const filtered = /\w+:|#\d+/.test(query) && type !== 'tickets';
       resultsEl.append(h('div.search-none',
-        h('p', filtered ? 'Filters only apply to tickets.' : `No ${TYPES.find((t) => t.id === type).label.toLowerCase()} match "${query}".`),
-        other ? h('button.btn.btn-sm', { type: 'button', onclick: () => { setType(other.id); syncUrl(); paintResults(); seg.querySelector('.seg[aria-checked="true"]')?.focus(); } }, `Show ${plural(counts()[other.id], other.label.toLowerCase().replace(/s$/, ''), other.label.toLowerCase())}`) : null));
+        h('p', filtered ? '筛选语法仅适用于工单搜索。' : `未找到与“${query}”匹配的${TYPES.find((t) => t.id === type).label}。`),
+        other ? h('button.btn.btn-sm', { type: 'button', onclick: () => { setType(other.id); syncUrl(); paintResults(); seg.querySelector('.seg[aria-checked="true"]')?.focus(); } }, `查看 ${counts()[other.id]} 条${other.label}结果`) : null));
       return;
     }
-    resultsEl.append(h('ul.sr-list', { 'aria-label': `${TYPES.find((t) => t.id === type).label} results` }, list));
+    resultsEl.append(h('ul.sr-list', { 'aria-label': `${TYPES.find((t) => t.id === type).label}结果` }, list));
   }
 
   /** Switch the kind of results shown, and the tab that says so. */
@@ -341,7 +341,7 @@ export function mount(main, { route }) {
   });
   if (query && !results[type].length) run();
   else paintResults();
-  document.title = 'Search - Help Desk';
+  document.title = '搜索 - 客服工单系统';
   requestAnimationFrame(() => {
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
@@ -352,6 +352,6 @@ export function mount(main, { route }) {
     runSoon.cancel();
     rememberSoon.cancel();
     refresh.cancel();
-    document.title = 'Help Desk';
+    document.title = '客服工单系统';
   };
 }

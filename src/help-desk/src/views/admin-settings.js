@@ -92,13 +92,13 @@ function form(container, { title, description, read, build, toPatch, validate })
 
 export function renderGeneral(container) {
   return form(container, {
-    title: 'General',
-    description: 'The basics of your help desk.',
+    title: '常规设置',
+    description: '服务台的基本信息与默认行为。',
     read: () => {
       const m = app.replica.meta || {};
       return { name: m.name || '', timezone: m.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone, autoCloseDays: m.autoCloseDays ?? 4, csat: !!m.csat?.enabled };
     },
-    validate: (d) => (!d.name.trim() ? 'Give the help desk a name.' : null),
+    validate: (d) => (!d.name.trim() ? '请为服务台填写名称。' : null),
     toPatch: (d, b) => {
       const p = {};
       if (d.name !== b.name) p.name = d.name.trim();
@@ -113,7 +113,7 @@ export function renderGeneral(container) {
       const daysId = uid('days');
       const zones = timeZones();
       const tz = selectField({
-        id: tzId, value: d.timezone, label: 'Time zone',
+        id: tzId, value: d.timezone, label: '时区',
         options: () => zones.map((z) => ({ value: z, label: z.replace(/_/g, ' ') })),
         onChange: (v) => { d.timezone = v; refresh(); },
       });
@@ -125,12 +125,12 @@ export function renderGeneral(container) {
         },
       });
       return [
-        panel('Identity', null,
-          settingRow({ id: nameId, label: 'Help desk name', description: 'Shown to agents, in the help center and in emails to customers.', control: h(`input#${nameId}.input`, { value: d.name, maxlength: 80, required: true, oninput: (e) => { d.name = e.target.value; } }) }),
-          settingRow({ id: tzId, label: 'Time zone', description: 'Where your team works. Reports show days and hours in each viewer\'s own time zone.', control: tz })),
-        panel('Tickets', null,
-          settingRow({ id: daysId, label: 'Close solved tickets after', description: 'Solved tickets become closed and read-only after this many days. Customers who reply later start a follow-up. Use 0 to keep them solved.', control: h('div.inline-unit', days, h('span.muted', 'days')) }),
-          settingRow({ label: 'Customer satisfaction', description: 'Ask requesters to rate solved tickets as good or bad in the help center.', control: toggle({ checked: d.csat, label: 'Customer satisfaction ratings', onChange: (v) => { d.csat = v; refresh(); } }) })),
+        panel('基本信息', null,
+          settingRow({ id: nameId, label: '服务台名称', description: '将向客服人员展示，并显示在帮助中心与发送给客户的邮件中。', control: h(`input#${nameId}.input`, { value: d.name, maxlength: 80, required: true, oninput: (e) => { d.name = e.target.value; } }) }),
+          settingRow({ id: tzId, label: '时区', description: '您的团队所在时区。报表中的日期与时段将按查看者本地时区展示。', control: tz })),
+        panel('工单', null,
+          settingRow({ id: daysId, label: '已解决工单自动关闭时间', description: '已解决工单在超过指定天数后将转为已关闭（只读），客户后续回复将创建新的跟进工单。设为 0 则保持已解决状态。', control: h('div.inline-unit', days, h('span.muted', '天')) }),
+          settingRow({ label: '客户满意度评价', description: '在帮助中心邀请请求人对已解决工单进行“满意”或“不满意”评价。', control: toggle({ checked: d.csat, label: '客户满意度评价', onChange: (v) => { d.csat = v; refresh(); } }) })),
       ];
     },
   });
@@ -143,13 +143,13 @@ const SWATCHES = ['#3554d1', '#0f766e', '#2f855a', '#c2410c', '#b91c1c', '#7c3ae
 export function renderHelpCenter(container) {
   const local = app.server === LOCAL;
   return form(container, {
-    title: 'Help center',
-    description: 'A public site where customers search your articles and send requests.',
+    title: '帮助中心',
+    description: '面向客户的公开站点，客户可自助搜索帮助文章并提交请求。',
     read: () => {
       const p = app.replica.meta?.portal || {};
       return { enabled: !!p.enabled, title: p.title || app.replica.meta?.name || '', intro: p.intro || '', color: p.color || '', signInRequired: !!p.signInRequired };
     },
-    validate: (d) => (d.color && !/^#[0-9a-f]{6}$/i.test(d.color) ? 'Enter the brand color as a six digit hex code, like #3554d1.' : null),
+    validate: (d) => (d.color && !/^#[0-9a-f]{6}$/i.test(d.color) ? '请使用六位十六进制色值输入品牌色，例如 #3554d1。' : null),
     toPatch: (d) => ({ portal: { enabled: d.enabled, title: d.title.trim(), intro: d.intro.trim(), color: d.color || null, signInRequired: d.signInRequired } }),
     build: (d, refresh, repaint) => {
       const titleId = uid('title');
@@ -159,16 +159,16 @@ export function renderHelpCenter(container) {
       const status = [];
       if (local) {
         status.push(callout('info', 'info',
-          h('strong', 'Turn on team access to publish your help center. '),
-          'Right now this help desk runs only in your account, so customers cannot reach it yet. ',
-          h('button.link-btn', { type: 'button', onclick: () => go('/admin/team') }, 'Go to Team')));
+          h('strong', '开启团队访问后即可发布帮助中心。'),
+          '当前服务台仅运行在您的个人账户中，外部客户暂时无法访问。',
+          h('button.link-btn', { type: 'button', onclick: () => go('/admin/team') }, '前往团队设置')));
       } else if (url) {
-        status.push(panel('Public address', 'Share this link, or link to it from your website.', copyField(url, { label: 'Help center link', open: true })));
+        status.push(panel('公开访问地址', '将此链接分享给客户，或嵌入到您的官网中。', copyField(url, { label: '帮助中心链接', open: true })));
       } else if (!d.enabled) {
-        status.push(callout('neutral', 'globe', 'The help center is off. Turn it on below and save to get its public link.'));
+        status.push(callout('neutral', 'globe', '帮助中心当前未开启。在下方开启并保存后即可获取公开访问链接。'));
       }
       const hex = h(`input#${hexId}.input.hex-input`, {
-        value: d.color, placeholder: '#3554d1', maxlength: 7, spellcheck: false, 'aria-label': 'Brand color hex code',
+        value: d.color, placeholder: '#3554d1', maxlength: 7, spellcheck: false, 'aria-label': '品牌色十六进制色值',
         oninput: (e) => {
           let v = e.target.value.trim();
           if (v && !v.startsWith('#')) v = `#${v}`;
@@ -178,7 +178,7 @@ export function renderHelpCenter(container) {
         },
       });
       const swatchEls = SWATCHES.map((c) => h('button.swatch', {
-        type: 'button', role: 'radio', 'aria-checked': String(d.color.toLowerCase() === c), 'aria-label': `Use ${c}`, title: c, dataset: { color: c },
+        type: 'button', role: 'radio', 'aria-checked': String(d.color.toLowerCase() === c), 'aria-label': `使用颜色 ${c}`, title: c, dataset: { color: c },
         style: { background: c },
         onclick: () => {
           d.color = c;
@@ -188,13 +188,13 @@ export function renderHelpCenter(container) {
       const preview = h('span.color-preview', { style: { background: /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : 'var(--accent)' }, 'aria-hidden': 'true' });
       return [
         ...status,
-        panel('Availability', null,
-          settingRow({ label: 'Help center', description: local ? 'Available after you turn on team access.' : 'Customers can browse published articles and send requests.', control: toggle({ checked: d.enabled, label: 'Help center on', disabled: local, onChange: (v) => { d.enabled = v; refresh(); } }) }),
-          settingRow({ label: 'Require sign-in to send requests', description: 'Only people signed in with an account can submit. Articles stay public.', control: toggle({ checked: d.signInRequired, label: 'Require sign-in', onChange: (v) => { d.signInRequired = v; refresh(); } }) })),
-        panel('Appearance', null,
-          settingRow({ id: titleId, label: 'Title', description: 'The heading customers see.', control: h(`input#${titleId}.input`, { value: d.title, maxlength: 100, oninput: (e) => { d.title = e.target.value; } }) }),
-          settingRow({ id: introId, label: 'Welcome text', description: 'One or two sentences under the title.', control: h(`textarea#${introId}.textarea`, { rows: 3, maxlength: 300, oninput: (e) => { d.intro = e.target.value; } }, d.intro) }),
-          settingRow({ id: hexId, label: 'Brand color', description: 'Used for buttons and links in the help center.', control: h('div.color-picker', h('div.swatches', { role: 'radiogroup', 'aria-label': 'Brand color presets' }, swatchEls), h('div.hex-row', preview, hex)) })),
+        panel('可用性', null,
+          settingRow({ label: '帮助中心', description: local ? '开启团队访问后可用。' : '允许客户浏览已发布的文章并提交请求。', control: toggle({ checked: d.enabled, label: '开启帮助中心', disabled: local, onChange: (v) => { d.enabled = v; refresh(); } }) }),
+          settingRow({ label: '提交请求前需先登录', description: '仅已登录账户的访客可以提交请求，帮助文章仍保持公开可见。', control: toggle({ checked: d.signInRequired, label: '提交请求前需登录', onChange: (v) => { d.signInRequired = v; refresh(); } }) })),
+        panel('外观', null,
+          settingRow({ id: titleId, label: '站点标题', description: '客户在帮助中心看到的主标题。', control: h(`input#${titleId}.input`, { value: d.title, maxlength: 100, oninput: (e) => { d.title = e.target.value; } }) }),
+          settingRow({ id: introId, label: '欢迎语', description: '显示在标题下方的一两句简介。', control: h(`textarea#${introId}.textarea`, { rows: 3, maxlength: 300, oninput: (e) => { d.intro = e.target.value; } }, d.intro) }),
+          settingRow({ id: hexId, label: '品牌色', description: '用于帮助中心的按钮与链接强调色。', control: h('div.color-picker', h('div.swatches', { role: 'radiogroup', 'aria-label': '品牌色预设' }, swatchEls), h('div.hex-row', preview, hex)) })),
       ];
     },
   });
@@ -206,31 +206,31 @@ export function renderEmail(container) {
   const local = app.server === LOCAL;
   const triggers = (app.replica.cfg.triggers || []).filter((t) => (t.actions || []).some((a) => a.field === 'notify_requester' || a.field === 'notify_email'));
   return form(container, {
-    title: 'Email',
-    description: 'Email notifications that keep requesters up to date.',
+    title: '邮件',
+    description: '通过电子邮件接收客户请求并及时同步工单进展。',
     read: () => {
       const e = app.replica.meta?.email || {};
       // inbox and address are changed by their own switch; they are read here
       // so the section repaints when they change.
       return { enabled: !!e.enabled, replyTo: e.replyTo || '', inbox: !!e.inbox, address: e.address || null };
     },
-    validate: (d) => (d.replyTo && !normEmail(d.replyTo) ? 'That reply-to address does not look right.' : null),
+    validate: (d) => (d.replyTo && !normEmail(d.replyTo) ? '回复地址格式不正确。' : null),
     toPatch: (d) => ({ email: { ...currentEmail(), enabled: d.enabled, replyTo: d.replyTo.trim() || null } }),
     build: (d, refresh) => {
       const replyId = uid('reply');
       return [
         inboxPanel(local),
         local
-          ? callout('info', 'info', h('strong', 'Emails start once team access is on. '), 'Sending needs the help desk server. ', h('button.link-btn', { type: 'button', onclick: () => go('/admin/team') }, 'Go to Team'))
-          : callout('neutral', 'mail', 'Emails are sent from a Puter address on behalf of your help desk and billed to the owner’s account, which needs a paid plan for sending. Every email links to the request in your help center, where customers can read the conversation and reply.'),
-        panel('Notifications', null,
-          settingRow({ label: 'Send email notifications', description: 'When off, triggers that email customers are skipped. Replies still appear in the help center.', control: toggle({ checked: d.enabled, label: 'Send email notifications', onChange: (v) => { d.enabled = v; refresh(); } }) }),
-          settingRow({ id: replyId, label: 'Reply-to address', description: 'Where replies to notification emails go. Leave empty to use the owner’s Puter email.', control: h(`input#${replyId}.input`, { type: 'email', value: d.replyTo, placeholder: 'support@yourcompany.com', autocomplete: 'email', oninput: (e) => { d.replyTo = e.target.value; } }) })),
-        panel('What gets sent', 'Triggers decide when customers get an email. Edit them to change the wording or timing.',
+          ? callout('info', 'info', h('strong', '开启团队访问后即可发送邮件。'), '发送通知邮件需要启用服务台服务器。', h('button.link-btn', { type: 'button', onclick: () => go('/admin/team') }, '前往团队设置'))
+          : callout('neutral', 'mail', '通知邮件由系统代表您的服务台发出（费用计入所有者账户，发信需开通付费方案）。每封邮件都会附带帮助中心请求链接，方便客户查看完整对话并回复。'),
+        panel('邮件通知', null,
+          settingRow({ label: '发送邮件通知', description: '关闭后，触发器中的发信动作将被跳过，但回复仍会显示在帮助中心中。', control: toggle({ checked: d.enabled, label: '发送邮件通知', onChange: (v) => { d.enabled = v; refresh(); } }) }),
+          settingRow({ id: replyId, label: '回复地址（Reply-To）', description: '客户回复通知邮件时的收件地址。留空则使用所有者的默认邮箱。', control: h(`input#${replyId}.input`, { type: 'email', value: d.replyTo, placeholder: 'support@yourcompany.com', autocomplete: 'email', oninput: (e) => { d.replyTo = e.target.value; } }) })),
+        panel('触发发送规则', '触发器决定何时向客户发送邮件，您可以编辑触发器以调整内容或时机。',
           triggers.length
-            ? h('ul.trigger-list', triggers.map((t) => h('li', h(`span.dot${t.active ? '.on' : ''}`, { 'aria-hidden': 'true' }), h('span.grow', t.title), h('span.muted', t.active ? 'On' : 'Off'))))
-            : h('p.muted', 'No triggers send email right now.'),
-          h('div', h('button.btn', { type: 'button', onclick: () => go('/admin/triggers') }, icon('workflow', { size: 14 }), 'Edit triggers'))),
+            ? h('ul.trigger-list', triggers.map((t) => h('li', h(`span.dot${t.active ? '.on' : ''}`, { 'aria-hidden': 'true' }), h('span.grow', t.title), h('span.muted', t.active ? '已启用' : '已停用'))))
+            : h('p.muted', '当前没有配置发信动作的触发器。'),
+          h('div', h('button.btn', { type: 'button', onclick: () => go('/admin/triggers') }, icon('workflow', { size: 14 }), '编辑触发器'))),
       ];
     },
   });
@@ -253,25 +253,25 @@ function inboxPanel(local) {
   const status = h('p.muted.inbox-status', { role: 'status', 'aria-live': 'polite' });
   const sw = toggle({
     checked: e.inbox,
-    label: 'Receive requests by email',
+    label: '通过电子邮件接收请求',
     disabled: !isOwner,
     onChange: async (on) => {
       sw.disabled = true;
       try {
         if (on) {
-          status.textContent = 'Asking Puter for access to your mailbox';
+          status.textContent = '正在请求访问您的邮箱权限';
           const granted = await mailboxAccess({ prompt: true });
           if (!granted) {
             sw.checked = false;
             status.textContent = '';
-            toastError({ message: 'Help Desk needs permission to read your Puter mailbox to turn this on.' });
+            toastError({ message: '需要授予读取邮箱的权限才能开启此功能。' });
             return;
           }
           await app.saveMeta({ email: { ...currentEmail(), inbox: true, address: await mailboxAddress() } });
-          toast('Email is now a channel. New mail becomes tickets.', { kind: 'success' });
+          toast('邮件渠道已开启，新邮件将自动转为工单。', { kind: 'success' });
         } else {
           await app.saveMeta({ email: { ...currentEmail(), inbox: false } });
-          toast('Stopped turning email into tickets.');
+          toast('已停止将新邮件转为工单。');
         }
       } catch (err) {
         sw.checked = !on;
@@ -283,27 +283,27 @@ function inboxPanel(local) {
     },
   });
   body.push(settingRow({
-    label: 'Turn new email into tickets',
+    label: '将新邮件转为工单',
     description: isOwner
-      ? 'New messages to your Puter mailbox open tickets. Replies with the ticket number in the subject are added to that ticket.'
-      : 'Only the owner can turn this on or off, because it reads the owner\u2019s mailbox.',
+      ? '发送至您邮箱的新邮件将自动创建工单；主题包含工单编号的回复将追加到对应工单中。'
+      : '因需读取所有者邮箱，仅所有者可开启或关闭此项。',
     control: sw,
   }));
   if (e.inbox && e.address) {
-    body.push(h('div.field', h('span.field-label', 'Your help desk address'), copyField(e.address, { label: 'Email address' }), h('p.field-hint', 'Share this address with customers, or forward your support address to it.')));
+    body.push(h('div.field', h('span.field-label', '您的服务台收件地址'), copyField(e.address, { label: '电子邮箱地址' }), h('p.field-hint', '将此地址提供给客户，或把您的客服邮箱转发至此地址。')));
     if (isOwner) {
       const check = h('button.btn', {
         type: 'button',
         onclick: async () => {
           check.disabled = true;
           try {
-            const res = await importMailbox(app, { onProgress: (i, n) => { status.textContent = `Importing message ${i} of ${n}`; } });
+            const res = await importMailbox(app, { onProgress: (i, n) => { status.textContent = `正在导入第 ${i} / ${n} 封邮件`; } });
             status.textContent = '';
             const parts = [];
-            if (res.created) parts.push(`${res.created} new ticket${res.created === 1 ? '' : 's'}`);
-            if (res.appended) parts.push(`${res.appended} repl${res.appended === 1 ? 'y' : 'ies'} added`);
-            if (res.failed) parts.push(`${res.failed} could not be imported`);
-            toast(parts.length ? `${parts.join(', ')}.` : 'No new email.', { kind: res.failed ? 'warning' : 'success' });
+            if (res.created) parts.push(`新建 ${res.created} 个工单`);
+            if (res.appended) parts.push(`追加 ${res.appended} 条回复`);
+            if (res.failed) parts.push(`${res.failed} 封导入失败`);
+            toast(parts.length ? `${parts.join('，')}。` : '暂无新邮件。', { kind: res.failed ? 'warning' : 'success' });
           } catch (err) {
             status.textContent = '';
             toastError(err);
@@ -311,11 +311,11 @@ function inboxPanel(local) {
             check.disabled = false;
           }
         },
-      }, icon('refresh-cw', { size: 14 }), 'Check for new email now');
+      }, icon('refresh-cw', { size: 14 }), '立即检查新邮件');
       body.push(h('div.inbox-actions', check, status));
     }
-    body.push(callout('neutral', 'clock', 'Mail is checked every few minutes while the owner has Help Desk open, and right away when they open it.'));
+    body.push(callout('neutral', 'clock', '所有者打开客服工单系统时将自动检查新邮件，之后每隔几分钟轮询一次。'));
   } else body.push(status);
-  if (local) body.unshift(callout('info', 'info', 'You can receive email now. Sending notifications back to customers starts once team access is on.'));
-  return panel('Receive requests by email', 'Every account has its own email address. Use it as your support inbox.', ...body);
+  if (local) body.unshift(callout('info', 'info', '您现在就可以接收邮件，开启团队访问后即可向客户发送邮件通知。'));
+  return panel('通过电子邮件接收请求', '每个账户都拥有独立邮箱地址，可直接作为您的客服收件箱使用。', ...body);
 }

@@ -16,10 +16,10 @@ let bundle = null;
 export function fetchBundle() {
   bundle ||= (async () => {
     const res = await fetch(WORKER_BUNDLE_URL, { cache: 'no-cache' });
-    if (!res.ok) throw new Error('The server bundle is missing from this build of the app');
+    if (!res.ok) throw new Error('当前应用构建中缺少服务端文件包');
     const source = await res.text();
     const m = /help-desk-worker build=([a-z0-9]+) at=(\d+)/.exec(source.slice(0, 200));
-    if (!m) throw new Error('The server bundle has no build id');
+    if (!m) throw new Error('服务端文件包缺少构建编号');
     return { source, build: m[1], builtAt: Number(m[2]) };
   })();
   bundle.catch(() => { bundle = null; });
@@ -72,14 +72,14 @@ export async function findOwnServer() {
 
 /** Deploy a new server. Returns { name, path, build }. */
 export async function deployServer({ onProgress } = {}) {
-  onProgress?.('Preparing the server');
+  onProgress?.('正在准备服务器');
   const { source, build } = await fetchBundle();
-  onProgress?.('Copying the server to local storage');
+  onProgress?.('正在将服务器文件复制到本地存储');
   const path = await writeBundle(FILE_NAME, source);
   let lastError = null;
   for (let attempt = 0; attempt < 4; attempt++) {
     const name = `${NAME_PREFIX}${randomId(10)}`;
-    onProgress?.('Starting the server');
+    onProgress?.('正在启动服务器');
     let dep = null;
     try {
       dep = await sdk().workers.create(name, path);
@@ -88,13 +88,13 @@ export async function deployServer({ onProgress } = {}) {
       dep = await ownWorker(name);
       if (!dep) continue;
     }
-    onProgress?.('Waiting for the server to come online');
+    onProgress?.('正在等待服务器上线');
     await waitForBuild(name, build);
     return { name, path: dep?.file_path || path, build };
   }
-  const msg = lastError?.message || String(lastError || 'unknown error');
-  const hint = /verif/i.test(msg) ? ' Confirm your local account email address, then try again.' : '';
-  throw new Error(`Could not create the server in your local account: ${msg}.${hint}`);
+  const msg = lastError?.message || String(lastError || '未知错误');
+  const hint = /verif/i.test(msg) ? ' 请先验证您的本地账户电子邮箱地址，然后重试。' : '';
+  throw new Error(`无法在您的本地账户中创建服务器：${msg}。${hint}`);
 }
 
 /**

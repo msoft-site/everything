@@ -9,7 +9,7 @@ import { sdk, currentUser } from './puter.js';
 
 export class ApiError extends Error {
   constructor(status, body) {
-    super(body?.message || `Request failed (${status})`);
+    super(body?.message || `请求失败（${status}）`);
     this.status = status;
     this.code = body?.error || 'error';
     this.field = body?.field;
@@ -76,7 +76,7 @@ async function callLocal(method, path, { body = null, raw = null, headers = {} }
 async function parse(res) {
   const type = res.headers.get('content-type') || '';
   const body = type.includes('application/json') ? await res.json().catch(() => null) : null;
-  if (!res.ok) throw new ApiError(res.status, body || { message: res.status === 404 ? 'This help desk server could not be found' : `Request failed (${res.status})` });
+  if (!res.ok) throw new ApiError(res.status, body || { message: res.status === 404 ? '未找到此服务台服务器' : `请求失败（${res.status}）` });
   return body;
 }
 
@@ -104,7 +104,7 @@ export async function request(server, method, path, { body = null, raw = null, h
     } catch (e) {
       if (e instanceof ApiError || e?.name === 'AbortError' || attempt >= retries) {
         if (e instanceof ApiError || e?.name === 'AbortError') throw e;
-        throw new ApiError(0, { error: 'offline', message: 'Could not reach the help desk server. Check your connection.' });
+        throw new ApiError(0, { error: 'offline', message: '无法连接到服务台服务器，请检查网络连接。' });
       }
       attempt++;
       await sleep(400 * 2 ** attempt);

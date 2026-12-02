@@ -30,7 +30,7 @@ export function openDialog({ title, description = null, body, actions = [], size
   const head = h(
     'header.dialog-head',
     h('div', h(`h2#${titleId}.dialog-title`, title), description ? h(`p#${descId}.dialog-desc`, description) : null),
-    dismissible ? h('button.icon-btn', { type: 'button', 'aria-label': 'Close', onclick: () => close(null) }, icon('x', { size: 18 })) : null,
+    dismissible ? h('button.icon-btn', { type: 'button', 'aria-label': '关闭', onclick: () => close(null) }, icon('x', { size: 18 })) : null,
   );
   const footer = actions.length
     ? h(
@@ -58,7 +58,7 @@ export function openDialog({ title, description = null, body, actions = [], size
     : null;
   // Toasts and announcements made while the dialog is open live in it: the
   // page behind is inert (see toast.js and announce in dom.js).
-  dlg.append(head, h('div.dialog-body', body), footer, dialogToasts(), h('div.sr-only.sr-live', { 'aria-live': 'polite', role: 'status' }));
+  dlg.append(head, h('div.dialog-body', body), ...(footer ? [footer] : []), dialogToasts(), h('div.sr-only.sr-live', { 'aria-live': 'polite', role: 'status' }));
   dlg.addEventListener('cancel', (e) => {
     e.preventDefault();
     if (dismissible) close(null);
@@ -78,7 +78,7 @@ export function openDialog({ title, description = null, body, actions = [], size
 }
 
 /** Ask a yes or no question. Resolves to true when confirmed. */
-export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger = false, cancelLabel = 'Cancel' }) {
+export function confirmDialog({ title, message, confirmLabel = '确认', danger = false, cancelLabel = '取消' }) {
   return new Promise((resolve) => {
     openDialog({
       title,
@@ -96,7 +96,7 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger
 }
 
 /** Ask for a single line of text. Resolves to the text, or null. */
-export function promptDialog({ title, label, value = '', placeholder = '', confirmLabel = 'Save', validate = null }) {
+export function promptDialog({ title, label, value = '', placeholder = '', confirmLabel = '保存', validate = null }) {
   return new Promise((resolve) => {
     const formId = uid('prompt');
     const inputId = uid('prompt-input');
@@ -109,7 +109,7 @@ export function promptDialog({ title, label, value = '', placeholder = '', confi
         onsubmit: (e) => {
           e.preventDefault();
           const v = input.value.trim();
-          const problem = validate ? validate(v) : v ? null : 'This cannot be empty';
+          const problem = validate ? validate(v) : v ? null : '内容不能为空';
           if (problem) {
             error.textContent = problem;
             input.setAttribute('aria-invalid', 'true');
@@ -128,7 +128,7 @@ export function promptDialog({ title, label, value = '', placeholder = '', confi
       title,
       size: 'sm',
       body: form,
-      actions: [{ label: 'Cancel', value: null }, { label: confirmLabel, primary: true, submit: true, form: formId }],
+      actions: [{ label: '取消', value: null }, { label: confirmLabel, primary: true, submit: true, form: formId }],
       onClose: (r) => {
         if (r !== 'submitted') resolve(null);
       },

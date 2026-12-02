@@ -103,7 +103,7 @@ export function dataTable({ label, columns, onOpen, sort = null, href = null, on
   function paintMore() {
     clear(more);
     if (shown < rows.length) {
-      more.append(h('button.btn.btn-sm', { type: 'button', onclick: () => appendBatch() }, `Show more (${(rows.length - shown).toLocaleString()} left)`));
+      more.append(h('button.btn.btn-sm', { type: 'button', onclick: () => appendBatch() }, `加载更多（剩余 ${(rows.length - shown).toLocaleString()} 条）`));
     }
   }
 
@@ -188,14 +188,14 @@ export function saveStatus() {
     clearTimeout(timer);
     clear(el);
     el.dataset.state = state;
-    if (state === 'saving') el.append(h('span.spinner'), 'Saving');
+    if (state === 'saving') el.append(h('span.spinner'), '正在保存');
     else if (state === 'saved') {
-      el.append(icon('check', { size: 13 }), 'Saved');
+      el.append(icon('check', { size: 13 }), '已保存');
       timer = setTimeout(() => {
         clear(el);
         delete el.dataset.state;
       }, 2500);
-    } else if (state === 'error') el.append(icon('triangle-alert', { size: 13 }), text || 'Not saved');
+    } else if (state === 'error') el.append(icon('triangle-alert', { size: 13 }), text || '未保存');
   };
   return el;
 }
@@ -213,7 +213,7 @@ export function downloadText(name, text, type = 'text/csv') {
 
 export function orgOptions() {
   return [
-    { value: null, label: 'No organization' },
+    { value: null, label: '无组织' },
     ...[...app.replica.orgs.values()].sort((a, b) => collator.compare(a.name, b.name)).map((o) => ({ value: o.id, label: o.name, desc: (o.domains || [])[0] || '', icon: orgMark(o.name, 'sm') })),
   ];
 }
@@ -224,23 +224,23 @@ export function orgMark(name, size = '') {
   return h(`span.org-mark${size ? `.${size}` : ''}`, { 'aria-hidden': 'true' }, letter);
 }
 
-const LOCALE_CODES = ['en-US', 'en-GB', 'es', 'es-MX', 'fr', 'fr-CA', 'de', 'it', 'pt-BR', 'pt-PT', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'tr', 'ru', 'uk', 'ar', 'he', 'fa', 'hi', 'id', 'th', 'vi', 'ja', 'ko', 'zh-CN', 'zh-TW'];
+const LOCALE_CODES = ['zh-CN', 'zh-TW', 'en-US', 'en-GB', 'ja', 'ko', 'es', 'es-MX', 'fr', 'fr-CA', 'de', 'it', 'pt-BR', 'pt-PT', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'tr', 'ru', 'uk', 'ar', 'he', 'fa', 'hi', 'id', 'th', 'vi'];
 
 export function localeOptions() {
   let names = null;
   try {
-    names = new Intl.DisplayNames(undefined, { type: 'language' });
+    names = new Intl.DisplayNames('zh-CN', { type: 'language' });
   } catch {
     names = null;
   }
   return [
-    { value: null, label: 'Not set' },
+    { value: null, label: '未设置' },
     ...LOCALE_CODES.map((code) => ({ value: code, label: names?.of(code) || code, desc: code })),
   ];
 }
 
 export function tzOptions(zones) {
-  return [{ value: null, label: 'Not set' }, ...zones.map((z) => ({ value: z, label: z.replace(/_/g, ' ') }))];
+  return [{ value: null, label: '未设置' }, ...zones.map((z) => ({ value: z, label: z.replace(/_/g, ' ') }))];
 }
 
 /** A person cell: avatar, name and optional second line. */

@@ -137,7 +137,7 @@ function closesInstead(anchor) {
 export function openMenu(anchor, items, opts = {}) {
   if (closesInstead(anchor)) return null;
   const menuId = uid('menu');
-  const pop = h(`div#${menuId}.popover.menu`, { role: 'menu', 'aria-label': opts.label || 'Actions', tabindex: '-1' });
+  const pop = h(`div#${menuId}.popover.menu`, { role: 'menu', 'aria-label': opts.label || '操作', tabindex: '-1' });
   const buttons = [];
   for (const it of items) {
     if (!it) continue;
@@ -204,8 +204,8 @@ export function openMenu(anchor, items, opts = {}) {
  * row for the typed text; `multi` keeps the picker open and toggles.
  */
 export function openPicker(anchor, {
-  options, value = null, onPick, placeholder = 'Search', search = true, label = 'Choose',
-  create = null, multi = false, emptyText = 'No matches', minWidth = 240, align = 'start', loadOptions = null,
+  options, value = null, onPick, placeholder = '搜索', search = true, label = '请选择',
+  create = null, multi = false, emptyText = '无匹配项', minWidth = 240, align = 'start', loadOptions = null,
 }) {
   if (closesInstead(anchor)) return null;
   const listId = uid('listbox');
@@ -258,7 +258,7 @@ export function openPicker(anchor, {
         },
         h('span.picker-check', isSel ? icon('check', { size: 14 }) : null),
         row.create
-          ? h('span.picker-label', icon('plus', { size: 14 }), ` ${create.label || 'Create'} "${row.create}"`)
+          ? h('span.picker-label', icon('plus', { size: 14 }), ` ${create.label || '新建'} “${row.create}”`)
           : row.option.render
             ? row.option.render()
             : h('span.picker-label', row.option.icon ? row.option.icon : null, h('span', row.option.label), row.option.desc ? h('span.picker-desc', row.option.desc) : null),

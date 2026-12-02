@@ -38,8 +38,8 @@ export function toggle({ id = uid('sw'), checked = false, onChange, label = null
  */
 export function saveBar({ getPatch, onSave, onDiscard }) {
   const status = h('span.save-status', { role: 'status', 'aria-live': 'polite' });
-  const discard = h('button.btn', { type: 'button', onclick: () => onDiscard() }, 'Discard');
-  const save = h('button.btn.btn-primary', { type: 'submit' }, 'Save changes');
+  const discard = h('button.btn', { type: 'button', onclick: () => onDiscard() }, '放弃更改');
+  const save = h('button.btn.btn-primary', { type: 'submit' }, '保存更改');
   const bar = h('div.save-bar', status, h('span.spacer'), discard, save);
   let busy = false;
   const api = {
@@ -50,24 +50,24 @@ export function saveBar({ getPatch, onSave, onDiscard }) {
       bar.classList.toggle('dirty', dirty);
       discard.disabled = !dirty || busy;
       save.disabled = !dirty || busy;
-      if (!busy) status.textContent = dirty ? 'You have unsaved changes' : '';
+      if (!busy) status.textContent = dirty ? '有未保存的更改' : '';
       return dirty;
     },
     async submit() {
       const patch = getPatch();
       if (!patch || !Object.keys(patch).length || busy) return;
       busy = true;
-      save.textContent = 'Saving';
+      save.textContent = '正在保存';
       api.refresh();
       try {
         await onSave(patch);
-        toast('Settings saved.', { kind: 'success' });
-        status.textContent = 'Saved';
+        toast('设置已保存。', { kind: 'success' });
+        status.textContent = '已保存';
       } catch (e) {
         toastError(e);
       } finally {
         busy = false;
-        save.textContent = 'Save changes';
+        save.textContent = '保存更改';
         api.refresh();
       }
     },
@@ -94,8 +94,8 @@ export function guardUnsaved(isDirty) {
   };
 }
 
-export function copyText(text, what = 'Link') {
-  const done = () => toast(`${what} copied.`, { kind: 'success' });
+export function copyText(text, what = '链接') {
+  const done = () => toast(`${what}已复制。`, { kind: 'success' });
   if (navigator.clipboard?.writeText) {
     return navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
   }
@@ -111,18 +111,18 @@ function fallbackCopy(text, done) {
     document.execCommand('copy');
     done();
   } catch {
-    toastError({ message: 'Copy did not work. Select the text and copy it yourself.' });
+    toastError({ message: '复制失败，请手动选中文本进行复制。' });
   }
   ta.remove();
 }
 
 /** A read-only field with copy (and optional open) buttons. */
-export function copyField(value, { label = 'Link', open = false } = {}) {
+export function copyField(value, { label = '链接', open = false } = {}) {
   const id = uid('copy');
   const input = h(`input#${id}.input.copy-input`, { value, readonly: true, 'aria-label': label, onfocus: (e) => e.target.select() });
   return h('div.copy-field', input,
-    h('button.btn', { type: 'button', onclick: () => copyText(value, label) }, icon('copy', { size: 14 }), 'Copy'),
-    open ? h('button.btn', { type: 'button', onclick: () => window.open(value, '_blank', 'noopener') }, icon('external-link', { size: 14 }), 'Open') : null);
+    h('button.btn', { type: 'button', onclick: () => copyText(value, label) }, icon('copy', { size: 14 }), '复制'),
+    open ? h('button.btn', { type: 'button', onclick: () => window.open(value, '_blank', 'noopener') }, icon('external-link', { size: 14 }), '打开') : null);
 }
 
 export function callout(kind, iconName, ...content) {

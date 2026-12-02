@@ -333,16 +333,16 @@ export function slaStatus(t, sla, now = Date.now()) {
   return { ...next, remaining: next.dueAt - now, breached: next.dueAt <= now };
 }
 
-/** Compact duration: 45s, 12m, 3h, 2d, 5w. Negative values keep their sign. */
+/** Compact duration: 45秒, 12分, 3小时, 2天, 5周. Negative values keep their sign. */
 export function shortDuration(ms) {
   const sign = ms < 0 ? '-' : '';
   const s = Math.abs(ms) / 1000;
-  if (s < 60) return `${sign}${Math.max(1, Math.round(s))}s`;
+  if (s < 60) return `${sign}${Math.max(1, Math.round(s))}秒`;
   const m = s / 60;
-  if (m < 60) return `${sign}${Math.round(m)}m`;
+  if (m < 60) return `${sign}${Math.round(m)}分`;
   const h = m / 60;
-  if (h < 48) return `${sign}${Math.round(h)}h`;
+  if (h < 48) return `${sign}${Math.round(h)}小时`;
   const d = h / 24;
-  if (d < 14) return `${sign}${Math.round(d)}d`;
-  return `${sign}${Math.round(d / 7)}w`;
+  if (d < 14) return `${sign}${Math.round(d)}天`;
+  return `${sign}${Math.round(d / 7)}周`;
 }

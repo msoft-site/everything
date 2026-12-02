@@ -9,18 +9,18 @@ export function profileDialog() {
   const me = app.me;
   const nameId = uid('name');
   const name = h(`input#${nameId}.input`, { value: me?.name || '', maxlength: 80, autocomplete: 'name' });
-  const sig = createEditor({ label: 'Signature', placeholder: 'Added to the end of your public replies (optional)', minHeight: 70 });
+  const sig = createEditor({ label: '签名', placeholder: '将附加在您的公开回复末尾（选填）', minHeight: 70 });
   sig.setHtml(me?.signature || '');
   openDialog({
-    title: 'Your profile',
-    description: 'How you appear to teammates and customers on this help desk.',
+    title: '个人资料',
+    description: '您在此服务台中向团队成员和客户展示的信息。',
     body: h('div.stack',
-      h('div.field', h('label.field-label', { for: nameId }, 'Display name'), name),
-      h('div.field', h('span.field-label', 'Signature'), sig.el)),
+      h('div.field', h('label.field-label', { for: nameId }, '显示名称'), name),
+      h('div.field', h('span.field-label', '签名'), sig.el)),
     actions: [
-      { label: 'Cancel' },
+      { label: '取消' },
       {
-        label: 'Save', primary: true,
+        label: '保存', primary: true,
         run: async () => {
           if (!name.value.trim()) {
             name.setAttribute('aria-invalid', 'true');
@@ -30,7 +30,7 @@ export function profileDialog() {
           try {
             const res = await app.api.post(`/members/${me.uuid}`, { name: name.value.trim(), signature: sig.getHtml() });
             app.replica.setMembers({ ...app.replica.members, [me.uuid]: res.member });
-            toast('Profile saved', { kind: 'success' });
+            toast('个人资料已保存', { kind: 'success' });
             return true;
           } catch (e) {
             toastError(e);

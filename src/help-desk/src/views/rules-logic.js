@@ -19,7 +19,7 @@ const TRIGGER_ONLY_FIELDS = new Set(['actor', 'comment']);
 const TRIGGER_ONLY_OPS = new Set(['changed_to', 'changed']);
 
 export const FIELD_OPS = ['is', 'is_not', 'present', 'absent'];
-const EXTRA_OP_LABEL = { present: 'Is filled in', absent: 'Is empty' };
+const EXTRA_OP_LABEL = { present: '已填写', absent: '为空' };
 
 export function opLabel(op) {
   return OP_LABEL[op] || EXTRA_OP_LABEL[op] || op;
@@ -77,12 +77,12 @@ export function valueKind(field, op, customFields = []) {
 /** Static option lists for the value controls that need no app data. */
 export const VALUE_OPTIONS = {
   status: STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] })),
-  priority: [{ value: '', label: 'No priority' }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))],
-  type: [{ value: '', label: 'No type' }, ...TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] }))],
+  priority: [{ value: '', label: '无优先级' }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))],
+  type: [{ value: '', label: '无类型' }, ...TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] }))],
   channel: CHANNELS.map((c) => ({ value: c, label: CHANNEL_LABEL[c] })),
-  satisfaction: [{ value: 'good', label: 'Rated good' }, { value: 'bad', label: 'Rated bad' }, { value: 'unrated', label: 'Not rated' }],
-  actor: [{ value: 'agent', label: 'An agent' }, { value: 'customer', label: 'The customer' }],
-  comment: [{ value: 'public', label: 'Is a public reply' }, { value: 'private', label: 'Is an internal note' }, { value: 'present', label: 'Was added' }, { value: 'absent', label: 'Was not added' }],
+  satisfaction: [{ value: 'good', label: '满意' }, { value: 'bad', label: '不满意' }, { value: 'unrated', label: '未评价' }],
+  actor: [{ value: 'agent', label: '客服' }, { value: 'customer', label: '客户' }],
+  comment: [{ value: 'public', label: '为公开回复' }, { value: 'private', label: '为内部备注' }, { value: 'present', label: '已添加回复' }, { value: 'absent', label: '未添加回复' }],
 };
 
 /** A value that is valid for the field and operator. */
@@ -135,20 +135,20 @@ function fits(kind, value) {
 /** Actions a rule kind offers ('macro' or 'trigger'). */
 export function actionFields(kind, customFields = []) {
   const out = [
-    { value: 'status', label: 'Set status' },
-    { value: 'priority', label: 'Set priority' },
-    { value: 'type', label: 'Set type' },
-    { value: 'assignee', label: 'Assign to' },
-    { value: 'group', label: 'Set group' },
-    { value: 'add_tags', label: 'Add tags' },
-    { value: 'remove_tags', label: 'Remove tags' },
-    { value: 'set_tags', label: 'Replace tags with' },
-    { value: 'add_follower', label: 'Add follower' },
+    { value: 'status', label: '设置状态' },
+    { value: 'priority', label: '设置优先级' },
+    { value: 'type', label: '设置类型' },
+    { value: 'assignee', label: '分配给' },
+    { value: 'group', label: '设置客服组' },
+    { value: 'add_tags', label: '添加标签' },
+    { value: 'remove_tags', label: '移除标签' },
+    { value: 'set_tags', label: '替换标签为' },
+    { value: 'add_follower', label: '添加关注者' },
   ];
-  for (const f of customFields) out.push({ value: `field:${f.id}`, label: `Set ${f.title}`, custom: true });
+  for (const f of customFields) out.push({ value: `field:${f.id}`, label: `设置${f.title}`, custom: true });
   if (kind === 'trigger') {
-    out.push({ value: 'notify_requester', label: 'Email the requester' });
-    out.push({ value: 'notify_email', label: 'Email an address' });
+    out.push({ value: 'notify_requester', label: '邮件通知请求人' });
+    out.push({ value: 'notify_email', label: '邮件通知指定邮箱' });
   }
   return out;
 }
@@ -172,8 +172,8 @@ export function actionValueKind(field, customFields = []) {
 
 export const ACTION_OPTIONS = {
   status: SUBMIT_STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] })),
-  priority: [{ value: '', label: 'No priority' }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))],
-  type: [{ value: '', label: 'No type' }, ...TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] }))],
+  priority: [{ value: '', label: '无优先级' }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))],
+  type: [{ value: '', label: '无类型' }, ...TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] }))],
 };
 
 export function defaultAction(field, customFields = []) {
@@ -184,8 +184,8 @@ export function defaultAction(field, customFields = []) {
     case 'assignee': return { field, value: 'me' };
     case 'add_follower': return { field, value: 'me' };
     case 'group': return { field, value: '' };
-    case 'notify_requester': return { field, subject: 'Re: {{ticket.subject}}', body: 'Hi {{requester.first_name}},\n\n{{comment.text}}' };
-    case 'notify_email': return { field, to: '', subject: '[{{desk.name}}] {{ticket.subject}}', body: 'Request #{{ticket.id}} from {{requester.name}} needs attention.\n\n{{comment.text}}' };
+    case 'notify_requester': return { field, subject: '回复：{{ticket.subject}}', body: '{{requester.first_name}}，您好：\n\n{{comment.text}}' };
+    case 'notify_email': return { field, to: '', subject: '[{{desk.name}}] {{ticket.subject}}', body: '来自 {{requester.name}} 的请求 #{{ticket.id}} 需要关注。\n\n{{comment.text}}' };
     default:
       if (field.startsWith('field:')) return { field, value: defaultValue(field, 'is', customFields) };
       return { field, value: '' };
@@ -210,25 +210,25 @@ function valueText(kind, v, names = {}, field = '') {
     case 'comment': return pick(VALUE_OPTIONS.comment);
     case 'assignee':
     case 'agent':
-      if (v === 'me') return 'the current agent';
-      if (!v) return 'no one';
-      return names.agent?.(v) || 'a former agent';
-    case 'group': return v ? names.group?.(v) || 'a deleted group' : 'no group';
-    case 'requester': return v ? names.user?.(v) || `customer ${v}` : 'anyone';
-    case 'organization': return v ? names.org?.(v) || `organization ${v}` : 'no organization';
-    case 'hours': return `${Number(v) || 0} ${Number(v) === 1 ? 'hour' : 'hours'}`;
-    case 'tags': return normTags(v).join(', ') || 'no tags';
-    case 'checkbox': return v === true || v === 'true' ? 'checked' : 'not checked';
+      if (v === 'me') return '当前客服';
+      if (!v) return '未分配';
+      return names.agent?.(v) || '已离职客服';
+    case 'group': return v ? names.group?.(v) || '已删除客服组' : '无客服组';
+    case 'requester': return v ? names.user?.(v) || `客户 ${v}` : '任何人';
+    case 'organization': return v ? names.org?.(v) || `组织 ${v}` : '无组织';
+    case 'hours': return `${Number(v) || 0} 小时`;
+    case 'tags': return normTags(v).join('、') || '无标签';
+    case 'checkbox': return v === true || v === 'true' ? '已勾选' : '未勾选';
     case 'field-option': {
       const def = names.field?.(field.slice(6));
       return def?.options?.find((o) => o.value === v)?.label || String(v ?? '');
     }
-    default: return v === '' || v === undefined || v === null ? 'empty' : `"${v}"`;
+    default: return v === '' || v === undefined || v === null ? '空' : `“${v}”`;
   }
 }
 
 function fieldLabel(field, names = {}) {
-  if (field.startsWith('field:')) return names.field?.(field.slice(6))?.title || 'A deleted field';
+  if (field.startsWith('field:')) return names.field?.(field.slice(6))?.title || '已删除字段';
   return CONDITION_FIELDS[field]?.label || field;
 }
 
@@ -238,22 +238,22 @@ export function describeCondition(c, names = {}, customFields = []) {
   const v = valueText(kind, c.value, names, c.field);
   switch (c.op) {
     case 'is':
-      if (c.field === 'actor') return `the change is made by ${v.toLowerCase()}`;
-      if (c.field === 'comment') return { public: 'the change includes a public reply', private: 'the change includes an internal note', present: 'the change includes a comment', absent: 'the change has no comment' }[c.value] || 'a comment is added';
-      return `${label} is ${v}`;
-    case 'is_not': return `${label} is not ${v}`;
-    case 'less_than': return kind === 'hours' ? `${label.replace('Hours since ', '').replace(/^./, (x) => x.toUpperCase())} less than ${v} ago` : `${label} is before ${v}`;
-    case 'greater_than': return kind === 'hours' ? `${label.replace('Hours since ', '').replace(/^./, (x) => x.toUpperCase())} more than ${v} ago` : `${label} is after ${v}`;
-    case 'changed_to': return `${label} changes to ${v}`;
-    case 'changed': return `${label} changes`;
-    case 'includes': return `Tags include ${v}`;
-    case 'excludes': return `Tags exclude ${v}`;
-    case 'contains': return `${label} contains ${v}`;
-    case 'not_contains': return `${label} does not contain ${v}`;
-    case 'includes_me': return 'I am following';
-    case 'present': return `${label} is filled in`;
-    case 'absent': return `${label} is empty`;
-    default: return `${label} ${opLabel(c.op).toLowerCase()} ${v}`;
+      if (c.field === 'actor') return `更新人为${v}`;
+      if (c.field === 'comment') return { public: '更新包含公开回复', private: '更新包含内部备注', present: '更新包含回复', absent: '更新不含回复' }[c.value] || '添加了回复';
+      return `${label}为${v}`;
+    case 'is_not': return `${label}不为${v}`;
+    case 'less_than': return kind === 'hours' ? `${label.replace(/后经过小时数$/, '')}于 ${v}以内` : `${label}低于${v}`;
+    case 'greater_than': return kind === 'hours' ? `${label.replace(/后经过小时数$/, '')}超过 ${v}` : `${label}高于${v}`;
+    case 'changed_to': return `${label}变更为${v}`;
+    case 'changed': return `${label}发生变更`;
+    case 'includes': return `标签包含${v}`;
+    case 'excludes': return `标签不含${v}`;
+    case 'contains': return `${label}包含${v}`;
+    case 'not_contains': return `${label}不包含${v}`;
+    case 'includes_me': return '我已关注';
+    case 'present': return `${label}已填写`;
+    case 'absent': return `${label}为空`;
+    default: return `${label}${opLabel(c.op)}${v}`;
   }
 }
 
@@ -261,28 +261,28 @@ export function describeConditions(conditions, names = {}, customFields = []) {
   const all = (conditions?.all || []).map((c) => describeCondition(c, names, customFields));
   const any = (conditions?.any || []).map((c) => describeCondition(c, names, customFields));
   const parts = [];
-  if (all.length) parts.push(all.join(' and '));
-  if (any.length) parts.push(any.length === 1 ? any[0] : `at least one of: ${any.join(' or ')}`);
-  if (!parts.length) return 'Every ticket';
-  return parts.join(', and ');
+  if (all.length) parts.push(all.join('且'));
+  if (any.length) parts.push(any.length === 1 ? any[0] : `满足以下任一项：${any.join('或')}`);
+  if (!parts.length) return '所有工单';
+  return parts.join('，并且');
 }
 
 export function describeAction(a, names = {}, customFields = []) {
   const kind = actionValueKind(a.field, customFields);
   switch (a.field) {
-    case 'status': return `Set status to ${valueText('status', a.value)}`;
-    case 'priority': return a.value ? `Set priority to ${valueText('priority', a.value)}` : 'Clear priority';
-    case 'type': return a.value ? `Set type to ${valueText('type', a.value)}` : 'Clear type';
-    case 'assignee': return a.value ? `Assign to ${valueText('assignee', a.value, names)}` : 'Unassign';
-    case 'group': return a.value ? `Move to ${valueText('group', a.value, names)}` : 'Clear group';
-    case 'add_tags': return `Add tags ${valueText('tags', a.value)}`;
-    case 'remove_tags': return `Remove tags ${valueText('tags', a.value)}`;
-    case 'set_tags': return `Replace tags with ${valueText('tags', a.value)}`;
-    case 'add_follower': return `Add ${valueText('agent', a.value, names)} as a follower`;
-    case 'notify_requester': return 'Email the requester';
-    case 'notify_email': return `Email ${a.to || 'an address'}`;
+    case 'status': return `将状态设为${valueText('status', a.value)}`;
+    case 'priority': return a.value ? `将优先级设为${valueText('priority', a.value)}` : '清空优先级';
+    case 'type': return a.value ? `将类型设为${valueText('type', a.value)}` : '清空类型';
+    case 'assignee': return a.value ? `分配给${valueText('assignee', a.value, names)}` : '取消分配';
+    case 'group': return a.value ? `移至${valueText('group', a.value, names)}` : '清空客服组';
+    case 'add_tags': return `添加标签 ${valueText('tags', a.value)}`;
+    case 'remove_tags': return `移除标签 ${valueText('tags', a.value)}`;
+    case 'set_tags': return `将标签替换为 ${valueText('tags', a.value)}`;
+    case 'add_follower': return `添加${valueText('agent', a.value, names)}为关注者`;
+    case 'notify_requester': return '邮件通知请求人';
+    case 'notify_email': return `发送邮件至 ${a.to || '指定邮箱'}`;
     default:
-      if (a.field.startsWith('field:')) return `Set ${fieldLabel(a.field, names)} to ${valueText(kind, a.value, names, a.field)}`;
+      if (a.field.startsWith('field:')) return `将${fieldLabel(a.field, names)}设为${valueText(kind, a.value, names, a.field)}`;
       return a.field;
   }
 }
@@ -293,71 +293,67 @@ export function describeActions(actions, names = {}, customFields = []) {
 
 /** Summary used in trigger lists: "When ... then ...". */
 export function describeTrigger(t, names = {}, customFields = []) {
-  const when = { created: 'When a ticket is created', updated: 'When a ticket is updated', any: 'When a ticket is created or updated' }[t.event] || 'When a ticket changes';
+  const when = { created: '当工单创建时', updated: '当工单更新时', any: '当工单创建或更新时' }[t.event] || '当工单变更时';
   const cond = describeConditions(t.conditions, names, customFields);
   const acts = describeActions(t.actions, names, customFields);
-  const then = acts.length ? acts.map(lowerFirst).join(', ') : 'do nothing';
-  return `${when}${cond === 'Every ticket' ? '' : `, if ${lowerFirst(cond)}`}, then ${then}.`;
-}
-
-function lowerFirst(s) {
-  return s ? s[0].toLowerCase() + s.slice(1) : s;
+  const then = acts.length ? acts.join('、') : '不执行任何动作';
+  return `${when}${cond === '所有工单' ? '' : `，若${cond}`}，则${then}。`;
 }
 
 /* ---------------------------------------------------------- validation */
 
 function checkActions(actions, kind) {
   for (const a of actions || []) {
-    if (a.field === 'notify_email' && !isEmail(String(a.to || '').trim().toLowerCase())) return 'Enter a valid email address for each "Email an address" action';
-    if ((a.field === 'notify_requester' || a.field === 'notify_email') && !String(a.body || '').trim()) return 'Write the email body for each email action';
-    if (['add_tags', 'remove_tags'].includes(a.field) && !normTags(a.value).length) return 'Enter at least one tag for each tag action';
-    if (kind === 'macro' && (a.field === 'notify_requester' || a.field === 'notify_email')) return 'Macros cannot send emails';
+    if (a.field === 'notify_email' && !isEmail(String(a.to || '').trim().toLowerCase())) return '请为每个“邮件通知指定邮箱”动作输入有效的电子邮箱地址';
+    if ((a.field === 'notify_requester' || a.field === 'notify_email') && !String(a.body || '').trim()) return '请为每个邮件通知动作填写邮件正文';
+    if (['add_tags', 'remove_tags'].includes(a.field) && !normTags(a.value).length) return '请为每个标签动作输入至少一个标签';
+    if (kind === 'macro' && (a.field === 'notify_requester' || a.field === 'notify_email')) return '宏不能直接发送邮件';
   }
   return null;
 }
 
 function checkConditions(conditions) {
   for (const c of [...(conditions?.all || []), ...(conditions?.any || [])]) {
-    if (['tags', 'subject'].includes(c.field) && !String(c.value || '').trim()) return 'Fill in a value for every condition';
-    if (c.field === 'requester' && (c.value === '' || c.value == null)) return 'Choose a customer for every requester condition';
+    if (['tags', 'subject'].includes(c.field) && !String(c.value || '').trim()) return '请为每项条件填写匹配值';
+    if (c.field === 'requester' && (c.value === '' || c.value == null)) return '请为每项请求人条件选择一位客户';
     // An empty box is not 0 hours: it would match every ticket, or none.
-    if (['created', 'updated', 'solved'].includes(c.field) && (String(c.value ?? '').trim() === '' || !(Number(c.value) >= 0))) return 'Enter a number of hours for every time condition';
+    if (['created', 'updated', 'solved'].includes(c.field) && (String(c.value ?? '').trim() === '' || !(Number(c.value) >= 0))) return '请为每项时间条件输入小时数';
   }
   return null;
 }
 
 /** Returns an error message, or null when the macro can be saved. */
 export function validateMacro(m) {
-  if (!String(m.title || '').trim()) return 'Give the macro a title';
-  if (!(m.actions || []).length && !m.comment?.html) return 'Add at least one action or a comment';
+  if (!String(m.title || '').trim()) return '请输入宏名称';
+  if (!(m.actions || []).length && !m.comment?.html) return '请至少添加一个动作或一条回复内容';
   return checkActions(m.actions, 'macro');
 }
 
 export function validateView(v) {
-  if (!String(v.title || '').trim()) return 'Give the view a title';
-  if (!(v.conditions?.all || []).length && !(v.conditions?.any || []).length) return 'Add at least one condition';
-  if (!(v.columns || []).length) return 'Show at least one column';
+  if (!String(v.title || '').trim()) return '请输入视图名称';
+  if (!(v.conditions?.all || []).length && !(v.conditions?.any || []).length) return '请至少添加一项条件';
+  if (!(v.columns || []).length) return '请至少显示一列';
   return checkConditions(v.conditions);
 }
 
 export function validateTrigger(t) {
-  if (!String(t.title || '').trim()) return 'Give the trigger a title';
-  if (!(t.conditions?.all || []).length && !(t.conditions?.any || []).length) return 'Add at least one condition so the trigger does not run on every ticket';
-  if (!(t.actions || []).length) return 'Add at least one action';
+  if (!String(t.title || '').trim()) return '请输入触发器名称';
+  if (!(t.conditions?.all || []).length && !(t.conditions?.any || []).length) return '请至少添加一项条件，以免触发器对所有工单生效';
+  if (!(t.actions || []).length) return '请至少添加一个动作';
   return checkConditions(t.conditions) || checkActions(t.actions, 'trigger');
 }
 
 export function validateField(f, others = []) {
-  if (!String(f.title || '').trim()) return 'Give the field a title';
-  if (others.some((o) => o.id !== f.id && o.title.trim().toLowerCase() === f.title.trim().toLowerCase())) return 'Another field already has that title';
+  if (!String(f.title || '').trim()) return '请输入字段名称';
+  if (others.some((o) => o.id !== f.id && o.title.trim().toLowerCase() === f.title.trim().toLowerCase())) return '已存在同名的字段';
   if (f.type === 'dropdown') {
     const opts = (f.options || []).filter((o) => String(o.label || '').trim());
-    if (!opts.length) return 'Add at least one option';
+    if (!opts.length) return '请至少添加一个选项';
     const values = opts.map((o) => o.value || optionValue(o.label));
     // The stored value is made of the name's letters and numbers; a name of
     // only emoji or symbols would have none, and be dropped on save.
-    if (values.some((v) => !v)) return 'Give each option a name with at least one letter or number';
-    if (new Set(values).size !== values.length) return 'Two options have the same name';
+    if (values.some((v) => !v)) return '请确保每个选项名称至少包含一个汉字、字母或数字';
+    if (new Set(values).size !== values.length) return '存在两个名称相同的选项';
   }
   return null;
 }
@@ -379,11 +375,11 @@ export function move(list, index, delta) {
 }
 
 export function duplicateTitle(title, existing) {
-  const base = `${title} (copy)`;
+  const base = `${title}（副本）`;
   let name = base;
   let n = 2;
   const taken = new Set(existing.map((x) => x.title));
-  while (taken.has(name)) name = `${title} (copy ${n++})`;
+  while (taken.has(name)) name = `${title}（副本 ${n++}）`;
   return name;
 }
 
@@ -403,8 +399,8 @@ export function joinMinutes(h, m) {
 }
 
 export function formatMinutes(total) {
-  if (!total) return 'No target';
+  if (!total) return '无目标';
   const { h, m } = splitMinutes(total);
-  if (h >= 48 && !m && h % 24 === 0) return `${h / 24} days`;
-  return [h ? `${h}h` : '', m ? `${m}m` : ''].filter(Boolean).join(' ');
+  if (h >= 48 && !m && h % 24 === 0) return `${h / 24} 天`;
+  return [h ? `${h} 小时` : '', m ? `${m} 分钟` : ''].filter(Boolean).join(' ');
 }

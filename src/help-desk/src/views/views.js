@@ -44,7 +44,7 @@ export function mount(main, { id }) {
   const views = allViews();
   const viewId = id && viewById(id) ? id : views[0].id;
   if (!id) history.replaceState(null, '', `#/views/${viewId}`);
-  const side = h('nav.side-nav', { 'aria-label': 'Views' });
+  const side = h('nav.side-nav', { 'aria-label': '视图' });
   const content = h('section.view-content', { 'aria-labelledby': 'view-title' });
   main.append(h('div.split-page', side, content));
   const prefsKey = `help-desk:view-prefs:${viewId}`;
@@ -72,12 +72,12 @@ export function mount(main, { id }) {
   const titleEl = h('h1#view-title', view.title);
   // On phones the views list is hidden, so the title switches views.
   const switchBtn = h('button.view-switch', {
-    type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': `${view.title}. Switch view`,
-    onclick: () => openMenu(switchBtn, [...allViews(), ...SPECIAL_VIEWS].map((v) => ({ label: v.title, checked: v.id === viewId, run: () => go(`/views/${v.id}`) })), { label: 'Views' }),
+    type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': `${view.title}。切换视图`,
+    onclick: () => openMenu(switchBtn, [...allViews(), ...SPECIAL_VIEWS].map((v) => ({ label: v.title, checked: v.id === viewId, run: () => go(`/views/${v.id}`) })), { label: '视图' }),
   }, h('span.ellipsis', view.title), icon('chevron-down', { size: 18 }));
   const countEl = h('span.view-count');
   const updatedEl = h('span.view-updated');
-  const bulkBar = h('div.bulk-bar', { hidden: true, role: 'region', 'aria-label': 'Bulk actions' });
+  const bulkBar = h('div.bulk-bar', { hidden: true, role: 'region', 'aria-label': '批量操作' });
   const table = ticketTable({
     label: view.title,
     onOpen: (t, list) => {
@@ -95,16 +95,16 @@ export function mount(main, { id }) {
 
   const groupBtn = h('button.btn.btn-sm', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => {
     openMenu(groupBtn, [
-      { heading: 'Group by' },
-      { label: 'No grouping', checked: !groupBy, run: () => setGroup(null) },
+      { heading: '分组方式' },
+      { label: '不分组', checked: !groupBy, run: () => setGroup(null) },
       ...Object.entries(GROUPS).map(([k, g]) => ({ label: g.label, checked: groupBy === k, run: () => setGroup(k) })),
-    ], { label: 'Group by' });
-  } }, icon('layout-list', { size: 14 }), 'Group');
-  const playBtn = h('button.btn.btn-sm.btn-outline-accent', { type: 'button', onclick: play }, icon('play', { size: 14 }), 'Play');
+    ], { label: '分组方式' });
+  } }, icon('layout-list', { size: 14 }), '分组');
+  const playBtn = h('button.btn.btn-sm.btn-outline-accent', { type: 'button', onclick: play }, icon('play', { size: 14 }), '依次处理');
   const moreBtn = app.isAdmin
-    ? h('button.icon-btn', { type: 'button', 'aria-label': 'View options', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => openMenu(moreBtn, [
-        { label: 'Create a view', icon: 'plus', run: () => go('/admin/views/new') },
-        !view.id.startsWith('sys-') ? { label: 'Edit this view', icon: 'pencil', run: () => go(`/admin/views/${view.id}`) } : null,
+    ? h('button.icon-btn', { type: 'button', 'aria-label': '视图选项', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => openMenu(moreBtn, [
+        { label: '创建视图', icon: 'plus', run: () => go('/admin/views/new') },
+        !view.id.startsWith('sys-') ? { label: '编辑此视图', icon: 'pencil', run: () => go(`/admin/views/${view.id}`) } : null,
       ], { align: 'end' }) }, icon('ellipsis', { size: 18 }))
     : null;
 
@@ -126,7 +126,7 @@ export function mount(main, { id }) {
   function play() {
     const list = table.tickets;
     if (!list.length) {
-      toast('This view has no tickets to play.');
+      toast('此视图中暂无可处理的工单。');
       return;
     }
     playQueue.viewId = viewId;
@@ -141,18 +141,18 @@ export function mount(main, { id }) {
     const ids = [...sel];
     const special = view.special;
     bulkBar.append(
-      h('strong', `${plural(sel.size, 'ticket')} selected`),
+      h('strong', `已选 ${plural(sel.size, '个工单')}`),
       special === 'deleted'
-        ? h('button.btn.btn-sm', { type: 'button', onclick: () => doBulk(ids, { action: 'restore' }, 'restored') }, icon('archive-restore', { size: 14 }), 'Restore')
-        : h('button.btn.btn-sm', { type: 'button', onclick: () => bulkEditDialog(ids, () => table.clearSelection()) }, icon('pencil', { size: 14 }), 'Edit'),
+        ? h('button.btn.btn-sm', { type: 'button', onclick: () => doBulk(ids, { action: 'restore' }, '已恢复') }, icon('archive-restore', { size: 14 }), '恢复')
+        : h('button.btn.btn-sm', { type: 'button', onclick: () => bulkEditDialog(ids, () => table.clearSelection()) }, icon('pencil', { size: 14 }), '编辑'),
       special === 'spam'
-        ? h('button.btn.btn-sm', { type: 'button', onclick: () => doBulk(ids, { action: 'restore' }, 'moved back to the inbox') }, 'Not spam')
-        : special ? null : h('button.btn.btn-sm', { type: 'button', onclick: () => doBulk(ids, { action: 'spam' }, 'marked as spam') }, icon('ban', { size: 14 }), 'Mark as spam'),
+        ? h('button.btn.btn-sm', { type: 'button', onclick: () => doBulk(ids, { action: 'restore' }, '已移回收件箱') }, '非垃圾工单')
+        : special ? null : h('button.btn.btn-sm', { type: 'button', onclick: () => doBulk(ids, { action: 'spam' }, '已标记为垃圾工单') }, icon('ban', { size: 14 }), '标记为垃圾工单'),
       special === 'deleted'
-        ? (app.isAdmin ? h('button.btn.btn-sm.btn-danger', { type: 'button', onclick: () => purge(ids) }, 'Delete permanently') : null)
-        : h('button.btn.btn-sm', { type: 'button', onclick: () => doBulk(ids, { action: 'delete' }, 'moved to Deleted tickets') }, icon('trash', { size: 14 }), 'Delete'),
+        ? (app.isAdmin ? h('button.btn.btn-sm.btn-danger', { type: 'button', onclick: () => purge(ids) }, '彻底删除') : null)
+        : h('button.btn.btn-sm', { type: 'button', onclick: () => doBulk(ids, { action: 'delete' }, '已移至已删除工单') }, icon('trash', { size: 14 }), '删除'),
       h('span.spacer'),
-      h('button.btn.btn-sm.btn-ghost', { type: 'button', onclick: () => table.clearSelection() }, 'Clear selection'),
+      h('button.btn.btn-sm.btn-ghost', { type: 'button', onclick: () => table.clearSelection() }, '取消选择'),
     );
   }
 
@@ -160,9 +160,9 @@ export function mount(main, { id }) {
     try {
       await app.bulk(ids, body);
       table.clearSelection();
-      toast(`${plural(ids.length, 'ticket')} ${verb}.`, {
+      toast(`${plural(ids.length, '个工单')}${verb}。`, {
         kind: 'success',
-        action: body.action === 'delete' || body.action === 'spam' ? { label: 'Undo', run: () => app.bulk(ids, { action: 'restore' }) } : null,
+        action: body.action === 'delete' || body.action === 'spam' ? { label: '撤销', run: () => app.bulk(ids, { action: 'restore' }) } : null,
       });
     } catch (e) {
       toastError(e);
@@ -170,7 +170,7 @@ export function mount(main, { id }) {
   }
 
   async function purge(ids) {
-    const ok = await confirmDialog({ title: 'Delete permanently?', message: `${plural(ids.length, 'ticket')} and their conversations will be erased. This cannot be undone.`, confirmLabel: 'Delete permanently', danger: true });
+    const ok = await confirmDialog({ title: '彻底删除？', message: `${plural(ids.length, '个工单')}及其全部对话记录将被永久清除，此操作无法撤销。`, confirmLabel: '彻底删除', danger: true });
     if (!ok) return;
     let done = 0;
     for (const id of ids) {
@@ -184,7 +184,7 @@ export function mount(main, { id }) {
       }
     }
     table.clearSelection();
-    if (done) toast(`${plural(done, 'ticket')} deleted permanently.`, { kind: 'success' });
+    if (done) toast(`已彻底删除 ${plural(done, '个工单')}。`, { kind: 'success' });
   }
 
   function paintSide() {
@@ -197,27 +197,27 @@ export function mount(main, { id }) {
     for (const t of app.replica.tickets.values()) {
       for (const v of all) if (inView(v, t, ctx)) counts.set(v.id, counts.get(v.id) + 1);
     }
-    side.append(h('div.side-nav-head', h('h2', 'Views'), app.isAdmin ? h('button.icon-btn', { type: 'button', 'aria-label': 'Create a view', title: 'Create a view', onclick: () => go('/admin/views/new') }, icon('plus', { size: 16 })) : null));
+    side.append(h('div.side-nav-head', h('h2', '视图'), app.isAdmin ? h('button.icon-btn', { type: 'button', 'aria-label': '创建视图', title: '创建视图', onclick: () => go('/admin/views/new') }, icon('plus', { size: 16 })) : null));
     const link = (v) => h('a.side-link', { href: `#/views/${v.id}`, 'aria-current': v.id === viewId ? 'page' : undefined }, h('span.ellipsis', v.title), h('span.count', String(counts.get(v.id) ?? 0)));
     side.append(h('div', list.filter((v) => v.id.startsWith('sys-')).map(link)));
     const custom = list.filter((v) => !v.id.startsWith('sys-'));
-    if (custom.length) side.append(h('div.side-group', 'Shared views'), h('div', custom.map(link)));
+    if (custom.length) side.append(h('div.side-group', '共享视图'), h('div', custom.map(link)));
     side.append(h('div.side-sep'), h('div', SPECIAL_VIEWS.map(link)));
   }
 
   function refresh() {
     const list = ticketsInView(view);
-    countEl.textContent = plural(list.length, 'ticket');
-    updatedEl.textContent = `Updated ${relTime(Date.now())}`;
+    countEl.textContent = plural(list.length, '个工单');
+    updatedEl.textContent = `更新于 ${relTime(Date.now())}`;
     table.update({ tickets: list, columns, sort, groupBy });
     content.querySelector('.view-empty')?.remove();
     table.el.hidden = list.length === 0;
     if (!list.length) {
       content.append(h('div.view-empty', emptyState({
         glyph: view.special === 'deleted' ? 'trash' : view.special === 'spam' ? 'ban' : 'circle-check',
-        title: view.special ? 'Nothing here' : 'No tickets in this view',
-        text: view.special === 'deleted' ? 'Deleted tickets stay here until an administrator removes them for good.' : view.special === 'spam' ? 'Tickets marked as spam are kept out of every other view.' : 'When tickets match this view they will appear here.',
-        action: view.special ? null : h('button.btn', { type: 'button', onclick: () => go('/tickets/new') }, icon('plus', { size: 14 }), 'New ticket'),
+        title: view.special ? '此处为空' : '该视图暂无工单',
+        text: view.special === 'deleted' ? '已删除的工单将保留在此处，直至管理员彻底清除。' : view.special === 'spam' ? '标记为垃圾信息的工单将不会出现在其他视图中。' : '符合此视图条件的工单将自动显示在这里。',
+        action: view.special ? null : h('button.btn', { type: 'button', onclick: () => go('/tickets/new') }, icon('plus', { size: 14 }), '新建工单'),
       })));
     }
   }
@@ -239,7 +239,7 @@ export function mount(main, { id }) {
     if (!prefs.sort) sort = view.sort || { field: 'updatedAt', dir: 'desc' };
     if (prefs.groupBy === undefined && view.groupBy !== undefined) groupBy = view.groupBy || null;
     titleEl.textContent = view.title;
-    switchBtn.setAttribute('aria-label', `${view.title}. Switch view`);
+    switchBtn.setAttribute('aria-label', `${view.title}。切换视图`);
     switchBtn.querySelector('.ellipsis').textContent = view.title;
     table.el.querySelector('table')?.setAttribute('aria-label', view.title);
     return true;
@@ -255,7 +255,7 @@ export function mount(main, { id }) {
   };
   app.replica.addEventListener('change', onChange);
   const clock = setInterval(() => {
-    updatedEl.textContent = `Updated ${relTime(Date.now())}`;
+    updatedEl.textContent = `更新于 ${relTime(Date.now())}`;
   }, 30000);
   const unbind = bind('views', { j: () => table.focusFirst(), k: () => table.focusFirst() });
   paintSide();

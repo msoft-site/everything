@@ -9,19 +9,19 @@ import { sanitizeHtml, htmlToText, escapeHtml } from '../shared/html.js';
 import { promptDialog } from './dialog.js';
 
 const TOOLS = [
-  { cmd: 'bold', icon: 'bold', label: 'Bold', key: 'B' },
-  { cmd: 'italic', icon: 'italic', label: 'Italic', key: 'I' },
-  { cmd: 'underline', icon: 'underline', label: 'Underline', key: 'U' },
-  { cmd: 'strikeThrough', icon: 'strikethrough', label: 'Strikethrough' },
+  { cmd: 'bold', icon: 'bold', label: '粗体', key: 'B' },
+  { cmd: 'italic', icon: 'italic', label: '斜体', key: 'I' },
+  { cmd: 'underline', icon: 'underline', label: '下划线', key: 'U' },
+  { cmd: 'strikeThrough', icon: 'strikethrough', label: '删除线' },
   { sep: true },
-  { cmd: 'insertUnorderedList', icon: 'list', label: 'Bulleted list' },
-  { cmd: 'insertOrderedList', icon: 'list-ordered', label: 'Numbered list' },
-  { cmd: 'formatBlock', arg: 'blockquote', icon: 'quote', label: 'Quote' },
-  { cmd: 'code', icon: 'code', label: 'Code' },
-  { cmd: 'link', icon: 'link', label: 'Link', key: 'K' },
-  { cmd: 'heading', icon: 'heading-2', label: 'Heading', articleOnly: true },
+  { cmd: 'insertUnorderedList', icon: 'list', label: '无序列表' },
+  { cmd: 'insertOrderedList', icon: 'list-ordered', label: '有序列表' },
+  { cmd: 'formatBlock', arg: 'blockquote', icon: 'quote', label: '引用' },
+  { cmd: 'code', icon: 'code', label: '代码' },
+  { cmd: 'link', icon: 'link', label: '链接', key: 'K' },
+  { cmd: 'heading', icon: 'heading-2', label: '标题', articleOnly: true },
   { sep: true },
-  { cmd: 'removeFormat', icon: 'eraser', label: 'Clear formatting' },
+  { cmd: 'removeFormat', icon: 'eraser', label: '清除格式' },
 ];
 
 /** execCommand where the browser has it; a Range-based insert otherwise. */
@@ -50,7 +50,7 @@ function run(cmd, arg = null) {
   return true;
 }
 
-export function createEditor({ placeholder = '', label = 'Message', onChange = null, onSubmit = null, onBusy = null, extraTools = [], article = false, minHeight = 96, mentions = null } = {}) {
+export function createEditor({ placeholder = '', label = '消息', onChange = null, onSubmit = null, onBusy = null, extraTools = [], article = false, minHeight = 96, mentions = null } = {}) {
   const content = h('div.editor-content.prose', {
     contenteditable: 'true',
     role: 'textbox',
@@ -86,12 +86,12 @@ export function createEditor({ placeholder = '', label = 'Message', onChange = n
     const sel = window.getSelection();
     const text = sel ? sel.toString() : '';
     const url = await promptDialog({
-      title: 'Insert link',
-      label: 'Address',
+      title: '插入链接',
+      label: '链接地址',
       placeholder: 'https://',
       value: /^https?:\/\//.test(text) ? text : '',
-      confirmLabel: 'Insert',
-      validate: (v) => (/^(https?:\/\/|mailto:)\S+$/i.test(v) ? null : 'Enter a full address starting with https://'),
+      confirmLabel: '插入',
+      validate: (v) => (/^(https?:\/\/|mailto:)\S+$/i.test(v) ? null : '请输入以 https:// 开头的完整地址'),
     });
     content.focus();
     restore();
@@ -105,11 +105,11 @@ export function createEditor({ placeholder = '', label = 'Message', onChange = n
     const sel = window.getSelection();
     const text = sel ? sel.toString() : '';
     if (text.includes('\n')) run('insertHTML', `<pre><code>${escapeHtml(text)}</code></pre>`);
-    else run('insertHTML', `<code>${escapeHtml(text || 'code')}</code>&nbsp;`);
+    else run('insertHTML', `<code>${escapeHtml(text || '代码')}</code>&nbsp;`);
     changed();
   }
 
-  const toolbar = h('div.editor-toolbar', { role: 'toolbar', 'aria-label': 'Formatting' });
+  const toolbar = h('div.editor-toolbar', { role: 'toolbar', 'aria-label': '格式设置' });
   const buttons = [];
   for (const t of [...TOOLS, ...extraTools]) {
     if (t.articleOnly && !article) continue;
@@ -206,7 +206,7 @@ export function createEditor({ placeholder = '', label = 'Message', onChange = n
 
 
   /* @mentions: typing @ suggests people from `mentions()` ({ name, handle }). */
-  const mentionList = h('ul.mention-list', { role: 'listbox', 'aria-label': 'Mention a teammate', hidden: true });
+  const mentionList = h('ul.mention-list', { role: 'listbox', 'aria-label': '提及团队成员', hidden: true });
   let mentionState = null;
 
   function mentionQuery() {

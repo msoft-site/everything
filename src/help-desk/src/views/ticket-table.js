@@ -8,7 +8,7 @@ import { h, clear, rafThrottle } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { statusBadge, priorityLabel, avatar } from '../ui/components.js';
 import { relTime, fullDate } from '../ui/format.js';
-import { STATUS_LABEL, PRIORITY_RANK, TYPE_LABEL, CHANNEL_LABEL, STATUSES } from '../shared/model.js';
+import { STATUS_LABEL, PRIORITY_LABEL, PRIORITY_RANK, TYPE_LABEL, CHANNEL_LABEL, STATUSES } from '../shared/model.js';
 import { slaStatus, shortDuration } from '../shared/rules.js';
 import { app } from '../app.js';
 
@@ -19,28 +19,28 @@ const STATUS_RANK = Object.fromEntries(STATUSES.map((s, i) => [s, i]));
 
 export const COLUMNS = {
   sla: { label: 'SLA', width: 72, sort: (t) => slaStatus(t, app.replica.cfg.sla)?.dueAt ?? Infinity },
-  status: { label: 'Status', width: 92, sort: (t) => STATUS_RANK[t.status] },
-  id: { label: 'ID', width: 70, sort: (t) => t.id },
-  subject: { label: 'Subject', width: null, sort: (t) => t.subject.toLowerCase() },
-  requester: { label: 'Requester', width: 170, sort: (t) => app.userName(t.requester).toLowerCase() },
-  org: { label: 'Organization', width: 150, sort: (t) => (t.org ? app.replica.orgs.get(t.org)?.name || '' : '').toLowerCase() },
-  createdAt: { label: 'Requested', width: 120, sort: (t) => t.createdAt },
-  updatedAt: { label: 'Updated', width: 120, sort: (t) => t.updatedAt },
-  priority: { label: 'Priority', width: 100, sort: (t) => PRIORITY_RANK[t.priority] || 0 },
-  type: { label: 'Type', width: 96, sort: (t) => t.type || '' },
-  assignee: { label: 'Assignee', width: 170, sort: (t) => app.memberName(t.assignee).toLowerCase() },
-  group: { label: 'Group', width: 120, sort: (t) => groupName(t.group).toLowerCase() },
-  via: { label: 'Channel', width: 110, sort: (t) => t.via },
-  satisfaction: { label: 'Satisfaction', width: 110, sort: (t) => t.csat?.score || '' },
+  status: { label: '状态', width: 92, sort: (t) => STATUS_RANK[t.status] },
+  id: { label: '编号', width: 70, sort: (t) => t.id },
+  subject: { label: '主题', width: null, sort: (t) => t.subject.toLowerCase() },
+  requester: { label: '请求人', width: 170, sort: (t) => app.userName(t.requester).toLowerCase() },
+  org: { label: '组织', width: 150, sort: (t) => (t.org ? app.replica.orgs.get(t.org)?.name || '' : '').toLowerCase() },
+  createdAt: { label: '提交时间', width: 120, sort: (t) => t.createdAt },
+  updatedAt: { label: '更新时间', width: 120, sort: (t) => t.updatedAt },
+  priority: { label: '优先级', width: 100, sort: (t) => PRIORITY_RANK[t.priority] || 0 },
+  type: { label: '类型', width: 96, sort: (t) => t.type || '' },
+  assignee: { label: '负责人', width: 170, sort: (t) => app.memberName(t.assignee).toLowerCase() },
+  group: { label: '分组', width: 120, sort: (t) => groupName(t.group).toLowerCase() },
+  via: { label: '渠道', width: 110, sort: (t) => t.via },
+  satisfaction: { label: '满意度', width: 110, sort: (t) => t.csat?.score || '' },
 };
 
 export const GROUPS = {
-  status: { label: 'Status', key: (t) => t.status, title: (k) => STATUS_LABEL[k], order: (k) => STATUS_RANK[k] },
-  priority: { label: 'Priority', key: (t) => t.priority || '', title: (k) => (k ? k[0].toUpperCase() + k.slice(1) : 'No priority'), order: (k) => -(PRIORITY_RANK[k] || 0) },
-  assignee: { label: 'Assignee', key: (t) => t.assignee || '', title: (k) => (k ? app.memberName(k) : 'Unassigned'), order: (k) => (k ? app.memberName(k) : '￿') },
-  group: { label: 'Group', key: (t) => t.group || '', title: (k) => (k ? groupName(k) : 'No group'), order: (k) => (k ? groupName(k) : '￿') },
-  type: { label: 'Type', key: (t) => t.type || '', title: (k) => TYPE_LABEL[k] || 'No type', order: (k) => k || '￿' },
-  via: { label: 'Channel', key: (t) => t.via, title: (k) => CHANNEL_LABEL[k] || k, order: (k) => k },
+  status: { label: '状态', key: (t) => t.status, title: (k) => STATUS_LABEL[k], order: (k) => STATUS_RANK[k] },
+  priority: { label: '优先级', key: (t) => t.priority || '', title: (k) => (k ? PRIORITY_LABEL[k] || k : '无优先级'), order: (k) => -(PRIORITY_RANK[k] || 0) },
+  assignee: { label: '负责人', key: (t) => t.assignee || '', title: (k) => (k ? app.memberName(k) : '未分配'), order: (k) => (k ? app.memberName(k) : '\ufffd') },
+  group: { label: '分组', key: (t) => t.group || '', title: (k) => (k ? groupName(k) : '无分组'), order: (k) => (k ? groupName(k) : '\ufffd') },
+  type: { label: '类型', key: (t) => t.type || '', title: (k) => TYPE_LABEL[k] || '无类型', order: (k) => k || '\ufffd' },
+  via: { label: '渠道', key: (t) => t.via, title: (k) => CHANNEL_LABEL[k] || k, order: (k) => k },
 };
 
 function groupName(id) {
@@ -51,8 +51,8 @@ export function slaBadge(t) {
   const s = slaStatus(t, app.replica.cfg.sla);
   if (!s) return null;
   const soon = !s.breached && s.remaining < 60 * 60 * 1000;
-  const label = s.breached ? `Breached by ${shortDuration(-s.remaining)}` : `Due in ${shortDuration(s.remaining)}`;
-  return h(`span.sla${s.breached ? '.breached' : soon ? '.soon' : ''}`, { title: `${s.metric === 'first' ? 'First reply' : s.metric === 'next' ? 'Next reply' : 'Resolution'}: ${label}` }, s.breached ? `-${shortDuration(-s.remaining)}` : shortDuration(s.remaining));
+  const label = s.breached ? `已超时 ${shortDuration(-s.remaining)}` : `剩余 ${shortDuration(s.remaining)}`;
+  return h(`span.sla${s.breached ? '.breached' : soon ? '.soon' : ''}`, { title: `${s.metric === 'first' ? '首次回复' : s.metric === 'next' ? '后续回复' : '解决耗时'}：${label}` }, s.breached ? `-${shortDuration(-s.remaining)}` : shortDuration(s.remaining));
 }
 
 function cell(col, t) {
@@ -78,13 +78,13 @@ function cell(col, t) {
     case 'type':
       return h('span', TYPE_LABEL[t.type] || '');
     case 'assignee':
-      return t.assignee ? h('span.row.assignee-cell', avatar(app.memberName(t.assignee), { size: 'sm', agent: true }), h('span.ellipsis', app.memberName(t.assignee))) : h('span.subtle', 'Unassigned');
+      return t.assignee ? h('span.row.assignee-cell', avatar(app.memberName(t.assignee), { size: 'sm', agent: true }), h('span.ellipsis', app.memberName(t.assignee))) : h('span.subtle', '未分配');
     case 'group':
       return h('span.ellipsis', groupName(t.group));
     case 'via':
       return h('span', CHANNEL_LABEL[t.via] || t.via);
     case 'satisfaction':
-      return t.csat ? h(`span.csat.${t.csat.score}`, icon(t.csat.score === 'good' ? 'thumbs-up' : 'thumbs-down', { size: 14 }), t.csat.score === 'good' ? 'Good' : 'Bad') : h('span.subtle', '');
+      return t.csat ? h(`span.csat.${t.csat.score}`, icon(t.csat.score === 'good' ? 'thumbs-up' : 'thumbs-down', { size: 14 }), t.csat.score === 'good' ? '满意' : '不满意') : h('span.subtle', '');
     default:
       return '';
   }
@@ -94,7 +94,7 @@ function cell(col, t) {
  * Create a table. Call `update({ tickets, columns, groupBy, sort })` to
  * render. `onOpen(ticket, list)` opens; `onSelect(set)` reports selection.
  */
-export function ticketTable({ onOpen, onSelect, onSort, label = 'Tickets', selectable = true }) {
+export function ticketTable({ onOpen, onSelect, onSort, label = '工单', selectable = true }) {
   const scroller = h('div.tt-scroll', { tabindex: '-1' });
   const table = h('table.table.tt', { 'aria-label': label, 'aria-rowcount': '0' });
   const thead = h('thead');
@@ -116,7 +116,7 @@ export function ticketTable({ onOpen, onSelect, onSort, label = 'Tickets', selec
     clear(thead);
     const tr = h('tr');
     if (selectable) {
-      const all = h('input', { type: 'checkbox', 'aria-label': 'Select all tickets', onchange: () => {
+      const all = h('input', { type: 'checkbox', 'aria-label': '全选工单', onchange: () => {
         if (all.checked) tickets.forEach((t) => selected.add(t.id));
         else selected.clear();
         render();
@@ -168,7 +168,7 @@ export function ticketTable({ onOpen, onSelect, onSort, label = 'Tickets', selec
     });
     if (selectable) {
       tr.append(h('td.check', h('input', {
-        type: 'checkbox', checked: isSel, 'aria-label': `Select ticket ${t.id}`,
+        type: 'checkbox', checked: isSel, 'aria-label': `选中工单 #${t.id}`,
         onclick: (e) => {
           if (e.shiftKey) {
             e.preventDefault();
@@ -341,7 +341,7 @@ export function ticketTable({ onOpen, onSelect, onSort, label = 'Tickets', selec
         });
         tickets = [];
         for (const k of keys) {
-          items.push({ group: true, label: `${g.label}: ${g.title(k)}`, count: buckets.get(k).length });
+          items.push({ group: true, label: `${g.label}：${g.title(k)}`, count: buckets.get(k).length });
           for (const t of buckets.get(k)) {
             items.push({ t });
             tickets.push(t);

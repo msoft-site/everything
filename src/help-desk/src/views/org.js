@@ -36,18 +36,18 @@ export function mount(main, { id }) {
     table?.destroy();
     table = null;
     if (!o && app.replica.status !== 'live') {
-      page.append(h('div.page-inner.profile-loading', spinner('Loading organization')));
+      page.append(h('div.page-inner.profile-loading', spinner('正在加载组织')));
       return;
     }
     if (!o) {
       page.append(h('div.page-inner', emptyState({
-        glyph: 'building', title: 'Organization not found',
-        text: 'It may have been deleted, or the link is wrong.',
-        action: h('a.btn', { href: '#/orgs' }, icon('arrow-left', { size: 14 }), 'All organizations'),
+        glyph: 'building', title: '未找到该组织',
+        text: '它可能已被删除，或链接有误。',
+        action: h('a.btn', { href: '#/orgs' }, icon('arrow-left', { size: 14 }), '全部组织'),
       })));
       return;
     }
-    document.title = `${o.name} - Help Desk`;
+    document.title = `${o.name} - 客服工单系统`;
     lastPaint = JSON.stringify(o);
     const status = saveStatus();
     const members = people();
@@ -59,17 +59,17 @@ export function mount(main, { id }) {
 
     const header = profileHead(o, status, members.length);
 
-    const stats = h('div.profile-stats', { role: 'list', 'aria-label': 'Summary' },
-      stat('Open tickets', open),
-      stat('All tickets', list.length),
-      stat('Customers', members.length),
-      stat('Satisfaction', csat.percent === null ? '-' : `${csat.percent}%`, csat.rated ? plural(csat.rated, 'rating') : 'No ratings'));
+    const stats = h('div.profile-stats', { role: 'list', 'aria-label': '统计概览' },
+      stat('未解决工单', open),
+      stat('全部工单', list.length),
+      stat('客户数', members.length),
+      stat('满意度', csat.percent === null ? '-' : `${csat.percent}%`, csat.rated ? plural(csat.rated, '条评价') : '暂无评价'));
 
     const body = h('div.profile-tab');
     const seg = segmented({
-      label: 'Organization sections',
+      label: '组织分区',
       value: tab,
-      items: [{ value: 'tickets', label: `Tickets (${list.length})` }, { value: 'people', label: `Customers (${members.length})` }],
+      items: [{ value: 'tickets', label: `工单（${list.length}）` }, { value: 'people', label: `客户（${members.length}）` }],
       onChange: (v) => {
         tab = v;
         paintTab();
@@ -81,40 +81,40 @@ export function mount(main, { id }) {
       table = null;
       if (tab === 'tickets') {
         if (!list.length) {
-          body.append(emptyState({ glyph: 'inbox', title: 'No tickets yet', text: 'Requests from this organization\'s customers will show up here.' }));
+          body.append(emptyState({ glyph: 'inbox', title: '暂无工单', text: '该组织下客户提交的请求将显示在这里。' }));
           return;
         }
         table = dataTable({
-          label: 'Tickets',
+          label: '工单',
           href: (t) => `#/tickets/${t.id}`,
           onOpen: (t) => go(`/tickets/${t.id}`),
           sort: { id: 'updated', dir: 'desc' },
           columns: [
-            { id: 'status', label: 'Status', width: 92, sort: (t) => Object.keys(STATUS_LABEL).indexOf(t.status), render: (t) => statusBadge(t.status) },
-            { id: 'subject', label: 'Subject', sort: (t) => t.subject, render: (t) => h('a.row-link.subject-link', { href: `#/tickets/${t.id}`, tabindex: '-1' }, h('span.ellipsis', t.subject), h('span.subtle.mono', ` #${t.id}`)) },
-            { id: 'requester', label: 'Requester', cls: 'hide-sm', width: 170, sort: (t) => app.userName(t.requester), render: (t) => h('span.ellipsis', app.userName(t.requester)) },
-            { id: 'updated', label: 'Updated', cls: 'hide-sm', width: 120, defaultDir: 'desc', sort: (t) => t.updatedAt, render: (t) => h('span', { title: fullDate(t.updatedAt) }, relTime(t.updatedAt)) },
+            { id: 'status', label: '状态', width: 92, sort: (t) => Object.keys(STATUS_LABEL).indexOf(t.status), render: (t) => statusBadge(t.status) },
+            { id: 'subject', label: '主题', sort: (t) => t.subject, render: (t) => h('a.row-link.subject-link', { href: `#/tickets/${t.id}`, tabindex: '-1' }, h('span.ellipsis', t.subject), h('span.subtle.mono', ` #${t.id}`)) },
+            { id: 'requester', label: '请求人', cls: 'hide-sm', width: 170, sort: (t) => app.userName(t.requester), render: (t) => h('span.ellipsis', app.userName(t.requester)) },
+            { id: 'updated', label: '更新时间', cls: 'hide-sm', width: 120, defaultDir: 'desc', sort: (t) => t.updatedAt, render: (t) => h('span', { title: fullDate(t.updatedAt) }, relTime(t.updatedAt)) },
           ],
         });
         body.append(table.el);
         table.update(list);
       } else {
         if (!members.length) {
-          body.append(emptyState({ glyph: 'users', title: 'No customers yet', text: (o.domains || []).length ? `Customers with an email address at ${o.domains.join(' or ')} join automatically.` : 'Add email domains so customers join automatically, or add customers yourself.', action: h('button.btn', { type: 'button', onclick: () => newCustomerDialog({ org: id, navigate: false }) }, icon('user-plus', { size: 14 }), 'Add customer') }));
+          body.append(emptyState({ glyph: 'users', title: '暂无客户', text: (o.domains || []).length ? `使用 ${o.domains.join(' 或 ')} 邮箱的客户会自动加入此组织。` : '添加邮箱域名可让客户自动加入，您也可以手动添加客户。', action: h('button.btn', { type: 'button', onclick: () => newCustomerDialog({ org: id, navigate: false }) }, icon('user-plus', { size: 14 }), '添加客户') }));
           return;
         }
         // Counted once: per row (and per sort comparison) it scanned every ticket.
         const openBy = new Map();
         for (const t of list) if (isUnsolved(t.status)) openBy.set(t.requester, (openBy.get(t.requester) || 0) + 1);
         table = dataTable({
-          label: 'Customers',
+          label: '客户',
           href: (u) => `#/customers/${u.id}`,
           onOpen: (u) => go(`/customers/${u.id}`),
           sort: { id: 'name', dir: 'asc' },
           columns: [
-            { id: 'name', label: 'Name', sort: (u) => u.name, render: (u) => h('a.row-link', { href: `#/customers/${u.id}`, tabindex: '-1' }, personCell(u.name, u.email || '')) },
-            { id: 'email', label: 'Email', cls: 'hide-md', width: 240, sort: (u) => u.email || '', render: (u) => h('span.ellipsis', u.email || '-') },
-            { id: 'open', label: 'Open tickets', numeric: true, width: 120, defaultDir: 'desc', sort: (u) => openBy.get(u.id) || 0, render: (u) => h('span', String(openBy.get(u.id) || 0)) },
+            { id: 'name', label: '姓名', sort: (u) => u.name, render: (u) => h('a.row-link', { href: `#/customers/${u.id}`, tabindex: '-1' }, personCell(u.name, u.email || '')) },
+            { id: 'email', label: '电子邮箱', cls: 'hide-md', width: 240, sort: (u) => u.email || '', render: (u) => h('span.ellipsis', u.email || '-') },
+            { id: 'open', label: '未解决工单', numeric: true, width: 120, defaultDir: 'desc', sort: (u) => openBy.get(u.id) || 0, render: (u) => h('span', String(openBy.get(u.id) || 0)) },
           ],
         });
         body.append(table.el);
@@ -124,29 +124,29 @@ export function mount(main, { id }) {
     paintTab();
 
     page.append(h('div.profile-inner', header, h('div.profile-grid',
-      h('section.profile-main', { 'aria-label': 'Tickets and customers' }, stats, h('div.profile-tabs', seg), body),
+      h('section.profile-main', { 'aria-label': '工单与客户' }, stats, h('div.profile-tabs', seg), body),
       detailsPanel(o, status))));
   }
 
   /** The header: name, domains and actions. Repainted on its own after a save. */
   function profileHead(o, status, memberCount) {
     const moreBtn = app.isAdmin
-      ? h('button.btn.icon-only', { type: 'button', 'aria-label': 'More actions', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => openMenu(moreBtn, [
-          { label: 'Delete organization', icon: 'trash', danger: true, run: remove },
+      ? h('button.btn.icon-only', { type: 'button', 'aria-label': '更多操作', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => openMenu(moreBtn, [
+          { label: '删除组织', icon: 'trash', danger: true, run: remove },
         ], { align: 'end' }) }, icon('ellipsis', { size: 18 }))
       : null;
     head = h('header.profile-head',
-      h('a.back-link', { href: '#/orgs' }, icon('arrow-left', { size: 15 }), 'Organizations'),
+      h('a.back-link', { href: '#/orgs' }, icon('arrow-left', { size: 15 }), '组织'),
       h('div.profile-id',
         orgMark(o.name, 'xl'),
         h('div.profile-name',
           h('h1', o.name),
           h('div.profile-sub',
-            (o.domains || []).length ? h('span', icon('globe', { size: 14 }), o.domains.join(', ')) : h('span.subtle', 'No email domains'),
-            h('span', icon('users', { size: 14 }), plural(memberCount, 'customer')))),
+            (o.domains || []).length ? h('span', icon('globe', { size: 14 }), o.domains.join('、')) : h('span.subtle', '无邮箱域名'),
+            h('span', icon('users', { size: 14 }), plural(memberCount, '位客户')))),
         h('div.profile-actions',
           status,
-          h('button.btn', { type: 'button', onclick: () => newCustomerDialog({ org: id, navigate: false }) }, icon('user-plus', { size: 15 }), h('span.btn-text', 'Add customer')),
+          h('button.btn', { type: 'button', onclick: () => newCustomerDialog({ org: id, navigate: false }) }, icon('user-plus', { size: 15 }), h('span.btn-text', '添加客户')),
           moreBtn)));
     return head;
   }
@@ -165,7 +165,7 @@ export function mount(main, { id }) {
       // The rest of the page is left alone while it is being edited, but the
       // header and title follow the saved name and domains at once.
       if (head?.isConnected) {
-        document.title = `${res.org.name} - Help Desk`;
+        document.title = `${res.org.name} - 客服工单系统`;
         const old = head;
         preserveFocus(old.parentNode, () => old.replaceWith(profileHead(res.org, status, people().length)));
       }
@@ -183,42 +183,42 @@ export function mount(main, { id }) {
     nameIn.addEventListener('change', async () => {
       const v = nameIn.value.trim();
       if (!v) {
-        nameErr.textContent = 'An organization needs a name';
+        nameErr.textContent = '组织名称不能为空';
         nameIn.value = org()?.name ?? o.name;
         return;
       }
       nameErr.textContent = '';
       if (v !== (org()?.name ?? o.name)) await save({ name: v }, status).catch((e) => { nameErr.textContent = e.message; });
     });
-    const domains = tagsInput({ id: ids.domains, value: o.domains || [], label: 'Email domains', placeholder: 'example.com', normalize: normDomain, onChange: (v) => save({ domains: v }, status).catch(() => domains.setValue(org()?.domains || [])) });
-    const tags = tagsInput({ id: ids.tags, value: o.tags || [], label: 'Tags', placeholder: 'Add tags', onChange: (v) => save({ tags: v }, status).catch(() => {}) });
-    const notes = h(`textarea#${ids.notes}.textarea`, { rows: 5, maxlength: 4000, placeholder: 'Contract details, key contacts, anything your team should know' }, o.notes || '');
+    const domains = tagsInput({ id: ids.domains, value: o.domains || [], label: '邮箱域名', placeholder: 'example.com', normalize: normDomain, onChange: (v) => save({ domains: v }, status).catch(() => domains.setValue(org()?.domains || [])) });
+    const tags = tagsInput({ id: ids.tags, value: o.tags || [], label: '标签', placeholder: '添加标签', onChange: (v) => save({ tags: v }, status).catch(() => {}) });
+    const notes = h(`textarea#${ids.notes}.textarea`, { rows: 5, maxlength: 4000, placeholder: '合同详情、关键联系人或团队需要了解的其他信息' }, o.notes || '');
     notes.addEventListener('change', () => save({ notes: notes.value }, status).catch(() => {}));
-    return h('aside.profile-details', { 'aria-label': 'Organization details' },
+    return h('aside.profile-details', { 'aria-label': '组织详情' },
       h('div.card',
-        h('div.card-head', h('h2', 'Details')),
+        h('div.card-head', h('h2', '详细信息')),
         h('div.card-body.stack',
-          field('Name', nameIn, { id: ids.name, error: nameErr }),
-          field('Email domains', domains, { id: ids.domains, hint: 'New customers with an email address at these domains join this organization automatically.' }),
-          field('Tags', tags, { id: ids.tags }),
-          field('Notes', notes, { id: ids.notes }),
-          h('p.field-hint', `Added ${shortDate(o.createdAt)}. Changes save automatically.`))));
+          field('名称', nameIn, { id: ids.name, error: nameErr }),
+          field('邮箱域名', domains, { id: ids.domains, hint: '使用这些邮箱域名的新客户将自动加入此组织。' }),
+          field('标签', tags, { id: ids.tags }),
+          field('备注', notes, { id: ids.notes }),
+          h('p.field-hint', `添加于 ${shortDate(o.createdAt)}，修改会自动保存。`))));
   }
 
   async function remove() {
     const o = org();
     const n = people().length;
     const ok = await confirmDialog({
-      title: `Delete ${o.name}?`,
-      message: n ? `Its ${plural(n, 'customer')} and their tickets are kept, but they will no longer belong to an organization. This cannot be undone.` : 'This cannot be undone.',
-      confirmLabel: 'Delete organization',
+      title: `删除“${o.name}”？`,
+      message: n ? `该组织下的 ${plural(n, '位客户')}及其工单将被保留，但他们将不再归属于此组织。此操作无法撤销。` : '此操作无法撤销。',
+      confirmLabel: '删除组织',
       danger: true,
     });
     if (!ok) return;
     try {
       await app.api.del(`/orgs/${id}`);
       app.replica.drop('o', id);
-      toast(`${o.name} was deleted.`, { kind: 'success' });
+      toast(`已删除组织“${o.name}”。`, { kind: 'success' });
       go('/orgs');
     } catch (e) {
       toastError(e);
@@ -244,6 +244,6 @@ export function mount(main, { id }) {
   return () => {
     app.replica.removeEventListener('change', onChange);
     table?.destroy();
-    document.title = 'Help Desk';
+    document.title = '客服工单系统';
   };
 }

@@ -87,16 +87,16 @@ class Notifications {
     let kind = null;
     if (ev.assigned === me.uuid) {
       kind = 'assigned';
-      text = `${app.memberName(ev.by) || 'Someone'} assigned you #${t.id}`;
+      text = `${app.memberName(ev.by) || '有人'}将工单 #${t.id} 分配给了您`;
     } else if (ev.byType === 'customer' && ev.comment && (t.assignee === me.uuid || (t.followers || []).includes(me.uuid))) {
       kind = 'reply';
-      text = `${app.userName(t.requester)} replied on #${t.id}`;
+      text = `${app.userName(t.requester)}回复了工单 #${t.id}`;
     } else if (ev.comment && !ev.comment.public && ((ev.comment.mentions && mentionedIn(ev.comment.mentions, me)) || mentions(ev.comment.preview, me))) {
       kind = 'mention';
-      text = `${app.memberName(ev.by)} mentioned you on #${t.id}`;
+      text = `${app.memberName(ev.by)}在工单 #${t.id} 中提及了您`;
     } else if (ev.byType === 'customer' && !t.assignee && change.at - t.createdAt < 2000 && app.isAdmin) {
       kind = 'new';
-      text = `New request #${t.id} from ${app.userName(t.requester)}`;
+      text = `来自 ${app.userName(t.requester)} 的新请求 #${t.id}`;
     }
     if (!text) return;
     this.items.unshift({ id: `${change.r}`, kind, text, subject: t.subject, ticket: t.id, at: change.at || Date.now(), read: false });
@@ -120,7 +120,7 @@ class Notifications {
     const n = this.unread();
     this.badge.hidden = n === 0;
     this.badge.textContent = n > 9 ? '9+' : String(n);
-    this.btn.setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications');
+    this.btn.setAttribute('aria-label', n ? `通知，${n} 条未读` : '通知');
   }
 
   open() {
@@ -130,7 +130,7 @@ class Notifications {
       return;
     }
     this.load();
-    const panel = h('div.popover.notif-panel', { role: 'dialog', 'aria-label': 'Notifications' });
+    const panel = h('div.popover.notif-panel', { role: 'dialog', 'aria-label': '通知' });
     const close = () => {
       this.closePanel = null;
       panel.remove();
@@ -150,9 +150,9 @@ class Notifications {
     };
     const render = () => {
       clear(panel);
-      panel.append(h('div.notif-head', h('h2', 'Notifications'), this.items.length ? h('button.link-btn', { type: 'button', onclick: () => { this.items.forEach((n) => { n.read = true; }); this.save(); render(); } }, 'Mark all as read') : null));
+      panel.append(h('div.notif-head', h('h2', '通知'), this.items.length ? h('button.link-btn', { type: 'button', onclick: () => { this.items.forEach((n) => { n.read = true; }); this.save(); render(); } }, '全部标为已读') : null));
       if (!this.items.length) {
-        panel.append(h('p.notif-empty', 'You are all caught up. Assignments, customer replies on your tickets and mentions will show up here.'));
+        panel.append(h('p.notif-empty', '所有通知均已查看。工单分配、客户回复和 @提及都会显示在这里。'));
         return;
       }
       const list = h('ul.notif-list');

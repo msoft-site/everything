@@ -1,7 +1,7 @@
 {
-  "name": "Help Desk",
-  "short_name": "Help Desk",
-  "description": "Answer customer requests as a team: shared ticket inbox, help center, macros and reports.",
+  "name": "客服工单系统",
+  "short_name": "客服工单",
+  "description": "团队协作处理客户请求：共享工单收件箱、帮助中心、快捷宏与数据报表。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

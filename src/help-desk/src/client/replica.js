@@ -19,7 +19,7 @@ const REQUEST_TIMEOUT = 20000;
 function withTimeout(promise, ms = REQUEST_TIMEOUT) {
   let timer;
   const late = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new ApiError(0, { error: 'timeout', message: 'The help desk server took too long to answer.' })), ms);
+    timer = setTimeout(() => reject(new ApiError(0, { error: 'timeout', message: '服务台服务器响应超时。' })), ms);
   });
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 }

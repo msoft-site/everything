@@ -100,14 +100,14 @@ function register(method, pattern) {
     let raw = null;
     if (method === 'POST' && /\/files$/.test(url.pathname)) {
       // Uploads are for signed-in agents only; do not read the bytes otherwise.
-      if (!user || !user.puter) return json(401, { error: 'unauthorized', message: 'Sign in to continue' });
+      if (!user || !user.puter) return json(401, { error: 'unauthorized', message: '请先登录以继续' });
       const bytes = await readBody(request, FILE_LIMIT);
-      if (!bytes) return json(413, { error: 'too_large', message: 'Files can be up to 20 MB' });
+      if (!bytes) return json(413, { error: 'too_large', message: '文件最大不能超过 20 MB' });
       raw = new Blob([bytes], { type: request.headers.get('content-type') || 'application/octet-stream' });
     } else if (method === 'POST' || method === 'PUT') {
       const parsed = await readJson(request);
-      if (parsed.tooLarge) return json(413, { error: 'too_large', message: 'That request is too large' });
-      if (parsed.invalid) return json(400, { error: 'invalid_json', message: 'The request body is not valid JSON' });
+      if (parsed.tooLarge) return json(413, { error: 'too_large', message: '请求内容过大' });
+      if (parsed.invalid) return json(400, { error: 'invalid_json', message: '请求体不是有效的 JSON 格式' });
       body = parsed.body;
     }
     let whoPromise = null;

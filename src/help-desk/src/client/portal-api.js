@@ -18,11 +18,11 @@ export class PortalError extends Error {
   }
 
   static fallback(status) {
-    if (status === 0) return 'We could not reach the help center. Check your connection and try again.';
-    if (status === 404) return 'We could not find that page.';
-    if (status === 403) return 'This link is not valid.';
-    if (status === 429) return 'Too many requests. Please wait a few minutes and try again.';
-    return 'Something went wrong. Please try again.';
+    if (status === 0) return '无法连接到帮助中心，请检查网络连接后重试。';
+    if (status === 404) return '未找到该页面。';
+    if (status === 403) return '此链接无效。';
+    if (status === 429) return '请求过于频繁，请稍候几分钟后再试。';
+    return '发生了错误，请重试。';
   }
 }
 

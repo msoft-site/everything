@@ -10,10 +10,10 @@
  */
 
 export const STEPS = [
-  { id: 'server', label: 'Start your server' },
-  { id: 'reach', label: 'Connect the help desk' },
-  { id: 'copy', label: 'Copy your data' },
-  { id: 'finish', label: 'Finish setting up' },
+  { id: 'server', label: '启动服务器' },
+  { id: 'reach', label: '连接服务台' },
+  { id: 'copy', label: '迁移数据' },
+  { id: 'finish', label: '完成配置' },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -44,12 +44,12 @@ export async function reachDesk(deps, server, desk, { attempts = 4, delay = 1500
       return 'ok';
     } catch (e) {
       if (e?.status === 404 && (e.code === 'no_desk' || e.code === 'not_found')) return 'missing';
-      if (e?.status === 403) throw new Error('The server answered, but your account is not an agent on this help desk there.');
+      if (e?.status === 403) throw new Error('服务器已响应，但您的账户不是该服务台上的客服成员。');
       last = e;
       await sleep(delay);
     }
   }
-  throw new Error(`The server did not answer (${last?.message || 'no response'}). Try again in a minute.`);
+  throw new Error(`服务器未响应（${last?.message || '无响应'}），请稍后重试。`);
 }
 
 /** Copy every record of a desk from the owner's own store to the server. */
@@ -95,11 +95,11 @@ export async function goOnline(deps, { desk, deskName, known, appUrl, onStep = (
     let copied = 0;
     if (state === 'missing') {
       onStep('copy', 'active');
-      copied = await copyDesk(deps, server.name, desk, { onProgress: (n) => onStep('copy', 'active', `${n.toLocaleString()} records copied`) });
+      copied = await copyDesk(deps, server.name, desk, { onProgress: (n) => onStep('copy', 'active', `已迁移 ${n.toLocaleString()} 条记录`) });
       state = await reachDesk(deps, server.name, desk);
-      if (state !== 'ok') throw new Error('The data was copied but the help desk did not appear on the server.');
-      onStep('copy', 'done', `${copied.toLocaleString()} records copied`);
-    } else onStep('copy', 'skipped', 'Already available');
+      if (state !== 'ok') throw new Error('数据已复制完成，但服务台未能在服务器上就绪。');
+      onStep('copy', 'done', `已迁移 ${copied.toLocaleString()} 条记录`);
+    } else onStep('copy', 'skipped', '数据已就绪');
 
     step = 'finish';
     onStep('finish', 'active');
@@ -116,9 +116,9 @@ export async function goOnline(deps, { desk, deskName, known, appUrl, onStep = (
 
 /** Turn platform errors into something the owner can act on. */
 export function friendlyError(e) {
-  const msg = String(e?.message || e || 'Something went wrong');
-  if (/verif/i.test(msg)) return 'Puter needs a confirmed email address before it can run a server for you. Confirm your email in your local account settings, then try again.';
-  if (/insufficient_funds|credit/i.test(msg)) return 'Your local account is out of usage credit. Add credit or upgrade your plan, then try again.';
-  if (/Failed to fetch|NetworkError|offline|reach/i.test(msg)) return 'Could not reach storage service. Check your connection and try again.';
+  const msg = String(e?.message || e || '操作失败，请稍后重试');
+  if (/verif/i.test(msg)) return '运行服务器前需要先验证您的电子邮箱地址。请先在账户设置中完成邮箱验证后再重试。';
+  if (/insufficient_funds|credit/i.test(msg)) return '您的账户使用额度已用尽。请充值额度或升级方案后再重试。';
+  if (/Failed to fetch|NetworkError|offline|reach/i.test(msg)) return '无法连接到存储服务，请检查网络连接后再重试。';
   return msg;
 }
