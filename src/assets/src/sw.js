@@ -1,4 +1,4 @@
-// AssetDesk Service Worker
+// 资产与设备管理器离线缓存服务
 const PRECACHE = __PRECACHE__;
 const VERSION = '__VERSION__';
 

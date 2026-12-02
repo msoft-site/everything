@@ -1,14 +1,14 @@
-// AssetDesk - 资产与设备管理器
+// 资产与设备管理器
 import { createIcons, Laptop, Monitor, Armchair, Headphones, Mouse, Plus, Search, Filter, Trash2, CheckCircle, Clock, AlertTriangle } from 'lucide';
 
 const STORAGE_KEY = 'assetdesk_records_v1';
 
 const INITIAL_ASSETS = [
-  { id: 'AST-1001', name: 'MacBook Pro 16" M3 Max', category: '计算设备', serial: 'C02G99AAQ05D', status: '领用中', assignee: '张伟 (研发部)', location: '总公司 4F-A12', value: 24999, date: '2024-01-15' },
-  { id: 'AST-1002', name: 'Dell UltraSharp 32" 4K 显示器', category: '办公外设', serial: 'CN-0N889K-74261', status: '领用中', assignee: '李娜 (设计部)', location: '总公司 3F-C08', value: 6899, date: '2023-11-20' },
-  { id: 'AST-1003', name: 'Herman Miller Aeron 人体工学椅', category: '办公家具', serial: 'HM-AER-9921', status: '闲置可用', assignee: '无', location: '行政仓储库 B2', value: 10500, date: '2023-08-10' },
-  { id: 'AST-1004', name: 'Sony WH-1000XM5 降噪耳机', category: '音视频设备', serial: 'SN-WH5-38829', status: '维修维护', assignee: '王强 (产品部)', location: 'IT 服务台', value: 2299, date: '2024-02-01' },
-  { id: 'AST-1005', name: '罗技 MX Master 3S 商务无线鼠标', category: '办公外设', serial: 'LZ-MX3S-1902', status: '闲置可用', assignee: '无', location: '行政仓储库 B2', value: 699, date: '2024-03-12' }
+  { id: '资产-1001', name: '华为擎云 16英寸 商务笔记本电脑', category: '计算设备', serial: '202401150001', status: '领用中', assignee: '张伟（研发部）', location: '总公司四层研发区 12号工位', value: 24999, date: '2024-01-15' },
+  { id: '资产-1002', name: '戴尔 32英寸 超高清专业显示器', category: '办公外设', serial: '202311200002', status: '领用中', assignee: '李娜（设计部）', location: '总公司三层设计区 08号工位', value: 6899, date: '2023-11-20' },
+  { id: '资产-1003', name: '西昊旗舰款人体工学办公椅', category: '办公家具', serial: '202308100003', status: '闲置可用', assignee: '无', location: '行政仓储库负二层', value: 10500, date: '2023-08-10' },
+  { id: '资产-1004', name: '索尼头戴式主动降噪耳机', category: '音视频设备', serial: '202402010004', status: '维修维护', assignee: '王强（产品部）', location: '信息运维服务台', value: 2299, date: '2024-02-01' },
+  { id: '资产-1005', name: '罗技静音商务无线鼠标', category: '办公外设', serial: '202403120005', status: '闲置可用', assignee: '无', location: '行政仓储库负二层', value: 699, date: '2024-03-12' }
 ];
 
 function getAssets() {
@@ -24,7 +24,7 @@ function saveAssets(assets) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(assets));
   } catch (e) {
-    console.error('Failed to save to localStorage', e);
+    console.error('保存资产数据到本地存储失败', e);
   }
 }
 
@@ -222,9 +222,9 @@ function renderApp() {
     <nav class="navbar">
       <div class="brand">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-        <span>AssetDesk 资产与设备管理器</span>
+        <span>资产与设备管理器</span>
       </div>
-      <button class="btn" id="openAddModal">
+      <button class="btn" id="openAddModal" aria-label="登记新资产">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         登记新资产
       </button>
@@ -246,21 +246,21 @@ function renderApp() {
         </div>
         <div class="stat-card">
           <div class="stat-title">设备总资产估值</div>
-          <div class="stat-num" style="color: #10b981;">¥ ${totalValue.toLocaleString()}</div>
+          <div class="stat-num" style="color: #10b981;">¥ ${totalValue.toLocaleString('zh-CN')}</div>
         </div>
       </div>
 
       <div class="toolbar">
         <div class="filters">
-          <input type="text" id="searchInput" class="input" placeholder="搜索设备、SN码、领用人..." value="${searchQuery}" style="width: 220px;" />
-          <select id="categorySelect" class="select">
+          <input type="text" id="searchInput" class="input" placeholder="搜索设备名称、序列号、领用人..." aria-label="搜索资产" value="${searchQuery.replace(/"/g, '&quot;')}" style="width: 240px;" />
+          <select id="categorySelect" class="select" aria-label="按设备类别筛选">
             <option value="all" ${filterCategory === 'all' ? 'selected' : ''}>所有类别</option>
             <option value="计算设备" ${filterCategory === '计算设备' ? 'selected' : ''}>计算设备</option>
             <option value="办公外设" ${filterCategory === '办公外设' ? 'selected' : ''}>办公外设</option>
             <option value="办公家具" ${filterCategory === '办公家具' ? 'selected' : ''}>办公家具</option>
             <option value="音视频设备" ${filterCategory === '音视频设备' ? 'selected' : ''}>音视频设备</option>
           </select>
-          <select id="statusSelect" class="select">
+          <select id="statusSelect" class="select" aria-label="按资产状态筛选">
             <option value="all" ${filterStatus === 'all' ? 'selected' : ''}>所有状态</option>
             <option value="闲置可用" ${filterStatus === '闲置可用' ? 'selected' : ''}>闲置可用</option>
             <option value="领用中" ${filterStatus === '领用中' ? 'selected' : ''}>领用中</option>
@@ -276,7 +276,7 @@ function renderApp() {
               <th>资产编号</th>
               <th>设备名称</th>
               <th>分类</th>
-              <th>序列号 (SN)</th>
+              <th>序列号</th>
               <th>状态</th>
               <th>当前领用人</th>
               <th>存放位置</th>
@@ -299,9 +299,9 @@ function renderApp() {
                 </td>
                 <td>${a.assignee}</td>
                 <td>${a.location}</td>
-                <td>¥ ${Number(a.value).toLocaleString()}</td>
+                <td>¥ ${Number(a.value).toLocaleString('zh-CN')}</td>
                 <td style="text-align: right;">
-                  <button class="action-btn" data-del="${a.id}" title="删除记录">
+                  <button class="action-btn" data-del="${a.id}" title="删除记录" aria-label="删除记录">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                   </button>
                 </td>
@@ -350,7 +350,7 @@ function openModal() {
       <h2>登记新资产设备</h2>
       <div class="form-group">
         <label>设备名称</label>
-        <input type="text" id="mName" class="input" placeholder="例如: ThinkPad X1 Carbon" required />
+        <input type="text" id="mName" class="input" placeholder="例如：华为擎云商务笔记本电脑" required />
       </div>
       <div class="form-group">
         <label>设备分类</label>
@@ -362,8 +362,8 @@ function openModal() {
         </select>
       </div>
       <div class="form-group">
-        <label>序列号 (SN 码)</label>
-        <input type="text" id="mSerial" class="input" placeholder="设备背面唯一硬件编号" required />
+        <label>设备序列号</label>
+        <input type="text" id="mSerial" class="input" placeholder="请输入设备背面唯一硬件编号" required />
       </div>
       <div class="form-group">
         <label>资产状态</label>
@@ -375,14 +375,14 @@ function openModal() {
       </div>
       <div class="form-group">
         <label>领用人 / 责任人</label>
-        <input type="text" id="mAssignee" class="input" placeholder="如无领用人可填 '无'" value="无" />
+        <input type="text" id="mAssignee" class="input" placeholder="如无领用人可填写“无”" value="无" />
       </div>
       <div class="form-group">
         <label>存放位置 / 工位</label>
-        <input type="text" id="mLoc" class="input" placeholder="例如: 仓储部 B1 / 5F 研发区" value="行政仓储库 B2" />
+        <input type="text" id="mLoc" class="input" placeholder="例如：行政仓储库负一层 / 五层研发区" value="行政仓储库负二层" />
       </div>
       <div class="form-group">
-        <label>采购金额 / 估值 (元)</label>
+        <label>采购金额 / 估值（元）</label>
         <input type="number" id="mVal" class="input" placeholder="0" value="5000" />
       </div>
       <div class="modal-actions">
@@ -402,7 +402,7 @@ function openModal() {
       return;
     }
     const newAsset = {
-      id: `AST-${1000 + assets.length + 1}`,
+      id: `资产-${1000 + assets.length + 1}`,
       name,
       category: document.getElementById('mCat').value,
       serial,
