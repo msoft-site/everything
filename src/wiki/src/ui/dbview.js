@@ -13,7 +13,11 @@ import { Popover } from './popover.js';
 import { prefs, setPref } from './prefs.js';
 import { promptDialog, confirmDialog } from './dialog.js';
 
-const capital = (s) => s[0].toUpperCase() + s.slice(1);
+const COLOR_NAMES = {
+  gray: '灰色', brown: '棕色', orange: '橙色', yellow: '黄色',
+  green: '绿色', blue: '蓝色', purple: '紫色', pink: '粉色', red: '红色',
+};
+const colorName = (c) => COLOR_NAMES[c] || c;
 
 /* ---------- values ---------- */
 
@@ -51,7 +55,7 @@ export function valueEditor(prop, value, ctx) {
   const { doc, rowId, readOnly } = ctx;
   const set = (v) => D.setValue(doc, rowId, prop.id, v);
   if (prop.type === 'title') {
-    const input = h('input.cell-input.title-input', { type: 'text', value: ctx.page?.title || '', placeholder: 'Untitled', 'aria-label': prop.name, readOnly });
+    const input = h('input.cell-input.title-input', { type: 'text', value: ctx.page?.title || '', placeholder: '无标题', 'aria-label': prop.name, readOnly });
     const save = debounce(() => updatePage(ctx.space.tree, rowId, { title: input.value.trim().slice(0, 300) }, ctx.by), 300);
     input.addEventListener('input', save);
     input.addEventListener('blur', () => save.flush());
@@ -62,7 +66,7 @@ export function valueEditor(prop, value, ctx) {
         if (!readOnly) ctx.onEnter?.();
       }
     });
-    const open = h('button.cell-open', { type: 'button', 'aria-label': `Open ${ctx.page?.title || 'Untitled'}`, onclick: () => ctx.onOpen?.() }, icon('arrowUpRight', 13), h('span', 'Open'));
+    const open = h('button.cell-open', { type: 'button', 'aria-label': `打开「${ctx.page?.title || '无标题'}」`, onclick: () => ctx.onOpen?.() }, icon('arrowUpRight', 13), h('span', '打开'));
     return h('div.title-cell', ctx.page ? pageIcon(ctx.page, 16) : null, input, open);
   }
   if (readOnly || prop.type === 'created' || prop.type === 'edited') return h('div.cell-ro', valueView(prop, value));
@@ -71,12 +75,12 @@ export function valueEditor(prop, value, ctx) {
     case 'url':
     case 'email':
     case 'phone': {
-      const input = h('input.cell-input', { type: prop.type === 'url' ? 'url' : prop.type === 'email' ? 'email' : prop.type === 'phone' ? 'tel' : 'text', value: value ?? '', 'aria-label': prop.name, placeholder: prop.type === 'text' ? '' : 'Empty' });
+      const input = h('input.cell-input', { type: prop.type === 'url' ? 'url' : prop.type === 'email' ? 'email' : prop.type === 'phone' ? 'tel' : 'text', value: value ?? '', 'aria-label': prop.name, placeholder: prop.type === 'text' ? '' : '空' });
       const save = debounce(() => set(input.value.slice(0, 2000)), 400);
       input.addEventListener('input', save);
       input.addEventListener('blur', () => save.flush());
       const wrap = h('div.cell-edit', input);
-      if (prop.type === 'url' && value && safeUrl(value)) wrap.append(h('a.cell-go', { href: safeUrl(value), target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Open link' }, icon('externalLink', 13)));
+      if (prop.type === 'url' && value && safeUrl(value)) wrap.append(h('a.cell-go', { href: safeUrl(value), target: '_blank', rel: 'noopener noreferrer', 'aria-label': '打开链接' }, icon('externalLink', 13)));
       return wrap;
     }
     case 'number': {
@@ -105,7 +109,7 @@ export function valueEditor(prop, value, ctx) {
     case 'select':
     case 'status':
     case 'multi': {
-      const btn = h('button.cell-select', { type: 'button', 'aria-label': `${prop.name}: ${D.valueText(prop, value) || 'empty'}`, 'aria-haspopup': 'dialog', 'data-fkey': `cell-${rowId}-${prop.id}` }, valueView(prop, value));
+      const btn = h('button.cell-select', { type: 'button', 'aria-label': `${prop.name}：${D.valueText(prop, value) || '空'}`, 'aria-haspopup': 'dialog', 'data-fkey': `cell-${rowId}-${prop.id}` }, valueView(prop, value));
       btn.addEventListener('click', () => openOptionPicker(btn, doc, prop.id, rowId));
       return btn;
     }
@@ -116,8 +120,8 @@ export function valueEditor(prop, value, ctx) {
 
 /** Choose (or create) options for a select, status or multi-select value. */
 export function openOptionPicker(anchor, doc, propId, rowId) {
-  const list = h('div.option-list', { role: 'listbox', 'aria-label': 'Options' });
-  const input = h('input.field.picker-search', { type: 'text', placeholder: 'Search or create an option', 'aria-label': 'Search or create an option', autocomplete: 'off' });
+  const list = h('div.option-list', { role: 'listbox', 'aria-label': '选项' });
+  const input = h('input.field.picker-search', { type: 'text', placeholder: '搜索或创建选项', 'aria-label': '搜索或创建选项', autocomplete: 'off' });
   const render = () => {
     const prop = D.getProp(doc, propId);
     if (!prop) return pop.close();
@@ -129,14 +133,14 @@ export function openOptionPicker(anchor, doc, propId, rowId) {
     const items = opts.map((o) => {
       const b = h('button.option', { type: 'button', role: 'option', 'aria-selected': String(chosen.has(o.id)) }, tag(o), chosen.has(o.id) ? icon('check', 14, { cls: 'option-check' }) : null);
       b.addEventListener('click', () => toggle(o.id));
-      const edit = h('button.icon-btn.option-edit', { type: 'button', 'aria-label': `Edit ${o.name}`, onclick: (e) => {
+      const edit = h('button.icon-btn.option-edit', { type: 'button', 'aria-label': `编辑「${o.name}」`, onclick: (e) => {
           e.stopPropagation();
           editOption(e.currentTarget, doc, propId, o.id, render);
         } }, icon('more', 14));
       return h('div.option-row', b, edit);
     });
     if (q && !(prop.options || []).some((o) => o.name.toLowerCase() === q)) {
-      const b = h('button.option.create', { type: 'button' }, h('span', 'Create'), tag({ name: input.value.trim(), color: COLORS[(prop.options || []).length % COLORS.length] }));
+      const b = h('button.option.create', { type: 'button' }, h('span', '创建'), tag({ name: input.value.trim(), color: COLORS[(prop.options || []).length % COLORS.length] }));
       b.addEventListener('click', () => {
         const id = D.ensureOption(doc, propId, input.value);
         input.value = '';
@@ -147,9 +151,9 @@ export function openOptionPicker(anchor, doc, propId, rowId) {
     if (chosen.size) items.push(h('button.option.clear', { type: 'button', onclick: () => {
         D.setValue(doc, rowId, propId, null);
         render();
-      } }, icon('x', 14), 'Clear'));
+      } }, icon('x', 14), '清除'));
     list.replaceChildren(...items);
-    if (!items.length) list.append(h('p.picker-empty', 'No options yet. Type to create one.'));
+    if (!items.length) list.append(h('p.picker-empty', '暂无选项，输入即可创建。'));
   };
   const toggle = (id) => {
     const prop = D.getProp(doc, propId);
@@ -185,7 +189,7 @@ export function openOptionPicker(anchor, doc, propId, rowId) {
       else if (e.key === 'ArrowUp') input.focus();
     }
   });
-  const pop = new Popover({ anchor, content: h('div.option-picker', input, list), className: 'picker-pop', label: 'Options' });
+  const pop = new Popover({ anchor, content: h('div.option-picker', input, list), className: 'picker-pop', label: '选项' });
   render();
   input.focus();
   return pop;
@@ -200,13 +204,13 @@ function editOption(anchor, doc, propId, optionId, after) {
     after();
   };
   openMenu(anchor, [
-    { label: 'Rename', icon: 'pencil', run: async () => {
-        const name = await promptDialog({ title: 'Rename option', label: 'Name', value: option.name });
+    { label: '重命名', icon: 'pencil', run: async () => {
+        const name = await promptDialog({ title: '重命名选项', label: '名称', value: option.name });
         if (name) save({ name: name.slice(0, 100) });
       } },
-    { label: 'Color', icon: 'palette', submenu: () => COLORS.map((c) => ({ label: capital(c), icon: h('span.swatch.bg', { 'data-c': c }), checked: option.color === c, run: () => save({ color: c }) })) },
+    { label: '颜色', icon: 'palette', submenu: () => COLORS.map((c) => ({ label: colorName(c), icon: h('span.swatch.bg', { 'data-c': c }), checked: option.color === c, run: () => save({ color: c }) })) },
     { type: 'sep' },
-    { label: 'Delete option', icon: 'trash', danger: true, run: () => {
+    { label: '删除选项', icon: 'trash', danger: true, run: () => {
         const p = D.getProp(doc, propId);
         D.updateProp(doc, propId, { options: p.options.filter((o) => o.id !== optionId) });
         for (const r of D.listRows(doc)) {
@@ -231,7 +235,7 @@ export class DatabaseView {
     this.readOnly = readOnly;
     this.search = '';
     this.month = null;
-    this.el = h('section.database', { 'aria-label': 'Database' });
+    this.el = h('section.database', { 'aria-label': '数据库' });
     this.onChange = () => this.renderSoon();
     doc.getMap('db').observeDeep(this.onChange);
     space.tree.getMap('pages').observeDeep(this.onChange);
@@ -306,7 +310,7 @@ export class DatabaseView {
       // In a shared space the creator sets the database up; its document can
       // arrive after the page itself, so wait instead of creating a rival one.
       if (this.readOnly || this.space.kind === 'shared') {
-        this.el.replaceChildren(h('p.db-empty', this.space.kind === 'shared' ? 'Loading this database...' : 'This database is empty.'));
+        this.el.replaceChildren(h('p.db-empty', this.space.kind === 'shared' ? '正在加载数据库...' : '此数据库为空。'));
         return;
       }
       D.initDatabase(this.doc);
@@ -321,7 +325,7 @@ export class DatabaseView {
   }
 
   tabs(current) {
-    const list = h('div.view-tabs', { role: 'tablist', 'aria-label': 'Views' });
+    const list = h('div.view-tabs', { role: 'tablist', 'aria-label': '视图' });
     for (const v of this.views) {
       const selected = v.id === current?.id;
       const tab = h('button.view-tab', { type: 'button', role: 'tab', 'aria-selected': String(selected), tabindex: selected ? '0' : '-1', 'data-fkey': `tab-${v.id}` }, icon(D.VIEW_TYPES[v.type]?.icon || 'table', 15), h('span', v.name));
@@ -342,26 +346,26 @@ export class DatabaseView {
         next.click();
       }
     });
-    const add = this.readOnly ? null : h('button.icon-btn.view-add', { type: 'button', 'aria-label': 'Add a view', 'data-tip': 'Add a view' }, icon('plus', 16));
+    const add = this.readOnly ? null : h('button.icon-btn.view-add', { type: 'button', 'aria-label': '添加视图', 'data-tip': '添加视图' }, icon('plus', 16));
     add?.addEventListener('click', () =>
-      openMenu(add, Object.entries(D.VIEW_TYPES).map(([type, v]) => ({ label: v.label, icon: v.icon, run: () => this.setView(D.addView(this.doc, { type })) })), { label: 'Add a view' }),
+      openMenu(add, Object.entries(D.VIEW_TYPES).map(([type, v]) => ({ label: v.label, icon: v.icon, run: () => this.setView(D.addView(this.doc, { type })) })), { label: '添加视图' }),
     );
     return h('div.db-tabs-row', list, add);
   }
 
   toolbar(view) {
-    const search = h('input.db-search', { type: 'search', placeholder: 'Search', value: this.search, 'aria-label': 'Search this database', 'data-fkey': 'search' });
+    const search = h('input.db-search', { type: 'search', placeholder: '搜索', value: this.search, 'aria-label': '搜索此数据库', 'data-fkey': 'search' });
     search.addEventListener('input', debounce(() => {
       this.search = search.value;
       this.render();
     }, 200));
-    const filterBtn = h('button.btn.small.ghost', { type: 'button', 'aria-haspopup': 'dialog', 'data-fkey': 'filter', hidden: this.readOnly }, icon('filter', 15), 'Filter');
+    const filterBtn = h('button.btn.small.ghost', { type: 'button', 'aria-haspopup': 'dialog', 'data-fkey': 'filter', hidden: this.readOnly }, icon('filter', 15), '筛选');
     filterBtn.addEventListener('click', () => this.openFilters(filterBtn));
-    const sortBtn = h('button.btn.small.ghost', { type: 'button', 'aria-haspopup': 'dialog', 'data-fkey': 'sort', hidden: this.readOnly }, icon('arrowUpDown', 15), 'Sort');
+    const sortBtn = h('button.btn.small.ghost', { type: 'button', 'aria-haspopup': 'dialog', 'data-fkey': 'sort', hidden: this.readOnly }, icon('arrowUpDown', 15), '排序');
     sortBtn.addEventListener('click', () => this.openSorts(sortBtn));
-    const propsBtn = h('button.btn.small.ghost', { type: 'button', 'aria-haspopup': 'menu', 'data-fkey': 'props' }, icon('columns', 15), 'Properties');
+    const propsBtn = h('button.btn.small.ghost', { type: 'button', 'aria-haspopup': 'menu', 'data-fkey': 'props' }, icon('columns', 15), '属性');
     propsBtn.addEventListener('click', () => this.propertiesMenu(propsBtn));
-    const newBtn = this.readOnly ? null : h('button.btn.small.primary', { type: 'button', 'data-fkey': 'new' }, icon('plus', 15), 'New');
+    const newBtn = this.readOnly ? null : h('button.btn.small.primary', { type: 'button', 'data-fkey': 'new' }, icon('plus', 15), '新建');
     newBtn?.addEventListener('click', () => this.addRow({ open: view?.type !== 'table' }));
     return h('div.db-toolbar', h('div.db-toolbar-left', search), h('div.db-toolbar-right', filterBtn, sortBtn, propsBtn, newBtn));
   }
@@ -383,7 +387,7 @@ export class DatabaseView {
   }
 
   body(view) {
-    if (!view) return h('p.db-empty', 'No views.');
+    if (!view) return h('p.db-empty', '暂无视图。');
     const rows = this.rows();
     switch (view.type) {
       case 'board':
@@ -414,7 +418,7 @@ export class DatabaseView {
   async addRow({ values = {}, open = false, after = null, focus = true } = {}) {
     const defaults = D.defaultsFor(this.doc, this.view);
     const id = await this.ws.addRow(this.space, this.dbId, { values: { ...defaults, ...values }, after });
-    announce('Row added');
+    announce('已添加行');
     if (open) this.app.open(this.space, id, { focusTitle: true });
     else if (focus) {
       this.render();
@@ -441,7 +445,7 @@ export class DatabaseView {
         }
         return th;
       }),
-      this.readOnly ? null : h('th.add-col', h('button.icon-btn', { type: 'button', 'aria-label': 'Add a property', 'data-tip': 'Add a property', onclick: (e) => this.addPropMenu(e.currentTarget) }, icon('plus', 16))),
+      this.readOnly ? null : h('th.add-col', h('button.icon-btn', { type: 'button', 'aria-label': '添加属性', 'data-tip': '添加属性', onclick: (e) => this.addPropMenu(e.currentTarget) }, icon('plus', 16))),
     );
     const body = h(
       'tbody',
@@ -453,13 +457,13 @@ export class DatabaseView {
             const ctx = { ...this.cellCtx(r), onEnter: this.readOnly ? null : () => this.addRow({ after: r.id }) };
             return h(`td.cell-${p.type}`, valueEditor(p, D.cellValue(r, p, r.page), ctx));
           }),
-          this.readOnly ? null : h('td.row-menu-cell', h('button.icon-btn.row-menu', { type: 'button', 'aria-label': `Options for ${displayTitle(r.page)}`, onclick: (e) => this.rowMenu(e.currentTarget, r) }, icon('more', 15))),
+          this.readOnly ? null : h('td.row-menu-cell', h('button.icon-btn.row-menu', { type: 'button', 'aria-label': `「${displayTitle(r.page)}」的选项`, onclick: (e) => this.rowMenu(e.currentTarget, r) }, icon('more', 15))),
         ),
       ),
     );
     const table = h('table.db-table', { 'aria-label': view.name }, h('thead', head), body);
-    const foot = this.readOnly ? null : h('button.db-new-row', { type: 'button', onclick: () => this.addRow() }, icon('plus', 15), 'New');
-    const count = h('div.db-count', `${rows.length} ${rows.length === 1 ? 'row' : 'rows'}`);
+    const foot = this.readOnly ? null : h('button.db-new-row', { type: 'button', onclick: () => this.addRow() }, icon('plus', 15), '新建');
+    const count = h('div.db-count', `共 ${rows.length} 行`);
     return h('div.db-view.table-view', h('div.db-table-scroll', table), foot, count, rows.length || this.readOnly ? null : null);
   }
 
@@ -484,12 +488,12 @@ export class DatabaseView {
 
   rowMenu(anchor, r) {
     openMenu(anchor, [
-      { label: 'Open', icon: 'arrowUpRight', run: () => this.app.open(this.space, r.id) },
-      { label: 'Insert below', icon: 'plus', run: () => this.addRow({ after: r.id }) },
-      { label: 'Copy link', icon: 'link', run: () => this.app.copyLink(this.space, r.id) },
+      { label: '打开', icon: 'arrowUpRight', run: () => this.app.open(this.space, r.id) },
+      { label: '在下方插入', icon: 'plus', run: () => this.addRow({ after: r.id }) },
+      { label: '复制链接', icon: 'link', run: () => this.app.copyLink(this.space, r.id) },
       { type: 'sep' },
-      { label: 'Delete', icon: 'trash', danger: true, run: () => this.app.trashPage(this.space, r.id) },
-    ], { label: 'Row actions' });
+      { label: '删除', icon: 'trash', danger: true, run: () => this.app.trashPage(this.space, r.id) },
+    ], { label: '行操作' });
   }
 
   addPropMenu(anchor, after = null) {
@@ -502,45 +506,45 @@ export class DatabaseView {
           icon: v.icon,
           run: () => {
             D.addProp(this.doc, { type, after });
-            announce(`${v.label} property added`);
+            announce(`已添加「${v.label}」属性`);
           },
         })),
-      { label: 'Property type', filter: true, filterPlaceholder: 'Search types' },
+      { label: '属性类型', filter: true, filterPlaceholder: '搜索类型' },
     );
   }
 
   propMenu(anchor, p) {
     const view = this.view;
     const items = [
-      { label: 'Rename', icon: 'pencil', run: async () => {
-          const name = await promptDialog({ title: 'Rename property', label: 'Name', value: p.name });
+      { label: '重命名', icon: 'pencil', run: async () => {
+          const name = await promptDialog({ title: '重命名属性', label: '名称', value: p.name });
           if (name) D.updateProp(this.doc, p.id, { name: name.slice(0, 100) });
         } },
     ];
     if (p.type !== 'title') {
       items.push({
-        label: 'Type',
+        label: '类型',
         icon: D.PROP_TYPES[p.type]?.icon || 'text',
         submenu: () => Object.entries(D.PROP_TYPES).filter(([t]) => t !== 'title').map(([type, v]) => ({ label: v.label, icon: v.icon, checked: p.type === type, radio: true, run: () => D.updateProp(this.doc, p.id, { type }) })),
       });
     }
-    if (['select', 'multi', 'status'].includes(p.type)) items.push({ label: 'Edit options', icon: 'tags', run: () => this.editOptions(anchor, p.id) });
+    if (['select', 'multi', 'status'].includes(p.type)) items.push({ label: '编辑选项', icon: 'tags', run: () => this.editOptions(anchor, p.id) });
     items.push(
       { type: 'sep' },
-      { label: 'Sort ascending', icon: 'arrowUp', run: () => D.updateView(this.doc, view.id, { sorts: [{ prop: p.id, dir: 'asc' }] }) },
-      { label: 'Sort descending', icon: 'arrowDown', run: () => D.updateView(this.doc, view.id, { sorts: [{ prop: p.id, dir: 'desc' }] }) },
-      { label: 'Filter', icon: 'filter', run: () => {
+      { label: '升序排列', icon: 'arrowUp', run: () => D.updateView(this.doc, view.id, { sorts: [{ prop: p.id, dir: 'asc' }] }) },
+      { label: '降序排列', icon: 'arrowDown', run: () => D.updateView(this.doc, view.id, { sorts: [{ prop: p.id, dir: 'desc' }] }) },
+      { label: '筛选', icon: 'filter', run: () => {
           D.updateView(this.doc, view.id, { filters: [...(view.filters || []), { prop: p.id, op: D.FILTER_OPS[D.filterKind(p.type)][0], value: '' }] });
           queueMicrotask(() => this.openFilters(this.el.querySelector('[data-fkey="filter"]')));
         } },
     );
     if (p.type !== 'title') {
       items.push(
-        { label: 'Hide in view', icon: 'eyeOff', run: () => D.updateView(this.doc, view.id, { hidden: [...new Set([...(view.hidden || []), p.id])] }) },
-        { label: 'Insert property right', icon: 'arrowRight', run: () => this.addPropMenu(anchor, p.id) },
+        { label: '在视图中隐藏', icon: 'eyeOff', run: () => D.updateView(this.doc, view.id, { hidden: [...new Set([...(view.hidden || []), p.id])] }) },
+        { label: '在右侧插入属性', icon: 'arrowRight', run: () => this.addPropMenu(anchor, p.id) },
         { type: 'sep' },
-        { label: 'Delete property', icon: 'trash', danger: true, run: async () => {
-            if (await confirmDialog({ title: `Delete ${p.name}?`, message: 'Its values in every row are removed too.', confirm: 'Delete', danger: true })) D.deleteProp(this.doc, p.id);
+        { label: '删除属性', icon: 'trash', danger: true, run: async () => {
+            if (await confirmDialog({ title: `删除「${p.name}」？`, message: '每一行中该属性的值也将一并移除。', confirm: '删除', danger: true })) D.deleteProp(this.doc, p.id);
           } },
       );
     }
@@ -552,13 +556,13 @@ export class DatabaseView {
       const p = D.getProp(this.doc, propId);
       fill(body,
         ...(p.options || []).map((o) =>
-          h('div.option-row', tag(o), h('button.icon-btn.option-edit', { type: 'button', 'aria-label': `Edit ${o.name}`, onclick: (e) => editOption(e.currentTarget, this.doc, propId, o.id, render) }, icon('more', 14))),
+          h('div.option-row', tag(o), h('button.icon-btn.option-edit', { type: 'button', 'aria-label': `编辑「${o.name}」`, onclick: (e) => editOption(e.currentTarget, this.doc, propId, o.id, render) }, icon('more', 14))),
         ),
         form,
       );
     };
-    const input = h('input.field', { type: 'text', placeholder: 'New option', 'aria-label': 'New option' });
-    const form = h('form.option-add', input, h('button.btn.small', { type: 'submit' }, 'Add'));
+    const input = h('input.field', { type: 'text', placeholder: '新选项', 'aria-label': '新选项' });
+    const form = h('form.option-add', input, h('button.btn.small', { type: 'submit' }, '添加'));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       if (input.value.trim()) D.ensureOption(this.doc, propId, input.value);
@@ -567,7 +571,7 @@ export class DatabaseView {
       input.focus();
     });
     const body = h('div.option-editor');
-    new Popover({ anchor, content: h('div.option-picker', h('p.picker-label', 'Options'), body), className: 'picker-pop', label: 'Edit options' });
+    new Popover({ anchor, content: h('div.option-picker', h('p.picker-label', '选项'), body), className: 'picker-pop', label: '编辑选项' });
     render();
     input.focus();
   }
@@ -577,7 +581,7 @@ export class DatabaseView {
     openMenu(
       anchor,
       [
-        { type: 'header', label: 'Shown in this view' },
+        { type: 'header', label: '在此视图中显示' },
         ...D.listProps(this.doc).map((p) => ({
           label: p.name,
           icon: D.PROP_TYPES[p.type]?.icon,
@@ -591,20 +595,20 @@ export class DatabaseView {
             D.updateView(this.doc, v.id, { hidden: [...hidden] });
           },
         })),
-        ...(this.readOnly ? [] : [{ type: 'sep' }, { label: 'New property', icon: 'plus', run: () => this.addPropMenu(anchor) }]),
+        ...(this.readOnly ? [] : [{ type: 'sep' }, { label: '新建属性', icon: 'plus', run: () => this.addPropMenu(anchor) }]),
       ],
-      { label: 'Properties' },
+      { label: '属性' },
     );
   }
 
   viewMenu(anchor, v) {
     const props = D.listProps(this.doc);
     const items = [
-      { label: 'Rename', icon: 'pencil', run: async () => {
-          const name = await promptDialog({ title: 'Rename view', label: 'Name', value: v.name });
+      { label: '重命名', icon: 'pencil', run: async () => {
+          const name = await promptDialog({ title: '重命名视图', label: '名称', value: v.name });
           if (name) D.updateView(this.doc, v.id, { name: name.slice(0, 80) });
         } },
-      { label: 'Layout', icon: D.VIEW_TYPES[v.type]?.icon, submenu: () => Object.entries(D.VIEW_TYPES).map(([type, x]) => ({ label: x.label, icon: x.icon, checked: v.type === type, radio: true, run: () => {
+      { label: '布局', icon: D.VIEW_TYPES[v.type]?.icon, submenu: () => Object.entries(D.VIEW_TYPES).map(([type, x]) => ({ label: x.label, icon: x.icon, checked: v.type === type, radio: true, run: () => {
             const patch = { type };
             if (type === 'board' && !v.groupBy) patch.groupBy = props.find((p) => ['status', 'select'].includes(p.type))?.id || null;
             if (type === 'calendar' && !v.dateProp) patch.dateProp = props.find((p) => p.type === 'date')?.id || null;
@@ -612,18 +616,18 @@ export class DatabaseView {
           } })) },
     ];
     if (v.type === 'board') {
-      items.push({ label: 'Group by', icon: 'columns', submenu: () => props.filter((p) => ['select', 'status', 'multi', 'checkbox'].includes(p.type)).map((p) => ({ label: p.name, checked: v.groupBy === p.id, radio: true, run: () => D.updateView(this.doc, v.id, { groupBy: p.id }) })) });
+      items.push({ label: '分组依据', icon: 'columns', submenu: () => props.filter((p) => ['select', 'status', 'multi', 'checkbox'].includes(p.type)).map((p) => ({ label: p.name, checked: v.groupBy === p.id, radio: true, run: () => D.updateView(this.doc, v.id, { groupBy: p.id }) })) });
     }
     if (v.type === 'calendar') {
-      items.push({ label: 'Show by', icon: 'calendar', submenu: () => props.filter((p) => ['date', 'created', 'edited'].includes(p.type)).map((p) => ({ label: p.name, checked: v.dateProp === p.id, radio: true, run: () => D.updateView(this.doc, v.id, { dateProp: p.id }) })) });
+      items.push({ label: '日期依据', icon: 'calendar', submenu: () => props.filter((p) => ['date', 'created', 'edited'].includes(p.type)).map((p) => ({ label: p.name, checked: v.dateProp === p.id, radio: true, run: () => D.updateView(this.doc, v.id, { dateProp: p.id }) })) });
     }
-    items.push({ type: 'sep' }, { label: 'Delete view', icon: 'trash', danger: true, disabled: this.views.length <= 1, run: () => D.deleteView(this.doc, v.id) && this.render() });
+    items.push({ type: 'sep' }, { label: '删除视图', icon: 'trash', danger: true, disabled: this.views.length <= 1, run: () => D.deleteView(this.doc, v.id) && this.render() });
     openMenu(anchor, items, { label: v.name });
   }
 
   /* filters and sorts */
   openFilters(anchor) {
-    if (this.readOnly) return this.app.toast('Only people who can edit this database can change its filters.');
+    if (this.readOnly) return this.app.toast('只有拥有编辑权限的人才能修改此数据库的筛选条件。');
     const body = h('div.filter-editor');
     const render = () => {
       const view = this.view;
@@ -636,13 +640,13 @@ export class DatabaseView {
         ...filters.map((f, i) => {
           const prop = props.find((p) => p.id === f.prop) || props[0];
           const kind = D.filterKind(prop.type);
-          const propSel = h('select.field.small', { 'aria-label': 'Property' }, ...props.map((p) => h('option', { value: p.id, selected: p.id === prop.id }, p.name)));
+          const propSel = h('select.field.small', { 'aria-label': '属性' }, ...props.map((p) => h('option', { value: p.id, selected: p.id === prop.id }, p.name)));
           propSel.addEventListener('change', () => {
             const np = props.find((p) => p.id === propSel.value);
             save(now().map((x, j) => (j === i ? { prop: np.id, op: D.FILTER_OPS[D.filterKind(np.type)][0], value: '' } : x)));
             render();
           });
-          const opSel = h('select.field.small', { 'aria-label': 'Condition' }, ...D.FILTER_OPS[kind].map((op) => h('option', { value: op, selected: op === f.op }, D.FILTER_LABELS[op])));
+          const opSel = h('select.field.small', { 'aria-label': '条件' }, ...D.FILTER_OPS[kind].map((op) => h('option', { value: op, selected: op === f.op }, D.FILTER_LABELS[op])));
           opSel.addEventListener('change', () => {
             save(now().map((x, j) => (j === i ? { ...x, op: opSel.value } : x)));
             render();
@@ -650,35 +654,35 @@ export class DatabaseView {
           let valueEl = null;
           if (!['empty', 'not_empty', 'checked', 'unchecked'].includes(f.op)) {
             if (kind === 'select' || kind === 'multi') {
-              valueEl = h('select.field.small', { 'aria-label': 'Value' }, h('option', { value: '' }, 'Any'), ...(prop.options || []).map((o) => h('option', { value: o.id, selected: o.id === f.value }, o.name)));
+              valueEl = h('select.field.small', { 'aria-label': '值' }, h('option', { value: '' }, '任意'), ...(prop.options || []).map((o) => h('option', { value: o.id, selected: o.id === f.value }, o.name)));
               valueEl.addEventListener('change', () => save(now().map((x, j) => (j === i ? { ...x, value: valueEl.value } : x))));
             } else {
-              valueEl = h('input.field.small', { type: kind === 'number' ? 'number' : kind === 'date' ? 'date' : 'text', value: f.value ?? '', 'aria-label': 'Value', placeholder: 'Value' });
+              valueEl = h('input.field.small', { type: kind === 'number' ? 'number' : kind === 'date' ? 'date' : 'text', value: f.value ?? '', 'aria-label': '值', placeholder: '值' });
               valueEl.addEventListener('input', debounce(() => save(now().map((x, j) => (j === i ? { ...x, value: valueEl.value } : x))), 300));
             }
           }
-          const remove = h('button.icon-btn', { type: 'button', 'aria-label': 'Remove filter', onclick: () => {
+          const remove = h('button.icon-btn', { type: 'button', 'aria-label': '移除筛选条件', onclick: () => {
               save(now().filter((_, j) => j !== i));
               render();
             } }, icon('x', 15));
           return h('div.filter-row', propSel, opSel, valueEl, remove);
         }),
-        filters.length ? null : h('p.picker-empty', 'No filters. Show only rows that match conditions you add here.'),
+        filters.length ? null : h('p.picker-empty', '暂无筛选条件。仅显示符合此处所设条件的行。'),
         h('button.btn.small.ghost', { type: 'button', onclick: () => {
             const p = props[0];
             save([...now(), { prop: p.id, op: D.FILTER_OPS[D.filterKind(p.type)][0], value: '' }]);
             render();
             body.querySelector('.filter-row:last-of-type select')?.focus();
-          } }, icon('plus', 15), 'Add a filter'),
+          } }, icon('plus', 15), '添加筛选条件'),
       );
     };
-    new Popover({ anchor, content: h('div.filter-pop', h('p.picker-label', 'Filters'), body), className: 'picker-pop wide', label: 'Filters' });
+    new Popover({ anchor, content: h('div.filter-pop', h('p.picker-label', '筛选'), body), className: 'picker-pop wide', label: '筛选' });
     render();
     (body.querySelector('select, input, button') || body).focus();
   }
 
   openSorts(anchor) {
-    if (this.readOnly) return this.app.toast('Only people who can edit this database can change its sorts.');
+    if (this.readOnly) return this.app.toast('只有拥有编辑权限的人才能修改此数据库的排序方式。');
     const body = h('div.filter-editor');
     const render = () => {
       const view = this.view;
@@ -688,23 +692,23 @@ export class DatabaseView {
       const save = (next) => D.updateView(this.doc, view.id, { sorts: next });
       fill(body,
         ...sorts.map((s, i) => {
-          const propSel = h('select.field.small', { 'aria-label': 'Property' }, ...props.map((p) => h('option', { value: p.id, selected: p.id === s.prop }, p.name)));
+          const propSel = h('select.field.small', { 'aria-label': '属性' }, ...props.map((p) => h('option', { value: p.id, selected: p.id === s.prop }, p.name)));
           propSel.addEventListener('change', () => save(now().map((x, j) => (j === i ? { ...x, prop: propSel.value } : x))));
-          const dirSel = h('select.field.small', { 'aria-label': 'Direction' }, h('option', { value: 'asc', selected: s.dir !== 'desc' }, 'Ascending'), h('option', { value: 'desc', selected: s.dir === 'desc' }, 'Descending'));
+          const dirSel = h('select.field.small', { 'aria-label': '排序方向' }, h('option', { value: 'asc', selected: s.dir !== 'desc' }, '升序'), h('option', { value: 'desc', selected: s.dir === 'desc' }, '降序'));
           dirSel.addEventListener('change', () => save(now().map((x, j) => (j === i ? { ...x, dir: dirSel.value } : x))));
-          return h('div.filter-row', propSel, dirSel, h('button.icon-btn', { type: 'button', 'aria-label': 'Remove sort', onclick: () => {
+          return h('div.filter-row', propSel, dirSel, h('button.icon-btn', { type: 'button', 'aria-label': '移除排序', onclick: () => {
               save(now().filter((_, j) => j !== i));
               render();
             } }, icon('x', 15)));
         }),
-        sorts.length ? null : h('p.picker-empty', 'No sorts. Rows keep the order they were added in.'),
+        sorts.length ? null : h('p.picker-empty', '暂无排序规则。各行将按添加顺序显示。'),
         h('button.btn.small.ghost', { type: 'button', onclick: () => {
             save([...now(), { prop: props[0].id, dir: 'asc' }]);
             render();
-          } }, icon('plus', 15), 'Add a sort'),
+          } }, icon('plus', 15), '添加排序'),
       );
     };
-    new Popover({ anchor, content: h('div.filter-pop', h('p.picker-label', 'Sorts'), body), className: 'picker-pop wide', label: 'Sorts' });
+    new Popover({ anchor, content: h('div.filter-pop', h('p.picker-label', '排序'), body), className: 'picker-pop wide', label: '排序' });
     render();
     (body.querySelector('select, button') || body).focus();
   }
@@ -714,21 +718,21 @@ export class DatabaseView {
     const props = D.listProps(this.doc);
     const groupProp = props.find((p) => p.id === view.groupBy);
     if (!groupProp) {
-      return h('div.db-view.db-empty-state', icon('kanban', 22), h('p', 'Boards group rows by a Select, Status or Checkbox property.'), this.readOnly ? null : h('button.btn.small', { type: 'button', onclick: () => {
-          const id = D.addProp(this.doc, { name: 'Status', type: 'status' });
+      return h('div.db-view.db-empty-state', icon('kanban', 22), h('p', '看板视图按“单选”、“状态”或“复选框”属性对各行进行分组。'), this.readOnly ? null : h('button.btn.small', { type: 'button', onclick: () => {
+          const id = D.addProp(this.doc, { name: '状态', type: 'status' });
           D.updateView(this.doc, view.id, { groupBy: id });
-        } }, icon('plus', 15), 'Add a Status property'));
+        } }, icon('plus', 15), '添加“状态”属性'));
     }
     const shown = this.visibleProps(view).filter((p) => p.type !== 'title' && p.id !== groupProp.id);
     const groups = D.groupRows(rows, groupProp).filter((g) => g.id !== null || g.rows.length || groupProp.type === 'checkbox');
     const board = h('div.board', { role: 'list', 'aria-label': view.name });
     for (const g of groups) {
-      const col = h('div.board-col', { role: 'listitem', 'aria-label': `${g.name}, ${g.rows.length} ${g.rows.length === 1 ? 'card' : 'cards'}`, 'data-group': g.id === null ? '' : String(g.id) });
+      const col = h('div.board-col', { role: 'listitem', 'aria-label': `${g.name}，共 ${g.rows.length} 张卡片`, 'data-group': g.id === null ? '' : String(g.id) });
       col.append(h('header.board-head', tag({ name: g.name, color: g.color }), h('span.board-count', String(g.rows.length))));
       const cards = h('div.board-cards');
       for (const r of g.rows) cards.append(this.card(r, shown, { groupProp, group: g }));
       col.append(cards);
-      if (!this.readOnly) col.append(h('button.db-new-row.small', { type: 'button', onclick: () => this.addRow({ values: D.defaultsFor(this.doc, view, g.id), open: true }) }, icon('plus', 15), 'New'));
+      if (!this.readOnly) col.append(h('button.db-new-row.small', { type: 'button', onclick: () => this.addRow({ values: D.defaultsFor(this.doc, view, g.id), open: true }) }, icon('plus', 15), '新建'));
       board.append(col);
     }
     return h('div.db-view.board-view', board);
@@ -746,7 +750,7 @@ export class DatabaseView {
       cover ? h('div.card-cover', pageIcon(page, 28)) : null,
       h('button.card-title', { type: 'button', onclick: () => this.app.open(this.space, r.id) }, page?.icon ? pageIcon(page, 15) : null, h('span', displayTitle(page))),
       props.length ? h('div.card-props', ...props) : null,
-      this.readOnly ? null : h('button.icon-btn.card-menu', { type: 'button', 'aria-label': `Options for ${displayTitle(page)}`, onclick: (e) => this.cardMenu(e.currentTarget, r, groupProp) }, icon('more', 14)),
+      this.readOnly ? null : h('button.icon-btn.card-menu', { type: 'button', 'aria-label': `「${displayTitle(page)}」的选项`, onclick: (e) => this.cardMenu(e.currentTarget, r, groupProp) }, icon('more', 14)),
     );
     if (groupProp && !this.readOnly) card.addEventListener('pointerdown', (e) => this.dragCard(e, card, r, groupProp));
     return card;
@@ -754,27 +758,27 @@ export class DatabaseView {
 
   cardMenu(anchor, r, groupProp) {
     const items = [
-      { label: 'Open', icon: 'arrowUpRight', run: () => this.app.open(this.space, r.id) },
-      { label: 'Copy link', icon: 'link', run: () => this.app.copyLink(this.space, r.id) },
+      { label: '打开', icon: 'arrowUpRight', run: () => this.app.open(this.space, r.id) },
+      { label: '复制链接', icon: 'link', run: () => this.app.copyLink(this.space, r.id) },
     ];
     if (groupProp) {
       // The keyboard (and touch) way to move a card between columns.
-      const columns = groupProp.type === 'checkbox' ? [{ id: true, name: 'Checked' }, { id: false, name: 'Unchecked' }] : [{ id: null, name: `No ${groupProp.name}` }, ...(groupProp.options || [])];
+      const columns = groupProp.type === 'checkbox' ? [{ id: true, name: '已勾选' }, { id: false, name: '未勾选' }] : [{ id: null, name: `无${groupProp.name}` }, ...(groupProp.options || [])];
       const current = groupProp.type === 'multi' ? (r.values[groupProp.id] || [])[0] ?? null : groupProp.type === 'checkbox' ? !!r.values[groupProp.id] : r.values[groupProp.id] ?? null;
-      items.push({ label: 'Move to', icon: 'arrowRight', submenu: () => columns.map((o) => ({ label: o.name, checked: current === o.id, radio: true, run: () => {
+      items.push({ label: '移动到', icon: 'arrowRight', submenu: () => columns.map((o) => ({ label: o.name, checked: current === o.id, radio: true, run: () => {
         D.setValue(this.doc, r.id, groupProp.id, groupProp.type === 'multi' ? (o.id ? [o.id] : null) : o.id);
-        announce(`Moved to ${o.name}`);
+        announce(`已移动到「${o.name}」`);
       } })) });
       const card = this.el.querySelector(`.card[data-row="${CSS.escape(r.id)}"]`);
       const prev = card?.previousElementSibling?.dataset.row;
       const next = card?.nextElementSibling?.dataset.row;
       items.push(
-        { label: 'Move up', icon: 'arrowUp', disabled: !prev, run: () => D.moveRow(this.doc, r.id, { before: prev }) },
-        { label: 'Move down', icon: 'arrowDown', disabled: !next, run: () => D.moveRow(this.doc, r.id, { after: next }) },
+        { label: '上移', icon: 'arrowUp', disabled: !prev, run: () => D.moveRow(this.doc, r.id, { before: prev }) },
+        { label: '下移', icon: 'arrowDown', disabled: !next, run: () => D.moveRow(this.doc, r.id, { after: next }) },
       );
     }
-    items.push({ type: 'sep' }, { label: 'Delete', icon: 'trash', danger: true, run: () => this.app.trashPage(this.space, r.id) });
-    openMenu(anchor, items, { label: 'Card actions' });
+    items.push({ type: 'sep' }, { label: '删除', icon: 'trash', danger: true, run: () => this.app.trashPage(this.space, r.id) });
+    openMenu(anchor, items, { label: '卡片操作' });
   }
 
   dragCard(e, card, r, groupProp) {
@@ -821,7 +825,7 @@ export class DatabaseView {
       if (groupProp.type === 'multi') D.setValue(this.doc, r.id, groupProp.id, value ? [value] : null);
       else D.setValue(this.doc, r.id, groupProp.id, value);
       if (target.before || target.after) D.moveRow(this.doc, r.id, target.before ? { before: target.before } : { after: target.after });
-      announce('Card moved');
+      announce('卡片已移动');
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -838,19 +842,19 @@ export class DatabaseView {
         { 'data-row': r.id },
         h('button.list-title', { type: 'button', 'data-fkey': `row-${r.id}`, onclick: () => this.app.open(this.space, r.id) }, pageIcon(r.page, 16), h('span', displayTitle(r.page))),
         h('span.list-props', ...props.slice(0, 4).map(([p, v]) => h('span.list-prop', { title: p.name }, valueView(p, v)))),
-        this.readOnly ? null : h('button.icon-btn.row-menu', { type: 'button', 'aria-label': `Options for ${displayTitle(r.page)}`, onclick: (e) => this.rowMenu(e.currentTarget, r) }, icon('more', 15)),
+        this.readOnly ? null : h('button.icon-btn.row-menu', { type: 'button', 'aria-label': `「${displayTitle(r.page)}」的选项`, onclick: (e) => this.rowMenu(e.currentTarget, r) }, icon('more', 15)),
       );
       ul.append(li);
     }
-    if (!rows.length) ul.append(h('li.db-list-empty', this.search ? 'No rows match your search.' : 'No rows yet.'));
-    return h('div.db-view.list-view', ul, this.readOnly ? null : h('button.db-new-row', { type: 'button', onclick: () => this.addRow({ open: true }) }, icon('plus', 15), 'New'));
+    if (!rows.length) ul.append(h('li.db-list-empty', this.search ? '没有符合搜索条件的行。' : '暂无数据行。'));
+    return h('div.db-view.list-view', ul, this.readOnly ? null : h('button.db-new-row', { type: 'button', onclick: () => this.addRow({ open: true }) }, icon('plus', 15), '新建'));
   }
 
   gallery(view, rows) {
     const shown = this.visibleProps(view).filter((p) => p.type !== 'title');
     const grid = h('div.gallery', { role: 'list', 'aria-label': view.name });
     for (const r of rows) grid.append(h('div', { role: 'listitem' }, this.card(r, shown, { cover: true })));
-    if (!this.readOnly) grid.append(h('button.gallery-new', { type: 'button', onclick: () => this.addRow({ open: true }) }, icon('plus', 18), 'New'));
+    if (!this.readOnly) grid.append(h('button.gallery-new', { type: 'button', onclick: () => this.addRow({ open: true }) }, icon('plus', 18), '新建'));
     return h('div.db-view.gallery-view', grid);
   }
 
@@ -859,10 +863,10 @@ export class DatabaseView {
     const props = D.listProps(this.doc);
     const dateProp = props.find((p) => p.id === view.dateProp);
     if (!dateProp) {
-      return h('div.db-view.db-empty-state', icon('calendar', 22), h('p', 'Calendars place rows on the days of a Date property.'), this.readOnly ? null : h('button.btn.small', { type: 'button', onclick: () => {
-          const id = D.addProp(this.doc, { name: 'Date', type: 'date' });
+      return h('div.db-view.db-empty-state', icon('calendar', 22), h('p', '日历视图按“日期”属性将各行放置在对应日期上。'), this.readOnly ? null : h('button.btn.small', { type: 'button', onclick: () => {
+          const id = D.addProp(this.doc, { name: '日期', type: 'date' });
           D.updateView(this.doc, view.id, { dateProp: id });
-        } }, icon('plus', 15), 'Add a Date property'));
+        } }, icon('plus', 15), '添加“日期”属性'));
     }
     const now = new Date();
     const month = this.month || new Date(now.getFullYear(), now.getMonth(), 1);
@@ -879,24 +883,24 @@ export class DatabaseView {
     const startOffset = (first.getDay() + 6) % 7;
     const start = new Date(first);
     start.setDate(1 - startOffset);
-    const label = month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const label = month.toLocaleDateString('zh-CN', { month: 'long', year: 'numeric' });
     const nav = h(
       'div.cal-nav',
       h('h3.cal-title', { 'aria-live': 'polite' }, label),
       h('button.btn.small.ghost', { type: 'button', 'data-fkey': 'cal-today', onclick: () => {
           this.month = new Date(now.getFullYear(), now.getMonth(), 1);
           this.render();
-        } }, 'Today'),
-      h('button.icon-btn', { type: 'button', 'aria-label': 'Previous month', 'data-fkey': 'cal-prev', onclick: () => {
+        } }, '今天'),
+      h('button.icon-btn', { type: 'button', 'aria-label': '上个月', 'data-fkey': 'cal-prev', onclick: () => {
           this.month = new Date(month.getFullYear(), month.getMonth() - 1, 1);
           this.render();
         } }, icon('chevronLeft', 16)),
-      h('button.icon-btn', { type: 'button', 'aria-label': 'Next month', 'data-fkey': 'cal-next', onclick: () => {
+      h('button.icon-btn', { type: 'button', 'aria-label': '下个月', 'data-fkey': 'cal-next', onclick: () => {
           this.month = new Date(month.getFullYear(), month.getMonth() + 1, 1);
           this.render();
         } }, icon('chevronRight', 16)),
     );
-    const names = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'short' }));
+    const names = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString('zh-CN', { weekday: 'short' }));
     const grid = h('div.cal-grid', { role: 'group', 'aria-label': label }, h('div.cal-row.cal-names', { 'aria-hidden': 'true' }, ...names.map((n) => h('div.cal-name', n))));
     const today = dayKey(now);
     for (let w = 0; w < 6; w++) {
@@ -908,13 +912,13 @@ export class DatabaseView {
         const items = byDay.get(key) || [];
         const cell = h(
           `div.cal-day${day.getMonth() !== month.getMonth() ? '.other' : ''}${key === today ? '.today' : ''}`,
-          { role: 'group', 'aria-label': `${day.toLocaleDateString(undefined, { dateStyle: 'full' })}, ${items.length} ${items.length === 1 ? 'item' : 'items'}` },
+          { role: 'group', 'aria-label': `${day.toLocaleDateString('zh-CN', { dateStyle: 'full' })}，共 ${items.length} 项` },
           h('span.cal-num', String(day.getDate())),
           ...items.slice(0, 4).map((r) => h('button.cal-item', { type: 'button', onclick: () => this.app.open(this.space, r.id) }, displayTitle(r.page))),
           items.length > 4
-            ? h('button.cal-more', { type: 'button', onclick: (e) => openMenu(e.currentTarget, items.map((r) => ({ label: displayTitle(r.page), icon: pageIcon(r.page, 16), run: () => this.app.open(this.space, r.id) })), { label: day.toLocaleDateString(undefined, { dateStyle: 'medium' }) }) }, `${items.length - 4} more`)
+            ? h('button.cal-more', { type: 'button', onclick: (e) => openMenu(e.currentTarget, items.map((r) => ({ label: displayTitle(r.page), icon: pageIcon(r.page, 16), run: () => this.app.open(this.space, r.id) })), { label: day.toLocaleDateString('zh-CN', { dateStyle: 'medium' }) }) }, `另有 ${items.length - 4} 项`)
             : null,
-          this.readOnly || !['date'].includes(dateProp.type) ? null : h('button.icon-btn.cal-add', { type: 'button', 'aria-label': `Add on ${day.toLocaleDateString()}`, onclick: () => this.addRow({ values: { [dateProp.id]: key }, open: true }) }, icon('plus', 13)),
+          this.readOnly || !['date'].includes(dateProp.type) ? null : h('button.icon-btn.cal-add', { type: 'button', 'aria-label': `在 ${day.toLocaleDateString('zh-CN')} 添加`, onclick: () => this.addRow({ values: { [dateProp.id]: key }, open: true }) }, icon('plus', 13)),
         );
         rowEl.append(cell);
       }
@@ -932,7 +936,7 @@ export class RowProperties {
     this.dbId = dbId;
     this.rowId = rowId;
     this.readOnly = readOnly;
-    this.el = h('section.row-props', { 'aria-label': 'Properties' });
+    this.el = h('section.row-props', { 'aria-label': '属性' });
     this.onChange = () => {
       if (this.el.contains(document.activeElement) && document.activeElement.matches('input')) {
         this.deferred = true;
@@ -982,8 +986,8 @@ export class RowProperties {
       back,
       h('dl.prop-list', ...props.flatMap((p) => [h('dt.prop-name', icon(D.PROP_TYPES[p.type]?.icon || 'text', 14), h('span', p.name)), h('dd.prop-value', valueEditor(p, D.cellValue(row, p, page), ctx))])),
       this.readOnly ? null : h('button.btn.small.ghost.add-prop', { type: 'button', onclick: (e) => {
-          openMenu(e.currentTarget, Object.entries(D.PROP_TYPES).filter(([t]) => t !== 'title').map(([type, v]) => ({ label: v.label, icon: v.icon, run: () => D.addProp(this.doc, { type }) })), { label: 'Property type' });
-        } }, icon('plus', 14), 'Add a property'),
+          openMenu(e.currentTarget, Object.entries(D.PROP_TYPES).filter(([t]) => t !== 'title').map(([type, v]) => ({ label: v.label, icon: v.icon, run: () => D.addProp(this.doc, { type }) })), { label: '属性类型' });
+        } }, icon('plus', 14), '添加属性'),
     );
   }
 

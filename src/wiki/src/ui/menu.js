@@ -14,7 +14,7 @@ import { Popover } from './popover.js';
 let seq = 0;
 
 export class Menu {
-  constructor(items, { label = 'Menu', filter = false, filterPlaceholder = 'Search', empty = 'No results', onChoose = null, external = false, className = '' } = {}) {
+  constructor(items, { label = '菜单', filter = false, filterPlaceholder = '搜索', empty = '无结果', onChoose = null, external = false, className = '' } = {}) {
     this.allItems = items;
     this.label = label;
     this.onChoose = onChoose;
@@ -166,7 +166,7 @@ export class Menu {
 }
 
 /** Opens a menu next to an anchor (element, point or rect). */
-export function openMenu(anchor, items, { label = 'Menu', placement = 'bottom-start', filter = false, filterPlaceholder, onClose, className = '', empty } = {}) {
+export function openMenu(anchor, items, { label = '菜单', placement = 'bottom-start', filter = false, filterPlaceholder, onClose, className = '', empty } = {}) {
   const menu = new Menu(items, { label, filter, filterPlaceholder, empty });
   const pop = new Popover({ anchor, content: menu.el, className: `menu-pop ${className}`, placement, onClose, role: null });
   menu.popover = pop;

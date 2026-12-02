@@ -40,7 +40,7 @@ function signInScreen(onSignedIn, inviting) {
   const error = h('p.field-error', { role: 'alert' });
   btn.addEventListener('click', async () => {
     btn.disabled = true;
-    btn.textContent = '正在加载本地工作区…...';
+    btn.textContent = '正在加载本地工作区...';
     error.textContent = '';
     try {
       await puter.auth.signIn();
@@ -64,7 +64,7 @@ function signInScreen(onSignedIn, inviting) {
           feature('pencil', '使用块编辑器写作：标题、列表、待办、表格、代码与图片'),
           feature('database', '通过表格、看板、列表和日历追踪一切'),
           feature('users', '分享页面并与他人实时协同编辑'),
-          feature('cloud', '以文件形式存储在您自己的 本地存储'),
+          feature('cloud', '以文件形式存储在您自己的本地存储'),
         ),
     btn,
     error,
@@ -124,7 +124,7 @@ async function boot() {
     return;
   }
   if (typeof puter === 'undefined') {
-    errorScreen('无法连接到本地存储服务', '知识库将您的页面保存在 本地存储。请检查网络连接后重试。', () => location.reload());
+    errorScreen('无法连接到本地存储服务', '知识库将您的页面保存在本地存储中。请检查网络连接后重试。', () => location.reload());
     return;
   }
   const env = puter.env;

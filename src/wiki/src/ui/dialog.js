@@ -7,7 +7,7 @@ import { icon } from '../lib/icons.js';
 
 let seq = 0;
 
-export function openDialog({ title, description = null, body = null, actions = [], className = '', onClose = null, initialFocus = null, wide = false, closeLabel = 'Close' } = {}) {
+export function openDialog({ title, description = null, body = null, actions = [], className = '', onClose = null, initialFocus = null, wide = false, closeLabel = '关闭' } = {}) {
   const id = `dlg-${++seq}`;
   const returnTo = document.activeElement;
   const error = h('p.dialog-error', { role: 'alert' });
@@ -50,7 +50,7 @@ export function openDialog({ title, description = null, body = null, actions = [
         const keep = await a.run(api);
         if (keep !== false) api.close(a.value);
       } catch (err) {
-        api.error(err?.message || 'Something went wrong. Try again.');
+        api.error(err?.message || '操作失败，请重试。');
       } finally {
         if (!closed) api.busy(false);
       }
@@ -76,7 +76,7 @@ export function openDialog({ title, description = null, body = null, actions = [
   return api;
 }
 
-export function confirmDialog({ title, message, confirm = 'Confirm', danger = false, cancel = 'Cancel' }) {
+export function confirmDialog({ title, message, confirm = '确认', danger = false, cancel = '取消' }) {
   return new Promise((resolve) => {
     let ok = false;
     openDialog({
@@ -98,7 +98,7 @@ export function confirmDialog({ title, message, confirm = 'Confirm', danger = fa
   });
 }
 
-export function promptDialog({ title, label, value = '', placeholder = '', confirm = 'Save', validate = null }) {
+export function promptDialog({ title, label, value = '', placeholder = '', confirm = '保存', validate = null }) {
   return new Promise((resolve) => {
     let result = null;
     const input = h('input.field', { type: 'text', value, placeholder, 'aria-label': label });
@@ -107,7 +107,7 @@ export function promptDialog({ title, label, value = '', placeholder = '', confi
       title,
       body: form,
       actions: [
-        { label: 'Cancel' },
+        { label: '取消' },
         {
           label: confirm,
           primary: true,

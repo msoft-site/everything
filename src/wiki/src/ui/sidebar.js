@@ -16,7 +16,7 @@ export class Sidebar {
   constructor(app) {
     this.app = app;
     this.ws = app.ws;
-    this.el = h('aside.sidebar', { 'aria-label': 'Sidebar' });
+    this.el = h('aside.sidebar', { 'aria-label': '侧边栏' });
     this.el.addEventListener('keydown', (e) => this.onKey(e));
     this.el.addEventListener('pointerdown', (e) => this.onPointerDown(e));
     this.renderSoon = () => {
@@ -88,30 +88,30 @@ export class Sidebar {
     const head = h(
       'div.sidebar-head',
       workspaceBtn,
-      h('button.icon-btn.sidebar-close', { type: 'button', 'aria-label': 'Close sidebar', 'data-tip': 'Close sidebar', 'data-shortcut': `${modLabel}\\`, onclick: () => this.app.toggleSidebar(false) }, icon('chevronsLeft', 18)),
+      h('button.icon-btn.sidebar-close', { type: 'button', 'aria-label': '收起侧边栏', 'data-tip': '收起侧边栏', 'data-shortcut': `${modLabel}\\`, onclick: () => this.app.toggleSidebar(false) }, icon('chevronsLeft', 18)),
     );
     const nav = h(
       'nav.sidebar-nav',
-      { 'aria-label': 'Workspace' },
-      this.navItem('search', 'Search', () => this.app.openSearch(), `${modLabel}K`),
-      this.navItem('home', 'Home', () => this.app.go('home'), null, this.app.route?.view === 'home'),
-      this.navItem('filePlus', 'New page', () => this.app.newPage(), `${modLabel}Alt+N`),
+      { 'aria-label': '工作区' },
+      this.navItem('search', '搜索', () => this.app.openSearch(), `${modLabel}K`),
+      this.navItem('home', '主页', () => this.app.go('home'), null, this.app.route?.view === 'home'),
+      this.navItem('filePlus', '新建页面', () => this.app.newPage(), `${modLabel}Alt+N`),
     );
     const sections = [];
     const favs = ws.favorites.map((f) => ({ space: ws.space(f.space), page: f.page })).filter((f) => f.space?.tree && getPage(f.space.tree, f.page) && !isTrashed(f.space.tree, f.page));
     if (favs.length) {
       sections.push(
-        this.section('favorites', 'Favorites', collapsed.favorites, null, () => h('div.tree', { role: 'tree', 'aria-label': 'Favorites' }, ...favs.map((f) => this.item(f.space, getPage(f.space.tree, f.page), 1, 'fav')))),
+        this.section('favorites', '收藏夹', collapsed.favorites, null, () => h('div.tree', { role: 'tree', 'aria-label': '收藏夹' }, ...favs.map((f) => this.item(f.space, getPage(f.space.tree, f.page), 1, 'fav')))),
       );
     }
     const shared = ws.sharedSpaces();
     const pendingRooms = ws.rooms.filter((r) => !ws.space(r.room)?.tree);
     if (shared.length || pendingRooms.length) {
       sections.push(
-        this.section('shared', 'Shared', collapsed.shared, null, () =>
+        this.section('shared', '共享', collapsed.shared, null, () =>
           h(
             'div.tree',
-            { role: 'tree', 'aria-label': 'Shared pages' },
+            { role: 'tree', 'aria-label': '共享页面' },
             ...shared.flatMap((space) => childrenOf(space.tree).map((p) => this.item(space, p, 1, 'tree'))),
             ...pendingRooms.map((r) => this.pendingRoom(r)),
           ),
@@ -122,21 +122,21 @@ export class Sidebar {
     sections.push(
       this.section(
         'private',
-        'Private',
+        '私人',
         collapsed.private,
-        h('button.icon-btn.section-add', { type: 'button', 'aria-label': 'Add a private page', 'data-tip': 'Add a page', onclick: () => this.app.newPage() }, icon('plus', 16)),
+        h('button.icon-btn.section-add', { type: 'button', 'aria-label': '添加私人页面', 'data-tip': '添加页面', onclick: () => this.app.newPage() }, icon('plus', 16)),
         () =>
           privatePages.length
-            ? h('div.tree', { role: 'tree', 'aria-label': 'Private pages' }, ...privatePages.map((p) => this.item(ws.personal, p, 1, 'tree')))
-            : h('button.tree-empty', { type: 'button', onclick: () => this.app.newPage() }, icon('plus', 15), 'Add a page'),
+            ? h('div.tree', { role: 'tree', 'aria-label': '私人页面' }, ...privatePages.map((p) => this.item(ws.personal, p, 1, 'tree')))
+            : h('button.tree-empty', { type: 'button', onclick: () => this.app.newPage() }, icon('plus', 15), '添加页面'),
       ),
     );
     const foot = h(
       'div.sidebar-foot',
-      this.navItem('layoutTemplate', 'Templates', () => this.app.openTemplates()),
-      this.navItem('fileUp', 'Import', () => this.app.importMarkdown()),
-      this.navItem('trash', 'Trash', (e) => this.app.openTrash(e.currentTarget)),
-      this.navItem('settings', 'Settings', () => this.app.openSettings()),
+      this.navItem('layoutTemplate', '模板', () => this.app.openTemplates()),
+      this.navItem('fileUp', '导入', () => this.app.importMarkdown()),
+      this.navItem('trash', '废纸篓', (e) => this.app.openTrash(e.currentTarget)),
+      this.navItem('settings', '设置', () => this.app.openSettings()),
       h('a.powered', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, ''),
     );
     const resizer = this.el.querySelector('.sidebar-resizer');
@@ -173,19 +173,19 @@ export class Sidebar {
     const lost = !!entry.lost;
     const row = h(
       'div.tree-row.pending',
-      { role: 'treeitem', 'aria-level': 1, tabindex: '-1', 'data-key': `room-${entry.room}`, 'aria-disabled': 'true', title: lost ? entry.lost : 'Connecting...' },
+      { role: 'treeitem', 'aria-level': 1, tabindex: '-1', 'data-key': `room-${entry.room}`, 'aria-disabled': 'true', title: lost ? entry.lost : '正在连接...' },
       h(
         'div.row-inner',
         { style: { '--depth': 0 } },
         h('span.row-toggle.spacer'),
         lost ? icon('triangleAlert', 16, { cls: 'warn' }) : h('span.spinner.small', { 'aria-hidden': 'true' }),
-        h('span.row-title', entry.title || 'Shared space'),
-        h('span.row-actions', h('button.icon-btn.row-btn', { type: 'button', tabindex: '-1', 'aria-label': 'Options', onclick: (e) => {
+        h('span.row-title', entry.title || '共享空间'),
+        h('span.row-actions', h('button.icon-btn.row-btn', { type: 'button', tabindex: '-1', 'aria-label': '选项', onclick: (e) => {
             e.stopPropagation();
             openMenu(e.currentTarget, [
-              { label: 'Try again', icon: 'refresh', run: () => this.ws.openRoom(entry).catch((err) => this.app.toast(err.message, { kind: 'error' })) },
-              { label: 'Remove from sidebar', icon: 'x', danger: true, run: () => this.ws.leaveRoom(entry.room) },
-            ], { label: 'Shared space' });
+              { label: '重试', icon: 'refresh', run: () => this.ws.openRoom(entry).catch((err) => this.app.toast(err.message, { kind: 'error' })) },
+              { label: '从侧边栏移除', icon: 'x', danger: true, run: () => this.ws.leaveRoom(entry.room) },
+            ], { label: '共享空间' });
           } }, icon('more', 16))),
       ),
     );
@@ -203,18 +203,18 @@ export class Sidebar {
       e.stopPropagation();
       this.toggle(row, space, page, kind);
     });
-    const more = h('button.icon-btn.row-btn', { type: 'button', tabindex: '-1', 'aria-label': `Options for ${title}`, 'data-tip': 'Delete, duplicate and more' }, icon('more', 16));
+    const more = h('button.icon-btn.row-btn', { type: 'button', tabindex: '-1', 'aria-label': `「${title}」的选项`, 'data-tip': '删除、创建副本等' }, icon('more', 16));
     more.addEventListener('click', (e) => {
       e.stopPropagation();
       this.app.openPageMenu(more, space, page.id, { fromSidebar: true });
     });
-    const add = space.canEdit ? h('button.icon-btn.row-btn', { type: 'button', tabindex: '-1', 'aria-label': `Add a page inside ${title}`, 'data-tip': 'Add a page inside' }, icon('plus', 16)) : null;
+    const add = space.canEdit ? h('button.icon-btn.row-btn', { type: 'button', tabindex: '-1', 'aria-label': `在「${title}」内添加页面`, 'data-tip': '在内部添加页面' }, icon('plus', 16)) : null;
     add?.addEventListener('click', async (e) => {
       e.stopPropagation();
       this.setExpanded(space.id, page.id, true);
       this.app.newPage(space, page.id);
     });
-    const sharedBadge = space.kind === 'shared' && level === 1 && kind === 'tree' ? h('span.row-badge', { title: space.role === 'owner' ? 'Shared by you' : `Shared by ${space.owner || 'someone'}` }, icon('users', 13)) : null;
+    const sharedBadge = space.kind === 'shared' && level === 1 && kind === 'tree' ? h('span.row-badge', { title: space.role === 'owner' ? '由您共享' : `由 ${space.owner || '他人'} 共享` }, icon('users', 13)) : null;
     const row = h(
       `div.tree-row${current ? '.current' : ''}`,
       {
@@ -331,7 +331,7 @@ export class Sidebar {
   toggleKeyed(space, pageId, kind, on) {
     this.setExpanded(space.id, `${kind === 'fav' ? 'f:' : ''}${pageId}`, on);
     this.render();
-    announce(on ? 'Expanded' : 'Collapsed');
+    announce(on ? '已展开' : '已折叠');
   }
 
   /** Inline rename in the tree (F2 or the menu). */
@@ -344,14 +344,14 @@ export class Sidebar {
     const other = sibs[i + dir];
     if (!other) return;
     movePage(space.tree, pageId, page.parent ?? null, dir < 0 ? { before: other.id } : { after: other.id });
-    announce(dir < 0 ? 'Moved up' : 'Moved down');
+    announce(dir < 0 ? '已上移' : '已下移');
   }
 
   rename(row, space, pageId) {
     const page = getPage(space.tree, pageId);
     if (!page) return;
     const title = row.querySelector('.row-title');
-    const input = h('input.row-rename', { type: 'text', value: page.title || '', 'aria-label': 'Page name', placeholder: 'Untitled' });
+    const input = h('input.row-rename', { type: 'text', value: page.title || '', 'aria-label': '页面名称', placeholder: '无标题' });
     title.replaceWith(input);
     input.focus();
     input.select();
@@ -421,7 +421,7 @@ export class Sidebar {
         movePage(space.tree, pageId, target.inside);
         this.setExpanded(space.id, target.inside, true);
       } else movePage(space.tree, pageId, target.parent, target.before ? { before: target.before } : { after: target.after });
-      announce('Page moved');
+      announce('页面已移动');
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);

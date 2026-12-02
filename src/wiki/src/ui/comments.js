@@ -12,12 +12,12 @@ import { confirmDialog } from './dialog.js';
 
 function when(t) {
   const s = Math.round((Date.now() - t) / 1000);
-  if (s < 60) return 'just now';
+  if (s < 60) return '刚刚';
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} min ago`;
+  if (m < 60) return `${m} 分钟前`;
   const hr = Math.round(m / 60);
-  if (hr < 24) return `${hr} h ago`;
-  return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  if (hr < 24) return `${hr} 小时前`;
+  return new Date(t).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
 }
 
 export class CommentsPanel {
@@ -25,7 +25,7 @@ export class CommentsPanel {
     this.app = app;
     this.show = 'open';
     this.anchor = null;
-    this.el = h('aside.comments-panel', { 'aria-label': 'Comments', hidden: true });
+    this.el = h('aside.comments-panel', { 'aria-label': '评论', hidden: true });
     this.el.addEventListener('focusout', (e) => {
       if (this.deferred && !this.el.contains(e.relatedTarget)) {
         this.deferred = false;
@@ -108,7 +108,7 @@ export class CommentsPanel {
     const ta = h('textarea.comment-input', { rows: 1, placeholder, 'aria-label': placeholder, maxlength: 4000 });
     ta.value = value;
     const btn = h('button.btn.small.primary', { type: 'submit', disabled: !value.trim() }, submitLabel);
-    const form = h('form.comment-compose', ta, h('div.compose-row', h('span.compose-hint', `${modLabel}Enter to send`), btn));
+    const form = h('form.comment-compose', ta, h('div.compose-row', h('span.compose-hint', `按 ${modLabel}Enter 发送`), btn));
     const grow = () => {
       ta.style.height = 'auto';
       ta.style.height = `${Math.min(200, ta.scrollHeight)}px`;
@@ -142,10 +142,10 @@ export class CommentsPanel {
     const shown = threads.filter((t) => (this.show === 'open' ? !t.resolved : t.resolved));
     const tabs = h(
       'div.segmented.small',
-      { role: 'radiogroup', 'aria-label': 'Show' },
+      { role: 'radiogroup', 'aria-label': '筛选' },
       ...[
-        ['open', `Open ${threads.filter((t) => !t.resolved).length || ''}`.trim()],
-        ['resolved', 'Resolved'],
+        ['open', `未解决 ${threads.filter((t) => !t.resolved).length || ''}`.trim()],
+        ['resolved', '已解决'],
       ].map(([key, label]) =>
         h('button.segment', { type: 'button', role: 'radio', 'aria-checked': String(this.show === key), onclick: () => {
             this.show = key;
@@ -161,10 +161,10 @@ export class CommentsPanel {
       this.el.querySelector('.segment[aria-checked="true"]')?.focus();
     });
     for (const seg of tabs.children) seg.tabIndex = seg.getAttribute('aria-checked') === 'true' ? 0 : -1;
-    const head = h('header.comments-head', h('h2.comments-title', 'Comments'), tabs, h('button.icon-btn.comments-close', { type: 'button', 'aria-label': 'Close comments', onclick: () => this.close() }, icon('x', 16)));
+    const head = h('header.comments-head', h('h2.comments-title', '评论'), tabs, h('button.icon-btn.comments-close', { type: 'button', 'aria-label': '关闭评论', onclick: () => this.close() }, icon('x', 16)));
     let compose = null;
     if (canComment && this.show === 'open') {
-      const quote = this.anchor ? h('div.compose-quote', h('span', icon('textQuote', 14), this.anchor.quote || 'This block'), h('button.icon-btn', { type: 'button', 'aria-label': 'Comment on the whole page instead', onclick: () => {
+      const quote = this.anchor ? h('div.compose-quote', h('span', icon('textQuote', 14), this.anchor.quote || '此内容块'), h('button.icon-btn', { type: 'button', 'aria-label': '改为评论整个页面', onclick: () => {
           this.anchor = null;
           this.render();
         } }, icon('x', 14))) : null;
@@ -172,13 +172,13 @@ export class CommentsPanel {
         'div.compose-wrap',
         quote,
         this.composer({
-          placeholder: this.anchor ? 'Comment on this block' : 'Comment on this page',
-          submitLabel: 'Comment',
+          placeholder: this.anchor ? '评论此内容块' : '评论此页面',
+          submitLabel: '发送',
           autofocus: !!this.anchor,
           onSubmit: (text) => {
             C.addThread(this.doc, { block: this.anchor?.block || null, quote: this.anchor?.quote || '', text, by: me });
             this.anchor = null;
-            announce('Comment added');
+            announce('已添加评论');
             this.render();
           },
         }),
@@ -186,31 +186,31 @@ export class CommentsPanel {
     }
     const list = h('div.thread-list');
     for (const t of shown) list.append(this.thread(t, { me, canComment, canEdit }));
-    if (!shown.length) list.append(h('p.comments-empty', this.show === 'open' ? (canComment ? 'No open comments. Select text or use a block’s menu to comment on part of the page.' : 'No comments yet.') : 'No resolved comments.'));
+    if (!shown.length) list.append(h('p.comments-empty', this.show === 'open' ? (canComment ? '暂无未解决的评论。选中文本或使用内容块菜单即可对页面局部发表评论。' : '暂无评论。') : '暂无已解决的评论。'));
     fill(this.el, head, compose, list);
   }
 
   thread(t, { me, canComment, canEdit }) {
     const blockExists = t.block && this.app.view?.editor?.blocks.has(t.block);
     const quote = t.block
-      ? h('button.thread-quote', { type: 'button', disabled: !blockExists, onclick: () => this.app.view?.flashBlock(t.block) }, icon('textQuote', 13), h('span', t.quote || 'A block'), blockExists ? null : h('em', '(block deleted)'))
+      ? h('button.thread-quote', { type: 'button', disabled: !blockExists, onclick: () => this.app.view?.flashBlock(t.block) }, icon('textQuote', 13), h('span', t.quote || '某内容块'), blockExists ? null : h('em', '（内容块已删除）'))
       : null;
     const messages = t.messages.map((m) => {
       const own = m.by && m.by === me;
-      const more = own && canComment ? h('button.icon-btn.msg-more', { type: 'button', 'aria-label': 'Message options' }, icon('more', 14)) : null;
+      const more = own && canComment ? h('button.icon-btn.msg-more', { type: 'button', 'aria-label': '消息选项' }, icon('more', 14)) : null;
       more?.addEventListener('click', () =>
         openMenu(more, [
-          { label: 'Edit', icon: 'pencil', run: () => this.editMessage(t.id, m) },
-          { label: 'Delete', icon: 'trash', danger: true, run: async () => {
-              if (await confirmDialog({ title: 'Delete this comment?', message: 'It is removed for everyone.', confirm: 'Delete', danger: true })) C.deleteMessage(this.doc, t.id, m.id);
+          { label: '编辑', icon: 'pencil', run: () => this.editMessage(t.id, m) },
+          { label: '删除', icon: 'trash', danger: true, run: async () => {
+              if (await confirmDialog({ title: '删除此评论？', message: '所有人都会看到该评论被移除。', confirm: '删除', danger: true })) C.deleteMessage(this.doc, t.id, m.id);
             } },
-        ], { label: 'Message options' }),
+        ], { label: '消息选项' }),
       );
       return h(
         'div.msg',
         { 'data-msg': m.id },
         personAvatar(m.by || '?', { size: 24 }),
-        h('div.msg-body', h('div.msg-head', h('strong', m.by || 'Someone'), h('time', { datetime: new Date(m.at).toISOString(), title: new Date(m.at).toLocaleString() }, when(m.at)), m.edited ? h('span.msg-edited', '(edited)') : null, more), h('p.msg-text', m.text)),
+        h('div.msg-body', h('div.msg-head', h('strong', m.by || '某人'), h('time', { datetime: new Date(m.at).toISOString(), title: new Date(m.at).toLocaleString('zh-CN') }, when(m.at)), m.edited ? h('span.msg-edited', '（已编辑）') : null, more), h('p.msg-text', m.text)),
       );
     });
     const canResolve = canEdit || (canComment && t.by === me);
@@ -218,19 +218,19 @@ export class CommentsPanel {
       'div.thread-actions',
       canResolve ? h('button.btn.small.ghost', { type: 'button', onclick: () => {
           C.setResolved(this.doc, t.id, !t.resolved);
-          announce(t.resolved ? 'Reopened' : 'Resolved');
-        } }, icon(t.resolved ? 'rotateCcw' : 'check', 14), t.resolved ? 'Reopen' : 'Resolve') : null,
+          announce(t.resolved ? '已重新打开' : '已解决');
+        } }, icon(t.resolved ? 'rotateCcw' : 'check', 14), t.resolved ? '重新打开' : '标记为已解决') : null,
     );
-    const replyBox = canComment ? this.composer({ placeholder: 'Reply', submitLabel: 'Reply', onSubmit: (text) => C.reply(this.doc, t.id, text, me) }) : null;
-    return h('article.thread', { 'data-thread': t.id, 'aria-label': `Comment by ${t.messages[0]?.by || 'someone'}` }, quote, ...messages, replyBox, actions);
+    const replyBox = canComment ? this.composer({ placeholder: '回复', submitLabel: '回复', onSubmit: (text) => C.reply(this.doc, t.id, text, me) }) : null;
+    return h('article.thread', { 'data-thread': t.id, 'aria-label': `${t.messages[0]?.by || '某人'} 的评论` }, quote, ...messages, replyBox, actions);
   }
 
   editMessage(threadId, m) {
     const el = this.el.querySelector(`[data-thread="${threadId}"] [data-msg="${m.id}"] .msg-text`);
     if (!el) return;
     const form = this.composer({
-      placeholder: 'Edit comment',
-      submitLabel: 'Save',
+      placeholder: '编辑评论',
+      submitLabel: '保存',
       value: m.text,
       autofocus: true,
       onSubmit: (text) => {

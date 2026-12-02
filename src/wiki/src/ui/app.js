@@ -29,10 +29,10 @@ import { CommentsPanel } from './comments.js';
 import { openCount } from '../data/comments.js';
 
 const STATUS = {
-  saved: { icon: 'cloudCheck', label: 'Saved' },
-  saving: { icon: 'cloud', label: 'Saving...' },
-  offline: { icon: 'cloudOff', label: 'Offline. Changes are kept on this device.' },
-  error: { icon: 'cloudOff', label: 'Not saved yet. Retrying...' },
+  saved: { icon: 'cloudCheck', label: '已保存' },
+  saving: { icon: 'cloud', label: '正在保存...' },
+  offline: { icon: 'cloudOff', label: '当前离线，更改已保存在本机。' },
+  error: { icon: 'cloudOff', label: '尚未保存，正在重试...' },
 };
 
 export class App {
@@ -75,7 +75,7 @@ export class App {
       if (id === 'tree' || id === view.pageId || id === `${view.pageId}.c` || id === page?.parent) this.showPage(space, view.pageId, { force: true });
     });
     this.ws.on('lost', (space, err) => {
-      this.toast(err.message || 'You no longer have access to a shared space.', { kind: 'error' });
+      this.toast(err.message || '您已失去某个共享空间的访问权限。', { kind: 'error' });
       if (this.route?.space === space.id) this.go('home');
     });
     window.addEventListener('hashchange', () => this.fromHash());
@@ -108,7 +108,7 @@ export class App {
 
   build() {
     this.sidebar = new Sidebar(this);
-    this.resizer = h('div.sidebar-resizer', { role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize sidebar', tabindex: '0', 'aria-valuemin': 200, 'aria-valuemax': 480 });
+    this.resizer = h('div.sidebar-resizer', { role: 'separator', 'aria-orientation': 'vertical', 'aria-label': '调整侧边栏宽度', tabindex: '0', 'aria-valuemin': 200, 'aria-valuemax': 480 });
     this.resizer.addEventListener('pointerdown', (e) => this.startResize(e));
     this.resizer.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -117,14 +117,14 @@ export class App {
     });
     this.resizer.addEventListener('dblclick', () => this.setSidebarWidth(264));
     this.scrim = h('div.scrim', { onclick: () => this.toggleSidebar(false) });
-    this.openBtn = h('button.icon-btn.sidebar-open', { type: 'button', 'aria-label': 'Open sidebar', 'data-tip': 'Open sidebar', 'data-shortcut': `${modLabel}\\`, onclick: () => this.toggleSidebar(true) }, icon('menu', 18));
-    this.crumbs = h('nav.crumbs', { 'aria-label': 'Breadcrumb' });
-    this.presence = h('div.presence', { 'aria-label': 'People here', role: 'group' });
+    this.openBtn = h('button.icon-btn.sidebar-open', { type: 'button', 'aria-label': '打开侧边栏', 'data-tip': '打开侧边栏', 'data-shortcut': `${modLabel}\\`, onclick: () => this.toggleSidebar(true) }, icon('menu', 18));
+    this.crumbs = h('nav.crumbs', { 'aria-label': '面包屑导航' });
+    this.presence = h('div.presence', { 'aria-label': '当前在线成员', role: 'group' });
     this.status = h('div.save-status', { role: 'status', 'aria-live': 'polite' });
-    this.shareBtn = h('button.btn.small.share-btn', { type: 'button', onclick: (e) => this.share(e.currentTarget) }, icon('share', 15), h('span', 'Share'));
-    this.starBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Add to favorites', 'aria-pressed': 'false', 'data-tip': 'Favorite', onclick: () => this.toggleFavorite() }, icon('star', 17));
-    this.commentsBtn = h('button.icon-btn.comments-btn', { type: 'button', 'aria-label': 'Comments', 'aria-pressed': 'false', 'data-tip': 'Comments', onclick: () => this.comments.toggle() }, icon('messageSquare', 17), h('span.comments-count'));
-    this.moreBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Page options', 'aria-haspopup': 'menu', 'data-tip': 'Page options', onclick: (e) => this.openPageMenu(e.currentTarget, this.space(), this.route?.page) }, icon('more', 18));
+    this.shareBtn = h('button.btn.small.share-btn', { type: 'button', onclick: (e) => this.share(e.currentTarget) }, icon('share', 15), h('span', '共享'));
+    this.starBtn = h('button.icon-btn', { type: 'button', 'aria-label': '添加到收藏夹', 'aria-pressed': 'false', 'data-tip': '收藏', onclick: () => this.toggleFavorite() }, icon('star', 17));
+    this.commentsBtn = h('button.icon-btn.comments-btn', { type: 'button', 'aria-label': '评论', 'aria-pressed': 'false', 'data-tip': '评论', onclick: () => this.comments.toggle() }, icon('messageSquare', 17), h('span.comments-count'));
+    this.moreBtn = h('button.icon-btn', { type: 'button', 'aria-label': '页面选项', 'aria-haspopup': 'menu', 'data-tip': '页面选项', onclick: (e) => this.openPageMenu(e.currentTarget, this.space(), this.route?.page) }, icon('more', 18));
     this.topbar = h('header.topbar', this.openBtn, this.crumbs, h('div.topbar-right', this.presence, this.status, this.shareBtn, this.commentsBtn, this.starBtn, this.moreBtn));
     this.scroll = h('div.page-scroll', { id: 'main-scroll' });
     this.comments = new CommentsPanel(this);
@@ -140,7 +140,7 @@ export class App {
     this.shell = h('div.app-shell', h('a.skip-link', { href: '#main', onclick: (e) => {
         e.preventDefault();
         this.main.focus();
-      } }, 'Skip to page'), this.sidebar.el, this.scrim, this.main);
+      } }, '跳到页面正文'), this.sidebar.el, this.scrim, this.main);
     // The resize handle lives inside the sidebar landmark, on its right edge.
     this.sidebar.el.append(this.resizer);
     this.root.replaceChildren(this.shell);
@@ -216,7 +216,7 @@ export class App {
   /** Opens a page by id, looking in the given space first. */
   openById(pageId, opts = {}, prefer = null) {
     const space = prefer && getPage(prefer.tree, pageId) ? prefer : this.ws.locate(pageId);
-    if (!space) return this.toast('That page does not exist or you no longer have access.', { kind: 'error' });
+    if (!space) return this.toast('该页面不存在，或您已无权访问。', { kind: 'error' });
     this.open(space, pageId, opts);
   }
 
@@ -246,11 +246,11 @@ export class App {
       // A shared space may still be connecting.
       if (!space && this.ws.rooms.some((r) => r.room === spaceId && !r.lost)) {
         this.route = { space: spaceId, page: pageId, missing: true };
-        this.showMessage('Opening shared page...', 'Connecting to the shared space.', 'cloud');
+        this.showMessage('正在打开共享页面...', '正在连接到共享空间。', 'cloud');
         return;
       }
       this.route = { space: spaceId, page: pageId, missing: true };
-      this.showMessage('Page not found', 'It may have been deleted, moved, or you no longer have access.', 'fileText');
+      this.showMessage('找不到页面', '该页面可能已被删除、移动，或您已无权访问。', 'fileText');
       return;
     }
     await this.showPage(space, pageId, { ...opts, block });
@@ -269,7 +269,7 @@ export class App {
     this.view = new HomeView(this);
     this.scroll.replaceChildren(this.view.el);
     this.view.render();
-    this.setDocumentTitle('Home');
+    this.setDocumentTitle('主页');
     this.updateTopbar();
     this.sidebar.render();
     this.scroll.scrollTop = 0;
@@ -277,7 +277,7 @@ export class App {
 
   showMessage(title, text, ic) {
     this.clearView();
-    this.scroll.replaceChildren(h('div.empty-page', icon(ic, 28), h('h1', title), h('p', text), h('button.btn', { type: 'button', onclick: () => this.go('home') }, 'Go home')));
+    this.scroll.replaceChildren(h('div.empty-page', icon(ic, 28), h('h1', title), h('p', text), h('button.btn', { type: 'button', onclick: () => this.go('home') }, '返回主页')));
     this.setDocumentTitle(title);
     this.updateTopbar();
     this.sidebar.render();
@@ -320,13 +320,13 @@ export class App {
     // Moved to another space (shared, or back to private): follow it there.
     const moved = this.ws.locate(pageId);
     if (moved && moved !== space) return this.open(moved, pageId);
-    this.toast('This page was deleted or moved.');
+    this.toast('此页面已被删除或移动。');
     this.go('home');
   }
 
   setDocumentTitle(t) {
-    document.title = `${t} - Wiki`;
-    this.puter?.ui?.setWindowTitle?.(`${t} - Wiki`);
+    document.title = `${t} - 知识库`;
+    this.puter?.ui?.setWindowTitle?.(`${t} - 知识库`);
   }
 
   /* ---------- top bar ---------- */
@@ -336,7 +336,7 @@ export class App {
     const page = space?.tree && this.route?.page ? getPage(space.tree, this.route.page) : null;
     this.crumbs.replaceChildren();
     if (!page) {
-      if (this.route?.view === 'home') this.crumbs.append(h('span.crumb.current', icon('home', 15), h('span', 'Home')));
+      if (this.route?.view === 'home') this.crumbs.append(h('span.crumb.current', icon('home', 15), h('span', '主页')));
       for (const el of [this.shareBtn, this.starBtn, this.moreBtn, this.commentsBtn]) el.hidden = true;
       this.presence.replaceChildren();
       if (this.comments?.isOpen) this.comments.close();
@@ -346,14 +346,14 @@ export class App {
     this.updateCommentButton();
     const chain = ancestors(space.tree, page.id);
     const list = h('ol.crumb-list');
-    if (space.kind === 'shared') list.append(h('li.crumb-space', { title: space.role === 'owner' ? 'Shared by you' : `Shared by ${space.owner || 'someone'}` }, icon('users', 14)));
+    if (space.kind === 'shared') list.append(h('li.crumb-space', { title: space.role === 'owner' ? '由您共享' : `由 ${space.owner || '他人'} 共享` }, icon('users', 14)));
     // Long paths collapse their middle into an ellipsis.
     const show = chain.length > 3 ? [chain[0], null, ...chain.slice(-2)] : chain;
     show.forEach((p, i) => {
       if (!p) {
         const hidden = chain.slice(1, -2);
-        const more = h('button.crumb', { type: 'button', 'aria-label': 'Show more of the path' }, '...');
-        more.addEventListener('click', () => openMenu(more, hidden.map((x) => ({ label: displayTitle(x), icon: pageIcon(x, 16), run: () => this.open(space, x.id) })), { label: 'Path' }));
+        const more = h('button.crumb', { type: 'button', 'aria-label': '展开更多路径' }, '...');
+        more.addEventListener('click', () => openMenu(more, hidden.map((x) => ({ label: displayTitle(x), icon: pageIcon(x, 16), run: () => this.open(space, x.id) })), { label: '路径' }));
         list.append(h('li', more));
         return;
       }
@@ -365,10 +365,10 @@ export class App {
     this.crumbs.append(list);
     const fav = this.ws.isFavorite(space, page.id);
     this.starBtn.setAttribute('aria-pressed', String(fav));
-    this.starBtn.setAttribute('aria-label', fav ? 'Remove from favorites' : 'Add to favorites');
+    this.starBtn.setAttribute('aria-label', fav ? '取消收藏' : '添加到收藏夹');
     this.starBtn.classList.toggle('on', fav);
     this.shareBtn.classList.toggle('shared', space.kind === 'shared');
-    this.shareBtn.querySelector('span').textContent = space.kind === 'shared' ? 'Shared' : 'Share';
+    this.shareBtn.querySelector('span').textContent = space.kind === 'shared' ? '已共享' : '共享';
     this.renderPresence();
   }
 
@@ -377,7 +377,7 @@ export class App {
     const n = doc ? openCount(doc) : 0;
     this.commentsBtn.hidden = !doc;
     this.commentsBtn.querySelector('.comments-count').textContent = n ? String(n) : '';
-    this.commentsBtn.setAttribute('aria-label', n ? `Comments, ${n} open` : 'Comments');
+    this.commentsBtn.setAttribute('aria-label', n ? `评论（${n} 条未解决）` : '评论');
     this.commentsBtn.setAttribute('aria-pressed', String(!!this.comments?.isOpen));
   }
 
@@ -404,14 +404,14 @@ export class App {
       this.presence,
       ...people.slice(0, max).map((p) => {
         const here = p.page === this.route.page;
-        const where = here ? 'on this page' : p.page && getPage(space.tree, p.page) ? `on ${displayTitle(getPage(space.tree, p.page))}` : 'in this space';
-        const el = personAvatar(p.username, { size: 26, label: `${p.username}, ${where}` });
+        const where = here ? '正在浏览此页面' : p.page && getPage(space.tree, p.page) ? `正在浏览「${displayTitle(getPage(space.tree, p.page))}」` : '在此空间中';
+        const el = personAvatar(p.username, { size: 26, label: `${p.username}，${where}` });
         el.classList.toggle('away', !here);
-        el.dataset.tip = `${p.username} is ${where}`;
+        el.dataset.tip = `${p.username} ${where}`;
         el.tabIndex = 0;
         return el;
       }),
-      people.length > max ? h('span.avatar.more', { style: { '--size': '26px' }, 'aria-label': `${people.length - max} more people` }, `+${people.length - max}`) : null,
+      people.length > max ? h('span.avatar.more', { style: { '--size': '26px' }, 'aria-label': `另有 ${people.length - max} 人` }, `+${people.length - max}`) : null,
     );
   }
 
@@ -428,7 +428,7 @@ export class App {
   }
 
   avatarEl(size) {
-    return avatar(this.user?.username || 'You', { picture: this.picture, size });
+    return avatar(this.user?.username || '我', { picture: this.picture, size });
   }
 
   setPicture(picture) {
@@ -439,7 +439,7 @@ export class App {
   /* ---------- commands ---------- */
 
   async newPage(space = this.ws.personal, parent = null, opts = {}) {
-    if (!space.canEdit) return this.toast('You can view this space but not add pages to it.');
+    if (!space.canEdit) return this.toast('您可以查看此空间，但无法向其中添加页面。');
     // A shared space has one page at its top; everything else goes inside it.
     if (space.kind === 'shared' && !parent) parent = childrenOf(space.tree)[0]?.id || null;
     const id = await this.ws.createPage(space, { parent, ...opts });
@@ -455,11 +455,11 @@ export class App {
     // The page that holds a shared space cannot go to the trash on its own.
     if (space.kind === 'shared' && !page.parent && childrenOf(space.tree).length <= 1) {
       if (space.canManage) return this.deleteSharedSpace(space);
-      return this.toast('Only the owner can delete this shared space.');
+      return this.toast('只有所有者才能删除此共享空间。');
     }
     this.ws.trash(space, pageId);
     if (!quiet) {
-      this.toast(`Moved ${displayTitle(page)} to the trash`, { action: { label: 'Undo', run: () => restorePage(space.tree, pageId) } });
+      this.toast(`已将「${displayTitle(page)}」移至废纸篓`, { action: { label: '撤销', run: () => restorePage(space.tree, pageId) } });
     }
     if (this.route?.space === space.id && ancestors(space.tree, this.route.page).some((p) => p.id === pageId)) {
       if (page.parent && !isTrashed(space.tree, page.parent)) this.open(space, page.parent);
@@ -469,25 +469,25 @@ export class App {
 
   restorePage(space, pageId) {
     restorePage(space.tree, pageId);
-    this.toast(`Restored ${displayTitle(getPage(space.tree, pageId))}`);
+    this.toast(`已恢复「${displayTitle(getPage(space.tree, pageId))}」`);
   }
 
   async deleteForever(space, pageId) {
     const page = getPage(space.tree, pageId);
     if (!page) return;
-    const ok = await confirmDialog({ title: `Delete ${displayTitle(page)} forever?`, message: 'This page and everything inside it will be gone for good. This cannot be undone.', confirm: 'Delete forever', danger: true });
+    const ok = await confirmDialog({ title: `永久删除「${displayTitle(page)}」？`, message: '此页面及其中的所有内容将被永久删除，且无法撤销。', confirm: '永久删除', danger: true });
     if (!ok) return;
     await this.ws.deleteForever(space, pageId);
-    this.toast('Deleted forever');
+    this.toast('已永久删除');
     if (this.route?.page === pageId) this.go('home');
   }
 
   async deleteSharedSpace(space) {
-    const ok = await confirmDialog({ title: `Delete ${space.title || 'this shared space'}?`, message: 'Everyone loses access and every page in it is deleted. This cannot be undone.', confirm: 'Delete for everyone', danger: true });
+    const ok = await confirmDialog({ title: `删除「${space.title || '此共享空间'}」？`, message: '所有成员都将失去访问权限，且其中的全部页面都会被删除。此操作无法撤销。', confirm: '为所有人删除', danger: true });
     if (!ok) return;
     try {
       await this.ws.deleteRoom(space.id);
-      this.toast('Shared space deleted');
+      this.toast('已删除共享空间');
       this.go('home');
     } catch (err) {
       this.toast(err.message, { kind: 'error' });
@@ -498,12 +498,12 @@ export class App {
     if (!space || !pageId) return;
     const was = this.ws.isFavorite(space, pageId);
     await this.ws.toggleFavorite(space, pageId);
-    announce(was ? 'Removed from favorites' : 'Added to favorites');
+    announce(was ? '已取消收藏' : '已添加到收藏夹');
   }
 
   pageTitle(id, prefer = null) {
     const space = prefer && getPage(prefer.tree, id) ? prefer : this.ws.locate(id);
-    return space ? displayTitle(getPage(space.tree, id)) : 'Page not found';
+    return space ? displayTitle(getPage(space.tree, id)) : '找不到页面';
   }
 
   linkFor(space, pageId, block = null) {
@@ -517,7 +517,7 @@ export class App {
     const link = this.linkFor(space, pageId, block);
     try {
       await navigator.clipboard.writeText(link);
-      this.toast(space.kind === 'shared' ? 'Link copied. It opens for people who have access.' : 'Link copied. Private pages open only for you.');
+      this.toast(space.kind === 'shared' ? '链接已复制，拥有访问权限的人可直接打开。' : '链接已复制，私人页面仅您自己可打开。');
     } catch {
       this.toast(link);
     }
@@ -525,7 +525,7 @@ export class App {
 
   async duplicate(space, pageId) {
     const id = await this.ws.duplicate(space, pageId);
-    this.toast('Page duplicated');
+    this.toast('已创建页面副本');
     this.open(space, id);
   }
 
@@ -556,32 +556,32 @@ export class App {
     const items = [];
     if (fromSidebar) {
       items.push(
-        { label: 'Open', icon: 'arrowUpRight', run: () => this.open(space, pageId) },
-        ...(edit ? [{ label: 'Rename', icon: 'pencil', hint: 'F2', run: () => this.sidebar.renameById(space, pageId) }] : []),
+        { label: '打开', icon: 'arrowUpRight', run: () => this.open(space, pageId) },
+        ...(edit ? [{ label: '重命名', icon: 'pencil', hint: 'F2', run: () => this.sidebar.renameById(space, pageId) }] : []),
       );
     }
     items.push(
-      { label: fav ? 'Remove from favorites' : 'Add to favorites', icon: fav ? 'starOff' : 'star', run: () => this.toggleFavorite(space, pageId) },
-      { label: 'Copy link', icon: 'link', run: () => this.copyLink(space, pageId) },
+      { label: fav ? '取消收藏' : '添加到收藏夹', icon: fav ? 'starOff' : 'star', run: () => this.toggleFavorite(space, pageId) },
+      { label: '复制链接', icon: 'link', run: () => this.copyLink(space, pageId) },
     );
     if (edit) {
-      items.push({ label: 'Duplicate', icon: 'copy', run: () => this.duplicate(space, pageId) });
+      items.push({ label: '创建副本', icon: 'copy', run: () => this.duplicate(space, pageId) });
       // Rows belong to their database.
-      if (!page.row) items.push({ label: 'Move to', icon: 'folderInput', run: () => openMoveTo(this, space, pageId) });
+      if (!page.row) items.push({ label: '移动到', icon: 'folderInput', run: () => openMoveTo(this, space, pageId) });
       if (fromSidebar && !page.row) {
         const sibs = childrenOf(space.tree, page.parent ?? null);
         const i = sibs.findIndex((p) => p.id === pageId);
         items.push(
-          { label: 'Move up', icon: 'arrowUp', hint: 'Alt+Shift+\u2191', disabled: i <= 0, run: () => this.sidebar.moveSibling(space, pageId, -1) },
-          { label: 'Move down', icon: 'arrowDown', hint: 'Alt+Shift+\u2193', disabled: i < 0 || i >= sibs.length - 1, run: () => this.sidebar.moveSibling(space, pageId, 1) },
+          { label: '上移', icon: 'arrowUp', hint: 'Alt+Shift+\u2191', disabled: i <= 0, run: () => this.sidebar.moveSibling(space, pageId, -1) },
+          { label: '下移', icon: 'arrowDown', hint: 'Alt+Shift+\u2193', disabled: i < 0 || i >= sibs.length - 1, run: () => this.sidebar.moveSibling(space, pageId, 1) },
         );
       }
     }
     if (!fromSidebar) {
       items.push(
         { type: 'sep' },
-        { label: 'Full width', icon: 'fullWidth', checked: !!page.fullWidth, disabled: !edit, run: () => updatePage(space.tree, pageId, { fullWidth: !page.fullWidth }, this.ws.by) },
-        { label: 'Small text', icon: 'smallText', checked: !!page.smallText, disabled: !edit, run: () => updatePage(space.tree, pageId, { smallText: !page.smallText }, this.ws.by) },
+        { label: '全宽显示', icon: 'fullWidth', checked: !!page.fullWidth, disabled: !edit, run: () => updatePage(space.tree, pageId, { fullWidth: !page.fullWidth }, this.ws.by) },
+        { label: '小号字体', icon: 'smallText', checked: !!page.smallText, disabled: !edit, run: () => updatePage(space.tree, pageId, { smallText: !page.smallText }, this.ws.by) },
         { label: page.locked ? '解锁页面' : '锁定页面', icon: page.locked ? 'lockOpen' : 'lock', disabled: !edit, run: () => updatePage(space.tree, pageId, { locked: !page.locked }, this.ws.by) },
         { type: 'sep' },
         {
@@ -600,14 +600,14 @@ export class App {
     if (edit) items.push({ type: 'sep' }, { label: space.kind === 'shared' && !page.parent && childrenOf(space.tree).length <= 1 ? '删除共享空间' : '移至废纸篓', icon: 'trash', danger: true, hint: fromSidebar ? 'Del' : null, run: () => this.trashPage(space, pageId) });
     if (space.kind === 'shared' && !page.parent && !space.canManage) items.push({ type: 'sep' }, { label: '退出共享空间', icon: 'logOut', danger: true, run: () => this.leaveSpace(space) });
     if (!fromSidebar) {
-      const editedBy = page.updatedBy ? ` by ${page.updatedBy}` : '';
-      items.push({ type: 'sep' }, { type: 'header', label: `Edited ${new Date(page.updated || page.created || Date.now()).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}${editedBy}` });
+      const editedBy = page.updatedBy ? ` · 编辑者：${page.updatedBy}` : '';
+      items.push({ type: 'sep' }, { type: 'header', label: `最后编辑：${new Date(page.updated || page.created || Date.now()).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })}${editedBy}` });
     }
-    openMenu(anchor, items, { label: `${displayTitle(page)} options` });
+    openMenu(anchor, items, { label: `${displayTitle(page)} 选项` });
   }
 
   async leaveSpace(space) {
-    const ok = await confirmDialog({ title: `Leave ${space.title || 'this shared space'}?`, message: 'It disappears from your sidebar. You need a new invitation to come back.', confirm: 'Leave', danger: true });
+    const ok = await confirmDialog({ title: `退出「${space.title || '此共享空间'}」？`, message: '它将从您的侧边栏中移除。如需再次访问，需要重新获得邀请。', confirm: '退出', danger: true });
     if (!ok) return;
     await this.ws.leaveRoom(space.id);
     this.go('home');
@@ -633,7 +633,7 @@ export class App {
       name += '.md';
     } else {
       const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-      const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:48px auto;padding:0 16px;color:#1d1d20}pre{background:#f4f4f5;padding:12px;border-radius:6px;overflow:auto}blockquote{border-left:3px solid #ccc;margin:0;padding-left:12px}aside{background:#f4f4f5;padding:12px;border-radius:6px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 10px}img{max-width:100%}</style></head><body><h1>${esc(title)}</h1>${blocksToHtml(blocks, opts)}</body></html>`;
+      const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:48px auto;padding:0 16px;color:#1d1d20}pre{background:#f4f4f5;padding:12px;border-radius:6px;overflow:auto}blockquote{border-left:3px solid #ccc;margin:0;padding-left:12px}aside{background:#f4f4f5;padding:12px;border-radius:6px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 10px}img{max-width:100%}</style></head><body><h1>${esc(title)}</h1>${blocksToHtml(blocks, opts)}</body></html>`;
       blob = new Blob([html], { type: 'text/html' });
       name += '.html';
     }
@@ -642,7 +642,7 @@ export class App {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    this.toast(`Exported ${name}`);
+    this.toast(`已导出 ${name}`);
   }
 
   /** Imports Markdown files: into a page, or as new private pages. */
@@ -654,7 +654,7 @@ export class App {
       let last = null;
       for (const file of files) {
         if (file.size > 5 * 1024 * 1024) {
-          this.toast(`${file.name} is larger than 5 MB.`, { kind: 'error' });
+          this.toast(`${file.name} 大小超过 5 MB。`, { kind: 'error' });
           continue;
         }
         const text = await file.text();
@@ -676,7 +676,7 @@ export class App {
         }
       }
       if (last) {
-        this.toast(files.length > 1 ? `Imported ${files.length} files` : 'Imported');
+        this.toast(files.length > 1 ? `已导入 ${files.length} 个文件` : '已导入');
         if (!pageId) this.open(space, last);
       }
     });
@@ -703,18 +703,18 @@ export class App {
   openAccountMenu(anchor) {
     const theme = getTheme();
     const items = [
-      { type: 'header', label: this.user?.username || 'Signed in' },
-      { label: 'Theme', icon: theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'monitor', submenu: () => [
-          { label: 'System', icon: 'monitor', checked: getTheme() === 'system', radio: true, run: () => setTheme('system') },
-          { label: 'Light', icon: 'sun', checked: getTheme() === 'light', radio: true, run: () => setTheme('light') },
-          { label: 'Dark', icon: 'moon', checked: getTheme() === 'dark', radio: true, run: () => setTheme('dark') },
+      { type: 'header', label: this.user?.username || '已登录' },
+      { label: '外观主题', icon: theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'monitor', submenu: () => [
+          { label: '跟随系统', icon: 'monitor', checked: getTheme() === 'system', radio: true, run: () => setTheme('system') },
+          { label: '浅色模式', icon: 'sun', checked: getTheme() === 'light', radio: true, run: () => setTheme('light') },
+          { label: '深色模式', icon: 'moon', checked: getTheme() === 'dark', radio: true, run: () => setTheme('dark') },
         ] },
-      { label: 'Settings', icon: 'settings', run: () => this.openSettings() },
-      { label: 'Keyboard shortcuts', icon: 'keyboard', hint: `${modLabel}/`, run: () => openShortcuts() },
+      { label: '设置', icon: 'settings', run: () => this.openSettings() },
+      { label: '键盘快捷键', icon: 'keyboard', hint: `${modLabel}/`, run: () => openShortcuts() },
     ];
     // Inside the Puter desktop the session belongs to Puter, so there is no sign-out here.
-    if (this.env !== 'app' && this.onSignOut) items.push({ type: 'sep' }, { label: 'Sign out', icon: 'logOut', run: () => this.signOut() });
-    openMenu(anchor, items, { label: 'Account' });
+    if (this.env !== 'app' && this.onSignOut) items.push({ type: 'sep' }, { label: '退出登录', icon: 'logOut', run: () => this.signOut() });
+    openMenu(anchor, items, { label: '账户' });
   }
 
   async signOut() {
@@ -724,17 +724,17 @@ export class App {
 
   /** Opens a shared space from an invitation or a link. */
   async join(link) {
-    const progress = this.toast('Opening shared space...', { duration: 20000 });
+    const progress = this.toast('正在打开共享空间...', { duration: 20000 });
     try {
       const space = await this.ws.joinLink(link);
       progress();
       this.sidebar.render();
       const root = link.page && getPage(space.tree, link.page) ? link.page : childrenOf(space.tree)[0]?.id;
       if (root) this.open(space, root);
-      this.toast(link.token ? `You joined ${space.title || 'a shared space'}` : `Opened ${space.title || 'shared space'}`, { kind: 'success' });
+      this.toast(link.token ? `已加入「${space.title || '共享空间'}」` : `已打开「${space.title || '共享空间'}」`, { kind: 'success' });
     } catch (err) {
       progress();
-      this.toast(err.message || 'This link could not be opened.', { kind: 'error', duration: 8000 });
+      this.toast(err.message || '无法打开此链接。', { kind: 'error', duration: 8000 });
       this.go('home');
     }
   }
@@ -761,7 +761,8 @@ export class App {
       e.preventDefault();
       const next = { system: 'light', light: 'dark', dark: 'system' }[getTheme()];
       setTheme(next);
-      this.toast(`Theme: ${next[0].toUpperCase()}${next.slice(1)}`);
+      const themeNames = { system: '跟随系统', light: '浅色模式', dark: '深色模式' };
+      this.toast(`外观主题：${themeNames[next]}`);
     } else if (mod && e.key === '/' && !e.target.closest?.('.editor')) {
       e.preventDefault();
       openShortcuts();

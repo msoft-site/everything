@@ -15,7 +15,7 @@ export const TEMPLATES = [
     description: '议程、笔记与行动项',
     icon: { name: 'users', color: 'blue' },
     blocks: () => [
-      { type: 'callout', icon: 'calendar', bg: 'blue', delta: [{ insert: '日期：' }, { insert: new Date().toLocaleDateString(undefined, { dateStyle: 'long' }), attributes: { bold: true } }] },
+      { type: 'callout', icon: 'calendar', bg: 'blue', delta: [{ insert: '日期：' }, { insert: new Date().toLocaleDateString('zh-CN', { dateStyle: 'long' }), attributes: { bold: true } }] },
       h(2, '参会人'),
       bullet(''),
       h(2, '议程'),
@@ -103,7 +103,7 @@ export function templateById(id) {
 /** The first page in a brand new workspace. */
 export function welcomeBlocks() {
   return [
-    { type: 'callout', icon: 'sparkles', bg: 'purple', text: '欢迎使用您的知识库。这里的一切都作为文件保存在您专属的 本地存储。' },
+    { type: 'callout', icon: 'sparkles', bg: 'purple', text: '欢迎使用您的知识库。这里的一切都作为文件保存在您专属的本地存储中。' },
     h(2, '撰写内容'),
     t('点击任意位置即可开始输入。输入 / 可插入标题、列表、待办、折叠块、引用、代码、图片、表格等。'),
     bullet('支持 Markdown 快捷输入：# 标题，- 列表，[] 待办，> 折叠块，``` 代码。'),

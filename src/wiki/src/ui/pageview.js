@@ -48,7 +48,7 @@ export class PageView {
     this.title = h('h1.page-title', {
       id: `title-${this.pageId}`,
       contenteditable: this.readOnly ? 'false' : 'true',
-      'data-placeholder': page.row ? 'Untitled' : 'Untitled',
+      'data-placeholder': page.row ? '无标题' : '无标题',
       spellcheck: 'true',
     });
     this.title.textContent = page.title || '';
@@ -64,7 +64,7 @@ export class PageView {
     try {
       doc = await this.space.doc(this.pageId);
     } catch (err) {
-      this.body.replaceChildren(h('div.page-error', icon('cloudOff', 20), h('p', err.message || 'This page could not be opened.')));
+      this.body.replaceChildren(h('div.page-error', icon('cloudOff', 20), h('p', err.message || '无法打开此页面。')));
       return true;
     }
     if (this.destroyed) return true;
@@ -141,12 +141,12 @@ export class PageView {
       onRemoteChange: () => {},
       onRender: () => this.updateCommentMarkers(),
       toolbarExtras: (target) => (this.space.canComment && this.commentsDoc ? [this.commentButton(target)] : []),
-      blockMenuExtras: (ids) => (this.space.canComment && this.commentsDoc && ids.length === 1 ? [{ label: 'Comment', icon: 'messageSquare', run: () => this.commentOn(ids[0], '') }] : []),
+      blockMenuExtras: (ids) => (this.space.canComment && this.commentsDoc && ids.length === 1 ? [{ label: '评论', icon: 'messageSquare', run: () => this.commentOn(ids[0], '') }] : []),
     };
   }
 
   commentButton(target) {
-    const b = h('button.tb-btn', { type: 'button', 'aria-label': 'Comment', 'data-tip': 'Comment' }, icon('messageSquare', 16), h('span.tb-label', 'Comment'));
+    const b = h('button.tb-btn', { type: 'button', 'aria-label': '评论', 'data-tip': '评论' }, icon('messageSquare', 16), h('span.tb-label', '评论'));
     b.addEventListener('click', () => {
       const text = blockText(this.doc, target.id)?.toString().slice(target.start, target.end) || '';
       this.commentOn(target.id, text);
@@ -179,7 +179,7 @@ export class PageView {
         el.append(marker);
       }
       marker.querySelector('span').textContent = String(n);
-      marker.setAttribute('aria-label', `${n} comment${n === 1 ? '' : 's'} on this block`);
+      marker.setAttribute('aria-label', `此块有 ${n} 条评论`);
     }
   }
 
@@ -209,7 +209,7 @@ export class PageView {
       // Pasting or typing must leave plain text only.
       if (this.title.children.length) this.title.textContent = this.title.textContent;
       save();
-      this.app.setDocumentTitle(this.title.textContent.trim() || 'Untitled');
+      this.app.setDocumentTitle(this.title.textContent.trim() || '无标题');
     });
     this.title.addEventListener('paste', (e) => {
       e.preventDefault();
@@ -262,7 +262,7 @@ export class PageView {
         cover.classList.add('image');
       }
       if (!ro) {
-        const change = h('button.btn.small.cover-btn', { type: 'button' }, 'Change cover');
+        const change = h('button.btn.small.cover-btn', { type: 'button' }, '更换封面');
         change.addEventListener('click', () => this.pickCover(change));
         cover.append(h('div.cover-actions', change));
       }
@@ -271,7 +271,7 @@ export class PageView {
     this.el.classList.toggle('has-cover', !!page.cover);
     // Icon
     if (page.icon) {
-      const btn = h(ro ? 'span.page-big-icon' : 'button.page-big-icon', ro ? {} : { type: 'button', 'aria-label': 'Change page icon', 'data-tip': 'Change icon' }, pageIcon(page, 56));
+      const btn = h(ro ? 'span.page-big-icon' : 'button.page-big-icon', ro ? {} : { type: 'button', 'aria-label': '更换页面图标', 'data-tip': '更换图标' }, pageIcon(page, 56));
       if (!ro) btn.addEventListener('click', () => this.pickIcon(btn));
       this.iconSlot.replaceChildren(btn);
     } else this.iconSlot.replaceChildren();
@@ -279,12 +279,12 @@ export class PageView {
     // Add icon / cover
     const add = [];
     if (!ro && !page.icon) {
-      const b = h('button.add-btn', { type: 'button' }, icon('smile', 15), 'Add icon');
+      const b = h('button.add-btn', { type: 'button' }, icon('smile', 15), '添加图标');
       b.addEventListener('click', () => this.pickIcon(b));
       add.push(b);
     }
     if (!ro && !page.cover) {
-      const b = h('button.add-btn', { type: 'button' }, icon('imagePlus', 15), 'Add cover');
+      const b = h('button.add-btn', { type: 'button' }, icon('imagePlus', 15), '添加封面');
       b.addEventListener('click', () => updatePage(this.space.tree, this.pageId, { cover: { color: ['blue', 'green', 'purple', 'orange', 'pink'][Math.floor(Math.random() * 5)] } }, this.ws.by));
       add.push(b);
     }
@@ -302,15 +302,15 @@ export class PageView {
           'div.banner.danger',
           { role: 'status' },
           icon('trash', 16),
-          h('span', 'This page is in the trash.'),
-          this.space.canEdit ? h('button.btn.small', { type: 'button', onclick: () => this.app.restorePage(this.space, page.trashed ? this.pageId : this.trashedAncestor()) }, 'Restore') : null,
-          this.space.canEdit ? h('button.btn.small.danger', { type: 'button', onclick: () => this.app.deleteForever(this.space, page.trashed ? this.pageId : this.trashedAncestor()) }, 'Delete forever') : null,
+          h('span', '此页面位于废纸篓中。'),
+          this.space.canEdit ? h('button.btn.small', { type: 'button', onclick: () => this.app.restorePage(this.space, page.trashed ? this.pageId : this.trashedAncestor()) }, '恢复') : null,
+          this.space.canEdit ? h('button.btn.small.danger', { type: 'button', onclick: () => this.app.deleteForever(this.space, page.trashed ? this.pageId : this.trashedAncestor()) }, '永久删除') : null,
         ),
       );
     } else if (page.locked) {
-      items.push(h('div.banner', { role: 'status' }, icon('lock', 16), h('span', 'This page is locked to prevent edits.'), this.space.canEdit ? h('button.btn.small', { type: 'button', onclick: () => updatePage(this.space.tree, this.pageId, { locked: false }, this.ws.by) }, 'Unlock') : null));
+      items.push(h('div.banner', { role: 'status' }, icon('lock', 16), h('span', '此页面已锁定，无法编辑。'), this.space.canEdit ? h('button.btn.small', { type: 'button', onclick: () => updatePage(this.space.tree, this.pageId, { locked: false }, this.ws.by) }, '解锁') : null));
     } else if (this.space.kind === 'shared' && !this.space.canEdit) {
-      items.push(h('div.banner', { role: 'status' }, icon('eye', 16), h('span', this.space.role === 'commenter' ? 'You can view and comment on this page.' : 'You can view this page.')));
+      items.push(h('div.banner', { role: 'status' }, icon('eye', 16), h('span', this.space.role === 'commenter' ? '您可以查看并评论此页面。' : '您可以查看此页面。')));
     }
     this.banner.replaceChildren(...items);
   }
@@ -327,7 +327,7 @@ export class PageView {
     const kids = childrenOf(this.space.tree, this.pageId).filter((p) => !linked.has(p.id));
     if (!kids.length) return this.footer.replaceChildren();
     this.footer.replaceChildren(
-      h('h2.footer-title', `Subpages`),
+      h('h2.footer-title', `子页面`),
       h(
         'ul.subpage-list',
         ...kids.map((p) => {
@@ -345,7 +345,7 @@ export class PageView {
   pickIcon(anchor) {
     openIconPicker(anchor, this.page?.icon, (picked) => {
       updatePage(this.space.tree, this.pageId, { icon: picked }, this.ws.by);
-      announce(picked ? 'Icon changed' : 'Icon removed');
+      announce(picked ? '图标已更改' : '图标已移除');
     });
   }
 
@@ -353,12 +353,12 @@ export class PageView {
     openCoverPicker(anchor, this.page?.cover, {
       onPick: (cover) => updatePage(this.space.tree, this.pageId, { cover }, this.ws.by),
       onUpload: async (file) => {
-        if (!file.type.startsWith('image/')) return this.app.toast('Choose an image file.', { kind: 'error' });
+        if (!file.type.startsWith('image/')) return this.app.toast('请选择图片文件。', { kind: 'error' });
         try {
           const asset = await this.space.putAsset(file);
           updatePage(this.space.tree, this.pageId, { cover: { asset } }, this.ws.by);
         } catch (err) {
-          this.app.toast(err.message || 'The cover could not be uploaded.', { kind: 'error' });
+          this.app.toast(err.message || '无法上传封面图片。', { kind: 'error' });
         }
       },
     });

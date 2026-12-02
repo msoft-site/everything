@@ -1,7 +1,7 @@
 {
-  "name": "Wiki",
-  "short_name": "Wiki",
-  "description": "Docs, notes and databases for you and your team, stored in your own local storage.",
+  "name": "知识库",
+  "short_name": "知识库",
+  "description": "存储在您专属本地存储的个人与团队页面、文档和数据库。",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",

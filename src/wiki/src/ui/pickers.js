@@ -5,13 +5,17 @@ import { COLORS } from '../lib/sanitize.js';
 import { Popover } from './popover.js';
 
 const ICON_COLORS = ['', ...COLORS];
-const name = (c) => (c ? c[0].toUpperCase() + c.slice(1) : 'Default');
+const COLOR_NAMES = {
+  gray: '灰色', brown: '棕色', orange: '橙色', yellow: '黄色',
+  green: '绿色', blue: '蓝色', purple: '紫色', pink: '粉色', red: '红色',
+};
+const name = (c) => (c ? COLOR_NAMES[c] || c : '默认');
 
 export function openIconPicker(anchor, current, onPick, { allowRemove = true, colors = true } = {}) {
   let color = current?.color || '';
-  const search = h('input.field.picker-search', { type: 'search', placeholder: 'Search icons', 'aria-label': 'Search icons', autocomplete: 'off' });
-  const swatches = h('div.picker-colors', { role: 'radiogroup', 'aria-label': 'Icon color' });
-  const grid = h('div.icon-grid', { role: 'listbox', 'aria-label': 'Icons' });
+  const search = h('input.field.picker-search', { type: 'search', placeholder: '搜索图标', 'aria-label': '搜索图标', autocomplete: 'off' });
+  const swatches = h('div.picker-colors', { role: 'radiogroup', 'aria-label': '图标颜色' });
+  const grid = h('div.icon-grid', { role: 'listbox', 'aria-label': '图标' });
   const renderColors = () => {
     swatches.replaceChildren(
       ...ICON_COLORS.map((c) =>
@@ -42,7 +46,7 @@ export function openIconPicker(anchor, current, onPick, { allowRemove = true, co
         return b;
       }),
     );
-    if (!list.length) grid.append(h('p.picker-empty', 'No icons match'));
+    if (!list.length) grid.append(h('p.picker-empty', '没有匹配的图标'));
   };
   const pick = (value) => {
     pop.close();
@@ -77,8 +81,8 @@ export function openIconPicker(anchor, current, onPick, { allowRemove = true, co
   });
   renderColors();
   renderGrid();
-  const head = h('div.picker-head', search, allowRemove && current?.name ? h('button.btn.small.ghost', { type: 'button', onclick: () => pick(null) }, 'Remove') : null);
-  const pop = new Popover({ anchor, content: h('div.icon-picker', head, colors ? swatches : null, grid), className: 'picker-pop', label: 'Choose an icon' });
+  const head = h('div.picker-head', search, allowRemove && current?.name ? h('button.btn.small.ghost', { type: 'button', onclick: () => pick(null) }, '移除') : null);
+  const pop = new Popover({ anchor, content: h('div.icon-picker', head, colors ? swatches : null, grid), className: 'picker-pop', label: '选择图标' });
   search.focus();
   return pop;
 }
@@ -94,23 +98,23 @@ export function openCoverPicker(anchor, current, { onPick, onUpload }) {
     }
   });
   const swatches = COVER_COLORS.map((c) =>
-    h('button.cover-swatch', { type: 'button', 'data-c': c, 'aria-label': `${name(c)} cover`, 'aria-pressed': String(current?.color === c), onclick: () => {
+    h('button.cover-swatch', { type: 'button', 'data-c': c, 'aria-label': `${name(c)}封面`, 'aria-pressed': String(current?.color === c), onclick: () => {
         pop.close();
         onPick({ color: c });
       } }),
   );
   const body = h(
     'div.cover-picker',
-    h('p.picker-label', 'Color'),
+    h('p.picker-label', '纯色'),
     h('div.cover-swatches', ...swatches),
-    h('p.picker-label', 'Image'),
-    h('div.cover-actions', h('button.btn.small', { type: 'button', onclick: () => file.click() }, icon('upload', 15), 'Upload an image'), current ? h('button.btn.small.ghost', { type: 'button', onclick: () => {
+    h('p.picker-label', '图片'),
+    h('div.cover-actions', h('button.btn.small', { type: 'button', onclick: () => file.click() }, icon('upload', 15), '上传图片'), current ? h('button.btn.small.ghost', { type: 'button', onclick: () => {
         pop.close();
         onPick(null);
-      } }, 'Remove cover') : null),
+      } }, '移除封面') : null),
     file,
   );
-  const pop = new Popover({ anchor, content: body, className: 'picker-pop', label: 'Choose a cover' });
+  const pop = new Popover({ anchor, content: body, className: 'picker-pop', label: '选择封面' });
   swatches[0].focus();
   return pop;
 }

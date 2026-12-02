@@ -6,7 +6,7 @@ let host = null;
 /** A short message at the bottom of the screen, optionally with an action. */
 export function toast(message, { action = null, kind = 'info', duration = 4500 } = {}) {
   if (!host || !host.isConnected) {
-    host = h('div.toasts', { role: 'region', 'aria-label': 'Notifications' });
+    host = h('div.toasts', { role: 'region', 'aria-label': '通知' });
     document.body.append(host);
   }
   const close = () => {
@@ -23,10 +23,10 @@ export function toast(message, { action = null, kind = 'info', duration = 4500 }
           close();
         } }, action.label)
       : null,
-    h('button.icon-btn.toast-close', { type: 'button', 'aria-label': 'Dismiss', onclick: close }, icon('x', 14)),
+    h('button.icon-btn.toast-close', { type: 'button', 'aria-label': '关闭', onclick: close }, icon('x', 14)),
   );
   host.append(el);
-  announce(action ? `${message}. ${action.label} is available.` : message);
+  announce(action ? `${message}。可执行：${action.label}` : message);
   let timer = setTimeout(close, action ? duration * 1.6 : duration);
   el.addEventListener('pointerenter', () => clearTimeout(timer));
   el.addEventListener('pointerleave', () => (timer = setTimeout(close, 2000)));

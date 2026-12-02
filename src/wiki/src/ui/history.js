@@ -15,7 +15,7 @@ function label(at) {
   const d = new Date(at);
   const today = new Date();
   const sameDay = d.toDateString() === today.toDateString();
-  return sameDay ? `Today, ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}` : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return sameDay ? `今天 ${d.toLocaleTimeString('zh-CN', { hour: 'numeric', minute: '2-digit' })}` : d.toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
 /** Replaces a page's blocks with a version's blocks, as one edit. */
@@ -30,13 +30,13 @@ export function restoreBlocks(doc, version) {
 
 export async function openHistory(app, space, pageId) {
   const page = getPage(space.tree, pageId);
-  const list = h('ul.history-list', { role: 'listbox', 'aria-label': 'Versions' });
-  const preview = h('div.history-preview', h('p.history-empty', 'Loading versions...'));
-  const restore = h('button.btn.primary', { type: 'button', disabled: true }, icon('rotateCcw', 15), 'Restore this version');
+  const list = h('ul.history-list', { role: 'listbox', 'aria-label': '版本列表' });
+  const preview = h('div.history-preview', h('p.history-empty', '正在加载版本...'));
+  const restore = h('button.btn.primary', { type: 'button', disabled: true }, icon('rotateCcw', 15), '恢复此版本');
   let current = null;
   let editor = null;
   const dlg = openDialog({
-    title: `History of ${displayTitle(page)}`,
+    title: `「${displayTitle(page)}」的历史记录`,
     className: 'history-dialog',
     wide: true,
     body: h('div.history', list, h('div.history-side', preview, space.canEdit ? h('div.history-actions', restore) : null)),
@@ -50,7 +50,7 @@ export async function openHistory(app, space, pageId) {
   const show = async (v, item) => {
     const mine = ++request;
     for (const li of list.children) li.setAttribute('aria-selected', String(li === item));
-    preview.replaceChildren(h('p.history-empty', 'Loading...'));
+    preview.replaceChildren(h('p.history-empty', '正在加载...'));
     restore.disabled = true;
     try {
       const state = await space.versionState(pageId, v);
@@ -64,18 +64,18 @@ export async function openHistory(app, space, pageId) {
       restore.disabled = false;
     } catch (err) {
       if (mine !== request || closed) return;
-      preview.replaceChildren(h('p.history-empty', err.message || 'This version could not be opened.'));
+      preview.replaceChildren(h('p.history-empty', err.message || '无法打开此版本。'));
       restore.disabled = true;
     }
   };
   restore.addEventListener('click', async () => {
     if (!current) return;
-    const ok = await confirmDialog({ title: 'Restore this version?', message: 'The page goes back to how it looked then. You can undo this, and the current version stays in the history.', confirm: 'Restore' });
+    const ok = await confirmDialog({ title: '恢复此版本？', message: '页面将恢复到该时间点的状态。您可以撤销此操作，当前版本也会保留在历史记录中。', confirm: '恢复' });
     if (!ok) return;
     restoreBlocks(await space.doc(pageId), current);
     dlg.close();
-    app.toast('Version restored');
-    announce('Version restored');
+    app.toast('版本已恢复');
+    announce('版本已恢复');
   });
   list.addEventListener('keydown', (e) => {
     const items = [...list.querySelectorAll('[role="option"]')];
@@ -91,11 +91,11 @@ export async function openHistory(app, space, pageId) {
   try {
     versions = await space.listVersions(pageId);
   } catch (err) {
-    preview.replaceChildren(h('p.history-empty', err.message || 'History could not be loaded.'));
+    preview.replaceChildren(h('p.history-empty', err.message || '无法加载历史记录。'));
     return;
   }
   if (!versions.length) {
-    preview.replaceChildren(h('p.history-empty', 'No earlier versions yet. A version is saved as you work, at most every few minutes.'));
+    preview.replaceChildren(h('p.history-empty', '暂无历史版本。在您编辑时，系统每隔几分钟会自动保存一个版本。'));
     return;
   }
   versions.forEach((v, i) => {
