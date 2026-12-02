@@ -50,7 +50,7 @@ export function normalizeText(s) {
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[^a-z0-9\u4e00-\u9fff\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }

@@ -39,7 +39,7 @@ async function boot() {
     await store.init();
   } catch (err) {
     console.error(err);
-    showError('无法加载您的数据', navigator.onLine ? '与您的 本地存储通信时出现问题。' : '您当前似乎处于离线状态。', () => location.reload());
+    showError('无法加载您的数据', navigator.onLine ? '与您的本地存储通信时出现问题。' : '您当前似乎处于离线状态。', () => location.reload());
     return;
   }
   // Settings win over the pre-paint localStorage value (they sync across devices).

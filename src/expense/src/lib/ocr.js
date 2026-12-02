@@ -111,7 +111,11 @@ export function normalizeOcrResult(raw, { categories = [], baseCurrency = 'USD',
       .slice(0, 25)
     : [];
   const method = PAYMENT_METHODS.find((m) => normalizeText(m) === normalizeText(data.paymentMethod))
-    || (data.paymentMethod && /card|visa|master|amex|debit|credit/i.test(String(data.paymentMethod)) ? 'Card' : null);
+    || Object.entries(PAYMENT_METHOD_LABELS).find(([, label]) => normalizeText(label) === normalizeText(data.paymentMethod))?.[0]
+    || (data.paymentMethod && /card|visa|master|amex|debit|credit|银行卡|信用卡|借记卡|银联/i.test(String(data.paymentMethod)) ? 'Card' : null)
+    || (data.paymentMethod && /微信|支付宝|云闪付|移动支付|扫码/i.test(String(data.paymentMethod)) ? 'Mobile payment' : null)
+    || (data.paymentMethod && /现金/i.test(String(data.paymentMethod)) ? 'Cash' : null)
+    || (data.paymentMethod && /转账|汇款/i.test(String(data.paymentMethod)) ? 'Bank transfer' : null);
   let confidence = Number(data.confidence);
   if (!Number.isFinite(confidence)) confidence = total !== null && date ? 0.6 : 0.3;
   confidence = Math.min(1, Math.max(0, confidence));
@@ -152,7 +156,7 @@ export async function runReceiptOcr(file, { categories, baseCurrency, model = DE
     const text = messageText(res);
     const json = extractJson(text);
     if (json) return { result: normalizeOcrResult(json, { categories, baseCurrency, now }), source: 'vision', rawText: text };
-    lastError = new Error('The model did not return structured data');
+    lastError = new Error('模型未返回结构化数据');
   } catch (err) {
     lastError = err;
   }
@@ -177,7 +181,7 @@ export async function runReceiptOcr(file, { categories, baseCurrency, model = DE
 
 function errorMessage(err) {
   const msg = err?.message || err?.error?.message || (typeof err === 'string' ? err : '');
-  if (/insufficient|credit|quota|limit/i.test(msg)) return '已达到 AI 使用限额（usage limit）。请手动添加费用，或稍后再试。';
+  if (/insufficient|credit|quota|limit/i.test(msg)) return '已达到 AI 使用限额，请手动添加费用或稍后再试。';
   if (/network|fetch|offline/i.test(msg)) return '无法连接到 AI 服务，请检查网络连接。';
   return msg ? `无法读取票据：${msg}` : '无法读取票据。';
 }

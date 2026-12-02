@@ -34,7 +34,7 @@ export function expensesView({ navigate }) {
   const catSel = pillSelect('分类', [['', '全部分类'], ...store.categories.map((c) => [c.id, c.name])], '', (v) => { state.category = v; renderList(); });
   const monthSel = el('div.select-wrap');
   const selectBtn = el('button.btn.btn-ghost.btn-sm', { type: 'button', html: icon('squareCheck', 15, 2.2), onclick: () => toggleSelecting() }, '选择');
-  const exportBtn = el('button.btn.btn-ghost.btn-sm', { type: 'button', html: icon('sheet', 15, 2.2), 'aria-label': '导出 CSV', title: '将当前显示的费用导出为 CSV', onclick: exportCSV }, 'CSV');
+  const exportBtn = el('button.btn.btn-ghost.btn-sm', { type: 'button', html: icon('sheet', 15, 2.2), 'aria-label': '导出表格', title: '将当前显示的费用导出为表格', onclick: exportCSV }, '导出表格');
 
   const summary = el('p.page-sub', { id: 'exp-summary' });
   const listWrap = el('div', { 'aria-live': 'polite', 'aria-busy': 'true' }, skeletonList(6));

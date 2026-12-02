@@ -277,7 +277,7 @@ export class Store extends EventTarget {
 
   async updateExpense(id, patch) {
     const current = this.getExpense(id) || (await this.loadAll(), this.getExpense(id));
-    if (!current) throw new Error('Expense not found');
+    if (!current) throw new Error('未找到该笔费用');
     const fromKey = monthKey(current.date);
     const toKey = monthKey(patch.date || current.date);
     let next = null;
@@ -297,7 +297,7 @@ export class Store extends EventTarget {
       });
       await this._mutateMonth(toKey, (list) => [next, ...list]);
     }
-    if (!next) throw new Error('Expense not found');
+    if (!next) throw new Error('未找到该笔费用');
     this.emit('expenses', { id });
     return next;
   }
@@ -359,8 +359,8 @@ export class Store extends EventTarget {
 
   async transitionReport(id, to) {
     const r = this.report(id);
-    if (!r) throw new Error('Report not found');
-    if (!canTransition(r.status, to)) throw new Error(`Cannot move a ${r.status} report to ${to}`);
+    if (!r) throw new Error('未找到该报销单');
+    if (!canTransition(r.status, to)) throw new Error('无法将当前状态的报销单变更为目标状态');
     this.reports = this.reports.map((x) => (x.id === id ? applyTransition(x, to) : x));
     await this._saveReports();
     return this.report(id);
@@ -430,10 +430,10 @@ export class Store extends EventTarget {
   async matchLine(lineId, expenseId) {
     const lines = await this.loadStatements();
     const line = lines.find((l) => l.id === lineId);
-    if (!line) throw new Error('Statement line not found');
+    if (!line) throw new Error('未找到该账单记录');
     if (line.matchedExpenseId && line.matchedExpenseId !== expenseId) await this.unmatchLine(lineId);
     const exp = this.getExpense(expenseId) || (await this.loadAll(), this.getExpense(expenseId));
-    if (!exp) throw new Error('Expense not found');
+    if (!exp) throw new Error('未找到该笔费用');
     if (exp.statementLineId && exp.statementLineId !== lineId) {
       await this._detachLine(exp.statementLineId);
     }
@@ -496,7 +496,7 @@ export class Store extends EventTarget {
    * not in the dataset are deleted so nothing lingers.
    */
   async importAll(data) {
-    if (!data || data.app !== 'expenses') throw new Error('Not an Expenses export');
+    if (!data || data.app !== 'expenses') throw new Error('不是有效的费用报销备份文件');
     const months = Object.keys(data.expenses || {}).sort().reverse();
     const stale = this.months.filter((k) => !months.includes(k));
     this.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };

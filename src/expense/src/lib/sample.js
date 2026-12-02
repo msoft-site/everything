@@ -8,16 +8,18 @@
 import { uid } from './util.js';
 import { toISO, monthKey } from './dates.js';
 import { EXPORT_VERSION, DEFAULT_CATEGORIES } from './store.js';
+import { PAYMENT_METHOD_LABELS } from './ocr.js';
+import { formatMoney } from './money.js';
 
 const MERCHANTS = {
-  meals: [['Blue Fern Cafe', 14.6], ['Nori Kitchen', 38.2], ['Corner Deli', 11.9], ['The Grain House', 52.4]],
-  travel: [['Skyline Air', 412], ['Northline Rail', 86.5]],
-  lodging: [['Harbor View Hotel', 289]],
-  transport: [['City Cabs', 23.4], ['Metro Rideshare', 17.8], ['Airport Express', 32]],
-  office: [['Paper & Pen Supply', 46.3], ['PrintWorks', 22.5]],
-  software: [['Cloudnote Pro', 12], ['Designly', 29]],
-  entertainment: [['Riverside Bistro', 148.7]],
-  other: [['Postal Service', 9.4]],
+  meals: [['青蕨咖啡馆', 38.6], ['海苔轻食餐厅', 68.2], ['街角简餐社', 32.9], ['稻香家宴馆', 152.4]],
+  travel: [['天际航空', 1412], ['北线高铁出行', 386.5]],
+  lodging: [['海湾悦景酒店', 589]],
+  transport: [['城市出租车', 43.4], ['都市网约车', 27.8], ['机场快线', 52]],
+  office: [['晨光文具办公', 96.3], ['印捷图文快印', 42.5]],
+  software: [['云笔记专业版', 68], ['灵境设计会员', 129]],
+  entertainment: [['江畔私房菜', 548.7]],
+  other: [['顺丰同城速递', 24]],
 };
 
 function pick(list, i) { return list[i % list.length]; }
@@ -67,7 +69,7 @@ export function sampleDataset(store, { now = new Date() } = {}) {
     if (reconcile && method === 'Card') {
       const line = {
         id: uid(), batchId, source: '公司信用卡账单', date: toISO(new Date(y, m - 1, Math.min(d + 1, daysIn))),
-        description: `${merchant.toUpperCase()} ${['NYC', 'SFO', 'AUS', 'CHI'][n % 4]}`, amount, currency: cur,
+        description: `${merchant}（${['北京', '上海', '深圳', '杭州'][n % 4]}）`, amount, currency: cur,
         matchedExpenseId: exp.id, importedAt: ts(thisMonth, 3),
       };
       exp.reconciled = true;
@@ -112,13 +114,13 @@ export function sampleDataset(store, { now = new Date() } = {}) {
   // expense at all (a card charge nobody filed yet).
   const loose = expenses[thisMonth].filter((e) => !e.reconciled);
   if (loose[0]) {
-    statements.push({ id: uid(), batchId, source: '公司信用卡账单', date: loose[0].date, description: `${loose[0].merchant.toUpperCase()} POS`, amount: loose[0].amount, currency: cur, matchedExpenseId: null, importedAt: ts(thisMonth, 3) });
+    statements.push({ id: uid(), batchId, source: '公司信用卡账单', date: loose[0].date, description: `${loose[0].merchant} 刷卡消费`, amount: loose[0].amount, currency: cur, matchedExpenseId: null, importedAt: ts(thisMonth, 3) });
   }
   if (loose[1]) {
     const [y, m, d] = loose[1].date.split('-').map(Number);
-    statements.push({ id: uid(), batchId, source: '公司信用卡账单', date: toISO(new Date(y, m - 1, d + 1)), description: `${loose[1].merchant.toUpperCase()} #4471`, amount: loose[1].amount, currency: cur, matchedExpenseId: null, importedAt: ts(thisMonth, 3) });
+    statements.push({ id: uid(), batchId, source: '公司信用卡账单', date: toISO(new Date(y, m - 1, d + 1)), description: `${loose[1].merchant} 尾号4471`, amount: loose[1].amount, currency: cur, matchedExpenseId: null, importedAt: ts(thisMonth, 3) });
   }
-  statements.push({ id: uid(), batchId, source: '公司信用卡账单', date: toISO(new Date(now.getFullYear(), now.getMonth(), Math.max(1, now.getDate() - 2))), description: 'PARKING GARAGE 22', amount: 18, currency: cur, matchedExpenseId: null, importedAt: ts(thisMonth, 3) });
+  statements.push({ id: uid(), batchId, source: '公司信用卡账单', date: toISO(new Date(now.getFullYear(), now.getMonth(), Math.max(1, now.getDate() - 2))), description: '中心大厦地下停车场', amount: 18, currency: cur, matchedExpenseId: null, importedAt: ts(thisMonth, 3) });
 
   // Month files are newest-first, like the store writes them.
   for (const key of Object.keys(expenses)) expenses[key].sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -164,10 +166,10 @@ export function renderSampleReceipt(expense, categoryName = '') {
   ctx.fillStyle = '#1c1c1a';
   ctx.textAlign = 'center';
   ctx.font = '600 34px ui-monospace, Menlo, monospace';
-  ctx.fillText(expense.merchant.toUpperCase(), 320, 110);
+  ctx.fillText(expense.merchant, 320, 110);
   ctx.font = '22px ui-monospace, Menlo, monospace';
   ctx.fillStyle = '#5a5955';
-  ctx.fillText('118 Market Street', 320, 150);
+  ctx.fillText('上海市静安区南京西路 118 号', 320, 150);
   ctx.fillText(expense.date, 320, 184);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#1c1c1a';
@@ -186,11 +188,11 @@ export function renderSampleReceipt(expense, categoryName = '') {
   ctx.font = '600 30px ui-monospace, Menlo, monospace';
   ctx.fillText('合计', 80, y);
   ctx.textAlign = 'right';
-  ctx.fillText(`${expense.currency} ${expense.amount.toFixed(2)}`, 560, y);
+  ctx.fillText(formatMoney(expense.amount, expense.currency), 560, y);
   ctx.textAlign = 'center';
   ctx.font = '20px ui-monospace, Menlo, monospace';
   ctx.fillStyle = '#5a5955';
-  ctx.fillText(`尾号 4471 (${expense.paymentMethod || 'Card'})`, 320, y + 70);
+  ctx.fillText(`尾号 4471（${PAYMENT_METHOD_LABELS[expense.paymentMethod] || expense.paymentMethod || '银行卡'}）`, 320, y + 70);
   ctx.fillText('感谢您的光临', 320, y + 130);
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png'));
 }

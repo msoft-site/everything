@@ -64,11 +64,11 @@ export function parseCSV(text, { delimiter } = {}) {
   return rows;
 }
 
-const DATE_HEADERS = ['date', 'transaction date', 'posted', 'posting date', 'trans date', 'booking date', 'value date', 'datum', 'fecha'];
-const DESC_HEADERS = ['description', 'memo', 'merchant', 'payee', 'name', 'details', 'narrative', 'transaction', 'reference', 'beschreibung', 'concepto'];
-const AMOUNT_HEADERS = ['amount', 'value', 'transaction amount', 'sum', 'betrag', 'importe', 'total'];
-const DEBIT_HEADERS = ['debit', 'withdrawal', 'money out', 'paid out', 'charge', 'outflow', 'expense'];
-const CREDIT_HEADERS = ['credit', 'deposit', 'money in', 'paid in', 'inflow', 'income'];
+const DATE_HEADERS = ['date', 'transaction date', 'posted', 'posting date', 'trans date', 'booking date', 'value date', 'datum', 'fecha', '日期', '交易日期', '记账日期', '入账日期'];
+const DESC_HEADERS = ['description', 'memo', 'merchant', 'payee', 'name', 'details', 'narrative', 'transaction', 'reference', 'beschreibung', 'concepto', '摘要', '说明', '商户', '商家', '交易说明', '交易对手', '备注'];
+const AMOUNT_HEADERS = ['amount', 'value', 'transaction amount', 'sum', 'betrag', 'importe', 'total', '金额', '交易金额', '发生额'];
+const DEBIT_HEADERS = ['debit', 'withdrawal', 'money out', 'paid out', 'charge', 'outflow', 'expense', '支出', '借方', '消费', '转出'];
+const CREDIT_HEADERS = ['credit', 'deposit', 'money in', 'paid in', 'inflow', 'income', '收入', '贷方', '存入', '转入'];
 
 function headerIndex(headers, names) {
   const norm = headers.map((h) => normalizeText(h));
@@ -91,7 +91,7 @@ function headerIndex(headers, names) {
 export function detectStatementColumns(rows) {
   if (!rows.length) return null;
   const first = rows[0];
-  const looksHeader = first.every((f) => !isNumericish(f)) && first.some((f) => /[a-z]/i.test(f));
+  const looksHeader = first.every((f) => !isNumericish(f)) && first.some((f) => /[a-z\u4e00-\u9fff]/i.test(f));
   const headers = looksHeader ? first : first.map((_, i) => `col${i + 1}`);
   const body = looksHeader ? rows.slice(1) : rows;
   const sample = body.slice(0, 40);
@@ -127,7 +127,7 @@ export function detectStatementColumns(rows) {
       if (i === dateCol || i === amountCol || i === debitCol || i === creditCol) continue;
       const lengths = sample.map((r) => (r[i] || '').length);
       const avg = lengths.reduce((a, b) => a + b, 0) / Math.max(1, lengths.length);
-      const s = avg * score(i, (v) => /[a-z]/i.test(v));
+      const s = avg * score(i, (v) => /[a-z\u4e00-\u9fff]/i.test(v));
       if (s > best) { best = s; descCol = i; }
     }
   }

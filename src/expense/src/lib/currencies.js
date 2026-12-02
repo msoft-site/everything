@@ -26,7 +26,6 @@ export const CURRENCIES = [
   { code: 'SAR', name: '沙特里亚尔' },
   { code: 'ILS', name: '以色列新谢克尔' },
   { code: 'SGD', name: '新加坡元' },
-  { code: 'HKD', name: '港元' },
   { code: 'KRW', name: '韩元' },
   { code: 'THB', name: '泰铢' },
   { code: 'IDR', name: '印尼盾' },

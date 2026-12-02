@@ -22,7 +22,7 @@ function reportsList({ navigate }) {
   const listWrap = el('div', { 'aria-busy': 'true' }, skeletonList(3));
   const seg = el('div.segmented', { role: 'group', 'aria-label': '筛选报销单' },
     ['open', 'reimbursed', 'all'].map((f) => el('button', {
-      type: 'button', 'aria-pressed': f === filter,
+      type: 'button', 'aria-pressed': String(f === filter),
       onclick: (e) => { filter = f; for (const b of seg.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); render(); },
     }, f === 'open' ? '进行中' : f === 'reimbursed' ? '已报销' : '全部')));
 
@@ -113,8 +113,8 @@ function reportDetail({ navigate, id }) {
       report.status === 'submitted' && el('button.btn.btn-ghost', { type: 'button', html: icon('undo', 16, 2.2), onclick: async () => { await store.transitionReport(id, 'draft').catch(() => toast('无法撤回', { icon: 'wifiOff' })); toast('报销单已退回草稿状态'); } }, '撤回'),
       el('button.btn.btn-outline', { type: 'button', html: icon('sheet', 16, 2.2), onclick: () => {
         if (!expenses.length) { toast('没有可导出的数据', { icon: 'info' }); return; }
-        downloadBlob(new Blob([expensesToCSV(expenses, { categories: store.categories, reports: store.reports })], { type: 'text/csv;charset=utf-8' }), `${report.title.replace(/[^\w-]+/g, '-')}.csv`);
-      } }, 'CSV'),
+        downloadBlob(new Blob([expensesToCSV(expenses, { categories: store.categories, reports: store.reports })], { type: 'text/csv;charset=utf-8' }), `${report.title.replace(/[^\w\u4e00-\u9fff-]+/g, '-')}.csv`);
+      } }, '导出表格'),
       el('button.btn.btn-outline', { type: 'button', html: icon('printer', 16, 2.2), onclick: () => window.print() }, '打印'),
       el('button.icon-btn', { type: 'button', html: icon('pencil', 18, 2), 'aria-label': '编辑报销单', title: '编辑', onclick: () => openReportForm({ report }) }),
       el('button.icon-btn.danger', { type: 'button', html: icon('trash', 18, 2), 'aria-label': '删除报销单', title: '删除', onclick: async () => {
@@ -148,7 +148,7 @@ function reportDetail({ navigate, id }) {
           fact('circleCheck', `${t.reconciled}/${t.count}`, '已对账'),
           fact('layers', String(t.count), '笔费用')),
         timeline),
-      !editable && el('div.banner', {}, el('span', { html: icon('info', 15, 2.2) }), el('span.grow', {}, '此报销单已提交。如需添加或移除费用，请先将其撤回。')),
+      ...(!editable ? [el('div.banner', {}, el('span', { html: icon('info', 15, 2.2) }), el('span.grow', {}, report.status === 'submitted' ? '此报销单已提交。如需添加或移除费用，请先将其撤回。' : '此报销单已锁定，无法修改费用明细。'))] : []),
       el('div.card', {},
         sectionHead('费用明细', editable && el('button.btn.btn-outline.btn-sm', { type: 'button', html: icon('plus', 14, 2.2), onclick: () => openAddExpenses(report, all) }, '添加费用')),
         expenses.length

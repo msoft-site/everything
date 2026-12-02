@@ -13,10 +13,10 @@ export function authView({ onSignedIn }) {
         onSignedIn();
       } catch {
         cta.disabled = false;
-        cta.textContent = '使用 Puter 继续';
+        cta.textContent = '进入本地工作区';
       }
     },
-  }, '使用 Puter 继续');
+  }, '进入本地工作区');
 
   return el('div.auth-view', {},
     el('div.auth-card', {},
@@ -27,11 +27,10 @@ export function authView({ onSignedIn }) {
         feature('scan', 'AI 智能识别票据', '自动读取商家、日期、总额、税额与分类，核对确认即可保存。'),
         feature('folder', '费用报销单', '将多笔费用归集到报销单，全程跟踪草稿、已提交、已批准与已报销状态。'),
         feature('scale', '账单对账', '导入信用卡或银行账单，自动将每条账单记录与费用匹配。'),
-        feature('cloud', '您的数据，您的云端', '所有数据均保存在您自己的 本地账户中，绝不外传。')
+        feature('cloud', '您的数据，本地安全存储', '所有数据均保存在您自己的本地账户中，绝不外传。')
       ),
       cta,
-      el('p.auth-note', {}, '免费 · 无广告 · 由 ',
-        el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'), ' 提供支持')
+      el('p.auth-note', {}, '免费 · 无广告 · 本地私密运行')
     )
   );
 

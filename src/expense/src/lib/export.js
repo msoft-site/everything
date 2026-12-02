@@ -1,5 +1,6 @@
 import { toCSV } from './csv.js';
 import { STATUS_LABEL } from './reports.js';
+import { PAYMENT_METHOD_LABELS } from './ocr.js';
 
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -20,7 +21,7 @@ export function expensesToRows(expenses, { categories = [], reports = [] } = {})
   const rows = expenses.map((e) => {
     const r = rep(e.reportId);
     return [
-      e.date, e.merchant, e.amount.toFixed(2), e.currency, cat(e.categoryId), e.paymentMethod || '',
+      e.date, e.merchant, e.amount.toFixed(2), e.currency, cat(e.categoryId), PAYMENT_METHOD_LABELS[e.paymentMethod] || e.paymentMethod || '',
       r?.title || '', r ? STATUS_LABEL[r.status] : '', e.reconciled ? '是' : '否', e.receiptPath ? '是' : '否', e.notes || '',
     ];
   });

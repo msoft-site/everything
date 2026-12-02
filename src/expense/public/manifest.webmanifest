@@ -1,7 +1,7 @@
 {
-  "name": "Expenses",
-  "short_name": "Expenses",
-  "description": "Receipt capture with AI OCR, expense reports, and reconciliation. Private, fast, on every device.",
+  "name": "费用报销",
+  "short_name": "费用报销",
+  "description": "AI 智能识别票据、费用报销单管理与账单对账。私密、快捷，跨设备可用。",
   "id": "expenses-puter",
   "start_url": "./",
   "scope": "./",
@@ -17,8 +17,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Capture receipt",
-      "short_name": "Capture",
+      "name": "采集票据",
+      "short_name": "采集",
       "url": "./#/expenses?capture=1",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
     }

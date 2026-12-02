@@ -38,7 +38,7 @@ export function settingsView() {
     const theme = currentTheme();
     const themeSeg = el('div.segmented.block', { role: 'radiogroup', 'aria-label': '外观主题' },
       [['system', '跟随系统', 'monitor'], ['light', '明亮', 'sun'], ['dark', '暗黑', 'moon']].map(([v, label, ic]) =>
-        el('button', { type: 'button', role: 'radio', 'aria-checked': theme === v, html: icon(ic, 15, 2), onclick: () => { applyTheme(v); store.updateSettings({ theme: v }).catch(() => {}); render(); } }, label)));
+        el('button', { type: 'button', role: 'radio', 'aria-checked': String(theme === v), html: icon(ic, 15, 2), onclick: () => { applyTheme(v); store.updateSettings({ theme: v }).catch(() => {}); render(); } }, label)));
 
     content.append(
       el('h2.section-title', {}, '外观风格'),
@@ -62,7 +62,7 @@ export function settingsView() {
           switchEl(s.autoOcr, (v) => store.updateSettings({ autoOcr: v }).then(render))),
         el('div.settings-row', {},
           el('div.grow', {}, el('div.title', {}, '视觉识别模型'), el('div.sub', {}, '内置多模态视觉模型，留空则默认使用系统推荐模型')),
-          el('input.input', { type: 'text', value: s.ocrModel === DEFAULT_OCR_MODEL ? '' : s.ocrModel, placeholder: DEFAULT_OCR_MODEL, 'aria-label': '视觉识别模型', style: { maxWidth: '220px' },
+          el('input.input', { type: 'text', value: s.ocrModel === DEFAULT_OCR_MODEL ? '' : s.ocrModel, placeholder: '留空使用默认推荐模型', 'aria-label': '视觉识别模型', style: { maxWidth: '220px' },
             onchange: (e) => store.updateSettings({ ocrModel: e.target.value.trim() || DEFAULT_OCR_MODEL }).then(() => toast('模型设置已保存')).catch(() => toast('无法保存设置', { icon: 'wifiOff' })) }))),
 
       el('h2.section-title', {}, '数据备份与迁移'),
@@ -86,7 +86,7 @@ export function settingsView() {
       el('h2.section-title', {}, '当前账户'),
       el('div.settings-list', {},
         el('div.settings-row', {}, el('span.user-avatar', { 'aria-hidden': 'true' }, (store.user?.username || '管').charAt(0).toUpperCase()),
-          el('div.grow', {}, el('div.title', {}, store.user?.username || '本地管理员'), el('div.sub', {}, store.user?.email || '已连接本地运行环境')),
+          el('div.grow', {}, el('div.title', {}, store.user?.username || '本地管理员'), el('div.sub', {}, (store.user?.email && !store.user.email.endsWith('.local')) ? store.user.email : '已连接本地运行环境')),
           canSignOut() && el('button.btn.btn-outline.btn-sm', { type: 'button', html: icon('logout', 14, 2.2), onclick: confirmSignOut }, '退出登录'))),
 
       el('p.small.muted', { style: { textAlign: 'center', margin: '8px 0 24px' } }, '费用报销所有数据均存储在本地隔离空间中，100% 独立安全运作。')
@@ -122,7 +122,7 @@ export function settingsView() {
       append(list, store.categories.map((c) => el('div.list-row.static', {},
         catDot(c),
         el('div.grow', {}, el('div.title', {}, c.name)),
-        el('button.icon-btn', { type: 'button', html: icon('pencil', 17, 2), 'aria-label': `编辑 ${c.name}`, onclick: () => openCategoryForm(c, draw) }),
+        el('button.icon-btn', { type: 'button', html: icon('pencil', 17, 2), 'aria-label': `编辑 ${c.name}`, onclick: () => openCategoryForm(c, () => { draw(); render(); }) }),
         el('button.icon-btn.danger', { type: 'button', html: icon('trash', 17, 2), 'aria-label': `删除 ${c.name}`, onclick: async () => {
           if (store.categories.length <= 1) { toast('请至少保留一个支出分类', { icon: 'info' }); return; }
           const ok = await confirmDialog({ title: `删除分类 “${c.name}”？`, message: '此分类下的支出记录将转为未分类状态。', confirmLabel: '删除分类' });
@@ -134,6 +134,14 @@ export function settingsView() {
     openModal({ title: '支出分类管理', content: el('div', {}, list, el('div.row.end', {}, el('button.btn.btn-primary', { type: 'button', html: icon('plus', 15, 2.2), onclick: () => openCategoryForm(null, () => { draw(); render(); }) }, '新建分类'))) });
   }
 
+  const CATEGORY_ICON_LABELS = {
+    utensils: '餐饮', coffee: '咖啡', wine: '招待', plane: '航班', train: '高铁', bus: '公交', car: '出行',
+    fuel: '加油', bed: '住宿', hotel: '酒店', paperclip: '办公', laptop: '软件', phone: '通讯', wifi: '网络',
+    'shopping-bag': '采购', gift: '礼品', briefcase: '商务', ticket: '票务', 'book-open': '培训',
+    stethoscope: '医疗', dumbbell: '健身', music: '文娱', shirt: '服饰', building: '场地', landmark: '税费',
+    'credit-card': '刷卡', banknote: '现金', tag: '标签',
+  };
+
   function openCategoryForm(cat, done) {
     let iconName = cat?.icon || 'tag';
     let slot = cat?.slot || ((store.categories.length % 8) + 1);
@@ -142,8 +150,8 @@ export function settingsView() {
     const colorRow = el('div.swatches', { role: 'radiogroup', 'aria-label': '标签颜色' });
     const drawPickers = () => {
       clear(iconGrid); clear(colorRow);
-      append(iconGrid, CATEGORY_ICON_CHOICES.map((n) => el('button.icon-pick', { type: 'button', role: 'radio', 'aria-checked': n === iconName, 'aria-label': n, html: icon(n, 18, 1.9), onclick: () => { iconName = n; drawPickers(); } })));
-      append(colorRow, Array.from({ length: 8 }, (_, i) => i + 1).map((n) => el('button.swatch', { type: 'button', role: 'radio', 'aria-checked': n === slot, 'aria-label': `颜色 ${n}`, style: { background: catColor({ slot: n }) }, onclick: () => { slot = n; drawPickers(); } })));
+      append(iconGrid, CATEGORY_ICON_CHOICES.map((n) => el('button.icon-pick', { type: 'button', role: 'radio', 'aria-checked': String(n === iconName), 'aria-label': CATEGORY_ICON_LABELS[n] || '图标', title: CATEGORY_ICON_LABELS[n] || '图标', html: icon(n, 18, 1.9), onclick: () => { iconName = n; drawPickers(); } })));
+      append(colorRow, Array.from({ length: 8 }, (_, i) => i + 1).map((n) => el('button.swatch', { type: 'button', role: 'radio', 'aria-checked': String(n === slot), 'aria-label': `颜色 ${n}`, style: { background: catColor({ slot: n }) }, onclick: () => { slot = n; drawPickers(); } })));
     };
     drawPickers();
     const form = el('form', { onsubmit: async (e) => {

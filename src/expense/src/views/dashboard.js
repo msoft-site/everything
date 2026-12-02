@@ -152,7 +152,7 @@ function categoryCard(list, base) {
           el('span.muted.small.num', {}, `${Math.round((amt / total) * 100)}%`)),
         el('div.bar-track', { role: 'img', 'aria-label': `${cat?.name || '未分类'}：${formatMoney(amt, base)}` },
           el('span.bar-fill', { style: { width: `${Math.max(2, (amt / max) * 100)}%`, background: catColor(cat) } }))
-      ))) : el('p.muted.small', {}, `本月暂无 ${base} 支出记录`)
+      ))) : el('p.muted.small', {}, '本月暂无本位币支出记录')
   );
 }
 

@@ -8,13 +8,13 @@ export function formatMoney(amount, currency = 'USD', { compact = false, signed 
   let fmt = fmtCache.get(key);
   if (!fmt) {
     try {
-      fmt = new Intl.NumberFormat(undefined, {
+      fmt = new Intl.NumberFormat('zh-CN', {
         style: 'currency', currency,
         notation: compact ? 'compact' : 'standard',
         maximumFractionDigits: compact ? 1 : 2,
       });
     } catch {
-      fmt = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      fmt = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       fmt = { format: (v) => `${currency} ${fmt.format(v)}` };
     }
     fmtCache.set(key, fmt);
