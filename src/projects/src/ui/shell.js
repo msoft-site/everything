@@ -62,7 +62,7 @@ export function mountShell(appRoot) {
         // Stale task link (deleted, or another account's id): drop the task
         // from the route and stay on the view, like the project guard above.
         sheet = null;
-        toast('That task no longer exists', { icon: 'listTodo' });
+        toast('该任务已不存在', { icon: 'listTodo' });
         location.replace(projectHash(route.id, route.tab));
         return;
       }
@@ -131,16 +131,16 @@ export function mountShell(appRoot) {
      the app keeps working — and so is getting it back. */
   store.addEventListener('connection', (e) => {
     if (e.detail.offline) {
-      toast('Offline. Changes are kept on this device until you are back', {
+      toast('当前处于离线状态，更改将暂存于本设备，恢复联网后自动同步', {
         icon: 'cloudOff', duration: 7000,
       });
     } else {
-      toast('Back online', { icon: 'cloud' });
+      toast('已恢复在线连接', { icon: 'cloud' });
     }
   });
   store.addEventListener('outbox', (e) => {
     const { sent } = e.detail;
-    if (sent) toast(`${sent} project${sent === 1 ? '' : 's'} saved to local storage`, { icon: 'cloud' });
+    if (sent) toast(`已将 ${sent} 个项目同步至本地存储`, { icon: 'cloud' });
   });
 
   // Failed writes surface once with a retry; success stays quiet.
@@ -148,10 +148,10 @@ export function mountShell(appRoot) {
   store.addEventListener('save-error', (e) => {
     if (saveErrorShown) return;
     saveErrorShown = true;
-    toast('Could not save. Check your connection', {
+    toast('保存失败，请检查网络连接', {
       icon: 'cloudOff',
       duration: 8000,
-      action: { label: 'Retry', onClick: () => { saveErrorShown = false; e.detail.retry(); } },
+      action: { label: '重试', onClick: () => { saveErrorShown = false; e.detail.retry(); } },
     });
   });
   store.addEventListener('saved', () => { saveErrorShown = false; });
@@ -162,12 +162,11 @@ export function mountShell(appRoot) {
   store.addEventListener('auto-archived', (e) => {
     const { projectId, ids } = e.detail;
     const name = store.projectEntry(projectId)?.name;
-    toast(`${ids.length} done task${ids.length === 1 ? '' : 's'} archived`
-      + (name ? ` in ${name}` : ''), {
+    toast((name ? `「${name}」中 ` : '') + `已自动归档 ${ids.length} 个已完成任务`, {
       icon: 'archive',
       duration: 9000,
       action: {
-        label: 'Undo',
+        label: '撤销',
         onClick: () => store.bulkRestoreTasks(projectId, ids, 'archive'),
       },
     });
@@ -178,10 +177,10 @@ export function mountShell(appRoot) {
   store.addEventListener('recurrence-spawned', (e) => {
     const { projectId, next, quiet } = e.detail;
     if (quiet) return;
-    toast('Repeated. The next one is on the board', {
+    toast('重复任务已生成下一次待办并添加到看板', {
       icon: 'repeat',
       duration: 6000,
-      action: { label: 'Open', onClick: () => openTaskSheet(projectId, next.id) },
+      action: { label: '打开', onClick: () => openTaskSheet(projectId, next.id) },
     });
   });
 
@@ -200,26 +199,26 @@ export function sampleBanner() {
     if (!store.settings.sampleData) return;
     wrap.append(el('div.sample-banner', {},
       el('span.sample-banner-ic', { html: icon('sparkle', 14, 2.2) }),
-      el('span.grow', {}, 'Sample data: explore freely, nothing here is yours'),
+      el('span.grow', {}, '当前为示例数据：可自由体验，不会影响你的真实项目'),
       el('button', {
         onclick: async () => {
           const ok = await confirmDialog({
-            title: 'Start fresh?',
-            message: 'The sample project is removed and you start with a clean workspace.',
-            confirmLabel: 'Wipe sample data',
+            title: '清空并重新开始？',
+            message: '示例项目将被移除，为你提供一个干净的工作区。',
+            confirmLabel: '清除示例数据',
           });
           if (!ok) return;
           try {
             await store.wipeSampleData();
           } catch (err) {
             console.error(err);
-            toast('Could not wipe. Check your connection', { icon: 'cloudOff' });
+            toast('清除失败，请检查网络连接', { icon: 'cloudOff' });
             return;
           }
           location.hash = '#/';
           openOnboarding();
         },
-      }, 'Start fresh')
+      }, '重新开始')
     ));
   }
   const onChange = (e) => {

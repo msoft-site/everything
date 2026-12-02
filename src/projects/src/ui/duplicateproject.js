@@ -21,12 +21,12 @@ export function openDuplicateProject(projectId) {
   const nameInput = el('input.input', {
     id: nameId,
     type: 'text',
-    value: `${source.name} (copy)`.slice(0, 60),
+    value: `${source.name}（副本）`.slice(0, 60),
     maxLength: 60,
     required: true,
   });
 
-  const swatches = el('div.swatch-row', { role: 'radiogroup', 'aria-label': 'Project color' });
+  const swatches = el('div.swatch-row', { role: 'radiogroup', 'aria-label': '项目颜色' });
   function renderSwatches() {
     swatches.replaceChildren(...PROJECT_COLORS.map((c) => el('button.swatch', {
       type: 'button',
@@ -45,12 +45,12 @@ export function openDuplicateProject(projectId) {
 
   const tasksBox = el('input', { type: 'checkbox', checked: true, id: 'dup-tasks' });
 
-  const submitBtn = el('button.btn.btn-primary', { type: 'submit' }, 'Duplicate');
+  const submitBtn = el('button.btn.btn-primary', { type: 'submit' }, '创建副本');
 
   const form = el('form', {
     onsubmit: async (e) => {
       e.preventDefault();
-      const name = requireValue(nameInput, 'The copy needs a name.');
+      const name = requireValue(nameInput, '请输入副本名称。');
       if (!name) return;
       submitBtn.disabled = true;
       try {
@@ -60,30 +60,30 @@ export function openDuplicateProject(projectId) {
         // Navigate before close so the dialog's history entry is consumed.
         location.replace(projectHash(doc.id));
         modal.close();
-        toast('Project duplicated', { icon: 'copy' });
+        toast('已复制项目', { icon: 'copy' });
       } catch (err) {
         console.error(err);
         submitBtn.disabled = false;
-        toast('Could not duplicate. Check your connection', { icon: 'cloudOff' });
+        toast('复制失败，请检查网络连接', { icon: 'cloudOff' });
       }
     },
   },
-    el('div.field', {}, el('label.label', { htmlFor: nameId }, 'Name'), nameInput),
-    el('div.field', {}, el('span.label', {}, 'Color'), swatches),
+    el('div.field', {}, el('label.label', { htmlFor: nameId }, '名称'), nameInput),
+    el('div.field', {}, el('span.label', {}, '颜色'), swatches),
     el('label.check-row', { for: 'dup-tasks' },
       tasksBox,
       el('span', {},
-        el('span.check-title', {}, 'Include tasks'),
-        el('span.check-sub', {}, 'Off copies only the structure: columns, labels, members, and milestones.')
+        el('span.check-title', {}, '包含任务'),
+        el('span.check-sub', {}, '关闭后仅复制项目结构：分栏、标签、成员与里程碑。')
       )
     ),
-    el('p.form-hint', {}, 'Comments and attachments are not copied.'),
+    el('p.form-hint', {}, '评论和附件不会被复制。'),
     el('div.row.row-end', {},
-      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
+      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '取消'),
       submitBtn
     )
   );
 
-  const modal = openModal({ title: 'Duplicate project', content: form, dismissOnBack: true });
+  const modal = openModal({ title: '复制项目', content: form, dismissOnBack: true });
   return modal;
 }

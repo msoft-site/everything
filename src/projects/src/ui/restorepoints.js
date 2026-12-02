@@ -23,25 +23,25 @@ export function openRestorePoints({ projectId = null } = {}) {
 
   const content = el('div', {},
     el('p.form-hint', {}, projectId
-      ? 'A copy is kept the first time this project changes on any day. '
-        + `About ${KEEP_DAILY} daily and ${KEEP_WEEKLY} weekly copies are kept.`
-      : 'A copy of each project is kept the first time it changes on any day. '
-        + 'Projects you deleted keep theirs too, so they can come back.'),
+      ? '每天首次修改此项目时会自动保留一份快照。'
+        + `系统约保留 ${KEEP_DAILY} 份每日快照与 ${KEEP_WEEKLY} 份每周快照。`
+      : '每天首次修改各项目时会自动保留一份快照。'
+        + '即使项目已被删除，其还原点仍会保留以便随时恢复。'),
     hint,
     list
   );
 
-  const modal = openModal({ title: 'Restore points', content, dismissOnBack: true });
+  const modal = openModal({ title: '还原点', content, dismissOnBack: true });
 
   function snapshotRow(row, snap) {
     const today = todayISO();
-    const name = row.entry?.name ?? 'this project';
+    const name = row.entry?.name ?? '此项目';
     return el('div.restore-row', {},
       el('span.restore-ic', { html: icon('history', 16, 2), 'aria-hidden': 'true' }),
       el('div.grow', {},
-        el('div.restore-date', {}, snap.date === today ? 'Today' : fmtLong(snap.date)),
+        el('div.restore-date', {}, snap.date === today ? '今天' : fmtLong(snap.date)),
         el('div.restore-meta', {},
-          snap.seq > 0 ? 'Extra copy from that day · ' : '',
+          snap.seq > 0 ? '当日额外副本 · ' : '',
           formatBytes(snap.size),
           snap.modified ? ` · ${relativeTime(snap.modified * 1000)}` : ''
         )
@@ -50,19 +50,18 @@ export function openRestorePoints({ projectId = null } = {}) {
         type: 'button',
         // Every row's button says "Restore"; only the date beside it says
         // which copy, so the label has to carry it.
-        'aria-label': `Restore ${name} to ${fmtLong(snap.date)}`,
+        'aria-label': `将「${name}」还原到 ${fmtLong(snap.date)}`,
         onclick: () => restore(row, snap),
-      }, 'Restore')
+      }, '还原')
     );
   }
 
   async function restore(row, snap) {
-    const name = row.entry?.name ?? 'this project';
+    const name = row.entry?.name ?? '此项目';
     const ok = await confirmDialog({
-      title: `Restore ${name} to ${fmtLong(snap.date)}?`,
-      message: 'Everything in the project goes back to that copy. The current '
-        + 'state is saved as a restore point first, so this is reversible.',
-      confirmLabel: 'Restore',
+      title: `将「${name}」还原到 ${fmtLong(snap.date)}？`,
+      message: '项目中的所有内容都将恢复到该副本的状态。当前状态会先自动保存为一个还原点，因此此操作可逆。',
+      confirmLabel: '确认还原',
       danger: false,
     });
     if (!ok) return;
@@ -72,19 +71,19 @@ export function openRestorePoints({ projectId = null } = {}) {
       // just replaced.
       clearHistory(row.id);
       modal.close();
-      toast(`${name} restored to ${fmtLong(snap.date)}`, {
+      toast(`已将「${name}」还原到 ${fmtLong(snap.date)}`, {
         icon: 'history',
         duration: 7000,
       });
       location.hash = projectHash(row.id);
     } catch (err) {
       console.error(err);
-      toast('Could not restore that copy. Check your connection', { icon: 'cloudOff' });
+      toast('无法还原该副本，请检查网络连接', { icon: 'cloudOff' });
     }
   }
 
   function projectBlock(row, only) {
-    const name = row.entry?.name ?? 'Untitled project';
+    const name = row.entry?.name ?? '未命名项目';
     // Open when there is nothing to choose between, and for a project that
     // is no longer in the sidebar — that is the one people came looking for.
     return el('details.restore-project', { open: only || !!projectId || !row.listed },
@@ -92,7 +91,7 @@ export function openRestorePoints({ projectId = null } = {}) {
         el('span.archived-chevron', { html: icon('chevDown', 15, 2), 'aria-hidden': 'true' }),
         el('span.dot', { style: { background: row.entry?.color || 'var(--ink-3)' }, 'aria-hidden': 'true' }),
         el('span.grow', {}, name),
-        !row.listed && el('span.nav-tag.muted', {}, 'deleted'),
+        !row.listed && el('span.nav-tag.muted', {}, '已删除'),
         el('span.restore-count', {}, `${row.snapshots.length}`)
       ),
       el('div.restore-rows', {}, row.snapshots.map((s) => snapshotRow(row, s)))
@@ -120,14 +119,13 @@ export function openRestorePoints({ projectId = null } = {}) {
       hint.textContent = '';
       list.append(emptyState({
         icon: 'history',
-        title: 'No restore points yet',
-        sub: 'The first change to a project on any day leaves one behind.',
+        title: '暂无还原点',
+        sub: '每天首次修改项目时会自动创建一个还原点。',
       }));
       return;
     }
     const total = rows.reduce((n, r) => n + r.snapshots.length, 0);
-    hint.textContent = `${total} restore point${total === 1 ? '' : 's'} across `
-      + `${rows.length} project${rows.length === 1 ? '' : 's'}.`;
+    hint.textContent = `共 ${rows.length} 个项目，${total} 个还原点。`;
     for (const row of rows) list.append(projectBlock(row, rows.length === 1));
   }
 

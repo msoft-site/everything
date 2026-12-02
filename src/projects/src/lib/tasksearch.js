@@ -21,10 +21,10 @@
 /** Where a match came from, and how a result says so. */
 export const MATCH_LABELS = {
   title: null,
-  description: 'in the description',
-  checklist: 'in a checklist item',
-  comment: 'in a comment',
-  attachment: 'in an attachment name',
+  description: '匹配描述',
+  checklist: '匹配检查项',
+  comment: '匹配评论',
+  attachment: '匹配附件名',
 };
 
 /* Order matters: the first field that matches is the one a result shows, so

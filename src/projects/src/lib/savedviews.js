@@ -27,7 +27,7 @@ const filterOf = (patch) => ({ ...emptyFilter(), ...patch });
 export const BUILT_IN_VIEWS = [
   {
     id: 'built-in:overdue',
-    name: 'Overdue',
+    name: '已逾期',
     builtIn: true,
     filter: filterOf({ due: ['overdue'] }),
     sort: { key: 'due', dir: 'asc' },
@@ -35,7 +35,7 @@ export const BUILT_IN_VIEWS = [
   },
   {
     id: 'built-in:high',
-    name: 'High priority',
+    name: '高优先级',
     builtIn: true,
     filter: filterOf({ priorities: ['urgent', 'high'] }),
     sort: { key: 'priority', dir: 'asc' },
@@ -43,7 +43,7 @@ export const BUILT_IN_VIEWS = [
   },
   {
     id: 'built-in:unscheduled',
-    name: 'Unscheduled',
+    name: '未排期',
     builtIn: true,
     filter: filterOf({ due: ['none'] }),
     sort: { key: 'board', dir: 'asc' },

@@ -16,10 +16,10 @@ import { addDays, todayISO } from './dates.js';
 import { doneColumnIds } from './board.js';
 
 export const REMINDER_OFFSETS = [
-  { value: 0, label: 'On the due date' },
-  { value: 1, label: 'A day before' },
-  { value: 2, label: 'Two days before' },
-  { value: 7, label: 'A week before' },
+  { value: 0, label: '当天' },
+  { value: 1, label: '提前 1 天' },
+  { value: 2, label: '提前 2 天' },
+  { value: 7, label: '提前 1 周' },
 ];
 
 export function hasReminder(task) {
@@ -63,8 +63,8 @@ export function collectReminders(sources, today = todayISO()) {
 export function describeReminder(task, today = todayISO()) {
   if (!hasReminder(task)) return '';
   const due = task.dueDate;
-  if (due === today) return 'due today';
-  if (due < today) return 'overdue';
-  if (due === addDays(today, 1)) return 'due tomorrow';
-  return `due ${due}`;
+  if (due === today) return '今天到期';
+  if (due < today) return '已逾期';
+  if (due === addDays(today, 1)) return '明天到期';
+  return `${due} 到期`;
 }

@@ -36,7 +36,7 @@ export function openConflictDialog(projectId) {
   if (open.has(projectId)) return null;
   open.add(projectId);
 
-  const name = store.projectEntry(projectId)?.name || 'This project';
+  const name = store.projectEntry(projectId)?.name || '此项目';
   const busy = (on, label) => {
     for (const b of content.querySelectorAll('button')) b.disabled = on;
     if (on) status.textContent = label;
@@ -45,7 +45,7 @@ export function openConflictDialog(projectId) {
   const status = el('p.form-hint', { role: 'status' });
 
   async function reload() {
-    busy(true, 'Reloading…');
+    busy(true, '正在重新加载…');
     try {
       // Leave any open task sheet first: it holds a reference into the
       // document that is about to be replaced.
@@ -57,39 +57,36 @@ export function openConflictDialog(projectId) {
       // The document this project's undo stack was aimed at is gone.
       clearHistory(projectId);
       modal.close();
-      toast('Reloaded the version from your local account', { icon: 'cloud' });
+      toast('已从云端账号重新加载最新版本', { icon: 'cloud' });
     } catch (err) {
       console.error(err);
       busy(false);
-      status.textContent = 'Could not reload. Check your connection and try again.';
+      status.textContent = '重新加载失败，请检查网络连接后重试。';
     }
   }
 
   async function keepMine() {
-    busy(true, 'Saving your copy…');
+    busy(true, '正在保存你的副本…');
     try {
       const saved = await store.forceSave(projectId);
       if (!saved) throw new Error('still conflicted');
       modal.close();
-      toast('Your copy is now the saved one', { icon: 'cloud' });
+      toast('已保留并保存你的当前版本', { icon: 'cloud' });
     } catch (err) {
       console.error(err);
       busy(false);
-      status.textContent = 'Could not save. Check your connection and try again.';
+      status.textContent = '保存失败，请检查网络连接后重试。';
     }
   }
 
   const content = el('div.conflict', {},
     el('div.conflict-lead', {},
       el('span.conflict-ic', { html: icon('cloudOff', 22, 2), 'aria-hidden': 'true' }),
-      el('p', {}, `“${name}” was saved somewhere else (another tab, or another `
-        + 'device) after this window loaded it. Nothing has been overwritten.')
+      el('p', {}, `「${name}」在当前窗口加载后，已在其他位置（如另一个标签页或设备）保存过更新。目前尚未发生任何覆盖。`)
     ),
     el('ul.conflict-list', {},
-      el('li', {}, el('strong', {}, 'Reload'), ' takes the other version. Changes made '
-        + 'in this window since it loaded are lost.'),
-      el('li', {}, el('strong', {}, 'Keep mine'), ' overwrites the other version with '
-        + 'what is in this window.')
+      el('li', {}, el('strong', {}, '重新加载'), '：拉取另一处的版本，当前窗口加载后所做的修改将丢失。'),
+      el('li', {}, el('strong', {}, '保留我的版本'), '：使用当前窗口的内容覆盖另一处的版本。')
     ),
     status,
     el('div.row.row-end', {},
@@ -97,14 +94,14 @@ export function openConflictDialog(projectId) {
         type: 'button',
         html: icon('download', 15, 2),
         onclick: () => downloadLocalCopy(projectId),
-      }, ' Download my copy'),
-      el('button.btn.btn-ghost', { type: 'button', onclick: reload }, 'Reload'),
-      el('button.btn.btn-primary', { type: 'button', onclick: keepMine }, 'Keep mine')
+      }, ' 下载本地副本'),
+      el('button.btn.btn-ghost', { type: 'button', onclick: reload }, '重新加载'),
+      el('button.btn.btn-primary', { type: 'button', onclick: keepMine }, '保留我的版本')
     )
   );
 
   const modal = openModal({
-    title: 'Changed somewhere else',
+    title: '检测到版本冲突',
     content,
     onClose: () => open.delete(projectId),
   });

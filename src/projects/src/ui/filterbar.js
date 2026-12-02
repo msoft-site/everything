@@ -39,8 +39,8 @@ export function filterBar({ projectId, doc, onChange }) {
   const input = el('input.filter-input', {
     type: 'search',
     value: filter.text,
-    placeholder: 'Filter by title',
-    'aria-label': 'Filter tasks by title',
+    placeholder: '按标题筛选',
+    'aria-label': '按标题筛选任务',
     oninput: debounce(() => {
       filter.text = input.value;
       onChange();
@@ -70,9 +70,9 @@ export function filterBar({ projectId, doc, onChange }) {
   const clearBtn = el('button.btn.btn-ghost.btn-sm.filter-reset', {
     type: 'button',
     onclick: () => clearAll({ focus: true }),
-  }, 'Clear');
+  }, '清除');
 
-  const root = el('div.filterbar', { role: 'search', 'aria-label': 'Filter tasks' },
+  const root = el('div.filterbar', { role: 'search', 'aria-label': '筛选任务' },
     el('div.filter-search', {},
       el('span.filter-search-ic', { html: icon('search', 15, 2), 'aria-hidden': 'true' }),
       input
@@ -131,7 +131,7 @@ export function filterBar({ projectId, doc, onChange }) {
       count.textContent = n ? String(n) : '';
       count.hidden = !n;
       btn.classList.toggle('on', n > 0);
-      btn.setAttribute('aria-label', n ? `${label}: ${n} selected` : label);
+      btn.setAttribute('aria-label', n ? `${label}：已选 ${n} 项` : label);
       btn.disabled = !options.length;
       if (options.length) btn.removeAttribute('title');
       // Built from the chip's own name this read "No label in this project
@@ -149,27 +149,27 @@ export function filterBar({ projectId, doc, onChange }) {
 
   const facets = [
     facetChip({
-      label: 'Label',
-      emptyTitle: 'No labels in this project yet',
+      label: '标签',
+      emptyTitle: '此项目暂无标签',
       values: () => doc()?.labels ?? [],
       selected: () => filter.labelIds,
       labelOf: (l) => l.name,
       prefixOf: (l) => el('span.dot', { style: { background: l.color }, 'aria-hidden': 'true' }),
     }),
     facetChip({
-      label: 'Assignee',
-      emptyTitle: 'No members in this project yet',
+      label: '负责人',
+      emptyTitle: '此项目暂无成员',
       values: () => doc()?.members ?? [],
       selected: () => filter.assigneeIds,
       labelOf: (m) => m.name,
       prefixOf: (m) => avatar(m, 18),
     }),
     facetChip({
-      label: 'Priority',
+      label: '优先级',
       // Both of these come from constants, so they never empty out — the
       // message is here so the option is never the one that is missing.
-      emptyTitle: 'No priorities to filter by',
-      values: () => [...PRIORITIES, { value: null, label: 'No priority' }],
+      emptyTitle: '暂无可筛选的优先级',
+      values: () => [...PRIORITIES, { value: null, label: '无优先级' }],
       selected: () => filter.priorities,
       labelOf: (p) => p.label,
       prefixOf: (p) => (p.value
@@ -177,8 +177,8 @@ export function filterBar({ projectId, doc, onChange }) {
         : null),
     }),
     facetChip({
-      label: 'Due',
-      emptyTitle: 'No due ranges to filter by',
+      label: '截止时间',
+      emptyTitle: '暂无可筛选的截止时间范围',
       values: () => DUE_FILTERS,
       selected: () => filter.due,
       labelOf: (o) => o.label,
@@ -207,7 +207,7 @@ export function filterBar({ projectId, doc, onChange }) {
     /** Called by the host after it renders, with the visible/total counts. */
     update({ shown, total }) {
       summary.textContent = activeFacets(filter)
-        ? `${shown} of ${total} ${total === 1 ? 'task' : 'tasks'}`
+        ? `显示 ${shown} / ${total} 个任务`
         : '';
       renderChips();
     },

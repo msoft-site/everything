@@ -29,7 +29,7 @@ import { dueBadge, priorityBadge } from './bits.js';
 const MAX_TASKS = 8;
 const MAX_ROWS = 40;
 
-const GROUPS = ['Actions', 'Go to', 'Projects', 'Tasks'];
+const GROUPS = ['操作', '前往', '项目', '任务'];
 
 const THEMES = ['light', 'dark', 'system'];
 
@@ -44,8 +44,8 @@ export function openCommandPalette() {
 
   const input = el('input.input.palette-input', {
     type: 'text',
-    placeholder: 'Search projects, views, actions, and tasks…',
-    'aria-label': 'Command palette',
+    placeholder: '搜索项目、视图、操作或任务…',
+    'aria-label': '命令面板',
     autocomplete: 'off',
     role: 'combobox',
     'aria-expanded': 'true',
@@ -55,7 +55,7 @@ export function openCommandPalette() {
     onkeydown: onKey,
   });
 
-  const list = el('div.palette-list', { id: 'palette-list', role: 'listbox', 'aria-label': 'Results' });
+  const list = el('div.palette-list', { id: 'palette-list', role: 'listbox', 'aria-label': '搜索结果' });
   const hint = el('p.form-hint.palette-hint');
 
   const content = el('div.palette', {},
@@ -72,21 +72,21 @@ export function openCommandPalette() {
   function actions() {
     const items = [
       {
-        label: 'Quick add a task', icon: 'circlePlus', keywords: 'new task create',
+        label: '快速添加任务', icon: 'circlePlus', keywords: '新建 任务 添加 new task create',
         run: () => openQuickAdd({ projectId }),
       },
       {
-        label: 'New project', icon: 'plus', keywords: 'create',
+        label: '新建项目', icon: 'plus', keywords: '创建 项目 create project',
         run: () => openProjectForm({}),
       },
       {
-        label: 'Find a task', icon: 'search', keywords: 'search',
+        label: '查找任务', icon: 'search', keywords: '搜索 查找 search find',
         run: () => openTaskSearch(),
       },
     ];
     if (projectId) {
       items.push({
-        label: 'Members and labels', icon: 'users', keywords: 'assignee label',
+        label: '成员与标签', icon: 'users', keywords: '成员 负责人 标签 assignee label',
         run: () => openMembersLabels(projectId),
       });
       /* Undo is a keyboard binding people have to be told about; naming what
@@ -94,17 +94,17 @@ export function openCommandPalette() {
       const undoable = undoLabelFor(projectId);
       const redoable = redoLabelFor(projectId);
       items.push({
-        label: undoable ? `Undo ${undoable}` : 'Undo — nothing to undo yet',
+        label: undoable ? `撤销${undoable}` : '撤销 — 暂无可撤销操作',
         icon: 'undo',
-        keywords: 'undo revert back mistake',
+        keywords: '撤销 回退 undo revert',
         sub: undoable ? `${MOD_KEY}Z` : null,
         run: () => undoProject(projectId),
       });
       if (redoable) {
         items.push({
-          label: `Redo ${redoable}`,
+          label: `重做${redoable}`,
           icon: 'repeat',
-          keywords: 'redo again',
+          keywords: '重做 恢复 redo',
           sub: `Shift ${MOD_KEY}Z`,
           run: () => redoProject(projectId),
         });
@@ -112,55 +112,56 @@ export function openCommandPalette() {
     }
     const theme = store.settings.theme || 'system';
     const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    const themeNames = { light: '浅色模式', dark: '深色模式', system: '跟随系统' };
     items.push(
       {
-        label: `Switch theme to ${next}`,
+        label: `切换主题为${themeNames[next]}`,
         icon: next === 'dark' ? 'moon' : next === 'light' ? 'sun' : 'monitor',
-        keywords: 'dark light appearance',
+        keywords: '主题 深色 浅色 外观 dark light appearance theme',
         run: () => {
           applyTheme(next);
           store.updateSettings({ theme: next }).catch(() => {});
         },
       },
       {
-        label: 'Export everything', icon: 'download', keywords: 'backup zip save',
+        label: '导出全部备份', icon: 'download', keywords: '备份 导出 压缩包 backup zip save',
         run: () => exportBackup(null, { withAttachments: true }),
       },
       {
-        label: 'Calendar file', icon: 'calendarClock', keywords: 'ics export due dates',
+        label: '导出日历文件', icon: 'calendarClock', keywords: '日历 ics 导出 截止日期 export',
         run: () => import('./calendarexport.js').then((m) => m.openCalendarExport({ projectId })),
       },
-      { label: 'Settings', icon: 'gear', keywords: 'preferences', run: () => { location.hash = '#/settings'; } },
-      { label: 'Keyboard shortcuts', icon: 'help', keywords: 'keys help', run: () => openShortcuts() },
+      { label: '设置', icon: 'gear', keywords: '设置 偏好 settings preferences', run: () => { location.hash = '#/settings'; } },
+      { label: '键盘快捷键', icon: 'help', keywords: '快捷键 帮助 keys help', run: () => openShortcuts() },
     );
-    return items.map((a) => ({ ...a, group: 'Actions' }));
+    return items.map((a) => ({ ...a, group: '操作' }));
   }
 
   function views() {
     if (!projectId) {
       return [
-        { group: 'Go to', label: 'All projects', icon: 'grid', run: () => { location.hash = '#/'; } },
-        { group: 'Go to', label: 'Today', icon: 'calendarClock', run: () => { location.hash = '#/today'; } },
-        { group: 'Go to', label: 'All tasks', icon: 'listTodo', run: () => { location.hash = '#/all'; } },
+        { group: '前往', label: '全部项目', icon: 'grid', run: () => { location.hash = '#/'; } },
+        { group: '前往', label: '今天', icon: 'calendarClock', run: () => { location.hash = '#/today'; } },
+        { group: '前往', label: '全部任务', icon: 'listTodo', run: () => { location.hash = '#/all'; } },
       ];
     }
     const tabs = [
-      { tab: 'board', label: 'Board', icon: 'board' },
-      { tab: 'list', label: 'List', icon: 'listTodo' },
-      { tab: 'timeline', label: 'Timeline', icon: 'timeline' },
-      { tab: 'milestones', label: 'Milestones', icon: 'flag' },
+      { tab: 'board', label: '看板', icon: 'board' },
+      { tab: 'list', label: '列表', icon: 'listTodo' },
+      { tab: 'timeline', label: '时间线', icon: 'timeline' },
+      { tab: 'milestones', label: '里程碑', icon: 'flag' },
     ];
     return [
       ...tabs.map((t) => ({
-        group: 'Go to',
+        group: '前往',
         label: t.label,
         icon: t.icon,
-        sub: t.tab === route.tab ? 'Current view' : null,
+        sub: t.tab === route.tab ? '当前视图' : null,
         run: () => { location.hash = projectHash(projectId, t.tab); },
       })),
-      { group: 'Go to', label: 'All projects', icon: 'grid', run: () => { location.hash = '#/'; } },
-      { group: 'Go to', label: 'Today', icon: 'calendarClock', run: () => { location.hash = '#/today'; } },
-      { group: 'Go to', label: 'All tasks', icon: 'listTodo', run: () => { location.hash = '#/all'; } },
+      { group: '前往', label: '全部项目', icon: 'grid', run: () => { location.hash = '#/'; } },
+      { group: '前往', label: '今天', icon: 'calendarClock', run: () => { location.hash = '#/today'; } },
+      { group: '前往', label: '全部任务', icon: 'listTodo', run: () => { location.hash = '#/all'; } },
     ];
   }
 
@@ -174,11 +175,11 @@ export function openCommandPalette() {
     const scope = projectId ?? (route.name === 'all' ? 'all' : null);
     if (!scope) return [];
     return scopeViews(scope).map((view) => ({
-      group: 'Go to',
+      group: '前往',
       label: view.name,
       icon: view.builtIn ? 'sparkle' : 'search',
-      sub: 'View',
-      keywords: 'view filter saved',
+      sub: '视图',
+      keywords: '视图 筛选 已保存 view filter saved',
       run: () => {
         const doc = scope === 'all' ? null : store.getDoc(scope);
         applySavedView(scope, view, doc
@@ -194,10 +195,10 @@ export function openCommandPalette() {
   function projects() {
     // The same arrangement the sidebar and the home grid show.
     return orderedProjects(store.projects).map((p) => ({
-      group: 'Projects',
+      group: '项目',
       label: p.name,
       dot: p.color,
-      sub: p.archived ? 'Archived' : p.pinned ? 'Pinned' : null,
+      sub: p.archived ? '已归档' : p.pinned ? '已置顶' : null,
       run: () => { location.hash = projectHash(p.id); },
     }));
   }
@@ -208,8 +209,8 @@ export function openCommandPalette() {
     // dialog is where descriptions and comments are searched.
     return searchTasks(docs, query, { scope: 'titles' })
       .slice(0, MAX_TASKS).map(({ entry, doc, task }) => ({
-      group: 'Tasks',
-      label: task.title || 'Untitled task',
+      group: '任务',
+      label: task.title || '未命名任务',
       sub: entry.name,
       dot: entry.color,
       badges: [priorityBadge(task.priority), dueBadge(task, doneColumnIds(doc).has(task.columnId))],
@@ -277,13 +278,13 @@ export function openCommandPalette() {
     clear(list);
     if (!rows.length) {
       hint.textContent = loading
-        ? 'Loading your projects…'
-        : `Nothing matches “${input.value.trim()}”.`;
+        ? '正在加载项目…'
+        : `未找到与“${input.value.trim()}”匹配的结果。`;
       return;
     }
     hint.textContent = loading && input.value.trim().length >= 2
-      ? 'Still loading tasks…'
-      : 'Enter to run · ↑ ↓ to move';
+      ? '仍在加载任务…'
+      : 'Enter 执行 · ↑ ↓ 选择';
     let group = null;
     rows.forEach((item, i) => {
       if (item.group !== group) {
@@ -325,7 +326,7 @@ export function openCommandPalette() {
   }
 
   render();
-  const modal = openModal({ title: 'Command palette', content, dismissOnBack: true });
+  const modal = openModal({ title: '命令面板', content, dismissOnBack: true });
 
   store.loadAllProjects().then((loaded) => {
     docs = loaded.docs;

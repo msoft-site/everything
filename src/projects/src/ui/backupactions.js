@@ -46,13 +46,13 @@ export async function exportBackup(btn, {
       blob = bundle.blob;
       filename = `${base}.zip`;
       if (bundle.missing) {
-        note = `. ${bundle.missing} attachment${bundle.missing === 1 ? '' : 's'} could not be read`;
+        note = `。另有 ${bundle.missing} 个附件无法读取`;
       }
     } else {
       const data = await store.exportAll(ids);
       blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       filename = `${base}.json`;
-      note = '. Attachments are not included';
+      note = '（不含附件）';
     }
 
     // A backup that lands in your own Drive is more useful than one in
@@ -60,14 +60,14 @@ export async function exportBackup(btn, {
     if (toPuter) {
       const saved = await saveToPuter(blob, filename);
       if (!saved) return;   // the picker was dismissed; nothing to report
-      toast(`Saved to ${saved.path}${note}`, { icon: 'cloud' });
+      toast(`已保存至 ${saved.path}${note}`, { icon: 'cloud' });
       return;
     }
     downloadBlob(blob, filename);
-    toast(`Backup downloaded (${formatBytes(blob.size)})${note}`, { icon: 'download' });
+    toast(`已下载备份（${formatBytes(blob.size)}）${note}`, { icon: 'download' });
   } catch (err) {
     console.error(err);
-    toast('Could not export. Check your connection', { icon: 'cloudOff' });
+    toast('导出失败，请检查网络连接', { icon: 'cloudOff' });
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -84,40 +84,40 @@ export async function importBackup(file, btn) {
     validateBackup(parsed.data);
   } catch (err) {
     console.error(err);
-    toast(err?.message || 'That file could not be read', { icon: 'cloudOff' });
+    toast(err?.message || '无法读取该文件', { icon: 'cloudOff' });
     return null;
   }
 
   const info = describeBackup(parsed.data);
   if (!info.projects) {
-    toast('That backup has no projects in it', { icon: 'cloudOff' });
+    toast('该备份文件中不包含任何项目', { icon: 'cloudOff' });
     return null;
   }
   const withBlobs = parsed.files.size > 0;
   const ok = await confirmDialog({
-    title: 'Import this backup?',
+    title: '导入此备份？',
     message: [
-      `${info.projects} project${info.projects === 1 ? '' : 's'}`,
-      `${info.tasks} task${info.tasks === 1 ? '' : 's'}`,
+      `${info.projects} 个项目`,
+      `${info.tasks} 个任务`,
       info.attachments
-        ? `${info.attachments} attachment${info.attachments === 1 ? '' : 's'}${withBlobs ? '' : ' (not in this file)'}`
+        ? `${info.attachments} 个附件${withBlobs ? '' : '（此文件未包含附件本体）'}`
         : null,
-      info.exportedAt ? `exported ${new Date(info.exportedAt).toLocaleDateString()}` : null,
-    ].filter(Boolean).join(' · ') + '. They are added as new projects, so nothing existing changes.',
-    confirmLabel: 'Import',
+      info.exportedAt ? `导出于 ${new Date(info.exportedAt).toLocaleDateString('zh-CN')}` : null,
+    ].filter(Boolean).join(' · ') + '。导入的项目将作为新项目添加，不会影响现有数据。',
+    confirmLabel: '导入',
     danger: false,
   });
   if (!ok) return null;
 
   if (btn) btn.disabled = true;
-  const pending = toast('Importing…', { icon: 'upload', duration: 60000 });
+  const pending = toast('正在导入…', { icon: 'upload', duration: 60000 });
   let summary;
   try {
     summary = await store.importBackup(parsed);
   } catch (err) {
     console.error(err);
     pending.dismiss();
-    toast(err?.message || 'Could not import that backup', { icon: 'cloudOff' });
+    toast(err?.message || '无法导入该备份', { icon: 'cloudOff' });
     return null;
   } finally {
     if (btn) btn.disabled = false;
@@ -129,28 +129,27 @@ export async function importBackup(file, btn) {
 
 function showImportResult(summary) {
   const lines = [
-    `${summary.projects} project${summary.projects === 1 ? '' : 's'}`,
-    `${summary.tasks} task${summary.tasks === 1 ? '' : 's'}`,
-    summary.attachments ? `${summary.attachments} attachment${summary.attachments === 1 ? '' : 's'}` : null,
-  ].filter(Boolean).join(', ');
+    `${summary.projects} 个项目`,
+    `${summary.tasks} 个任务`,
+    summary.attachments ? `${summary.attachments} 个附件` : null,
+  ].filter(Boolean).join('，');
 
   // A clean import is a toast; anything partial deserves the detail.
   if (!summary.failed.length && !summary.missingAttachments) {
-    toast(`Imported ${lines}`, { icon: 'check' });
+    toast(`已导入 ${lines}`, { icon: 'check' });
     return;
   }
 
   const done = el('button.btn.btn-primary', {});
   const modal = openModal({
-    title: 'Import finished',
+    title: '导入完成',
     dismissOnBack: true,
     content: el('div', {},
-      el('p.confirm-message', {}, `Imported ${lines}.`),
+      el('p.confirm-message', {}, `已导入 ${lines}。`),
       summary.missingAttachments > 0 && el('p.form-hint', {},
-        `${summary.missingAttachments} attachment${summary.missingAttachments === 1 ? '' : 's'} `
-        + 'could not be restored: the backup did not include the files.'),
+        `有 ${summary.missingAttachments} 个附件未能恢复：备份文件未包含这些附件实体。`),
       summary.failed.length > 0 && el('div.field', {},
-        el('span.label', {}, `${summary.failed.length} project${summary.failed.length === 1 ? '' : 's'} skipped`),
+        el('span.label', {}, `已跳过 ${summary.failed.length} 个项目`),
         el('div.recover-list', {}, summary.failed.map((f) => el('div.recover-row', {},
           el('span.recover-main', {},
             el('div.recover-title', {}, f.name),
@@ -161,6 +160,6 @@ function showImportResult(summary) {
       el('div.row.row-end', {}, done)
     ),
   });
-  done.textContent = 'Done';
+  done.textContent = '完成';
   done.addEventListener('click', () => modal.close());
 }

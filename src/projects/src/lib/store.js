@@ -60,13 +60,13 @@ import { PROJECT_COLORS, LABEL_COLORS, colorName } from './colors.js';
 export { PROJECT_COLORS, LABEL_COLORS, colorName };
 
 export const PRIORITIES = [
-  { value: 'urgent', label: 'Urgent' },
-  { value: 'high', label: 'High' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'low', label: 'Low' },
+  { value: 'urgent', label: '紧急' },
+  { value: 'high', label: '高' },
+  { value: 'medium', label: '中' },
+  { value: 'low', label: '低' },
 ];
 
-export const DEFAULT_COLUMNS = ['To do', 'In progress', 'Done'];
+export const DEFAULT_COLUMNS = ['待办', '进行中', '已完成'];
 
 function isMissingFileError(err) {
   const code = err?.code ?? err?.error?.code;
@@ -196,7 +196,7 @@ function stampOf(info) {
 
 export class ConflictError extends Error {
   constructor(projectId) {
-    super('This project changed somewhere else');
+    super('此项目已在其他位置被修改');
     this.name = 'ConflictError';
     this.pmConflict = true;
     this.projectId = projectId;
@@ -469,7 +469,7 @@ export class Store extends EventTarget {
 
   async createProject({ name, color, sample = false, doc = null }) {
     const finalDoc = doc || blankProjectDoc({
-      name, color, ownerName: this.user?.username || 'Me',
+      name, color, ownerName: this.user?.username || '我',
     });
     finalDoc.name = name ?? finalDoc.name;
     finalDoc.color = color ?? finalDoc.color;
@@ -1032,7 +1032,7 @@ export class Store extends EventTarget {
     const payload = JSON.parse(await blob.text());
     const restored = payload?.doc;
     if (!restored || !Array.isArray(restored.tasks)) {
-      throw new Error('That restore point could not be read');
+      throw new Error('无法读取该还原点');
     }
 
     // Reversible: keep what is here now, under its own name.
@@ -1125,7 +1125,7 @@ export class Store extends EventTarget {
    */
   mutate(projectId, fn) {
     const doc = this.#docs.get(projectId);
-    if (!doc) throw new Error(`Project ${projectId} is not loaded`);
+    if (!doc) throw new Error(`项目 ${projectId} 尚未加载`);
     const result = fn(doc);
     this.#emit('change', { scope: 'doc', projectId });
     this.#scheduleSave(projectId);
@@ -1555,7 +1555,7 @@ export class Store extends EventTarget {
       if (!source) return null;
       const copy = blankTask({
         ...cloneTaskFields(source),
-        title: `${source.title} (copy)`.slice(0, 200),
+        title: `${source.title}（副本）`.slice(0, 200),
         columnId: source.columnId,
       });
       // Slot it directly after the original rather than at the end of the
@@ -1598,7 +1598,7 @@ export class Store extends EventTarget {
 
   async createFromTemplate(templateId, { name, color }) {
     const template = this.templates.find((t) => t.id === templateId);
-    if (!template) throw new Error('That template no longer exists');
+    if (!template) throw new Error('该模板已不存在');
     // Fresh ids again: two projects from one template must not share them.
     const doc = cloneProjectDoc(template.doc, { includeTasks: false, name, color });
     return this.createProject({ name, color, doc });
@@ -1615,7 +1615,7 @@ export class Store extends EventTarget {
     const view = normalizeSavedView({
       id: uid(), name, scope, filter, sort, group, createdAt: Date.now(),
     });
-    if (!view) throw new Error('A view needs a name');
+    if (!view) throw new Error('视图名称不能为空');
     this.views = [...this.views, view];
     await this.#saveViews();
     return view;
@@ -1939,7 +1939,7 @@ export class Store extends EventTarget {
       if (!task) return null;
       const comment = {
         id: uid(),
-        author: this.user?.username || 'Me',
+        author: this.user?.username || '我',
         text,
         createdAt: Date.now(),
       };
@@ -2003,7 +2003,7 @@ export class Store extends EventTarget {
    */
   addLinkedAttachment(projectId, taskId, item) {
     const path = item?.path ?? item?.fullPath ?? null;
-    if (!path) throw new Error('That file has no path');
+    if (!path) throw new Error('该文件没有有效路径');
     const att = {
       id: uid(),
       kind: 'link',
@@ -2124,7 +2124,7 @@ export class Store extends EventTarget {
 
     for (const [i, raw] of projects.entries()) {
       const sourceId = raw?.id;
-      const name = raw?.name ?? index[i]?.name ?? 'Imported project';
+      const name = raw?.name ?? index[i]?.name ?? '导入的项目';
       try {
         const { doc, entry, taskIdMap } = prepareImportedProject(raw, { entry: index[i] });
         // Copy attachment blobs to their new home before the project exists,
@@ -2139,7 +2139,7 @@ export class Store extends EventTarget {
         summary.attachments += carried;
       } catch (err) {
         console.error(err);
-        summary.failed.push({ name, error: err?.message || 'Unknown error' });
+        summary.failed.push({ name, error: err?.message || '未知错误' });
       }
     }
     return summary;

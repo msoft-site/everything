@@ -29,7 +29,7 @@ export function openColumnSettings(projectId, columnId) {
     max: 999,
     step: 1,
     inputmode: 'numeric',
-    placeholder: 'No limit',
+    placeholder: '不限',
     value: normalizeWipLimit(column.wipLimit) ?? '',
   });
 
@@ -37,11 +37,10 @@ export function openColumnSettings(projectId, columnId) {
   function syncWipHint() {
     const limit = normalizeWipLimit(wipInput.value);
     wipHint.textContent = limit === null
-      ? 'The header shows a plain count. Leave empty for no limit.'
+      ? '分栏标题仅显示普通计数；留空表示不设上限。'
       : count > limit
-        ? `The header will read ${count} / ${limit} in a warning tone. Nothing is blocked.`
-        : `The header will read ${count} / ${limit}, and warn when it goes over. `
-          + 'Nothing is blocked.';
+        ? `分栏标题将显示 ${count} / ${limit} 并以警示色提醒，但不会阻止拖入新任务。`
+        : `分栏标题将显示 ${count} / ${limit}，超出时显示警示提醒，但不会阻止拖入新任务。`;
   }
   wipInput.addEventListener('input', syncWipHint);
   syncWipHint();
@@ -51,7 +50,7 @@ export function openColumnSettings(projectId, columnId) {
     id: archiveId,
     disabled: !isDone,
     // A control that cannot be used says why, as the disabled filter facets do.
-    title: isDone ? null : 'Only a done column can archive its own tasks',
+    title: isDone ? null : '仅已完成分栏支持自动归档任务',
   }, AUTO_ARCHIVE_CHOICES.map((choice) => el('option', {
     value: choice.value === null ? '' : String(choice.value),
     selected: (normalizeArchiveDays(column.autoArchiveDays) ?? null) === choice.value,
@@ -60,16 +59,13 @@ export function openColumnSettings(projectId, columnId) {
   const archiveHint = el('p.form-hint');
   function syncArchiveHint() {
     if (!isDone) {
-      archiveHint.textContent = 'Only a done column can archive its own tasks. '
-        + 'Mark this one as a done column first.';
+      archiveHint.textContent = '仅已完成分栏可自动归档任务，请先将该分栏设为「已完成分栏」。';
       return;
     }
     const days = normalizeArchiveDays(archiveSelect.value);
     archiveHint.textContent = days === null
-      ? 'Finished tasks stay here until you archive them yourself.'
-      : `Tasks that have sat here for ${days} day${days === 1 ? '' : 's'} are archived `
-        + 'when you open the project. Archived work is never deleted, and the app says '
-        + 'what it archived.';
+      ? '已完成的任务将保留在此分栏中，直到你手动归档。'
+      : `在此分栏停留满 ${days} 天的任务会在打开项目时自动归档。归档任务不会被删除，且系统会提示已归档内容。`;
   }
   archiveSelect.addEventListener('change', syncArchiveHint);
   syncArchiveHint();
@@ -85,23 +81,23 @@ export function openColumnSettings(projectId, columnId) {
     },
   },
     el('div.field', {},
-      el('label.label', { htmlFor: wipId }, 'Work in progress limit'),
+      el('label.label', { htmlFor: wipId }, '在制品数量上限 (WIP)'),
       wipInput,
       wipHint
     ),
     el('div.field', {},
-      el('label.label', { htmlFor: archiveId }, 'Archive done tasks'),
+      el('label.label', { htmlFor: archiveId }, '自动归档已完成任务'),
       archiveSelect,
       archiveHint
     ),
     el('div.row.row-end', {},
-      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
-      el('button.btn.btn-primary', { type: 'submit' }, 'Save')
+      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '取消'),
+      el('button.btn.btn-primary', { type: 'submit' }, '保存')
     )
   );
 
   const modal = openModal({
-    title: `${column.name} settings`,
+    title: `「${column.name}」分栏设置`,
     content: form,
     dismissOnBack: true,
   });

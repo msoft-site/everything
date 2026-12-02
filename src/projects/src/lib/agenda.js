@@ -11,10 +11,10 @@ import { doneColumnIds } from './board.js';
 import { PRIORITIES } from './store.js';
 
 export const AGENDA_GROUPS = [
-  { key: 'overdue', label: 'Overdue', tone: 'overdue' },
-  { key: 'today', label: 'Today', tone: 'today' },
-  { key: 'week', label: 'This week', tone: 'soon' },
-  { key: 'later', label: 'Later', tone: '' },
+  { key: 'overdue', label: '已逾期', tone: 'overdue' },
+  { key: 'today', label: '今天', tone: 'today' },
+  { key: 'week', label: '本周', tone: 'soon' },
+  { key: 'later', label: '以后', tone: '' },
 ];
 
 /** Which group a due date falls in, or null when it is not dated. */

@@ -30,10 +30,10 @@ export const LABEL_COLORS = [
  * that cannot be told apart, which is the same as having no control.
  */
 const COLOR_NAMES = new Map([
-  ['#8833eb', 'Purple'], ['#0d9488', 'Teal'], ['#d97706', 'Amber'],
-  ['#dc4b6a', 'Rose'], ['#4f63f0', 'Indigo'], ['#2382c4', 'Blue'],
-  ['#5f7d2f', 'Olive'], ['#b4552e', 'Rust'], ['#7c53c9', 'Violet'],
-  ['#64748b', 'Slate'],
+  ['#8833eb', '紫色'], ['#0d9488', '蓝绿色'], ['#d97706', '琥珀色'],
+  ['#dc4b6a', '玫瑰红'], ['#4f63f0', '靛蓝色'], ['#2382c4', '蓝色'],
+  ['#5f7d2f', '橄榄绿'], ['#b4552e', '铁锈红'], ['#7c53c9', '紫罗兰'],
+  ['#64748b', '石板灰'],
 ]);
 
 /** A palette colour's name, or the value itself when it is not one of ours. */

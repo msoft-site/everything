@@ -91,9 +91,9 @@ export function priorityBadge(priority) {
   if (!info) return null;
   return el(`span.prio.prio-${priority}`, {
     html: icon(priority, 13, 2.2),
-    title: `${info.label} priority`,
+    title: `${info.label}优先级`,
     role: 'img',
-    'aria-label': `${info.label} priority`,
+    'aria-label': `${info.label}优先级`,
   });
 }
 
@@ -104,7 +104,7 @@ export function dueBadge(task, isDone) {
   const cls = status === 'overdue' ? '.due-overdue' : status === 'today' || status === 'soon' ? '.due-soon' : '';
   return el(`span.due${cls}`, {
     html: icon(status === 'overdue' ? 'clock' : 'calendar', 12, 2),
-    title: status === 'overdue' ? 'Overdue' : 'Due date',
+    title: status === 'overdue' ? '已逾期' : '截止日期',
   }, ` ${fmtShort(task.dueDate)}`);
 }
 
@@ -115,7 +115,7 @@ export function progressBar(done, total, { label } = {}) {
     'aria-valuenow': pct,
     'aria-valuemin': 0,
     'aria-valuemax': 100,
-    'aria-label': label || `${done} of ${total} tasks done`,
+    'aria-label': label || `已完成 ${done}/${total} 个任务`,
   }, el('div.progress-fill', { style: { width: `${pct}%` } }));
 }
 

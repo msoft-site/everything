@@ -26,12 +26,12 @@ export const nameKey = (name) => String(name ?? '').trim().toLowerCase();
 
 /** How the cross-project list can be grouped. Column is by name, never by id. */
 export const CROSS_GROUPS = [
-  { key: 'project', label: 'Project' },
-  { key: 'column', label: 'Column' },
-  { key: 'assignee', label: 'Assignee' },
-  { key: 'milestone', label: 'Milestone' },
-  { key: 'due', label: 'Due date' },
-  { key: 'none', label: 'Nothing' },
+  { key: 'project', label: '项目' },
+  { key: 'column', label: '分栏' },
+  { key: 'assignee', label: '负责人' },
+  { key: 'milestone', label: '里程碑' },
+  { key: 'due', label: '截止日期' },
+  { key: 'none', label: '不分组' },
 ];
 
 /* Every project gets a slice of the index space wide enough for its columns,
@@ -66,7 +66,7 @@ function mergeByName(map, items, entry, extra = () => ({})) {
 function withScope(entries) {
   return entries.map((e) => ({
     ...e,
-    label: e.projects.length > 1 ? `${e.name} (${e.projects.length} projects)` : e.name,
+    label: e.projects.length > 1 ? `${e.name}（${e.projects.length} 个项目）` : e.name,
   }));
 }
 
@@ -207,7 +207,7 @@ const CROSS_GROUPERS = {
     })),
     {
       key: 'none',
-      label: 'Unassigned',
+      label: '未指派',
       tasks: tasks.filter((t) => !(t.assigneeIds ?? []).length),
     },
   ],
@@ -224,7 +224,7 @@ const CROSS_GROUPERS = {
       })),
     {
       key: 'none',
-      label: 'No milestone',
+      label: '无里程碑',
       tasks: tasks.filter((t) => !ctx.projectDoc(t)?.milestones
         .some((m) => m.id === t.milestoneId)),
     },

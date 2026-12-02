@@ -46,7 +46,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
 
   const titleInput = el('input.sheet-title', {
     value: task.title,
-    'aria-label': 'Task title',
+    'aria-label': '任务标题',
     maxLength: 200,
     oninput: debounce(() => {
       const v = titleInput.value.trim();
@@ -63,8 +63,8 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
      debounced autosave is unchanged. */
   const descInput = el('textarea.input.sheet-desc', {
     rows: 6,
-    placeholder: 'Add a description… Markdown is supported',
-    'aria-label': 'Description',
+    placeholder: '添加任务描述… 支持 Markdown 语法',
+    'aria-label': '任务描述',
     value: task.description || '',
     oninput: debounce(() => patch({ description: descInput.value.trim() }), 500),
     onkeydown: (e) => {
@@ -83,7 +83,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
   const descView = el('div.md.desc-view', {
     role: 'button',
     tabindex: 0,
-    'aria-label': 'Description, activate to edit',
+    'aria-label': '任务描述，点击编辑',
     onclick: (e) => {
       // Following a link inside the description must not open the editor.
       if (e.target.closest('a')) return;
@@ -110,7 +110,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
   });
 
   const descHint = el('p.form-hint.desc-hint', {},
-    '**bold**, *italic*, `code`, # heading, > quote, - list, [link](https://…)');
+    '**粗体**、*斜体*、`代码`、# 标题、> 引用、- 列表、[链接](https://…)');
 
   let descEditing = false;
 
@@ -118,7 +118,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     descView.replaceChildren();
     const text = task.description?.trim();
     if (text) descView.append(markdownFragment(text));
-    else descView.append(el('p.md-p.desc-empty', {}, 'Add a description…'));
+    else descView.append(el('p.md-p.desc-empty', {}, '添加任务描述…'));
   }
 
   function setDescEditing(on) {
@@ -134,7 +134,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     descInput.hidden = !on;
     descHint.hidden = !on;
     descView.hidden = on;
-    descEditBtn.textContent = on ? 'Done' : 'Edit';
+    descEditBtn.textContent = on ? '完成' : '编辑';
     if (on) {
       descInput.focus();
       descInput.setSelectionRange(descInput.value.length, descInput.value.length);
@@ -151,7 +151,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
   }
 
   const columnField = select({
-    label: 'Column',
+    label: '分栏',
     value: task.columnId,
     options: doc.columns.map((c) => ({ value: c.id, label: c.name })),
     onchange: (v) => {
@@ -162,20 +162,20 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
   });
 
   const priorityField = select({
-    label: 'Priority',
+    label: '优先级',
     value: task.priority ?? '',
-    options: [{ value: '', label: 'None' }, ...PRIORITIES],
+    options: [{ value: '', label: '无' }, ...PRIORITIES],
     onchange: (v) => patch({ priority: v || null }),
   });
 
   const milestoneField = select({
-    label: 'Milestone',
+    label: '里程碑',
     value: task.milestoneId ?? '',
     options: [
-      { value: '', label: 'None' },
+      { value: '', label: '无' },
       ...[...doc.milestones]
         .sort((a, b) => String(a.date).localeCompare(String(b.date)))
-        .map((m) => ({ value: m.id, label: `${m.name} (${fmtShort(m.date)})` })),
+        .map((m) => ({ value: m.id, label: `${m.name}（${fmtShort(m.date)}）` })),
     ],
     onchange: (v) => patch({ milestoneId: v || null }),
   });
@@ -184,7 +184,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
   const repeatRule = () => normalizeRecurrence(task.recurrence);
 
   const repeatSelect = el('select.input', {
-    'aria-label': 'Repeat',
+    'aria-label': '重复周期',
     onchange: () => {
       const freq = repeatSelect.value;
       store.setRecurrence(projectId, taskId, freq
@@ -193,11 +193,11 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
       syncRepeat();
     },
   },
-    el('option', { value: '', selected: !repeatRule() }, 'Does not repeat'),
+    el('option', { value: '', selected: !repeatRule() }, '不重复'),
     RECURRENCE_FREQS.map((f) => el('option', {
       value: f.value,
       selected: repeatRule()?.freq === f.value,
-    }, `Every ${f.label.toLowerCase()}`))
+    }, `每${f.label}`))
   );
 
   const repeatInterval = el('input.input.repeat-interval', {
@@ -206,7 +206,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     max: 30,
     step: 1,
     value: String(repeatRule()?.interval ?? 1),
-    'aria-label': 'Repeat every how many',
+    'aria-label': '重复间隔数量',
     onchange: () => {
       if (!repeatSelect.value) return;
       store.setRecurrence(projectId, taskId, {
@@ -223,12 +223,12 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     const rule = repeatRule();
     repeatInterval.hidden = !rule;
     repeatNote.textContent = rule
-      ? `${describeRecurrence(rule)}. Moving this task to a done column adds the next one.`
+      ? `${describeRecurrence(rule)}。将此任务移至已完成分栏时会自动生成下一次任务。`
       : '';
   }
 
   const repeatField = el('div.field.repeat-field', {},
-    el('span.label', {}, 'Repeat'),
+    el('span.label', {}, '重复'),
     el('div.row.repeat-row', {}, repeatSelect, repeatInterval),
     repeatNote
   );
@@ -261,7 +261,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
       syncRemind();
     },
   },
-    el('option', { value: '', selected: !hasReminder(task) }, 'No reminder'),
+    el('option', { value: '', selected: !hasReminder(task) }, '不提醒'),
     REMINDER_OFFSETS.map((o) => el('option', {
       value: String(o.value),
       selected: hasReminder(task) && task.remindOffset === o.value,
@@ -274,14 +274,14 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     remindSelect.disabled = !task.dueDate;
     const at = reminderDate(task);
     remindNote.textContent = !task.dueDate
-      ? 'Set a due date to be reminded about it.'
+      ? '设置截止日期后可开启到期提醒。'
       : at
-        ? `Reminds you on ${fmtShort(at)}, while the app is open.`
+        ? `将在 ${fmtShort(at)}（应用打开时）提醒你。`
         : '';
   }
 
   const remindField = el('div.field', {},
-    el('label.label', { htmlFor: remindId }, 'Remind me'),
+    el('label.label', { htmlFor: remindId }, '提醒'),
     remindSelect,
     remindNote
   );
@@ -309,10 +309,10 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
   }
 
   const assigneeField = toggleChips({
-    label: 'Assignees',
+    label: '负责人',
     items: doc.members,
     selected: () => task.assigneeIds,
-    emptyHint: 'Add members under Members and labels in the project menu.',
+    emptyHint: '请在项目菜单的「成员与标签」中添加成员。',
     render: (m) => [avatar(m, 20), el('span', {}, m.name)],
     ontoggle: (id, on) => patch({
       assigneeIds: on ? [...task.assigneeIds, id] : task.assigneeIds.filter((x) => x !== id),
@@ -320,10 +320,10 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
   });
 
   const labelField = toggleChips({
-    label: 'Labels',
+    label: '标签',
     items: doc.labels,
     selected: () => task.labelIds,
-    emptyHint: 'Create labels under Members and labels in the project menu.',
+    emptyHint: '请在项目菜单的「成员与标签」中创建标签。',
     render: (l) => [el('span.dot', { style: { background: l.color }, 'aria-hidden': 'true' }), el('span', {}, l.name)],
     ontoggle: (id, on) => patch({
       labelIds: on ? [...task.labelIds, id] : task.labelIds.filter((x) => x !== id),
@@ -337,7 +337,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
   // ---- attachments -------------------------------------------------------
 
   const attachList = el('div.attach-list');
-  const attachLabel = el('span.label', {}, 'Attachments');
+  const attachLabel = el('span.label', {}, '附件');
 
   function attachIconName(att) {
     if ((att.type || '').startsWith('image/')) return 'image';
@@ -372,7 +372,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
 
   function renderAttachments({ recheck = true } = {}) {
     attachLabel.textContent =
-      `Attachments${task.attachments.length ? ` (${task.attachments.length})` : ''}`;
+      `附件${task.attachments.length ? `（${task.attachments.length}）` : ''}`;
     clear(attachList);
     for (const att of task.attachments) {
       const linked = att.kind === 'link';
@@ -397,39 +397,37 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
             type: 'button',
             disabled: isBroken,
             title: isBroken
-              ? `${att.path} is no longer there`
+              ? `${att.path} 已不存在`
               : linked
-                ? `${att.path} (in local storage)`
-                : canPreview(att) ? `Open ${att.name}` : `Download ${att.name}`,
+                ? `${att.path}（位于本地存储）`
+                : canPreview(att) ? `打开 ${att.name}` : `下载 ${att.name}`,
             onclick: () => (canPreview(att) ? openAttachment(att) : downloadAttachment(att)),
           }, att.name),
         linked && el('span.attach-tag', {
-          title: 'Linked from local storage, not copied here',
-        }, isBroken ? 'missing' : 'linked'),
+          title: '链接自本地存储，未复制到项目中',
+        }, isBroken ? '已丢失' : '已链接'),
         web && el('span.attach-tag', {
-          title: 'A web address this task points at, not a file kept here',
-        }, 'web'),
+          title: '外部网页链接，非本地保存的文件',
+        }, '网页'),
         el('span.attach-size', {}, isBroken || web ? '' : formatBytes(att.size)),
         !web && el('button.icon-btn.small', {
           html: icon('download', 15, 2),
           disabled: isBroken,
-          'aria-label': `Download ${att.name}`,
+          'aria-label': `下载 ${att.name}`,
           onclick: () => downloadAttachment(att),
         }),
         el('button.icon-btn.small', {
           html: icon('trash', 15, 2),
-          'aria-label': linked || web ? `Remove the link to ${att.name}` : `Delete ${att.name}`,
+          'aria-label': linked || web ? `移除对 ${att.name} 的链接` : `删除 ${att.name}`,
           onclick: async () => {
             const ok = await confirmDialog({
-              title: linked || web ? 'Remove this link?' : 'Delete attachment?',
+              title: linked || web ? '移除此链接？' : '删除附件？',
               message: linked
-                ? `The link to "${att.name}" is removed from this task. The file `
-                  + 'stays exactly where it is in local storage.'
+                ? `将从本任务移除对“${att.name}”的链接，本地存储中的原文件会完整保留。`
                 : web
-                  ? `The link to "${att.name}" is removed from this task. Nothing on the `
-                    + 'web is touched.'
-                  : `"${att.name}" is permanently removed from this task.`,
-              confirmLabel: linked || web ? 'Remove link' : 'Delete',
+                  ? `将从本任务移除对“${att.name}”的链接，不会影响原网页内容。`
+                  : `“${att.name}”将从本任务中永久移除。`,
+              confirmLabel: linked || web ? '移除链接' : '删除',
             });
             if (!ok) return;
             store.deleteAttachment(projectId, taskId, att);
@@ -454,7 +452,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) {
       console.error(err);
-      toast('Could not open the file. Check your connection', { icon: 'cloudOff' });
+      toast('无法打开该文件，请检查网络连接', { icon: 'cloudOff' });
     }
   }
 
@@ -468,7 +466,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) {
       console.error(err);
-      toast('Could not download the file. Check your connection', { icon: 'cloudOff' });
+      toast('无法下载该文件，请检查网络连接', { icon: 'cloudOff' });
     }
   }
 
@@ -477,21 +475,21 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     onchange: async () => {
       for (const file of fileInput.files) {
         if (file.size > 20 * 1024 * 1024) {
-          toast(`"${file.name}" is over 20 MB`, { icon: 'cloudOff' });
+          toast(`“${file.name}” 超过了 20 MB 大小限制`, { icon: 'cloudOff' });
           continue;
         }
         uploadBtn.disabled = true;
-        uploadBtn.lastChild.textContent = ` Uploading ${file.name}…`;
+        uploadBtn.lastChild.textContent = ` 正在上传 ${file.name}…`;
         try {
           await store.addAttachment(projectId, taskId, file);
           renderAttachments();
         } catch (err) {
           console.error(err);
-          toast(`Could not upload "${file.name}"`, { icon: 'cloudOff' });
+          toast(`无法上传“${file.name}”`, { icon: 'cloudOff' });
         }
       }
       uploadBtn.disabled = false;
-      uploadBtn.lastChild.textContent = ' Add file';
+      uploadBtn.lastChild.textContent = ' 添加文件';
       fileInput.value = '';
     },
   });
@@ -500,7 +498,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     type: 'button',
     html: icon('paperclip', 14, 2),
     onclick: () => fileInput.click(),
-  }, ' Add file');
+  }, ' 添加文件');
 
   /* Linking beats copying on a platform where the file is already in the
      user's cloud: one copy of the truth, and no second one to go stale. */
@@ -515,17 +513,17 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
         if (items.length) {
           renderAttachments();
           toast(items.length === 1
-            ? 'Linked from local storage'
-            : `${items.length} files linked from local storage`, { icon: 'link' });
+            ? '已从本地存储链接文件'
+            : `已从本地存储链接 ${items.length} 个文件`, { icon: 'link' });
         }
       } catch (err) {
         console.error(err);
-        toast('Could not link that file', { icon: 'cloudOff' });
+        toast('无法链接该文件', { icon: 'cloudOff' });
       } finally {
         linkBtn.disabled = false;
       }
     },
-  }, ' Add from Local');
+  }, ' 从本地添加');
 
   // ---- comments ----------------------------------------------------------
 
@@ -534,7 +532,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
   function renderComments() {
     clear(commentList);
     if (!task.comments.length) {
-      commentList.append(el('p.form-hint', {}, 'No comments yet.'));
+      commentList.append(el('p.form-hint', {}, '暂无评论。'));
       return;
     }
     for (const c of task.comments) {
@@ -546,16 +544,16 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
             el('span.comment-time', {}, relativeTime(c.createdAt)),
             el('button.icon-btn.small.comment-del', {
               html: icon('trash', 13, 2),
-              'aria-label': 'Delete comment',
+              'aria-label': '删除评论',
               onclick: () => {
                 const removed = store.deleteComment(projectId, taskId, c.id);
                 renderComments();
                 if (!removed) return;
-                toast('Comment deleted', {
+                toast('已删除评论', {
                   icon: 'trash',
                   duration: 7000,
                   action: {
-                    label: 'Undo',
+                    label: '撤销',
                     onClick: () => {
                       store.restoreComment(projectId, taskId, removed);
                       renderComments();
@@ -573,8 +571,8 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
 
   const commentInput = el('textarea.input', {
     rows: 2,
-    placeholder: 'Write a comment…',
-    'aria-label': 'New comment',
+    placeholder: '写一条评论…',
+    'aria-label': '新增评论',
     onkeydown: (e) => {
       if (e.isComposing) return;
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submitComment(); }
@@ -599,10 +597,10 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     const url = `${origin}${pathname}${search}${taskHash(projectId, taskId)}`;
     try {
       await navigator.clipboard.writeText(url);
-      toast('Link copied', { icon: 'link' });
+      toast('已复制任务链接', { icon: 'link' });
     } catch {
       // Clipboard access can be denied (permissions, insecure origin).
-      toast('Could not copy the link', { icon: 'cloudOff' });
+      toast('无法复制链接', { icon: 'cloudOff' });
     }
   }
 
@@ -613,17 +611,17 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     // step. The shell swaps the sheet; calling close() first would queue a
     // history pop that lands back on the board.
     openTaskSheet(projectId, copy.id);
-    toast('Task duplicated', { icon: 'copy' });
+    toast('已复制任务', { icon: 'copy' });
   }
 
   function archive() {
     modal.close();
     store.archiveTask(projectId, taskId);
-    toast('Task archived', {
+    toast('已归档任务', {
       icon: 'archive',
       duration: 7000,
       action: {
-        label: 'Undo',
+        label: '撤销',
         onClick: () => {
           store.unarchiveTask(projectId, taskId);
           openTaskSheet(projectId, taskId);
@@ -637,15 +635,15 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     'aria-haspopup': 'menu',
     'aria-expanded': 'false',
     onclick: () => openMenu(moreBtn, [
-      { label: 'Copy link', icon: 'link', onClick: copyLink },
-      { label: 'Duplicate task', icon: 'copy', onClick: duplicate },
+      { label: '复制链接', icon: 'link', onClick: copyLink },
+      { label: '复制任务', icon: 'copy', onClick: duplicate },
       {
-        label: 'Archive task',
+        label: '归档任务',
         icon: 'archive',
         onClick: archive,
       },
     ]),
-  }, 'More', el('span.sheet-more-caret', { html: icon('chevDown', 14, 2.4), 'aria-hidden': 'true' }));
+  }, '更多', el('span.sheet-more-caret', { html: icon('chevDown', 14, 2.4), 'aria-hidden': 'true' }));
 
   // ---- assemble ----------------------------------------------------------
 
@@ -653,7 +651,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     titleInput,
     el('div.sheet-grid', {},
       columnField, priorityField,
-      dateField('Start date', 'startDate'), dateField('Due date', 'dueDate'),
+      dateField('开始日期', 'startDate'), dateField('截止日期', 'dueDate'),
       remindField, milestoneField,
       repeatField
     ),
@@ -661,7 +659,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
     labelField,
     el('div.field', {},
       el('div.row.row-between.desc-head', {},
-        el('span.label', {}, 'Description'),
+        el('span.label', {}, '描述'),
         descEditBtn
       ),
       descView, descInput, descHint
@@ -675,15 +673,15 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
       attachList
     ),
     el('div.field', {},
-      el('span.label', {}, 'Comments'),
+      el('span.label', {}, '评论'),
       commentList,
       el('div.comment-compose', {},
         commentInput,
-        el('button.btn.btn-primary.btn-sm', { type: 'button', onclick: submitComment }, 'Comment')
+        el('button.btn.btn-primary.btn-sm', { type: 'button', onclick: submitComment }, '发表评论')
       )
     ),
     el('div.sheet-foot', {},
-      el('span.form-hint', {}, `Created ${new Date(task.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`),
+      el('span.form-hint', {}, `创建于 ${new Date(task.createdAt).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric', year: 'numeric' })}`),
       moreBtn,
       el('button.btn.btn-danger-ghost.btn-sm', {
         html: icon('trash', 14, 2),
@@ -692,11 +690,11 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
         onclick: () => {
           modal.close();
           store.deleteTask(projectId, taskId);
-          toast('Task moved to trash', {
+          toast('任务已移至回收站', {
             icon: 'trash',
             duration: 7000,
             action: {
-              label: 'Undo',
+              label: '撤销',
               onClick: () => {
                 store.restoreTask(projectId, taskId);
                 openTaskSheet(projectId, taskId);
@@ -704,7 +702,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
             },
           });
         },
-      }, ' Delete task')
+      }, ' 删除任务')
     )
   );
 
@@ -715,10 +713,10 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
   syncRemind();
   descInput.hidden = true;
   descHint.hidden = true;
-  descEditBtn.textContent = 'Edit';
+  descEditBtn.textContent = '编辑';
 
   const modal = openModal({
-    title: 'Task',
+    title: '任务详情',
     content,
     wide: true,
     // The checklist holds window-level pointer listeners for reordering.

@@ -60,7 +60,7 @@ export function openOnboarding() {
       doc = await installSampleData(store);
     } catch (err) {
       console.error(err);
-      toast('Could not load the sample data. Check your connection', { icon: 'cloudOff' });
+      toast('无法加载示例数据，请检查网络连接', { icon: 'cloudOff' });
       btn.disabled = false;
       return;
     }
@@ -68,6 +68,6 @@ export function openOnboarding() {
     location.hash = `#/p/${doc.id}`;
     // The banner lives on All projects, and this lands on a board — so the
     // one place that is always reachable is what it names.
-    toast('Sample project loaded. Wipe it any time from Settings', { icon: 'sparkle' });
+    toast('已加载示例项目，可随时在「设置」中清除', { icon: 'sparkle' });
   }
 }

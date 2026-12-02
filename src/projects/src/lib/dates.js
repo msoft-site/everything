@@ -69,7 +69,7 @@ const formatters = new WeakMap();
 export function dateFormat(options) {
   let fmt = formatters.get(options);
   if (!fmt) {
-    fmt = new Intl.DateTimeFormat(undefined, options);
+    fmt = new Intl.DateTimeFormat('zh-CN', options);
     formatters.set(options, fmt);
   }
   return fmt;

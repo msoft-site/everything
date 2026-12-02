@@ -21,18 +21,17 @@ export function openTaskArchive(projectId) {
     clear(list);
     const items = [...docArchive(doc)].sort((a, b) => (b.archivedAt ?? 0) - (a.archivedAt ?? 0));
     if (!items.length) {
-      list.append(el('p.form-hint', {}, 'Nothing archived yet. Archive a task from its sheet, '
-        + 'or a whole done column from the column menu.'));
+      list.append(el('p.form-hint', {}, '暂无已归档任务。你可以在任务详情页归档单个任务，或在分栏菜单中归档整个已完成分栏。'));
       return;
     }
     for (const task of items) {
       const column = doc.columns.find((c) => c.id === task.columnId);
       list.append(el('div.recover-row', {},
         el('div.recover-main', {},
-          el('div.recover-title', {}, task.title || 'Untitled task'),
+          el('div.recover-title', {}, task.title || '未命名任务'),
           el('div.recover-sub', {}, [
-            column ? `was in ${column.name}` : 'its column is gone',
-            task.archivedAt ? `archived ${relativeTime(task.archivedAt)}` : null,
+            column ? `原属分栏：${column.name}` : '原分栏已删除',
+            task.archivedAt ? `归档于 ${relativeTime(task.archivedAt)}` : null,
           ].filter(Boolean).join(' · '))
         ),
         el('span.recover-badges', {}, priorityBadge(task.priority), dueBadge(task, true)),
@@ -40,27 +39,27 @@ export function openTaskArchive(projectId) {
           type: 'button',
           html: icon('unarchive', 14, 2),
           // Named with its row, like the delete button beside it.
-          'aria-label': `Unarchive ${task.title || 'Untitled task'}`,
+          'aria-label': `取消归档 ${task.title || '未命名任务'}`,
           onclick: () => {
             store.unarchiveTask(projectId, task.id);
             render();
-            toast('Task unarchived', { icon: 'unarchive' });
+            toast('已取消归档', { icon: 'unarchive' });
           },
-        }, ' Unarchive'),
+        }, ' 取消归档'),
         el('button.icon-btn.small', {
           type: 'button',
           html: icon('trash', 15, 2),
-          'aria-label': `Delete ${task.title || 'Untitled task'}`,
-          title: 'Move to trash',
+          'aria-label': `删除 ${task.title || '未命名任务'}`,
+          title: '移至回收站',
           // Straight to the trash, which is itself undoable — no confirm.
           onclick: () => {
             store.trashArchivedTask(projectId, task.id);
             render();
-            toast('Task moved to trash', {
+            toast('已移至回收站', {
               icon: 'trash',
               duration: 7000,
               action: {
-                label: 'Undo',
+                label: '撤销',
                 onClick: () => {
                   store.restoreTask(projectId, task.id);
                   store.archiveTask(projectId, task.id);
@@ -76,11 +75,10 @@ export function openTaskArchive(projectId) {
 
   render();
   return openModal({
-    title: 'Archived tasks',
+    title: '已归档任务',
     dismissOnBack: true,
     content: el('div', {},
-      el('p.form-hint', {}, 'Archived tasks keep everything (comments, attachments, dates) '
-        + 'but stay out of the board and its counts.'),
+      el('p.form-hint', {}, '已归档的任务会完整保留所有数据（评论、附件、日期），但不会显示在看板和任务统计中。'),
       list
     ),
   });

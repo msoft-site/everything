@@ -20,13 +20,12 @@ export function offlineNotice() {
     wrap.append(el('div.offline-bar', { role: 'status' },
       el('span.offline-ic', { html: icon('cloudOff', 15, 2), 'aria-hidden': 'true' }),
       el('span.grow', {}, pending
-        ? `Offline. ${pending} project${pending === 1 ? '' : 's'} saved on this device, `
-          + 'loading local workspace'
-        : 'Offline. Showing the last version saved on this device'),
+        ? `当前处于离线状态。本设备已暂存 ${pending} 个项目，正在加载本地工作区`
+        : '当前处于离线状态，正在显示本设备上保存的最新版本'),
       el('button.btn.btn-ghost.btn-sm', {
         type: 'button',
         onclick: () => store.syncOutbox().catch((err) => console.error(err)),
-      }, 'Try now')
+      }, '立即重试')
     ));
   }
 

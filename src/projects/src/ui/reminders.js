@@ -65,10 +65,10 @@ function notify(rows) {
   const single = rows.length === 1 ? rows[0] : null;
   const title = single
     ? single.task.title
-    : `${rows.length} tasks need attention`;
+    : `有 ${rows.length} 个任务需要关注`;
   const body = single
-    ? `${single.projectName}, due ${fmtShort(single.task.dueDate)}`
-    : rows.slice(0, 3).map((r) => `${r.task.title} (${fmtShort(r.task.dueDate)})`).join('\n');
+    ? `${single.projectName}，${fmtShort(single.task.dueDate)} 到期`
+    : rows.slice(0, 3).map((r) => `${r.task.title}（${fmtShort(r.task.dueDate)}）`).join('\n');
 
   try {
     const note = new Notification(title, { body, tag: 'pm-reminders', renotify: false });
@@ -90,12 +90,12 @@ function announce(rows) {
   if (document.visibilityState === 'visible') {
     const single = rows.length === 1 ? rows[0] : null;
     toast(single
-      ? `${single.task.title}, due ${fmtShort(single.task.dueDate)}`
-      : `${rows.length} tasks are due`, {
+      ? `${single.task.title}（${fmtShort(single.task.dueDate)} 到期）`
+      : `有 ${rows.length} 个任务即将到期`, {
       icon: 'calendarClock',
       duration: 9000,
       action: {
-        label: 'Open',
+        label: '查看',
         onClick: () => {
           location.hash = single ? taskHash(single.projectId, single.task.id) : '#/today';
         },

@@ -17,16 +17,16 @@ import { isValidISO, todayISO } from './dates.js';
 
 /** Fields a CSV column can become. `null` is "skip this column". */
 export const CSV_FIELDS = [
-  { key: 'title', label: 'Task title', hint: 'Required. A row with no title is skipped' },
-  { key: 'description', label: 'Description' },
-  { key: 'column', label: 'Column or section' },
-  { key: 'due', label: 'Due date' },
-  { key: 'start', label: 'Start date' },
-  { key: 'priority', label: 'Priority' },
-  { key: 'assignee', label: 'Assignee' },
-  { key: 'labels', label: 'Labels or tags' },
-  { key: 'milestone', label: 'Milestone' },
-  { key: 'done', label: 'Done or completed' },
+  { key: 'title', label: '任务标题', hint: '必填。没有标题的行将被跳过' },
+  { key: 'description', label: '描述' },
+  { key: 'column', label: '分栏或分区' },
+  { key: 'due', label: '截止日期' },
+  { key: 'start', label: '开始日期' },
+  { key: 'priority', label: '优先级' },
+  { key: 'assignee', label: '负责人' },
+  { key: 'labels', label: '标签' },
+  { key: 'milestone', label: '里程碑' },
+  { key: 'done', label: '是否已完成' },
 ];
 
 /* What each field is usually called, in the exports people actually have.
@@ -171,7 +171,7 @@ const splitList = (value) => String(value ?? '')
  * null to skip it. The document uses its own ids: the store regenerates every
  * one of them on the way in.
  */
-export function csvToProject(rows, mapping, { name = 'Imported project', now = Date.now() } = {}) {
+export function csvToProject(rows, mapping, { name = '导入的项目', now = Date.now() } = {}) {
   const [, ...body] = rows;
   const field = (row, key) => {
     const index = mapping.indexOf(key);
@@ -196,7 +196,7 @@ export function csvToProject(rows, mapping, { name = 'Imported project', now = D
   const columnFor = (label) => {
     const key = norm(label) || 'imported';
     if (!columns.has(key)) {
-      columns.set(key, { id: uid(), name: String(label ?? '').trim() || 'Imported', done: false });
+      columns.set(key, { id: uid(), name: String(label ?? '').trim() || '已导入', done: false });
     }
     return columns.get(key);
   };
@@ -210,10 +210,10 @@ export function csvToProject(rows, mapping, { name = 'Imported project', now = D
     if (done) {
       // A finished task needs somewhere finished to be, and a column is how
       // this app knows what "done" means.
-      if (!doneColumn) doneColumn = { id: uid(), name: 'Done', done: true };
+      if (!doneColumn) doneColumn = { id: uid(), name: '已完成', done: true };
       column = doneColumn;
     } else {
-      column = columnFor(mapping.includes('column') ? field(row, 'column') : 'Imported');
+      column = columnFor(mapping.includes('column') ? field(row, 'column') : '已导入');
     }
 
     const due = readDate(field(row, 'due'));
@@ -283,7 +283,7 @@ export function csvToProject(rows, mapping, { name = 'Imported project', now = D
   }
 
   const columnList = [...columns.values()];
-  if (!columnList.length && !doneColumn) columnList.push({ id: uid(), name: 'Imported', done: false });
+  if (!columnList.length && !doneColumn) columnList.push({ id: uid(), name: '已导入', done: false });
   if (doneColumn) columnList.push(doneColumn);
 
   // Undated milestones would be targets with no target date; today is the
@@ -291,25 +291,17 @@ export function csvToProject(rows, mapping, { name = 'Imported project', now = D
   const undated = [...milestones.values()].filter((m) => !m.date);
   for (const milestone of undated) milestone.date = todayISO();
   if (undated.length) {
-    const one = undated.length === 1;
-    report.notes.push(`${undated.length} milestone${one ? '' : 's'} had no date of `
-      + `${one ? 'its' : 'their'} own, so ${one ? 'it was' : 'they were'} dated today`);
+    report.notes.push(`${undated.length} 个里程碑没有自带日期，已默认设为今天`);
   }
   if (report.unreadableDates) {
-    const one = report.unreadableDates === 1;
-    report.notes.push(`${report.unreadableDates} date${one ? '' : 's'} could not be read `
-      + `(only YYYY-MM-DD is unambiguous) and ${one ? 'was' : 'were'} left empty`);
+    report.notes.push(`${report.unreadableDates} 个日期无法识别（仅支持 YYYY-MM-DD 格式），已留空`);
   }
   if (report.unreadablePriorities) {
-    const one = report.unreadablePriorities === 1;
-    report.notes.push(`${report.unreadablePriorities} priorit${one ? 'y' : 'ies'} did not match `
-      + `Urgent, High, Medium, or Low and ${one ? 'was' : 'were'} left unset`);
+    report.notes.push(`${report.unreadablePriorities} 个优先级无法匹配“紧急/高/中/低”，已设为未指定`);
   }
   const skippedFields = mapping.filter((m) => m === null).length;
   if (skippedFields) {
-    const one = skippedFields === 1;
-    report.notes.push(`${skippedFields} column${one ? '' : 's'} in the file `
-      + `${one ? 'was' : 'were'} not imported`);
+    report.notes.push(`文件中共有 ${skippedFields} 列未被导入`);
   }
 
   return {

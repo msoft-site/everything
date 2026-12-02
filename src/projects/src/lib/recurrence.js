@@ -10,9 +10,9 @@
 import { addDays, addMonths, diffDays, todayISO, isValidISO } from './dates.js';
 
 export const RECURRENCE_FREQS = [
-  { value: 'daily', label: 'Day', plural: 'days' },
-  { value: 'weekly', label: 'Week', plural: 'weeks' },
-  { value: 'monthly', label: 'Month', plural: 'months' },
+  { value: 'daily', label: '天', plural: '天' },
+  { value: 'weekly', label: '周', plural: '周' },
+  { value: 'monthly', label: '月', plural: '个月' },
 ];
 
 const MAX_INTERVAL = 30;
@@ -35,8 +35,8 @@ export function describeRecurrence(rule) {
   if (!normalized) return '';
   const info = RECURRENCE_FREQS.find((f) => f.value === normalized.freq);
   return normalized.interval === 1
-    ? `Every ${info.label.toLowerCase()}`
-    : `Every ${normalized.interval} ${info.plural}`;
+    ? `每${info.label}`
+    : `每 ${normalized.interval} ${info.plural}`;
 }
 
 /** Shift one date by `times` intervals of the rule. */

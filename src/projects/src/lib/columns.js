@@ -16,19 +16,19 @@ import { columnTasks, ORDER_GAP } from './board.js';
 
 /** The one-shot sorts a column offers. Deliberately not sticky. */
 export const COLUMN_SORTS = [
-  { key: 'due', label: 'Due date' },
-  { key: 'priority', label: 'Priority' },
-  { key: 'title', label: 'Title' },
+  { key: 'due', label: '截止日期' },
+  { key: 'priority', label: '优先级' },
+  { key: 'title', label: '标题' },
 ];
 
 /** Ages a done column can auto-archive at. `null` is off, which is default. */
 export const AUTO_ARCHIVE_CHOICES = [
-  { value: null, label: 'Off' },
-  { value: 3, label: 'After 3 days' },
-  { value: 7, label: 'After 7 days' },
-  { value: 14, label: 'After 14 days' },
-  { value: 30, label: 'After 30 days' },
-  { value: 90, label: 'After 90 days' },
+  { value: null, label: '关闭' },
+  { value: 3, label: '3 天后' },
+  { value: 7, label: '7 天后' },
+  { value: 14, label: '14 天后' },
+  { value: 30, label: '30 天后' },
+  { value: 90, label: '90 天后' },
 ];
 
 /**

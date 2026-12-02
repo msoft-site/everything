@@ -80,12 +80,12 @@ export function formatBytes(n) {
 export function relativeTime(ts, now = Date.now()) {
   const diff = Math.max(0, now - ts);
   const min = Math.floor(diff / 60000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min}m ago`;
+  if (min < 1) return '刚刚';
+  if (min < 60) return `${min}分钟前`;
   const hours = Math.floor(min / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return `${hours}小时前`;
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
+  if (days < 7) return `${days}天前`;
   return dateFormat(RELATIVE_FALLBACK).format(new Date(ts));
 }
 

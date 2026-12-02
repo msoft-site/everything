@@ -59,7 +59,7 @@ export function trelloToProject(data, { now = Date.now() } = {}) {
     .map((label, i) => ({
       id: uid(),
       trelloId: label.id,
-      name: String(label.name || label.color || `Label ${i + 1}`),
+      name: String(label.name || label.color || `标签 ${i + 1}`),
       color: LABEL_COLOR_MAP[String(label.color ?? '').replace(/_(dark|light)$/, '')]
         ?? LABEL_COLORS[i % LABEL_COLORS.length],
     }));
@@ -68,7 +68,7 @@ export function trelloToProject(data, { now = Date.now() } = {}) {
   const members = (data.members ?? []).map((member, i) => ({
     id: uid(),
     trelloId: member?.id,
-    name: String(member?.fullName || member?.username || `Member ${i + 1}`),
+    name: String(member?.fullName || member?.username || `成员 ${i + 1}`),
     color: PROJECT_COLORS[i % PROJECT_COLORS.length],
   }));
   const memberByTrello = new Map(members.map((m) => [m.trelloId, m.id]));
@@ -78,23 +78,20 @@ export function trelloToProject(data, { now = Date.now() } = {}) {
   const columns = openLists.map((list) => ({
     id: uid(),
     trelloId: list.id,
-    name: String(list.name || 'List'),
+    name: String(list.name || '列表'),
     // Trello has no notion of a done list, so the name is the only clue —
     // and the board says what it decided in the report.
     done: DONE_NAMES.test(String(list.name || '').trim()),
   }));
   const columnByTrello = new Map(columns.map((c) => [c.trelloId, c.id]));
-  if (!columns.length) columns.push({ id: uid(), name: 'Imported', done: false });
+  if (!columns.length) columns.push({ id: uid(), name: '已导入', done: false });
 
   const donePicked = columns.filter((c) => c.done).map((c) => c.name);
   if (donePicked.length) {
-    report.notes.push(`${donePicked.join(', ')} treated as done column`
-      + `${donePicked.length === 1 ? '' : 's'}, from the name`);
+    report.notes.push(`已根据名称将「${donePicked.join('、')}」识别为已完成分栏`);
   }
   if (closedLists.length) {
-    const one = closedLists.length === 1;
-    report.notes.push(`${closedLists.length} archived list${one ? '' : 's'}: `
-      + `${one ? 'its' : 'their'} cards went to the archive`);
+    report.notes.push(`${closedLists.length} 个已归档列表中的卡片已导入到项目归档`);
   }
 
   /* Checklists arrive as their own top-level objects, keyed by card. This app
@@ -156,7 +153,7 @@ export function trelloToProject(data, { now = Date.now() } = {}) {
         id: uid(),
         kind: 'url',
         url,
-        name: String(att?.name || url.split('/').pop() || 'Attachment').slice(0, 120),
+        name: String(att?.name || url.split('/').pop() || '附件').slice(0, 120),
         size: 0,
         type: '',
         createdAt: Date.parse(att?.date) || now,
@@ -164,17 +161,17 @@ export function trelloToProject(data, { now = Date.now() } = {}) {
       report.attachments++;
     }
 
-    if (card.due && card.dueComplete) seen.unusedFields.add('due complete');
-    if (card.idMembers?.some((id) => !memberByTrello.has(id))) seen.unusedFields.add('unknown members');
-    if (card.cover?.idAttachment || card.cover?.color) seen.unusedFields.add('card covers');
-    if (card.badges?.votes) seen.unusedFields.add('votes');
+    if (card.due && card.dueComplete) seen.unusedFields.add('到期完成状态');
+    if (card.idMembers?.some((id) => !memberByTrello.has(id))) seen.unusedFields.add('未知成员');
+    if (card.cover?.idAttachment || card.cover?.color) seen.unusedFields.add('卡片封面');
+    if (card.badges?.votes) seen.unusedFields.add('投票数');
     if (Array.isArray(card.customFieldItems) && card.customFieldItems.length) {
-      seen.unusedFields.add('custom fields');
+      seen.unusedFields.add('自定义字段');
     }
 
     return {
       id: uid(),
-      title: String(card.name ?? '').trim().slice(0, 200) || 'Untitled card',
+      title: String(card.name ?? '').trim().slice(0, 200) || '未命名卡片',
       description: String(card.desc ?? '').trim(),
       columnId: columnByTrello.get(card.idList) ?? columns[0].id,
       order: (index + 1) * 1024,
@@ -209,29 +206,24 @@ export function trelloToProject(data, { now = Date.now() } = {}) {
   });
 
   if (mergedChecklists) {
-    report.notes.push(`${mergedChecklists} card${mergedChecklists === 1 ? '' : 's'} had more than `
-      + 'one checklist; the items were merged into one, keeping the checklist name');
+    report.notes.push(`${mergedChecklists} 张卡片包含多个检查清单，已保留清单名称并合并为同一份列表`);
   }
   if (report.attachments) {
-    report.notes.push(report.attachments === 1
-      ? '1 attachment came across as a link to Trello, not a copy'
-      : `${report.attachments} attachments came across as links to Trello, not copies`);
+    report.notes.push(`${report.attachments} 个附件已作为 Trello 外部链接导入（未复制文件本体）`);
   }
   if (report.skippedAttachments) {
-    const one = report.skippedAttachments === 1;
-    report.notes.push(`${report.skippedAttachments} attachment${one ? '' : 's'} had no usable `
-      + `web address and ${one ? 'was' : 'were'} skipped`);
+    report.notes.push(`${report.skippedAttachments} 个附件因缺少有效网址而被跳过`);
   }
   if (seen.unusedFields.size) {
-    report.notes.push(`Not imported: ${[...seen.unusedFields].join(', ')}`);
+    report.notes.push(`未导入的字段：${[...seen.unusedFields].join('、')}`);
   }
-  report.notes.push('Trello has no priorities or milestones, so those are empty');
+  report.notes.push('Trello 不包含优先级与里程碑概念，因此对应字段为空');
 
   return {
     doc: {
       v: 1,
       id: uid(),
-      name: String(data.name ?? 'Imported board').slice(0, 60),
+      name: String(data.name ?? '导入的看板').slice(0, 60),
       color: PROJECT_COLORS[0],
       brief: String(data.desc ?? '').trim(),
       members: members.map(({ trelloId, ...m }) => m),

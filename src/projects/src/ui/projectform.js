@@ -22,12 +22,12 @@ export function openProjectForm({ project = null, onDone } = {}) {
     id: nameId,
     type: 'text',
     value: project?.name || '',
-    placeholder: 'e.g. Website redesign',
+    placeholder: '例如：官网改版',
     maxLength: 60,
     required: true,
   });
 
-  const swatches = el('div.swatch-row', { role: 'radiogroup', 'aria-label': 'Project color' });
+  const swatches = el('div.swatch-row', { role: 'radiogroup', 'aria-label': '项目颜色' });
   function renderSwatches() {
     swatches.replaceChildren(...PROJECT_COLORS.map((c) =>
       el('button.swatch', {
@@ -54,18 +54,18 @@ export function openProjectForm({ project = null, onDone } = {}) {
   function renderTemplates() {
     templateWrap.replaceChildren();
     if (project || !store.templates.length) return;
-    const options = [{ id: null, name: 'Blank', sub: 'To do, In progress, Done' },
+    const options = [{ id: null, name: '空白项目', sub: '待办、进行中、已完成' },
       ...store.templates.map((t) => ({
         id: t.id,
         name: t.name,
         sub: [
-          `${t.columnCount ?? t.doc?.columns?.length ?? 0} columns`,
-          t.labelCount ? `${t.labelCount} labels` : null,
-          t.milestoneCount ? `${t.milestoneCount} milestones` : null,
+          `${t.columnCount ?? t.doc?.columns?.length ?? 0} 个分栏`,
+          t.labelCount ? `${t.labelCount} 个标签` : null,
+          t.milestoneCount ? `${t.milestoneCount} 个里程碑` : null,
         ].filter(Boolean).join(' · '),
       }))];
 
-    const list = el('div.template-list', { role: 'radiogroup', 'aria-label': 'Start from' },
+    const list = el('div.template-list', { role: 'radiogroup', 'aria-label': '选择起始模板' },
       options.map((o) => {
         const selected = o.id === templateId;
         const row = el('div.template-row', {
@@ -84,14 +84,14 @@ export function openProjectForm({ project = null, onDone } = {}) {
           o.id && el('button.icon-btn.small', {
             type: 'button',
             html: icon('trash', 14, 2),
-            'aria-label': `Delete template ${o.name}`,
+            'aria-label': `删除模板 ${o.name}`,
             onclick: async () => {
               try {
                 await store.deleteTemplate(o.id);
               } catch (err) {
                 // Every other write in this form says when it could not land.
                 console.error(err);
-                toast('Could not delete that template. Check your connection', { icon: 'cloudOff' });
+                toast('无法删除该模板，请检查网络连接', { icon: 'cloudOff' });
                 return;
               }
               if (templateId === o.id) templateId = null;
@@ -103,7 +103,7 @@ export function openProjectForm({ project = null, onDone } = {}) {
       })
     );
     radioGroupKeys(list, '.template-pick');
-    templateWrap.append(el('span.label', {}, 'Start from'), list);
+    templateWrap.append(el('span.label', {}, '选择起始模板'), list);
   }
   renderTemplates();
 
@@ -115,10 +115,10 @@ export function openProjectForm({ project = null, onDone } = {}) {
   const briefInput = el('textarea.input.brief-form-input', {
     id: briefId,
     rows: 4,
-    placeholder: 'What is this project for? What does done mean? Markdown is supported',
+    placeholder: '这个项目的目标是什么？完成的定义是什么？支持 Markdown 语法',
     disabled: !!project,
   });
-  const briefHint = el('p.form-hint', {}, project ? 'Loading the brief…' : '');
+  const briefHint = el('p.form-hint', {}, project ? '正在加载简介…' : '');
   let briefLoaded = false;
 
   if (project) {
@@ -126,22 +126,22 @@ export function openProjectForm({ project = null, onDone } = {}) {
       briefLoaded = true;
       briefInput.value = docBrief(doc);
       briefInput.disabled = false;
-      briefHint.textContent = 'Shown as an Overview panel at the top of the board.';
+      briefHint.textContent = '将作为“项目概览”面板显示在看板顶部。';
     }).catch((err) => {
       console.error(err);
-      briefHint.textContent = 'The brief could not be loaded, so it is left as it is.';
+      briefHint.textContent = '无法加载项目简介，将保持原样。';
     });
   }
 
   const submitBtn = el('button.btn.btn-primary', { type: 'submit' },
-    project ? 'Save changes' : 'Create project');
+    project ? '保存更改' : '创建项目');
 
   const form = el('form', {
     onsubmit: async (e) => {
       e.preventDefault();
       // `required` catches an empty field; a name of only spaces gets past it
       // and would otherwise leave the button looking broken.
-      const name = requireValue(nameInput, 'A project needs a name.');
+      const name = requireValue(nameInput, '请输入项目名称。');
       if (!name) return;
       submitBtn.disabled = true;
       try {
@@ -167,32 +167,32 @@ export function openProjectForm({ project = null, onDone } = {}) {
       } catch (err) {
         console.error(err);
         submitBtn.disabled = false;
-        toast('Could not save the project. Check your connection', { icon: 'cloudOff' });
+        toast('无法保存项目，请检查网络连接', { icon: 'cloudOff' });
       }
     },
   },
-    el('div.field', {}, el('label.label', { htmlFor: nameId }, 'Name'), nameInput),
+    el('div.field', {}, el('label.label', { htmlFor: nameId }, '项目名称'), nameInput),
     // A radiogroup is not a labelable control, so this one stays a span and
     // the group names itself.
-    el('div.field', {}, el('span.label', {}, 'Color'), swatches),
+    el('div.field', {}, el('span.label', {}, '颜色'), swatches),
     // Only when editing: a new project is a name and a colour, and asking
     // for a brief up front is the one thing this feature must not do.
     project && el('div.field', {},
-      el('label.label', { htmlFor: briefId }, 'Brief'),
+      el('label.label', { htmlFor: briefId }, '项目简介'),
       briefInput,
       briefHint
     ),
     templateWrap,
     !project && !store.templates.length && el('p.form-hint', {},
-      'You get a board with To do, In progress, and Done. Rename or add columns anytime.'),
+      '默认包含「待办」「进行中」「已完成」三个分栏，你随时可以重命名或新增分栏。'),
     el('div.row.row-end', {},
-      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
+      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '取消'),
       submitBtn
     )
   );
 
   const modal = openModal({
-    title: project ? 'Edit project' : 'New project',
+    title: project ? '编辑项目' : '新建项目',
     content: form,
     dismissOnBack: true,
   });

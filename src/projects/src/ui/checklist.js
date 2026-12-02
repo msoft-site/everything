@@ -23,12 +23,12 @@ export function checklistSection({ projectId, task }) {
   const list = el('div.checklist', { role: 'list' });
   const count = el('span.checklist-count');
   const progressWrap = el('div.checklist-progress');
-  const heading = el('span.label', {}, 'Checklist');
+  const heading = el('span.label', {}, '检查清单');
 
   const addInput = el('input.input.checklist-add', {
     type: 'text',
-    placeholder: 'Add an item',
-    'aria-label': 'New checklist item',
+    placeholder: '添加检查项',
+    'aria-label': '新增检查项',
     maxLength: 200,
     onkeydown: (e) => {
       if (e.isComposing) return;
@@ -40,11 +40,11 @@ export function checklistSection({ projectId, task }) {
     onsubmit: (e) => { e.preventDefault(); submit(); },
   },
     addInput,
-    el('button.btn.btn-ghost.btn-sm', { type: 'submit', html: icon('plus', 14, 2.2) }, ' Add')
+    el('button.btn.btn-ghost.btn-sm', { type: 'submit', html: icon('plus', 14, 2.2) }, ' 添加')
   );
 
   function submit() {
-    const text = requireValue(addInput, 'An item needs some text.');
+    const text = requireValue(addInput, '请输入检查项内容。');
     if (!text) return;
     store.addChecklistItem(projectId, taskId, text);
     addInput.value = '';
@@ -60,10 +60,10 @@ export function checklistSection({ projectId, task }) {
     clear(progressWrap);
     if (total) {
       progressWrap.append(progressBar(done, total, {
-        label: `Checklist: ${done} of ${total} done`,
+        label: `检查清单：已完成 ${done}/${total}`,
       }));
     }
-    heading.textContent = 'Checklist';
+    heading.textContent = '检查清单';
   }
 
   function itemRow(item) {
@@ -83,7 +83,7 @@ export function checklistSection({ projectId, task }) {
       type: 'text',
       value: item.text,
       maxLength: 200,
-      'aria-label': `Item: ${item.text}`,
+      'aria-label': `检查项：${item.text}`,
       className: `checklist-text${item.done ? ' done' : ''}`,
       oninput: debounce(() => {
         const v = text.value.trim();
@@ -101,8 +101,8 @@ export function checklistSection({ projectId, task }) {
     const handle = el('button.checklist-grip.drag-handle', {
       type: 'button',
       html: icon('grip', 14, 2),
-      'aria-label': `Reorder ${item.text}. Alt with up or down arrow moves it.`,
-      title: 'Drag to reorder',
+      'aria-label': `调整「${item.text}」的顺序。按 Alt 加方向键上下移动。`,
+      title: '拖拽排序',
       onkeydown: (e) => {
         if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
         e.preventDefault();
@@ -125,16 +125,16 @@ export function checklistSection({ projectId, task }) {
       el('button.icon-btn.small.checklist-del', {
         type: 'button',
         html: icon('trash', 14, 2),
-        'aria-label': `Delete ${item.text}`,
+        'aria-label': `删除 ${item.text}`,
         onclick: () => {
           const at = items().findIndex((i) => i.id === item.id);
           const snapshot = { ...item };
           store.deleteChecklistItem(projectId, taskId, item.id);
           render();
-          toast('Checklist item deleted', {
+          toast('已删除检查项', {
             icon: 'trash',
             action: {
-              label: 'Undo',
+              label: '撤销',
               onClick: () => {
                 store.addChecklistItem(projectId, taskId, snapshot.text);
                 const restored = items()[items().length - 1];
@@ -163,7 +163,7 @@ export function checklistSection({ projectId, task }) {
     store.moveChecklistItem(projectId, taskId, item.id, toIndex);
     render();
     record(projectId, {
-      label: `move of “${item.text}”`,
+      label: `移动“${item.text}”`,
       undo: () => { store.moveChecklistItem(projectId, taskId, item.id, from); render(); },
       redo: () => { store.moveChecklistItem(projectId, taskId, item.id, toIndex); render(); },
     });

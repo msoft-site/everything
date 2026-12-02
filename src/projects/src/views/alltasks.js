@@ -387,7 +387,7 @@ export function allTasksView() {
           milestone.name)
         : dash()),
       el('td.col-when', {
-        title: new Date(task.updatedAt ?? task.createdAt ?? Date.now()).toLocaleString(),
+        title: new Date(task.updatedAt ?? task.createdAt ?? Date.now()).toLocaleString('zh-CN'),
       }, relativeTime(task.updatedAt ?? task.createdAt ?? Date.now()))
     );
   }

@@ -43,12 +43,12 @@ export async function importAnyFile(file, btn) {
       data = JSON.parse(await file.text());
     } catch (err) {
       console.error(err);
-      toast('That file is not valid JSON', { icon: 'cloudOff' });
+      toast('该文件不是有效的 JSON 格式', { icon: 'cloudOff' });
       return null;
     }
     if (data?.app === BACKUP_APP) return importBackup(file, btn);
     if (looksLikeTrello(data)) return openTrelloImport(data, name, btn);
-    toast('That JSON is neither a backup from this app nor a Trello board', { icon: 'cloudOff' });
+    toast('该 JSON 文件既不是本应用的备份，也不是 Trello 看板数据', { icon: 'cloudOff' });
     return null;
   }
 
@@ -60,7 +60,7 @@ export async function importAnyFile(file, btn) {
     if (looksLikeTrello(data)) return openTrelloImport(data, name, btn);
   } catch { /* not JSON: fall through to the message below */ }
 
-  toast('Pick a .zip or .json backup, a Trello board JSON, or a .csv', { icon: 'cloudOff' });
+  toast('请选择 .zip / .json 备份文件、Trello 看板 JSON 或 .csv 文件', { icon: 'cloudOff' });
   return null;
 }
 
@@ -84,15 +84,15 @@ async function createFromDoc(doc, { archived = false } = {}) {
 /** The lines a preview and a result share. */
 function reportLines(report) {
   return [
-    `${report.tasks} task${report.tasks === 1 ? '' : 's'}`,
-    `${report.columns} column${report.columns === 1 ? '' : 's'}`,
-    report.labels ? `${report.labels} label${report.labels === 1 ? '' : 's'}` : null,
-    report.members ? `${report.members} member${report.members === 1 ? '' : 's'}` : null,
-    report.milestones ? `${report.milestones} milestone${report.milestones === 1 ? '' : 's'}` : null,
-    report.checklistItems ? `${report.checklistItems} checklist items` : null,
-    report.comments ? `${report.comments} comment${report.comments === 1 ? '' : 's'}` : null,
-    report.archived ? `${report.archived} archived` : null,
-    report.skippedRows ? `${report.skippedRows} row${report.skippedRows === 1 ? '' : 's'} skipped (no title)` : null,
+    `${report.tasks} 个任务`,
+    `${report.columns} 个分栏`,
+    report.labels ? `${report.labels} 个标签` : null,
+    report.members ? `${report.members} 位成员` : null,
+    report.milestones ? `${report.milestones} 个里程碑` : null,
+    report.checklistItems ? `${report.checklistItems} 项检查清单` : null,
+    report.comments ? `${report.comments} 条评论` : null,
+    report.archived ? `${report.archived} 个已归档` : null,
+    report.skippedRows ? `跳过 ${report.skippedRows} 行（无标题）` : null,
   ].filter(Boolean).join(' · ');
 }
 
@@ -102,26 +102,26 @@ function previewDialog({ title, name, report, onConfirm }) {
     id: nameId, type: 'text', value: name, maxLength: 60,
   });
 
-  const importBtn = el('button.btn.btn-primary', { type: 'button' }, 'Import');
+  const importBtn = el('button.btn.btn-primary', { type: 'button' }, '导入');
 
   const modal = openModal({
     title,
     dismissOnBack: true,
     content: el('div', {},
       el('div.field', {},
-        el('label.label', { htmlFor: nameId }, 'New project name'),
+        el('label.label', { htmlFor: nameId }, '新项目名称'),
         nameInput
       ),
       el('div.field', {},
-        el('span.label', {}, 'What comes across'),
+        el('span.label', {}, '导入内容预览'),
         el('p.confirm-message', {}, reportLines(report)),
         report.notes?.length
           ? el('ul.import-notes', {}, report.notes.map((note) => el('li', {}, note)))
           : null
       ),
-      el('p.form-hint', {}, 'It arrives as a new project. Nothing you already have changes.'),
+      el('p.form-hint', {}, '导入将创建一个全新项目，不会修改你现有的任何数据。'),
       el('div.row.row-end', {},
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
+        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '取消'),
         importBtn
       )
     ),
@@ -130,7 +130,7 @@ function previewDialog({ title, name, report, onConfirm }) {
   importBtn.addEventListener('click', async () => {
     importBtn.disabled = true;
     const finalName = nameInput.value.trim() || name;
-    const pending = toast('Importing…', { icon: 'upload', duration: 60000 });
+    const pending = toast('正在导入…', { icon: 'upload', duration: 60000 });
     try {
       const summary = await onConfirm(finalName);
       pending.dismiss();
@@ -140,7 +140,7 @@ function previewDialog({ title, name, report, onConfirm }) {
       console.error(err);
       pending.dismiss();
       importBtn.disabled = false;
-      toast(err?.message || 'Could not import that file', { icon: 'cloudOff' });
+      toast(err?.message || '无法导入该文件', { icon: 'cloudOff' });
     }
   });
 
@@ -150,31 +150,29 @@ function previewDialog({ title, name, report, onConfirm }) {
 /** The same account afterwards, plus anything that failed on the way in. */
 function showResult(summary, report) {
   if (!summary?.projects) {
-    toast(summary?.failed?.[0]?.error || 'Nothing was imported', { icon: 'cloudOff' });
+    toast(summary?.failed?.[0]?.error || '未导入任何内容', { icon: 'cloudOff' });
     return;
   }
   const notes = [
     ...(report.notes ?? []),
     summary.missingAttachments
-      ? `${summary.missingAttachments} attachment${summary.missingAttachments === 1 ? '' : 's'} `
-        + 'could not be brought across'
+      ? `${summary.missingAttachments} 个附件无法导入`
       : null,
   ].filter(Boolean);
 
   if (!notes.length) {
-    toast(`Imported ${summary.tasks} task${summary.tasks === 1 ? '' : 's'}`, { icon: 'check' });
+    toast(`已导入 ${summary.tasks} 个任务`, { icon: 'check' });
     return;
   }
 
-  const doneBtn = el('button.btn.btn-primary', {}, 'Done');
+  const doneBtn = el('button.btn.btn-primary', {}, '完成');
   const modal = openModal({
-    title: 'Import finished',
+    title: '导入完成',
     dismissOnBack: true,
     content: el('div', {},
       el('p.confirm-message', {},
-        `Imported ${summary.tasks} task${summary.tasks === 1 ? '' : 's'} `
-        + `into ${summary.projects} new project${summary.projects === 1 ? '' : 's'}.`),
-      el('span.label', {}, 'Worth knowing'),
+        `已成功将 ${summary.tasks} 个任务导入到 ${summary.projects} 个新项目中。`),
+      el('span.label', {}, '注意事项'),
       el('ul.import-notes', {}, notes.map((note) => el('li', {}, note))),
       el('div.row.row-end', {}, doneBtn)
     ),
@@ -187,12 +185,12 @@ function showResult(summary, report) {
 function openTrelloImport(data, filename, btn) {
   const { doc, report } = trelloToProject(data);
   if (!report.tasks && !report.archived) {
-    toast('That Trello board has no cards in it', { icon: 'cloudOff' });
+    toast('该 Trello 看板中没有卡片', { icon: 'cloudOff' });
     return null;
   }
   if (btn) btn.disabled = false;
   return previewDialog({
-    title: 'Import a Trello board',
+    title: '导入 Trello 看板',
     name: doc.name || filename.replace(/\.json$/i, ''),
     report,
     onConfirm: (name) => createFromDoc({ ...doc, name }),
@@ -207,11 +205,11 @@ async function openCsvImport(file, btn) {
     rows = parseCsv(await file.text());
   } catch (err) {
     console.error(err);
-    toast('That CSV could not be read', { icon: 'cloudOff' });
+    toast('无法读取该 CSV 文件', { icon: 'cloudOff' });
     return null;
   }
   if (rows.length < 2) {
-    toast('That CSV needs a header row and at least one task', { icon: 'cloudOff' });
+    toast('CSV 文件至少需要包含表头行和一行任务数据', { icon: 'cloudOff' });
     return null;
   }
   if (btn) btn.disabled = false;
@@ -219,7 +217,7 @@ async function openCsvImport(file, btn) {
   const headers = rows[0].map((h) => String(h ?? '').trim());
   let mapping = detectColumns(headers);
 
-  const suggestedName = file.name.replace(/\.(csv|tsv|txt)$/i, '').slice(0, 60) || 'Imported project';
+  const suggestedName = file.name.replace(/\.(csv|tsv|txt)$/i, '').slice(0, 60) || '导入的项目';
 
   const nameId = fieldId('csv-name');
   const nameInput = el('input.input', {
@@ -228,7 +226,7 @@ async function openCsvImport(file, btn) {
 
   const summaryLine = el('p.confirm-message', { role: 'status', 'aria-live': 'polite' });
   const notes = el('ul.import-notes');
-  const importBtn = el('button.btn.btn-primary', { type: 'button' }, 'Import');
+  const importBtn = el('button.btn.btn-primary', { type: 'button' }, '导入');
 
   /* One row per column in the file: what it is called, a sample value so the
      guess can be checked at a glance, and what it becomes. */
@@ -247,14 +245,14 @@ async function openCsvImport(file, btn) {
         syncPreview();
       },
     },
-      el('option', { value: '', selected: !mapping[index] }, 'Skip this column'),
+      el('option', { value: '', selected: !mapping[index] }, '跳过此列'),
       CSV_FIELDS.map((f) => el('option', {
         value: f.key, selected: mapping[index] === f.key,
       }, f.label))
     );
     table.append(el('div.csv-map-row', {},
       el('div.csv-map-head', {},
-        el('label.csv-map-name', { htmlFor: selectId }, header || `Column ${index + 1}`),
+        el('label.csv-map-name', { htmlFor: selectId }, header || `第 ${index + 1} 列`),
         sample && el('span.csv-map-sample', { title: sample }, sample)
       ),
       select
@@ -269,8 +267,7 @@ async function openCsvImport(file, btn) {
 
   function syncPreview() {
     if (!mapping.includes('title')) {
-      summaryLine.textContent = 'Choose which column holds the task title. '
-        + 'Nothing else can be imported without it.';
+      summaryLine.textContent = '请选择哪一列作为任务标题，否则无法导入其他内容。';
       notes.replaceChildren();
       importBtn.disabled = true;
       return;
@@ -279,30 +276,30 @@ async function openCsvImport(file, btn) {
     importBtn.disabled = report.tasks === 0;
     summaryLine.textContent = report.tasks
       ? reportLines(report)
-      : 'No rows have a title, so there is nothing to import.';
+      : '没有包含标题的数据行，暂无可导入内容。';
     notes.replaceChildren(...(report.notes ?? []).map((note) => el('li', {}, note)));
   }
 
   const modal = openModal({
-    title: 'Import a CSV',
+    title: '导入 CSV 文件',
     dismissOnBack: true,
     content: el('div.csv-import', {},
       el('div.field', {},
-        el('label.label', { htmlFor: nameId }, 'New project name'),
+        el('label.label', { htmlFor: nameId }, '新项目名称'),
         nameInput
       ),
       el('div.field', {},
-        el('span.label', {}, `Columns in ${file.name}`),
+        el('span.label', {}, `${file.name} 中的列映射`),
         table
       ),
       el('div.field', {},
-        el('span.label', {}, 'What comes across'),
+        el('span.label', {}, '导入内容预览'),
         summaryLine,
         notes
       ),
-      el('p.form-hint', {}, 'It arrives as a new project. Nothing you already have changes.'),
+      el('p.form-hint', {}, '导入将创建一个全新项目，不会修改你现有的任何数据。'),
       el('div.row.row-end', {},
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
+        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '取消'),
         importBtn
       )
     ),
@@ -315,7 +312,7 @@ async function openCsvImport(file, btn) {
     importBtn.disabled = true;
     const name = nameInput.value.trim() || suggestedName;
     const { doc, report } = csvToProject(rows, mapping, { name });
-    const pending = toast('Importing…', { icon: 'upload', duration: 60000 });
+    const pending = toast('正在导入…', { icon: 'upload', duration: 60000 });
     try {
       const summary = await createFromDoc(doc);
       pending.dismiss();
@@ -325,7 +322,7 @@ async function openCsvImport(file, btn) {
       console.error(err);
       pending.dismiss();
       importBtn.disabled = false;
-      toast(err?.message || 'Could not import that file', { icon: 'cloudOff' });
+      toast(err?.message || '无法导入该文件', { icon: 'cloudOff' });
     }
   });
 

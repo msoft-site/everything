@@ -160,7 +160,7 @@ export function projectView({ id, tab, navigate }) {
   function renderPrintHead() {
     const current = store.projectEntry(id);
     printHead.textContent = `${current?.name ?? ''} · ${TABS.find((t) => t.key === tab)?.label ?? ''}`
-      + ` · 打印于 ${new Date().toLocaleDateString(undefined, {
+      + ` · 打印于 ${new Date().toLocaleDateString('zh-CN', {
         year: 'numeric', month: 'short', day: 'numeric',
       })}`;
   }

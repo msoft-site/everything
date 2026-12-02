@@ -41,7 +41,7 @@ export function quickAddChips({ doc, onChange }) {
         fmtShort(token.value)]
       : token.kind === 'priority'
         ? [el('span.qa-chip-ic', { html: icon(token.value, 12, 2.2), 'aria-hidden': 'true' }),
-          token.value]
+          ({ urgent: '紧急', high: '高', medium: '中', low: '低' }[token.value] || token.value)]
         : token.kind === 'assignee'
           ? [avatar(token.member, 16), token.member.name]
           : token.kind === 'label'
@@ -56,8 +56,8 @@ export function quickAddChips({ doc, onChange }) {
       el('button.qa-chip-x', {
         type: 'button',
         html: icon('x', 11, 2.6),
-        title: `Keep “${token.raw}” as text`,
-        'aria-label': `Keep ${token.raw} as text`,
+        title: `将“${token.raw}”保留为普通文本`,
+        'aria-label': `将 ${token.raw} 保留为普通文本`,
         onclick: () => {
           ignore.add(token.raw.toLowerCase());
           onChange?.();
@@ -93,12 +93,12 @@ export function quickAddChips({ doc, onChange }) {
  */
 export function quickAddHint() {
   return el('p.form-hint.qa-hint', {},
-    'Type ',
+    '在标题中输入 ',
     ...QUICK_ADD_HINTS.flatMap((h, i) => [
       i ? ' ' : '',
       el('code.qa-token', { title: h.means }, h.token),
     ]),
-    ' in the title. What you see below is what gets saved.'
+    ' 即可自动识别，下方预览即为保存结果'
   );
 }
 
@@ -144,7 +144,7 @@ export function rememberQuickAddTarget(projectId, columnId) {
 export function openQuickAdd({ projectId = null } = {}) {
   const projects = store.projects.filter((p) => !p.archived);
   if (!projects.length) {
-    toast('Create a project first', { icon: 'folder' });
+    toast('请先创建一个项目', { icon: 'folder' });
     return null;
   }
 
@@ -165,8 +165,8 @@ export function openQuickAdd({ projectId = null } = {}) {
 
   const input = el('input.input.qa-input', {
     type: 'text',
-    placeholder: 'What needs doing?',
-    'aria-label': 'Task title, with optional date, priority, label, and assignee',
+    placeholder: '需要完成什么任务？',
+    'aria-label': '任务标题，支持附带日期、优先级、标签和负责人',
     autocomplete: 'off',
     maxLength: 300,
     oninput: () => refresh(),
@@ -178,7 +178,7 @@ export function openQuickAdd({ projectId = null } = {}) {
 
   const chips = quickAddChips({ doc: () => doc, onChange: () => refresh() });
   const recent = el('div.qa-recent');
-  const addBtn = el('button.btn.btn-primary', { type: 'button', disabled: true, onclick: () => submit() }, 'Add task');
+  const addBtn = el('button.btn.btn-primary', { type: 'button', disabled: true, onclick: () => submit() }, '添加任务');
 
   function refresh() {
     const parsed = chips.update(input.value);
@@ -190,7 +190,7 @@ export function openQuickAdd({ projectId = null } = {}) {
     clear(recent);
     if (!added.length) return;
     recent.append(el('p.form-hint', {},
-      `Added ${added.length} ${added.length === 1 ? 'task' : 'tasks'}:`));
+      `已添加 ${added.length} 个任务：`));
     // The last few, newest first — enough to confirm, not a second list view.
     for (const item of added.slice(-3).reverse()) {
       recent.append(el('button.qa-recent-row', {
@@ -202,13 +202,13 @@ export function openQuickAdd({ projectId = null } = {}) {
       },
         el('span.qa-recent-ic', { html: icon('check', 13, 2.6), 'aria-hidden': 'true' }),
         el('span.qa-recent-title', {}, item.title),
-        el('span.qa-recent-open', {}, 'Open')
+        el('span.qa-recent-open', {}, '打开')
       ));
     }
   }
 
   function load() {
-    columnSelect.replaceChildren(el('option', {}, 'Loading…'));
+    columnSelect.replaceChildren(el('option', {}, '加载中…'));
     columnSelect.disabled = true;
     doc = null;
     refresh();
@@ -223,8 +223,8 @@ export function openQuickAdd({ projectId = null } = {}) {
       columnSelect.disabled = false;
       refresh();
     }).catch(() => {
-      columnSelect.replaceChildren(el('option', {}, 'Could not load'));
-      toast('Could not load that project. Check your connection', { icon: 'cloudOff' });
+      columnSelect.replaceChildren(el('option', {}, '加载失败'));
+      toast('无法加载该项目，请检查网络连接', { icon: 'cloudOff' });
     });
   }
 
@@ -247,20 +247,20 @@ export function openQuickAdd({ projectId = null } = {}) {
 
   const content = el('div.qa-body', {},
     el('div.qa-row', {},
-      el('div.field.grow', {}, el('label.label', { htmlFor: projectId_ }, 'Project'), projectSelect),
-      el('div.field.grow', {}, el('label.label', { htmlFor: columnId_ }, 'Column'), columnSelect)
+      el('div.field.grow', {}, el('label.label', { htmlFor: projectId_ }, '项目'), projectSelect),
+      el('div.field.grow', {}, el('label.label', { htmlFor: columnId_ }, '分栏'), columnSelect)
     ),
     input,
     chips.node,
     quickAddHint(),
     recent,
     el('div.row.row-end', {},
-      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Done'),
+      el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '完成'),
       addBtn
     )
   );
 
-  const modal = openModal({ title: 'Quick add', content, dismissOnBack: true });
+  const modal = openModal({ title: '快速添加', content, dismissOnBack: true });
   load();
   setTimeout(() => input.focus(), 30);
   return modal;

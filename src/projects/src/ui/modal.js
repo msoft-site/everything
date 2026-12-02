@@ -48,7 +48,7 @@ export function openModal({
     el('div.sheet-handle'),
     el('div.modal-head', {},
       el('h2.modal-title', {}, title),
-      el('button.icon-btn', { html: icon('x', 20), 'aria-label': 'Close', onclick: () => close() })
+      el('button.icon-btn', { html: icon('x', 20), 'aria-label': '关闭', onclick: () => close() })
     ),
     content
   );
@@ -118,12 +118,12 @@ export function openModal({
 }
 
 /** Simple confirm dialog. Resolves true/false (false on Escape/scrim too). */
-export function confirmDialog({ title, message, confirmLabel = 'Delete', danger = true }) {
+export function confirmDialog({ title, message, confirmLabel = '删除', danger = true }) {
   return new Promise((resolve) => {
     const content = el('div', {},
       el('p.confirm-message', {}, message),
       el('div.row.row-end', {},
-        el('button.btn.btn-ghost', { onclick: () => modal.close() }, 'Cancel'),
+        el('button.btn.btn-ghost', { onclick: () => modal.close() }, '取消'),
         el(`button.btn.${danger ? 'btn-danger' : 'btn-primary'}`, {
           // Resolve before close() — close fires onClose, which resolves false.
           onclick: () => { resolve(true); modal.close(); },
@@ -136,7 +136,7 @@ export function confirmDialog({ title, message, confirmLabel = 'Delete', danger 
 
 /** One-field prompt dialog. Resolves the trimmed value, or null on cancel. */
 export function promptDialog({
-  title, label, value = '', placeholder = '', confirmLabel = 'Save', type = 'text',
+  title, label, value = '', placeholder = '', confirmLabel = '保存', type = 'text',
 }) {
   return new Promise((resolve) => {
     const id = fieldId('prompt');
@@ -148,7 +148,7 @@ export function promptDialog({
     const submit = () => {
       // Pressing the confirm button on an empty field used to do nothing
       // whatsoever: the dialog stayed, focus moved, and nothing said why.
-      const v = requireValue(input, `${label} cannot be empty.`);
+      const v = requireValue(input, `${label}不能为空。`);
       if (!v) return;
       resolve(v);
       modal.close();
@@ -156,7 +156,7 @@ export function promptDialog({
     const content = el('form', { onsubmit: (e) => { e.preventDefault(); submit(); } },
       el('div.field', {}, el('label.label', { htmlFor: id }, label), input),
       el('div.row.row-end', {},
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
+        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '取消'),
         el('button.btn.btn-primary', { type: 'submit' }, confirmLabel)
       )
     );

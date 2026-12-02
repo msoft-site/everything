@@ -16,8 +16,8 @@ const MAX_RESULTS = 40;
 let scope = 'all';
 
 const SCOPES = [
-  { value: 'all', label: 'Everything' },
-  { value: 'titles', label: 'Titles only' },
+  { value: 'all', label: '全部内容' },
+  { value: 'titles', label: '仅标题' },
 ];
 
 /**
@@ -32,8 +32,8 @@ const SCOPES = [
 export function openTaskSearch() {
   const input = el('input.input.search-input', {
     type: 'search',
-    placeholder: 'Search tasks, descriptions, comments',
-    'aria-label': 'Search tasks in every project',
+    placeholder: '搜索任务、描述或评论',
+    'aria-label': '在所有项目中搜索任务',
     autocomplete: 'off',
     oninput: debounce(() => render(), 100),
     onkeydown: (e) => {
@@ -51,14 +51,14 @@ export function openTaskSearch() {
   // The rows are buttons, so the container is a plain group: a role="list"
   // here would only be honoured by giving every row role="listitem", and that
   // overwrites the button role a screen reader needs to announce.
-  const list = el('div.search-results', { role: 'group', 'aria-label': 'Results' });
+  const list = el('div.search-results', { role: 'group', 'aria-label': '搜索结果' });
   // How many matched is the answer to what was just typed, so it is said out
   // loud rather than only drawn.
   const hint = el('p.form-hint.search-hint', { role: 'status', 'aria-live': 'polite' });
 
   /* Everything by default, because that is what people mean by search — with
      a way back to titles only for when a title is precisely the question. */
-  const scopeGroup = el('div.seg.search-scope', { role: 'radiogroup', 'aria-label': 'Search in' });
+  const scopeGroup = el('div.seg.search-scope', { role: 'radiogroup', 'aria-label': '搜索范围' });
   function renderScope() {
     scopeGroup.replaceChildren(...SCOPES.map((o) => el('button.seg-btn', {
       type: 'button',
@@ -139,19 +139,18 @@ export function openTaskSearch() {
     clear(list);
 
     if (loading) {
-      hint.textContent = 'Loading your projects…';
+      hint.textContent = '正在加载项目…';
       list.append(el('div.view-loading', { role: 'status' }, el('span.spinner')));
       return;
     }
     if (!docs.length) {
-      hint.textContent = 'No projects to search yet.';
+      hint.textContent = '暂无可搜索的项目。';
       return;
     }
     if (!query) {
       const tasks = docs.reduce((n, d) => n + d.doc.tasks.length, 0);
-      hint.textContent = `Type to search ${tasks} task${tasks === 1 ? '' : 's'} across `
-        + `${docs.length} project${docs.length === 1 ? '' : 's'}`
-        + (scope === 'titles' ? ', by title.' : ', including descriptions and comments.');
+      hint.textContent = `输入关键词即可在 ${docs.length} 个项目、共 ${tasks} 个任务中搜索`
+        + (scope === 'titles' ? '（仅匹配标题）。' : '（包含描述与评论）。');
       return;
     }
 
@@ -159,13 +158,13 @@ export function openTaskSearch() {
 
     if (!found.length) {
       hint.textContent = scope === 'titles'
-        ? `No task title matches “${input.value.trim()}”.`
-        : `Nothing matches “${input.value.trim()}”.`;
+        ? `未找到标题包含“${input.value.trim()}”的任务。`
+        : `未找到与“${input.value.trim()}”匹配的内容。`;
       return;
     }
     hint.textContent = found.length > MAX_RESULTS
-      ? `${found.length} matches. Showing the first ${MAX_RESULTS}.`
-      : `${found.length} match${found.length === 1 ? '' : 'es'}.`;
+      ? `共 ${found.length} 条匹配结果，当前显示前 ${MAX_RESULTS} 条。`
+      : `共 ${found.length} 条匹配结果。`;
 
     for (const { entry, doc, task, match } of found.slice(0, MAX_RESULTS)) {
       const column = doc.columns.find((c) => c.id === task.columnId);
@@ -181,13 +180,13 @@ export function openTaskSearch() {
         },
       },
         el('span.search-main', {},
-          titleNode(String(task.title || 'Untitled'), query),
+          titleNode(String(task.title || '未命名任务'), query),
           snippetNode(match, query),
           el('span.search-meta', {},
             el('span.dot', { style: { background: entry.color }, 'aria-hidden': 'true' }),
             el('span.search-project', {}, entry.name),
             column && el('span.search-column', {}, column.name),
-            entry.archived && el('span.nav-tag.muted', {}, 'archived')
+            entry.archived && el('span.nav-tag.muted', {}, '已归档')
           )
         ),
         el('span.search-badges', {},
@@ -199,7 +198,7 @@ export function openTaskSearch() {
   }
 
   render();
-  const modal = openModal({ title: 'Find a task', content, dismissOnBack: true });
+  const modal = openModal({ title: '查找任务', content, dismissOnBack: true });
 
   // One read per project (cached), so opening a second time is instant.
   store.loadAllProjects().then((loaded) => {
@@ -208,7 +207,7 @@ export function openTaskSearch() {
     loading = false;
     render();
     if (failed) {
-      hint.textContent += ` ${failed} project${failed === 1 ? '' : 's'} could not be loaded.`;
+      hint.textContent += ` 有 ${failed} 个项目加载失败。`;
     }
   });
 

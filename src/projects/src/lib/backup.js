@@ -44,7 +44,7 @@ export async function parseBackupFile(file) {
   const entries = await unzip(file);
   const jsonEntry = entries.find((e) => e.name === BACKUP_JSON_NAME)
     || entries.find((e) => e.name.endsWith('.json'));
-  if (!jsonEntry) throw new Error('That ZIP has no backup.json inside');
+  if (!jsonEntry) throw new Error('该 ZIP 压缩包中未包含 backup.json');
   const files = new Map(entries.filter((e) => e !== jsonEntry).map((e) => [e.name, e.blob]));
   return { data: parseJson(await jsonEntry.blob.text()), files };
 }
@@ -53,7 +53,7 @@ function parseJson(text) {
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error('That file is not valid JSON');
+    throw new Error('该文件不是有效的 JSON 格式');
   }
 }
 
@@ -65,20 +65,20 @@ async function hasZipSignature(file) {
 /** Throws with a readable reason when the envelope is not ours or too new. */
 export function validateBackup(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    throw new Error('That file is not a Project Management backup');
+    throw new Error('该文件不是有效的项目管理备份文件');
   }
   if (data.app !== BACKUP_APP) {
-    throw new Error('That file was not exported by this app');
+    throw new Error('该文件并非由本应用导出');
   }
   const version = Number(data.version);
   if (!Number.isFinite(version) || version < 1) {
-    throw new Error('That backup has no readable version');
+    throw new Error('该备份文件缺少可识别的版本号');
   }
   if (version > BACKUP_VERSION) {
-    throw new Error('That backup comes from a newer version of the app');
+    throw new Error('该备份文件来自更新版本的应用，当前版本无法读取');
   }
   if (!Array.isArray(data.projects)) {
-    throw new Error('That backup contains no projects');
+    throw new Error('该备份文件中不包含任何项目');
   }
   return { version, projects: data.projects };
 }
@@ -123,9 +123,9 @@ function convertAttachment(a) {
 }
 
 export function prepareImportedProject(raw, { entry = null, now = Date.now() } = {}) {
-  if (!raw || typeof raw !== 'object') throw new Error('Not a project document');
+  if (!raw || typeof raw !== 'object') throw new Error('不是有效的项目文档');
   const docVersion = Number(raw.v ?? 1);
-  if (docVersion > 1) throw new Error('This project was written by a newer version of the app');
+  if (docVersion > 1) throw new Error('该项目文档由更新版本的应用创建，当前版本无法读取');
 
   const map = (list, fix = () => ({})) => {
     const ids = new Map();
@@ -181,7 +181,7 @@ export function prepareImportedProject(raw, { entry = null, now = Date.now() } =
         .map((i) => ({ id: uid(), text: String(i?.text ?? ''), done: !!i?.done })),
       comments: (Array.isArray(task?.comments) ? task.comments : []).map((c) => ({
         id: uid(),
-        author: String(c?.author ?? 'Unknown'),
+        author: String(c?.author ?? '未知用户'),
         text: String(c?.text ?? ''),
         createdAt: Number(c?.createdAt) || now,
       })),
@@ -205,12 +205,12 @@ export function prepareImportedProject(raw, { entry = null, now = Date.now() } =
   const doc = {
     v: 1,
     id: projectId,
-    name: String(raw.name ?? entry?.name ?? 'Imported project'),
+    name: String(raw.name ?? entry?.name ?? '导入的项目'),
     color: normalizeColor(raw.color, normalizeColor(entry?.color, PROJECT_COLORS[0])),
     brief: typeof raw.brief === 'string' ? raw.brief : '',
     members,
     labels,
-    columns: columns.length ? columns : [{ id: uid(), name: 'To do', done: false }],
+    columns: columns.length ? columns : [{ id: uid(), name: '待办', done: false }],
     tasks: (Array.isArray(raw.tasks) ? raw.tasks : []).map(convert),
     milestones,
     archive: (Array.isArray(raw.archive) ? raw.archive : []).map(convert),

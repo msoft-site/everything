@@ -39,11 +39,11 @@ export function openCalendarExport({ projectId = null } = {}) {
 
   const entry = projectId ? store.projectEntry(projectId) : null;
   const scopes = [
-    projectId && { value: 'project', label: entry?.name ?? 'This project', sub: 'Its dated tasks and milestones' },
-    { value: 'all', label: 'Every project', sub: 'Everything Today draws on, archived projects aside' },
+    projectId && { value: 'project', label: entry?.name ?? '当前项目', sub: '此项目中带日期的任务与里程碑' },
+    { value: 'all', label: '所有项目', sub: '「今天」视图涵盖的全部未归档项目' },
   ].filter(Boolean);
 
-  const scopeGroup = el('div.template-list', { role: 'radiogroup', 'aria-label': 'What to export' });
+  const scopeGroup = el('div.template-list', { role: 'radiogroup', 'aria-label': '导出范围' });
   function renderScopes() {
     scopeGroup.replaceChildren(...scopes.map((s) => {
       const selected = s.value === scope;
@@ -104,12 +104,12 @@ export function openCalendarExport({ projectId = null } = {}) {
   function syncCount() {
     const { total, tasks, milestones } = countEvents(events());
     const parts = [
-      includeTasks ? `${tasks} task${tasks === 1 ? '' : 's'}` : null,
-      includeMilestones ? `${milestones} milestone${milestones === 1 ? '' : 's'}` : null,
+      includeTasks ? `${tasks} 个任务` : null,
+      includeMilestones ? `${milestones} 个里程碑` : null,
     ].filter(Boolean);
     countNote.textContent = total
-      ? `${total} all-day event${total === 1 ? '' : 's'}: ${parts.join(', ')}.`
-      : 'Nothing dated to export yet. Give a task a due date, or add a milestone.';
+      ? `共 ${total} 个全天日程：${parts.join('，')}。`
+      : '暂无可导出的带日期事项。请先为任务设置截止日期或添加里程碑。';
     downloadBtn.disabled = !total;
     if (puterBtn) puterBtn.disabled = !total;
   }
@@ -123,7 +123,7 @@ export function openCalendarExport({ projectId = null } = {}) {
 
   function syncLoadNote() {
     loadNote.textContent = reading.size
-      ? `Reading ${reading.size} project${reading.size === 1 ? '' : 's'}…`
+      ? `正在读取 ${reading.size} 个项目…`
       : '';
   }
 
@@ -147,22 +147,22 @@ export function openCalendarExport({ projectId = null } = {}) {
     button.disabled = true;
     try {
       const list = events();
-      const name = scope === 'project' ? (entry?.name ?? 'Project') : 'Projects';
+      const name = scope === 'project' ? (entry?.name ?? '项目') : '全部项目';
       const text = buildCalendar(list, { name });
       const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
       const filename = `${safeSlug(name)}-${stamp()}.ics`;
       if (toPuter) {
         const saved = await saveToPuter(blob, filename);
         if (!saved) return;
-        toast(`Saved to ${saved.path}`, { icon: 'cloud' });
+        toast(`已保存至 ${saved.path}`, { icon: 'cloud' });
       } else {
         downloadBlob(blob, filename);
-        toast(`${filename} downloaded (${formatBytes(blob.size)})`, { icon: 'download' });
+        toast(`已下载 ${filename}（${formatBytes(blob.size)}）`, { icon: 'download' });
       }
       modal.close();
     } catch (err) {
       console.error(err);
-      toast('Could not write the calendar file', { icon: 'cloudOff' });
+      toast('无法生成日历文件', { icon: 'cloudOff' });
     } finally {
       button.disabled = false;
     }
@@ -172,35 +172,31 @@ export function openCalendarExport({ projectId = null } = {}) {
     type: 'button',
     html: icon('download', 15, 2),
     onclick: () => run(false, downloadBtn),
-  }, ' Download .ics');
+  }, ' 下载 .ics 文件');
 
   const puterBtn = canSaveFiles() && el('button.btn.btn-ghost', {
     type: 'button',
     html: icon('cloud', 15, 2),
     onclick: () => run(true, puterBtn),
-  }, ' Save to Local…');
+  }, ' 保存到本地空间…');
 
   const modal = openModal({
-    title: 'Calendar file',
+    title: '导出日历文件',
     dismissOnBack: true,
     content: el('div', {},
-      el('div.field', {}, el('span.label', {}, 'What to export'), scopeGroup),
+      el('div.field', {}, el('span.label', {}, '导出范围'), scopeGroup),
       el('div.field', {},
-        el('span.label', {}, 'Include'),
-        check('Dated tasks that are not done yet', includeTasks, (on) => {
+        el('span.label', {}, '包含内容'),
+        check('带日期的未完成任务', includeTasks, (on) => {
           includeTasks = on; syncCount();
         }),
-        check('Milestones', includeMilestones, (on) => { includeMilestones = on; syncCount(); }),
+        check('里程碑', includeMilestones, (on) => { includeMilestones = on; syncCount(); }),
         countNote,
         loadNote
       ),
-      el('p.form-hint', {}, 'Events are all-day, because dates here have no time of day. '
-        + 'Each one keeps the same identity every time you export, so re-importing the '
-        + 'file updates your calendar instead of duplicating it — and saving over the '
-        + 'same file in your Drive makes "refresh my calendar" one click. This is a '
-        + 'snapshot, not a subscription: nothing here is published anywhere.'),
+      el('p.form-hint', {}, '由于任务日期不包含具体时刻，导出的日程均为全天事件。每次导出都会保留相同的日程标识，重新导入日历时将自动更新而非重复创建。此文件为静态快照而非订阅源，不会向外部公开任何数据。'),
       el('div.row.row-end', {},
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
+        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, '取消'),
         puterBtn || null,
         downloadBtn
       )

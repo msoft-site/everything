@@ -27,38 +27,38 @@ export const MOD_KEY = isMac ? '⌘' : 'Ctrl';
 
 export const SHORTCUT_GROUPS = [
   {
-    title: 'Anywhere',
+    title: '全局可用',
     items: [
-      { keys: [MOD_KEY, 'K'], label: 'Command palette' },
-      { keys: [MOD_KEY, 'Z'], label: 'Undo the last change in this project' },
-      { keys: ['Shift', MOD_KEY, 'Z'], label: 'Redo it' },
-      { keys: ['/'], label: 'Find a task' },
-      { keys: ['n'], label: 'New task' },
-      { keys: ['Shift', 'N'], label: 'New project' },
-      { keys: ['?'], label: 'This list of shortcuts' },
-      { keys: ['Esc'], label: 'Close the dialog or menu on top' },
+      { keys: [MOD_KEY, 'K'], label: '打开命令面板' },
+      { keys: [MOD_KEY, 'Z'], label: '撤销当前项目的上一步操作' },
+      { keys: ['Shift', MOD_KEY, 'Z'], label: '重做操作' },
+      { keys: ['/'], label: '查找任务' },
+      { keys: ['n'], label: '新建任务' },
+      { keys: ['Shift', 'N'], label: '新建项目' },
+      { keys: ['?'], label: '显示快捷键列表' },
+      { keys: ['Esc'], label: '关闭当前弹窗或菜单' },
     ],
   },
   {
-    title: 'Go to',
+    title: '快速跳转',
     // A prefix, not a chord: press g, release, then the second key.
     sequence: true,
     items: [
-      { keys: ['g', 'b'], label: 'Board' },
-      { keys: ['g', 'l'], label: 'List' },
-      { keys: ['g', 't'], label: 'Timeline' },
-      { keys: ['g', 'm'], label: 'Milestones' },
+      { keys: ['g', 'b'], label: '看板' },
+      { keys: ['g', 'l'], label: '列表' },
+      { keys: ['g', 't'], label: '时间线' },
+      { keys: ['g', 'm'], label: '里程碑' },
     ],
   },
   {
-    title: 'With tasks on screen',
+    title: '页面包含任务时',
     items: [
-      { keys: ['j'], label: 'Focus the next task' },
-      { keys: ['k'], label: 'Focus the previous task' },
-      { keys: ['e'], label: 'Open the focused task' },
-      { keys: ['Alt', '←→↑↓'], label: 'Move the focused card on the board' },
-      { keys: ['Alt', '←→'], label: 'Reschedule the focused bar on the timeline' },
-      { keys: ['Alt', '↑↓'], label: 'Move the focused project in the sidebar' },
+      { keys: ['j'], label: '聚焦下一个任务' },
+      { keys: ['k'], label: '聚焦上一个任务' },
+      { keys: ['e'], label: '打开当前聚焦的任务' },
+      { keys: ['Alt', '←→↑↓'], label: '在看板中移动当前聚焦的卡片' },
+      { keys: ['Alt', '←→'], label: '在时间线中调整聚焦任务条的排期' },
+      { keys: ['Alt', '↑↓'], label: '在侧边栏中移动当前聚焦的项目' },
     ],
   },
 ];
@@ -164,7 +164,7 @@ export function initShortcuts() {
       if (!tab) return;
       e.preventDefault();
       if (route.name !== 'project') {
-        toast('Open a project first', { icon: 'board' });
+        toast('请先打开一个项目', { icon: 'board' });
         return;
       }
       location.hash = projectHash(route.id, tab);
@@ -224,16 +224,15 @@ export function openShortcuts() {
         el('dt.shortcut-keys', {},
           item.keys.flatMap((k, i) => [
             i ? el('span.shortcut-plus', { 'aria-hidden': 'true' },
-              group.sequence ? 'then' : '+') : null,
+              group.sequence ? '然后按' : '+') : null,
             el('kbd', {}, k),
           ])),
         el('dd.shortcut-what', {}, item.label),
       ]))
     )),
     el('p.form-hint', {},
-      'Shortcuts stay out of the way while you are typing, and while a dialog '
-      + 'or menu is open.')
+      '在输入框中输入文字，或者弹窗、菜单处于打开状态时，快捷键会自动暂停响应。')
   );
-  return openModal({ title: 'Keyboard shortcuts', content, dismissOnBack: true });
+  return openModal({ title: '键盘快捷键', content, dismissOnBack: true });
 }
 

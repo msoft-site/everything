@@ -34,7 +34,7 @@ import { confirmSignOut } from '../views/settings.js';
  * events that affect what it shows.
  */
 export function createNav({ className = 'sidebar', brand = true, onActivate } = {}) {
-  const username = store.user?.username || 'Local user';
+  const username = store.user?.username || '本地用户';
   const headingId = `nav-projects-${Math.random().toString(36).slice(2, 8)}`;
 
   /* The agenda count is the app's passive reminder, so it is computed from
@@ -42,19 +42,19 @@ export function createNav({ className = 'sidebar', brand = true, onActivate } = 
      project. It fills in as projects load. */
   const todayNav = el('a.nav-item.nav-today', { href: '#/today' },
     el('span.nav-today-ic', { html: icon('calendarClock', 18, 1.9), 'aria-hidden': 'true' }),
-    el('span.nav-label', {}, 'Today')
+    el('span.nav-label', {}, '今天')
   );
 
   /* Two lists rather than one: pinned projects lead, and each keeps its own
      drag container so a drag can never silently unpin something. */
   const pinnedNav = el('div.sidebar-projects', {
-    role: 'list', 'aria-label': 'Pinned projects',
+    role: 'list', 'aria-label': '已置顶项目',
   });
   /* "What is due" and "everything else" are two questions, so they are two
      entries side by side rather than one view with a mode. */
   const allNav = el('a.nav-item.nav-all', { href: '#/all' },
     el('span.nav-today-ic', { html: icon('listTodo', 18, 1.9), 'aria-hidden': 'true' }),
-    el('span.nav-label', {}, 'All tasks')
+    el('span.nav-label', {}, '全部任务')
   );
 
   const projectsNav = el('div.sidebar-projects', {
@@ -69,8 +69,8 @@ export function createNav({ className = 'sidebar', brand = true, onActivate } = 
   let query = '';
   const findInput = el('input.sidebar-find-input', {
     type: 'search',
-    placeholder: 'Filter projects',
-    'aria-label': 'Filter projects by name',
+    placeholder: '筛选项目',
+    'aria-label': '按名称筛选项目',
     oninput: () => { query = findInput.value; render(); },
     onkeydown: (e) => {
       if (e.isComposing) return;
@@ -97,23 +97,23 @@ export function createNav({ className = 'sidebar', brand = true, onActivate } = 
     onclick: () => { run(); activated(); },
   }, el('span.nav-label', {}, label), kbd && el('kbd.nav-kbd', {}, kbd));
 
-  const root = el(`nav.${className}`, { 'aria-label': 'Main navigation' },
-    brand && el('a.brand', { href: '#/' }, appIcon(28, 'brand-mark'), 'Projects'),
+  const root = el(`nav.${className}`, { 'aria-label': '主导航' },
+    brand && el('a.brand', { href: '#/' }, appIcon(28, 'brand-mark'), '项目管理'),
     /* The keyboard hints are the only place these bindings are advertised
        outside the ? dialog, and they are how people learn them. */
-    action('Quick add', 'circlePlus', 'n',
+    action('快速添加', 'circlePlus', 'n',
       () => openQuickAdd({ projectId: parseRoute(location.hash).id })),
-    action('Find a task', 'search', '/', () => openTaskSearch()),
-    action('Commands', 'command', `${MOD_KEY}K`,
+    action('查找任务', 'search', '/', () => openTaskSearch()),
+    action('命令面板', 'command', `${MOD_KEY}K`,
       () => import('./palette.js').then((m) => m.openCommandPalette())),
     todayNav,
     allNav,
     el('div.sidebar-section', {},
-      el('span.sidebar-heading', { id: headingId }, 'Projects'),
+      el('span.sidebar-heading', { id: headingId }, '项目列表'),
       el('button.icon-btn.small', {
         html: icon('plus', 15, 2.2),
-        'aria-label': 'New project',
-        title: 'New project',
+        'aria-label': '新建项目',
+        title: '新建项目',
         onclick: () => {
           openProjectForm({ onDone: (p) => location.replace(projectHash(p.id)) });
           activated();
@@ -131,8 +131,8 @@ export function createNav({ className = 'sidebar', brand = true, onActivate } = 
       el('span.name', { title: username }, username),
       puter.env !== 'app' && el('button.icon-btn', {
         html: icon('logout', 17, 2),
-        'aria-label': 'Sign out',
-        title: 'Sign out',
+        'aria-label': '退出登录',
+        title: '退出登录',
         onclick: () => { confirmSignOut(); activated(); },
       })
     )
@@ -154,7 +154,7 @@ export function createNav({ className = 'sidebar', brand = true, onActivate } = 
     if (count > 0) {
       todayNav.append(el('span.nav-badge', {
         role: 'status',
-        'aria-label': `${count} task${count === 1 ? '' : 's'} due or overdue`,
+        'aria-label': `${count} 个任务今日到期或已逾期`,
       }, String(count)));
     }
   }
@@ -171,7 +171,7 @@ export function createNav({ className = 'sidebar', brand = true, onActivate } = 
     if (at < 0 || to < 0 || to >= group.length) return;
     store.moveProject(entry.id, to).catch((err) => {
       console.error(err);
-      toast('Could not save the order. Check your connection', { icon: 'cloudOff' });
+      toast('无法保存排序，请检查网络连接', { icon: 'cloudOff' });
     });
     root.querySelector(`.nav-row[data-id="${CSS.escape(entry.id)}"] ${part}`)?.focus();
   }
@@ -210,11 +210,11 @@ export function createNav({ className = 'sidebar', brand = true, onActivate } = 
       entry.pinned && el('span.nav-pin', {
         html: icon('pin', 12, 2.2),
         role: 'img',
-        'aria-label': 'Pinned',
-        title: 'Pinned',
+        'aria-label': '已置顶',
+        title: '已置顶',
       }),
-      entry.archived && el('span.nav-tag.muted', {}, 'archived'),
-      entry.sample && el('span.nav-tag', {}, 'sample')
+      entry.archived && el('span.nav-tag.muted', {}, '已归档'),
+      entry.sample && el('span.nav-tag', {}, '示例')
     );
 
     return el('div.nav-row', {
@@ -229,7 +229,7 @@ export function createNav({ className = 'sidebar', brand = true, onActivate } = 
         html: icon('grip', 13, 2),
         tabindex: -1,
         'aria-hidden': 'true',
-        title: 'Drag to reorder, or Alt with the arrow keys',
+        title: '拖拽排序，或按 Alt 加方向键调整位置',
         onkeydown: (e) => {
           if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
           e.preventDefault();
@@ -262,15 +262,15 @@ export function createNav({ className = 'sidebar', brand = true, onActivate } = 
 
     if (!matching.length) {
       projectsNav.append(el('p.sidebar-empty', {},
-        query.trim() ? `No project matches “${query.trim()}”`
-          : store.projects.length ? 'All projects archived'
-            : 'No projects yet'));
+        query.trim() ? `没有匹配“${query.trim()}”的项目`
+          : store.projects.length ? '所有项目均已归档'
+            : '暂无项目'));
     }
 
     clear(bottomNav);
     for (const item of [
-      { hash: '#/', label: 'All projects', icon: 'grid', active: route.name === 'home' },
-      { hash: '#/settings', label: 'Settings', icon: 'gear', active: route.name === 'settings' },
+      { hash: '#/', label: '全部项目', icon: 'grid', active: route.name === 'home' },
+      { hash: '#/settings', label: '设置', icon: 'gear', active: route.name === 'settings' },
     ]) {
       bottomNav.append(el('a.nav-item', {
         href: item.hash,
@@ -303,7 +303,7 @@ export function createNav({ className = 'sidebar', brand = true, onActivate } = 
       onReorder: (id, toIndex) => {
         store.moveProject(id, toIndex).catch((err) => {
           console.error(err);
-          toast('Could not save the order. Check your connection', { icon: 'cloudOff' });
+          toast('无法保存排序，请检查网络连接', { icon: 'cloudOff' });
           render(); // put the row back where the data says it is
         });
       },
@@ -335,7 +335,7 @@ export function openNavDrawer() {
   window.addEventListener('hashchange', closeOnNavigate);
 
   modal = openModal({
-    title: 'Projects',
+    title: '项目导航',
     content: nav,
     variant: 'drawer',
     dismissOnBack: true,
@@ -352,7 +352,7 @@ export function openNavDrawer() {
 export function menuButton() {
   return el('button.icon-btn.menu-btn', {
     type: 'button',
-    'aria-label': 'Open navigation',
+    'aria-label': '打开导航菜单',
     'aria-haspopup': 'dialog',
     html: icon('menu', 20, 2),
     onclick: () => openNavDrawer(),

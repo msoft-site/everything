@@ -95,19 +95,19 @@ export function savedViewsBar({ scope, available = () => null, onChange }) {
   const moreBtn = el('button.icon-btn.small.views-more', {
     type: 'button',
     html: icon('more', 16, 2),
-    'aria-label': 'View options',
+    'aria-label': '视图选项',
     'aria-haspopup': 'menu',
     'aria-expanded': 'false',
     onclick: () => openMenu(moreBtn, [
       {
-        label: 'Save this view…',
+        label: '保存当前视图…',
         icon: 'plus',
         // A view of nothing is a view of everything, which needs no name.
         disabled: !isFilterActive(filterFor(scope)),
         onClick: saveCurrent,
       },
       {
-        label: 'Manage views…',
+        label: '管理视图…',
         icon: 'gear',
         disabled: !viewsForScope(store.views, scope).length,
         onClick: () => openManageViews(scope, () => { render(); onChange?.(); }),
@@ -115,15 +115,15 @@ export function savedViewsBar({ scope, available = () => null, onChange }) {
     ]),
   });
 
-  const root = el('div.views-bar', { role: 'group', 'aria-label': 'Saved views' },
+  const root = el('div.views-bar', { role: 'group', 'aria-label': '已保存视图' },
     chips, note, el('span.grow'), moreBtn);
 
   async function saveCurrent() {
     const name = await promptDialog({
-      title: 'Save this view',
-      label: 'View name',
-      placeholder: 'e.g. My week',
-      confirmLabel: 'Save view',
+      title: '保存当前视图',
+      label: '视图名称',
+      placeholder: '例如：我本周的任务',
+      confirmLabel: '保存视图',
     });
     if (!name) return;
     const { filter, sort, group } = currentViewState(scope);
@@ -131,10 +131,10 @@ export function savedViewsBar({ scope, available = () => null, onChange }) {
       const view = await store.saveView({ name, scope, filter, sort, group });
       await store.rememberView(scope, view.id);
       render();
-      toast(`Saved “${view.name}”`, { icon: 'check' });
+      toast(`已保存“${view.name}”`, { icon: 'check' });
     } catch (err) {
       console.error(err);
-      toast('Could not save the view. Check your connection', { icon: 'cloudOff' });
+      toast('无法保存视图，请检查网络连接', { icon: 'cloudOff' });
     }
   }
 
@@ -143,7 +143,7 @@ export function savedViewsBar({ scope, available = () => null, onChange }) {
     render();
     onChange?.();
     note.textContent = dropped
-      ? `${dropped} filter${dropped === 1 ? '' : 's'} no longer applies`
+      ? `有 ${dropped} 个筛选条件已失效`
       : '';
   }
 
@@ -181,16 +181,16 @@ export function savedViewsBar({ scope, available = () => null, onChange }) {
       type: 'button',
       className: `view-chip${active ? ' on' : ''}`,
       'aria-pressed': active ? 'true' : 'false',
-      title: active ? `${view.name} — showing. Activate to clear` : `Show ${view.name}`,
+      title: active ? `${view.name} — 当前已应用，点击清除` : `显示「${view.name}」`,
       onclick: () => (active ? unapply() : apply(view)),
       // The same options the manage dialog holds, where the chip is.
       oncontextmenu: (e) => {
         if (view.builtIn) return;
         e.preventDefault();
         openMenu(btn, [
-          { label: 'Rename…', icon: 'pencil', onClick: () => renameView(view, () => { render(); }) },
+          { label: '重命名…', icon: 'pencil', onClick: () => renameView(view, () => { render(); }) },
           {
-            label: 'Delete view',
+            label: '删除视图',
             icon: 'trash',
             danger: true,
             onClick: () => deleteView(view, () => { render(); }),
@@ -225,7 +225,7 @@ export function savedViewsBar({ scope, available = () => null, onChange }) {
     if (!view) return false;
     const dropped = applySavedView(scope, view, available());
     note.textContent = dropped
-      ? `${dropped} filter${dropped === 1 ? '' : 's'} in “${view.name}” no longer applies`
+      ? `“${view.name}”中有 ${dropped} 个筛选条件已失效`
       : '';
     return true;
   }
@@ -270,10 +270,10 @@ export function savedViewsBar({ scope, available = () => null, onChange }) {
 
 async function renameView(view, done) {
   const name = await promptDialog({
-    title: 'Rename view',
-    label: 'View name',
+    title: '重命名视图',
+    label: '视图名称',
     value: view.name,
-    confirmLabel: 'Save',
+    confirmLabel: '保存',
   });
   if (!name) return;
   try {
@@ -281,15 +281,15 @@ async function renameView(view, done) {
     done?.();
   } catch (err) {
     console.error(err);
-    toast('Could not rename. Check your connection', { icon: 'cloudOff' });
+    toast('无法重命名，请检查网络连接', { icon: 'cloudOff' });
   }
 }
 
 async function deleteView(view, done) {
   const ok = await confirmDialog({
-    title: `Delete “${view.name}”?`,
-    message: 'The view is removed. Nothing about your tasks changes.',
-    confirmLabel: 'Delete view',
+    title: `删除视图“${view.name}”？`,
+    message: '仅删除该视图，不会影响任何任务数据。',
+    confirmLabel: '删除视图',
   });
   if (!ok) return;
   try {
@@ -297,7 +297,7 @@ async function deleteView(view, done) {
     done?.();
   } catch (err) {
     console.error(err);
-    toast('Could not delete. Check your connection', { icon: 'cloudOff' });
+    toast('无法删除，请检查网络连接', { icon: 'cloudOff' });
   }
 }
 
@@ -313,16 +313,15 @@ export function openManageViews(scope, onDone) {
     clear(list);
     const saved = viewsForScope(store.views, scope);
     if (!saved.length) {
-      list.append(el('p.form-hint', {}, 'No saved views yet. '
-        + 'Filter the board however you like, then save it from the view menu.'));
+      list.append(el('p.form-hint', {}, '暂无已保存视图。先在看板中设置好筛选条件，再通过视图菜单保存即可。'));
     }
     for (const view of saved) {
       list.append(el('div.recover-row.views-row', { dataset: { id: view.id } },
         el('button.checklist-grip.drag-handle', {
           type: 'button',
           html: icon('grip', 14, 2),
-          'aria-label': `Reorder ${view.name}. Alt with up or down arrow moves it.`,
-          title: 'Drag to reorder',
+          'aria-label': `调整「${view.name}」的顺序。按 Alt 加方向键上下移动。`,
+          title: '拖拽排序',
           onkeydown: (e) => {
             if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
             e.preventDefault();
@@ -339,13 +338,13 @@ export function openManageViews(scope, onDone) {
         el('button.icon-btn.small', {
           type: 'button',
           html: icon('pencil', 14, 2),
-          'aria-label': `Rename ${view.name}`,
+          'aria-label': `重命名 ${view.name}`,
           onclick: () => renameView(view, () => { render(); onDone?.(); }),
         }),
         el('button.icon-btn.small', {
           type: 'button',
           html: icon('trash', 14, 2),
-          'aria-label': `Delete ${view.name}`,
+          'aria-label': `删除 ${view.name}`,
           onclick: () => deleteView(view, () => { render(); onDone?.(); }),
         })
       ));
@@ -360,7 +359,7 @@ export function openManageViews(scope, onDone) {
       list.querySelector(`[data-id="${CSS.escape(id)}"] .drag-handle`)?.focus();
     }).catch((err) => {
       console.error(err);
-      toast('Could not save the order. Check your connection', { icon: 'cloudOff' });
+      toast('无法保存排序，请检查网络连接', { icon: 'cloudOff' });
     });
   }
 
@@ -374,17 +373,16 @@ export function openManageViews(scope, onDone) {
 
   const doneBtn = el('button.btn.btn-primary', {});
   const modal = openModal({
-    title: 'Saved views',
+    title: '已保存视图',
     dismissOnBack: true,
     onClose: () => reorder.destroy(),
     content: el('div', {},
       list,
-      el('p.form-hint', {}, `Overdue, High priority, and Unscheduled are always `
-        + 'available and cannot be changed.'),
+      el('p.form-hint', {}, '「已逾期」「高优先级」与「未排期」为系统内置视图，始终可用且不可修改。'),
       el('div.row.row-end', {}, doneBtn)
     ),
   });
-  doneBtn.textContent = 'Done';
+  doneBtn.textContent = '完成';
   doneBtn.addEventListener('click', () => modal.close());
   return modal;
 }
@@ -397,17 +395,17 @@ export function describeView(view) {
   const parts = [];
   const f = view.filter ?? {};
   if (f.text?.trim()) parts.push(`“${f.text.trim()}”`);
-  if (f.labelIds?.length) parts.push(`${f.labelIds.length} label${f.labelIds.length === 1 ? '' : 's'}`);
-  if (f.assigneeIds?.length) parts.push(`${f.assigneeIds.length} assignee${f.assigneeIds.length === 1 ? '' : 's'}`);
-  if (f.priorities?.length) parts.push(`${f.priorities.length} priorit${f.priorities.length === 1 ? 'y' : 'ies'}`);
-  if (f.due?.length) parts.push(f.due.map((d) => labelFor(DUE_FILTERS, d, d)).join(', '));
-  if (!parts.length) parts.push('everything');
+  if (f.labelIds?.length) parts.push(`${f.labelIds.length} 个标签`);
+  if (f.assigneeIds?.length) parts.push(`${f.assigneeIds.length} 位负责人`);
+  if (f.priorities?.length) parts.push(`${f.priorities.length} 个优先级`);
+  if (f.due?.length) parts.push(f.due.map((d) => labelFor(DUE_FILTERS, d, d)).join('、'));
+  if (!parts.length) parts.push('全部任务');
   const sort = view.sort?.key && view.sort.key !== 'board'
-    ? `sorted by ${labelFor(LIST_SORTS, view.sort.key, view.sort.key).toLowerCase()}`
-      + (view.sort.dir === 'desc' ? ', descending' : '')
+    ? `按${labelFor(LIST_SORTS, view.sort.key, view.sort.key)}排序`
+      + (view.sort.dir === 'desc' ? '（降序）' : '')
     : null;
   const group = view.group && view.group !== 'column'
-    ? `grouped by ${labelFor(LIST_GROUPS, view.group, view.group).toLowerCase()}`
+    ? `按${labelFor(LIST_GROUPS, view.group, view.group)}分组`
     : null;
   return [parts.join(' · '), sort, group].filter(Boolean).join(' · ');
 }

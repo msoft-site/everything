@@ -113,14 +113,14 @@ export async function unzip(blob) {
   const bytes = new Uint8Array(buffer);
 
   const eocd = findEOCD(view);
-  if (eocd < 0) throw new Error('Not a ZIP file');
+  if (eocd < 0) throw new Error('不是有效的 ZIP 文件');
   const count = view.getUint16(eocd + 10, true);
   let pointer = view.getUint32(eocd + 16, true);
 
   const decoder = new TextDecoder();
   const out = [];
   for (let i = 0; i < count; i++) {
-    if (view.getUint32(pointer, true) !== CENTRAL_SIG) throw new Error('Damaged ZIP directory');
+    if (view.getUint32(pointer, true) !== CENTRAL_SIG) throw new Error('ZIP 目录结构已损坏');
     const method = view.getUint16(pointer + 10, true);
     const compressedSize = view.getUint32(pointer + 20, true);
     const nameLen = view.getUint16(pointer + 28, true);
@@ -130,7 +130,7 @@ export async function unzip(blob) {
     const name = decoder.decode(bytes.subarray(pointer + 46, pointer + 46 + nameLen));
     pointer += 46 + nameLen + extraLen + commentLen;
 
-    if (view.getUint32(localOffset, true) !== LOCAL_SIG) throw new Error('Damaged ZIP entry');
+    if (view.getUint32(localOffset, true) !== LOCAL_SIG) throw new Error('ZIP 文件条目已损坏');
     const localNameLen = view.getUint16(localOffset + 26, true);
     const localExtraLen = view.getUint16(localOffset + 28, true);
     const start = localOffset + 30 + localNameLen + localExtraLen;
@@ -145,7 +145,7 @@ export async function unzip(blob) {
 
 async function inflate(raw) {
   if (typeof DecompressionStream !== 'function') {
-    throw new Error('This ZIP is compressed and this browser cannot expand it');
+    throw new Error('该 ZIP 文件已压缩，当前浏览器不支持解压');
   }
   const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new Response(stream).arrayBuffer();

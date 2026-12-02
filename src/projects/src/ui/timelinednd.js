@@ -198,7 +198,7 @@ export function initTimelineDnd(root, {
     if (!inChart) {
       drag.day = null;
       markDay(null);
-      positionPill(lastX, lastY, 'Drop on the chart to set a due date');
+      positionPill(lastX, lastY, '拖放到图表上以设置截止日期');
       return;
     }
     const day = Math.max(0, Math.min(geo.days - 1, Math.floor((lastX - geo.left) / geo.dw)));

@@ -43,13 +43,13 @@ const WEEKDAYS = new Map([
 
 /** Rows for the "what can I type here" hint. */
 export const QUICK_ADD_HINTS = [
-  { token: 'tomorrow', means: 'due date' },
-  { token: 'fri', means: 'the coming Friday' },
-  { token: 'aug 12', means: 'a date' },
-  { token: '+3d', means: 'in three days' },
-  { token: '!high', means: 'priority' },
-  { token: '#label', means: 'a label' },
-  { token: '@name', means: 'an assignee' },
+  { token: 'tomorrow', means: '明天截止' },
+  { token: 'fri', means: '本周五' },
+  { token: 'aug 12', means: '指定日期' },
+  { token: '+3d', means: '3 天后' },
+  { token: '!high', means: '优先级' },
+  { token: '#label', means: '标签' },
+  { token: '@name', means: '负责人' },
 ];
 
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[\s_-]+/g, ' ').trim();
@@ -132,14 +132,15 @@ function extractSigils(text, { labels, members, ignore }) {
     if (sigil === '!') {
       const value = PRIORITY_TOKENS.get(word.toLowerCase());
       if (!value) return match;
-      tokens.push({ kind: 'priority', raw, value, label: `${value} priority` });
+      const PRIORITY_CN = { urgent: '紧急', high: '高', medium: '中', low: '低' };
+      tokens.push({ kind: 'priority', raw, value, label: `${PRIORITY_CN[value] || value}优先级` });
       return lead;
     }
 
     if (sigil === '#') {
       const found = labels.find((l) => norm(l.name) === norm(word));
       if (found) tokens.push({ kind: 'label', raw, value: found.id, label: found.name, color: found.color });
-      else tokens.push({ kind: 'new-label', raw, value: norm(word), label: `New label “${norm(word)}”` });
+      else tokens.push({ kind: 'new-label', raw, value: norm(word), label: `新建标签“${norm(word)}”` });
       return lead;
     }
 

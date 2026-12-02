@@ -13,21 +13,21 @@ import { doneColumnIds } from './board.js';
 import { PRIORITIES } from './store.js';
 
 export const LIST_GROUPS = [
-  { key: 'column', label: 'Column' },
-  { key: 'assignee', label: 'Assignee' },
-  { key: 'milestone', label: 'Milestone' },
-  { key: 'due', label: 'Due date' },
-  { key: 'none', label: 'Nothing' },
+  { key: 'column', label: '分栏' },
+  { key: 'assignee', label: '负责人' },
+  { key: 'milestone', label: '里程碑' },
+  { key: 'due', label: '截止日期' },
+  { key: 'none', label: '不分组' },
 ];
 
 export const LIST_SORTS = [
-  { key: 'board', label: 'Board order' },
-  { key: 'title', label: 'Title' },
-  { key: 'column', label: 'Column' },
-  { key: 'due', label: 'Due date' },
-  { key: 'priority', label: 'Priority' },
-  { key: 'created', label: 'Created' },
-  { key: 'updated', label: 'Last updated' },
+  { key: 'board', label: '看板顺序' },
+  { key: 'title', label: '标题' },
+  { key: 'column', label: '分栏' },
+  { key: 'due', label: '截止日期' },
+  { key: 'priority', label: '优先级' },
+  { key: 'created', label: '创建时间' },
+  { key: 'updated', label: '最近更新' },
 ];
 
 const PRIORITY_RANK = new Map(PRIORITIES.map((p, i) => [p.value, i]));
@@ -117,12 +117,12 @@ export function dueBucket(task, ctx) {
 }
 
 const DUE_BUCKETS = [
-  { key: 'overdue', label: 'Overdue', tone: 'overdue' },
-  { key: 'today', label: 'Today', tone: 'today' },
-  { key: 'week', label: 'This week', tone: 'soon' },
-  { key: 'later', label: 'Later', tone: '' },
-  { key: 'none', label: 'No due date', tone: '' },
-  { key: 'done', label: 'Done', tone: '' },
+  { key: 'overdue', label: '已逾期', tone: 'overdue' },
+  { key: 'today', label: '今天', tone: 'today' },
+  { key: 'week', label: '本周', tone: 'soon' },
+  { key: 'later', label: '以后', tone: '' },
+  { key: 'none', label: '无截止日期', tone: '' },
+  { key: 'done', label: '已完成', tone: '' },
 ];
 
 const GROUPERS = {
@@ -144,7 +144,7 @@ const GROUPERS = {
     })),
     {
       key: 'none',
-      label: 'Unassigned',
+      label: '未指派',
       tasks: tasks.filter((t) => !t.assigneeIds?.length),
     },
   ],
@@ -160,7 +160,7 @@ const GROUPERS = {
       })),
     {
       key: 'none',
-      label: 'No milestone',
+      label: '无里程碑',
       tasks: tasks.filter((t) => !t.milestoneId
         || !ctx.milestones.some((m) => m.id === t.milestoneId)),
     },
@@ -181,6 +181,6 @@ const GROUPERS = {
  */
 export function groupTasks(tasks, key, ctx) {
   const grouper = GROUPERS[key];
-  if (!grouper) return tasks.length ? [{ key: 'all', label: 'All tasks', tasks }] : [];
+  if (!grouper) return tasks.length ? [{ key: 'all', label: '全部任务', tasks }] : [];
   return grouper(tasks, ctx).filter((g) => g.tasks.length);
 }

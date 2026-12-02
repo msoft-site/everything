@@ -11,10 +11,10 @@
 import { diffDays, todayISO } from './dates.js';
 
 export const DUE_FILTERS = [
-  { value: 'overdue', label: 'Overdue' },
-  { value: 'today', label: 'Due today' },
-  { value: 'week', label: 'Due this week' },
-  { value: 'none', label: 'No due date' },
+  { value: 'overdue', label: '已逾期' },
+  { value: 'today', label: '今日截止' },
+  { value: 'week', label: '本周截止' },
+  { value: 'none', label: '无截止日期' },
 ];
 
 export function emptyFilter() {

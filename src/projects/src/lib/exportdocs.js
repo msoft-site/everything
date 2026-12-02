@@ -32,7 +32,7 @@ const nameOf = (list, id) => list.find((x) => x.id === id)?.name ?? null;
 
 /** The day this document was written, spelled out with its year. */
 export function exportedOn(now = new Date()) {
-  return now.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  return now.toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 /** Indent every line, blank ones included, so a block stays inside its item. */
@@ -50,24 +50,23 @@ export function projectMarkdown(doc, {
   tasks = doc.tasks, name = doc.name, now = new Date(),
 } = {}) {
   const doneIds = doneColumnIds(doc);
-  const lines = [`# ${name ?? 'Project'}`, ''];
+  const lines = [`# ${name ?? '项目'}`, ''];
 
   const brief = docBrief(doc).trim();
   if (brief) lines.push(brief, '');
 
   const total = tasks.length;
   const done = tasks.filter((t) => doneIds.has(t.columnId)).length;
-  lines.push(`*${total} task${total === 1 ? '' : 's'}, ${done} done. `
-    + `Exported ${exportedOn(now)}.*`, '');
+  lines.push(`*共 ${total} 个任务，已完成 ${done} 个。导出时间：${exportedOn(now)}。*`, '');
 
   if (doc.milestones?.length) {
-    lines.push('## Milestones', '');
+    lines.push('## 里程碑', '');
     for (const milestone of [...doc.milestones]
       .sort((a, b) => String(a.date).localeCompare(String(b.date)))) {
       const progress = milestoneProgress(doc.tasks, milestone.id, doneIds);
       lines.push(`- **${milestone.name}** — ${fmtShort(milestone.date, now)}`
-        + ` · ${progress.done}/${progress.total} done`
-        + (milestone.done ? ' · reached' : ''));
+        + ` · 已完成 ${progress.done}/${progress.total}`
+        + (milestone.done ? ' · 已达成' : ''));
       if (milestone.description?.trim()) lines.push(indent(milestone.description.trim(), '  '));
     }
     lines.push('');
@@ -79,8 +78,8 @@ export function projectMarkdown(doc, {
     for (const task of inColumn) {
       const isDone = doneIds.has(task.columnId);
       const meta = [
-        task.startDate && `starts ${fmtShort(task.startDate, now)}`,
-        task.dueDate && `due ${fmtShort(task.dueDate, now)}`,
+        task.startDate && `开始于 ${fmtShort(task.startDate, now)}`,
+        task.dueDate && `截止于 ${fmtShort(task.dueDate, now)}`,
         priorityLabel(task.priority),
         ...(task.assigneeIds ?? []).map((id) => {
           const who = nameOf(doc.members, id);
@@ -91,10 +90,10 @@ export function projectMarkdown(doc, {
           return label ? `#${label}` : null;
         }),
         task.milestoneId && nameOf(doc.milestones, task.milestoneId)
-          && `milestone: ${nameOf(doc.milestones, task.milestoneId)}`,
+          && `里程碑：${nameOf(doc.milestones, task.milestoneId)}`,
       ].filter(Boolean);
 
-      lines.push(`- [${isDone ? 'x' : ' '}] **${task.title || 'Untitled task'}**`
+      lines.push(`- [${isDone ? 'x' : ' '}] **${task.title || '未命名任务'}**`
         + (meta.length ? ` — ${meta.join(' · ')}` : ''));
 
       if (task.description?.trim()) lines.push('', indent(task.description.trim()), '');
@@ -102,7 +101,7 @@ export function projectMarkdown(doc, {
       const checklist = taskChecklist(task);
       if (checklist.length) {
         const ticked = checklist.filter((i) => i.done).length;
-        lines.push(indent(`Checklist ${ticked}/${checklist.length}:`));
+        lines.push(indent(`检查清单 ${ticked}/${checklist.length}：`));
         for (const item of checklist) {
           lines.push(indent(`- [${item.done ? 'x' : ' '}] ${item.text}`, '    '));
         }
@@ -110,7 +109,7 @@ export function projectMarkdown(doc, {
 
       const attachments = (task.attachments ?? []).map((a) => a.name).filter(Boolean);
       // Named, not embedded: the bytes live in the backup zip.
-      if (attachments.length) lines.push(indent(`Attachments: ${attachments.join(', ')}`));
+      if (attachments.length) lines.push(indent(`附件：${attachments.join('、')}`));
     }
     lines.push('');
   }
@@ -119,8 +118,8 @@ export function projectMarkdown(doc, {
 }
 
 export const CSV_COLUMNS = [
-  'Project', 'Task', 'Column', 'Done', 'Priority', 'Assignees', 'Labels',
-  'Milestone', 'Start', 'Due', 'Created', 'Updated',
+  '项目', '任务', '分栏', '已完成', '优先级', '负责人', '标签',
+  '里程碑', '开始日期', '截止日期', '创建时间', '更新时间',
 ];
 
 /**
@@ -149,7 +148,7 @@ export function projectCsv(doc, { tasks = doc.tasks, name = doc.name } = {}) {
         name ?? '',
         task.title ?? '',
         column.name,
-        doneIds.has(column.id) ? 'yes' : 'no',
+        doneIds.has(column.id) ? '是' : '否',
         priorityLabel(task.priority) ?? '',
         (task.assigneeIds ?? []).map((id) => nameOf(doc.members, id)).filter(Boolean).join('; '),
         (task.labelIds ?? []).map((id) => nameOf(doc.labels, id)).filter(Boolean).join('; '),

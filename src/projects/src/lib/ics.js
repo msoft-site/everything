@@ -101,7 +101,7 @@ const nameOf = (list, id) => (list ?? []).find((x) => x.id === id)?.name ?? null
 export function projectEvents(doc, {
   entry = null, tasks = doc.tasks, includeTasks = true, includeMilestones = true, baseUrl = '',
 } = {}) {
-  const projectName = entry?.name ?? doc.name ?? 'Project';
+  const projectName = entry?.name ?? doc.name ?? '未命名项目';
   const projectId = entry?.id ?? doc.id;
   const doneIds = doneColumnIds(doc);
   const events = [];
@@ -116,7 +116,7 @@ export function projectEvents(doc, {
       const milestone = nameOf(doc.milestones, task.milestoneId);
       events.push({
         uid: taskUid(projectId, task.id),
-        summary: `${projectName}: ${task.title || 'Untitled task'}`,
+        summary: `${projectName}：${task.title || '未命名任务'}`,
         start: span.start,
         // Exclusive end: the day after the last day the bar covers.
         end: addDays(span.end, 1),
@@ -124,8 +124,8 @@ export function projectEvents(doc, {
         categories: labels,
         description: [
           task.description?.trim() || null,
-          people.length ? `Assigned to ${people.join(', ')}` : null,
-          milestone ? `Milestone: ${milestone}` : null,
+          people.length ? `负责人：${people.join('、')}` : null,
+          milestone ? `里程碑：${milestone}` : null,
           baseUrl ? `${baseUrl}#/p/${projectId}/t/${task.id}` : null,
         ].filter(Boolean).join('\n\n'),
         url: baseUrl ? `${baseUrl}#/p/${projectId}/t/${task.id}` : null,
@@ -138,12 +138,12 @@ export function projectEvents(doc, {
       if (!milestone.date) continue;
       events.push({
         uid: milestoneUid(projectId, milestone.id),
-        summary: `${projectName}: ${milestone.name} (milestone)`,
+        summary: `${projectName}：${milestone.name}（里程碑）`,
         start: milestone.date,
         end: addDays(milestone.date, 1),
         // Milestones carry no updatedAt, so the date is what changes them.
         sequence: icsSequence(Date.parse(`${milestone.date}T00:00:00Z`)),
-        categories: ['Milestone'],
+        categories: ['里程碑'],
         description: [
           milestone.description?.trim() || null,
           baseUrl ? `${baseUrl}#/p/${projectId}/milestones` : null,
@@ -167,7 +167,7 @@ export function calendarEvents(sources, options = {}) {
  * The file itself. TRANSP:TRANSPARENT because a due date is not a meeting:
  * it should not make anyone look busy for the day.
  */
-export function buildCalendar(events, { name = 'Projects', now = new Date() } = {}) {
+export function buildCalendar(events, { name = '项目管理', now = new Date() } = {}) {
   const stamp = icsStamp(now);
   const lines = [
     'BEGIN:VCALENDAR',

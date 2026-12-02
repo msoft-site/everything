@@ -39,8 +39,7 @@ function rememberExpanded(projectId, open) {
   } catch { /* private mode, or a full quota: the panel still works */ }
 }
 
-const PLACEHOLDER = 'What is this project for? What does done mean? '
-  + 'Where do the spec and the files live? Markdown is supported';
+const PLACEHOLDER = '这个项目的目标是什么？完成的定义是什么？规范和资料存放在哪里？支持 Markdown 语法';
 
 /** briefPanel({ projectId }) → node with .destroy() */
 export function briefPanel({ projectId }) {
@@ -52,7 +51,7 @@ export function briefPanel({ projectId }) {
   const input = el('textarea.input.brief-input', {
     rows: 6,
     placeholder: PLACEHOLDER,
-    'aria-label': 'Project brief',
+    'aria-label': '项目简介',
     oninput: debounce(() => save(), 500),
     onkeydown: (e) => {
       if (e.isComposing) return;
@@ -68,7 +67,7 @@ export function briefPanel({ projectId }) {
   });
 
   const hint = el('p.form-hint.brief-hint', {},
-    '**bold**, *italic*, `code`, # heading, > quote, - list, [link](https://…)');
+    '**粗体**、*斜体*、`代码`、# 标题、> 引用、- 列表、[链接](https://…)');
 
   const body = el('div.md.brief-body', {
     role: 'button',
@@ -99,21 +98,21 @@ export function briefPanel({ projectId }) {
       const wasEditing = editing;
       setEditing(!wasEditing, { restoreFocus: wasEditing });
     },
-  }, 'Edit');
+  }, '编辑');
 
   const addBtn = el('button.brief-add', {
     type: 'button',
     html: icon('fileText', 15, 2),
     onclick: () => setEditing(true),
-  }, el('span', {}, ' Add a brief'));
+  }, el('span', {}, ' 添加项目简介'));
 
   const head = el('div.brief-head', {},
-    el('span.brief-label', {}, 'Overview'),
+    el('span.brief-label', {}, '项目概览'),
     el('span.grow'),
     editBtn
   );
 
-  const root = el('section.brief', { 'aria-label': 'Project overview' },
+  const root = el('section.brief', { 'aria-label': '项目概览' },
     addBtn, head, body, moreBtn, input, hint);
 
   /**
@@ -186,12 +185,12 @@ export function briefPanel({ projectId }) {
    */
   function syncMore() {
     if (editing || !text()) { moreBtn.hidden = true; return; }
-    moreBtn.textContent = expanded ? 'Less' : 'More';
+    moreBtn.textContent = expanded ? '收起' : '展开全部';
     moreBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     moreBtn.hidden = !clampHides();
     body.setAttribute('aria-label', moreBtn.hidden || expanded
-      ? 'Project brief, activate to edit'
-      : 'Project brief, activate to show all of it');
+      ? '项目简介，点击编辑'
+      : '项目简介，点击展开全部');
   }
 
   function render() {
@@ -205,7 +204,7 @@ export function briefPanel({ projectId }) {
     body.hidden = editing || empty;
     input.hidden = !editing;
     hint.hidden = !editing;
-    editBtn.textContent = editing ? 'Done' : 'Edit';
+    editBtn.textContent = editing ? '完成' : '编辑';
 
     if (!editing) {
       clear(body);

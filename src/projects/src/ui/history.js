@@ -104,12 +104,12 @@ export function undoProject(projectId) {
   const stack = historyFor(projectId);
   const entry = stack.undo();
   if (!entry) {
-    toast('Nothing to undo', { icon: 'undo' });
+    toast('没有可撤销的操作', { icon: 'undo' });
     return false;
   }
-  toast(`Undid ${entry.label}`, {
+  toast(`已撤销${entry.label}`, {
     icon: 'undo',
-    action: entry.redo ? { label: 'Redo', onClick: () => redoProject(projectId) } : null,
+    action: entry.redo ? { label: '重做', onClick: () => redoProject(projectId) } : null,
   });
   return true;
 }
@@ -118,10 +118,10 @@ export function redoProject(projectId) {
   if (!projectId) return false;
   const entry = historyFor(projectId).redo();
   if (!entry) {
-    toast('Nothing to redo', { icon: 'undo' });
+    toast('没有可重做的操作', { icon: 'undo' });
     return false;
   }
-  toast(`Redid ${entry.label}`, { icon: 'undo' });
+  toast(`已重做${entry.label}`, { icon: 'undo' });
   return true;
 }
 
