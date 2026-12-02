@@ -6,30 +6,29 @@ export function authView({ onSignedIn }) {
   const cta = el('button.btn.btn-primary.auth-cta', {
     onclick: async () => {
       cta.disabled = true;
-      cta.textContent = 'Loading local workspace…';
+      cta.textContent = '正在加载本地工作区…';
       try {
         await puter.auth.signIn();
         onSignedIn();
       } catch {
         cta.disabled = false;
-        cta.textContent = 'Sign in';
+        cta.textContent = '进入工作区';
       }
     },
-  }, 'Sign in');
+  }, '进入工作区');
 
   return el('div.auth-view', {},
-    el('img.auth-logo', { src: './icon-192.png', width: 84, height: 84, alt: 'Contract Manager logo' }),
-    el('h1.auth-title', {}, 'Contract Manager'),
-    el('p.auth-sub', {}, 'Store agreements, stay ahead of renewals, and never miss an obligation.'),
+    el('img.auth-logo', { src: './icon-192.png', width: 84, height: 84, alt: '合同管理图标' }),
+    el('h1.auth-title', {}, '合同管理'),
+    el('p.auth-sub', {}, '集中管理合同协议，提前把控续约节点，不错过每一项履约义务。'),
     el('div.auth-features', {},
-      feature('calendar-clock', 'Renewal dates and notice periods tracked with clear warnings'),
-      feature('sparkle', 'Obligations extracted from contract text by AI, reviewed by you'),
-      feature('users', 'Documents and agreements connected to the people behind them'),
-      feature('cloud', 'Everything stored in your own local storage, never on our servers')
+      feature('calendar-clock', '清晰追踪续约日期与提前通知期，关键节点及时提醒'),
+      feature('sparkle', '通过 AI 从合同文本中提炼履约义务，由您逐条确认'),
+      feature('users', '将合同协议与扫描附件直接关联至对应合作方和联系人'),
+      feature('cloud', '全部数据保存在您的本地存储中，不上传至第三方服务器')
     ),
     cta,
-    el('p.auth-note', {}, 'Free. No ads. Powered by ',
-      el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'))
+    el('p.auth-note', {}, '免费使用 · 无广告 · 本地优先存储')
   );
 
   function feature(ic, text) {

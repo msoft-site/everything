@@ -112,7 +112,7 @@ function eventLines(event, stamp) {
 }
 
 /** A whole calendar: CRLF-joined, folded, ready to download or serve. */
-export function buildCalendar(events, { name = 'Contract deadlines', stamp = icsStamp() } = {}) {
+export function buildCalendar(events, { name = '合同关键节点', stamp = icsStamp() } = {}) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -138,11 +138,24 @@ function money(contract) {
   return `${contract.currency} ${Number(contract.value).toLocaleString('en-US')}`;
 }
 
+const BILLING_TEXT = {
+  'one-time': '一次性',
+  monthly: '按月',
+  quarterly: '按季',
+  annual: '按年',
+};
+
+const REPEAT_TEXT = {
+  monthly: '每月',
+  quarterly: '每季度',
+  annually: '每年',
+};
+
 function contextLines(contract, contactName) {
   return [
-    contactName ? `Counterparty: ${contactName}` : '',
-    money(contract) ? `Value: ${money(contract)} ${contract.billing}` : '',
-    contract.noticeDays ? `Notice period: ${contract.noticeDays} days` : '',
+    contactName ? `签约方：${contactName}` : '',
+    money(contract) ? `合同金额：${money(contract)}（${BILLING_TEXT[contract.billing] || contract.billing}）` : '',
+    contract.noticeDays ? `提前通知期：${contract.noticeDays} 天` : '',
   ].filter(Boolean);
 }
 
@@ -175,13 +188,13 @@ export function contractEvents(contract, {
       uid: uidFor(['cm', contract.id, 'notice', info.noticeDate]),
       date: info.noticeDate,
       sequence,
-      summary: `Cancel or renegotiate ${contract.title} by ${formatDate(info.noticeDate)}`,
+      summary: `请在 ${formatDate(info.noticeDate)} 前决定是否取消或重谈：${contract.title}`,
       description: [
-        `The term ${contract.autoRenew ? 'renews' : 'ends'} ${formatDate(info.date)}, so notice is due ${contract.noticeDays} days earlier.`,
+        `当前周期将于 ${formatDate(info.date)} ${contract.autoRenew ? '自动续约' : '到期'}，需提前 ${contract.noticeDays} 天发出通知。`,
         ...context,
       ].join('\n'),
       url: link,
-      categories: ['Contract notice'],
+      categories: ['合同通知'],
       alarms,
     });
   }
@@ -206,20 +219,20 @@ export function contractEvents(contract, {
         date,
         sequence,
         summary: ending
-          ? `${contract.title} ends`
-          : `${contract.title} ${contract.autoRenew ? 'renews' : 'ends'}`,
+          ? `${contract.title} 到期结束`
+          : `${contract.title} ${contract.autoRenew ? '自动续约' : '到期'}`,
         description: [
           ending
             ? (contract.decision.kind === 'notice-given'
-              ? 'Notice was given, so the term ends here.'
-              : 'Renewal was declined, so the term ends here.')
+              ? '已发出终止/变更通知，本周期将于当日结束。'
+              : '已确认到期不续，本周期将于当日结束。')
             : contract.autoRenew
-              ? `Auto-renews for another ${months} months unless cancelled.`
-              : 'Fixed term, ends on this date.',
+              ? `如未提前取消，将自动续约 ${months} 个月。`
+              : '固定期限合同，将于当日到期。',
           ...context,
         ].join('\n'),
         url: link,
-        categories: [contract.autoRenew && !ending ? 'Contract renewal' : 'Contract end'],
+        categories: [contract.autoRenew && !ending ? '合同续约' : '合同到期'],
         alarms,
       });
     }
@@ -244,14 +257,14 @@ export function contractEvents(contract, {
         uid: uidFor(['cm', contract.id, 'ob', ob.id, date]),
         date,
         sequence: sequenceFor(contract.updatedAt),
-        summary: `${ob.text} (${contract.title})`,
+        summary: `${ob.text}（${contract.title}）`,
         description: [
-          `Owed by: ${ob.owner === 'them' ? 'the counterparty' : ob.owner === 'mutual' ? 'both parties' : 'us'}`,
-          ob.repeat ? `Repeats ${ob.repeat.every}.` : '',
+          `责任方：${ob.owner === 'them' ? '对方' : ob.owner === 'mutual' ? '双方共同' : '我方'}`,
+          ob.repeat ? `重复频率：${REPEAT_TEXT[ob.repeat.every] || ob.repeat.every}` : '',
           ...context,
         ].filter(Boolean).join('\n'),
         url: link,
-        categories: ['Contract obligation'],
+        categories: ['履约义务'],
         alarms,
       });
     }

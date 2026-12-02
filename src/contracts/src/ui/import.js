@@ -46,11 +46,11 @@ export function openRestore() {
       try {
         data = JSON.parse(await readText(file));
       } catch {
-        renderProblem('That file is not readable JSON. Pick the file this app exported.');
+        renderProblem('无法解析该 JSON 文件，请选择由本应用导出的备份文件。');
         return;
       }
       if (data?.app !== 'contract-manager' || !Array.isArray(data.contracts)) {
-        renderProblem('That JSON was not exported by Contract Manager, so restoring it could not be safe.');
+        renderProblem('该 JSON 文件并非由「合同管理」导出，为保障数据安全无法恢复。');
         return;
       }
       renderSummary(data, file.name);
@@ -61,14 +61,14 @@ export function openRestore() {
     clear(body);
     append(body, [
       el('p.modal-note', {},
-        'Pick the JSON file this app exported. It contains your contracts, contacts and settings.'),
+        '请选择此前由本应用导出的 JSON 备份文件，其中包含您的合同、联系人与偏好设置。'),
       el('button.btn.btn-primary.btn-block', {
         html: icon('fileUp', 15, 2),
         onclick: () => fileInput.click(),
-      }, ' Choose a backup file'),
+      }, ' 选择备份文件'),
       fileInput,
       el('p.field-hint', { style: { marginTop: '12px' } },
-        'A JSON export does not contain your attached documents; those stay in local storage. Restoring reconnects the contracts to the files that are still there.'),
+        'JSON 备份不包含已上传的合同附件，附件保留在本地存储中。恢复后将自动重新关联仍存在的附件文件。'),
     ]);
   }
 
@@ -78,7 +78,7 @@ export function openRestore() {
       el('div.callout.callout-danger', {},
         el('span', { html: icon('warning', 18, 2) }),
         el('div', {}, message)),
-      el('button.btn.btn-primary.btn-block', { onclick: renderPick }, 'Try another file'),
+      el('button.btn.btn-primary.btn-block', { onclick: renderPick }, '重新选择文件'),
       fileInput,
     ]);
   }
@@ -87,16 +87,16 @@ export function openRestore() {
     clear(body);
     const contracts = data.contracts.length;
     const contacts = Array.isArray(data.contacts) ? data.contacts.length : 0;
-    const exportedAt = data.exportedAt ? new Date(data.exportedAt).toLocaleString() : null;
+    const exportedAt = data.exportedAt ? new Date(data.exportedAt).toLocaleString('zh-CN') : null;
     const current = store.contracts.length + store.contacts.length;
 
     const restore = el('button.btn.btn-primary.btn-block', {
       onclick: async () => {
         if (current > 0) {
           const ok = await confirmDialog({
-            title: 'Replace everything?',
-            message: `The ${store.contracts.length} contract${store.contracts.length === 1 ? '' : 's'} and ${store.contacts.length} contact${store.contacts.length === 1 ? '' : 's'} in the app now are removed and replaced by this file. This cannot be undone.`,
-            confirmLabel: 'Replace everything',
+            title: '替换全部现有数据？',
+            message: `当前应用中的 ${store.contracts.length} 份合同和 ${store.contacts.length} 位联系人将被移除，并替换为该备份文件的内容。此操作不可撤销。`,
+            confirmLabel: '全部替换',
           });
           if (!ok) return;
         }
@@ -104,14 +104,14 @@ export function openRestore() {
         try {
           await store.importAll(data);
           modal.close();
-          toast(`Restored ${contracts} contract${contracts === 1 ? '' : 's'}`, { icon: 'undo' });
+          toast(`已恢复 ${contracts} 份合同`, { icon: 'undo' });
         } catch (err) {
           console.error(err);
           restore.disabled = false;
-          toast('Could not restore. Check your connection', { icon: 'wifiOff' });
+          toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
         }
       },
-    }, `Restore ${contracts} contract${contracts === 1 ? '' : 's'} and ${contacts} contact${contacts === 1 ? '' : 's'}`);
+    }, `恢复 ${contracts} 份合同与 ${contacts} 位联系人`);
 
     append(body, [
       el('div.callout.callout-ok', {},
@@ -119,18 +119,18 @@ export function openRestore() {
         el('div', {},
           el('strong', {}, filename),
           el('div.callout-sub', {},
-            `${contracts} contract${contracts === 1 ? '' : 's'}, ${contacts} contact${contacts === 1 ? '' : 's'}${exportedAt ? `${DOT}exported ${exportedAt}` : ''}`))),
+            `${contracts} 份合同，${contacts} 位联系人${exportedAt ? `${DOT}导出于 ${exportedAt}` : ''}`))),
       current > 0
-        ? el('p.modal-note', {}, 'This is a restore, so it replaces what is in the app rather than adding to it.')
-        : el('p.modal-note', {}, 'The app is empty, so nothing will be overwritten.'),
+        ? el('p.modal-note', {}, '恢复备份会完全替换当前应用中的数据，而不是追加合并。')
+        : el('p.modal-note', {}, '当前应用为空，不会覆盖任何现有数据。'),
       restore,
-      el('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: renderPick }, 'Pick a different file'),
+      el('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: renderPick }, '换一个文件'),
       fileInput,
     ]);
   }
 
   renderPick();
-  const modal = openModal({ title: 'Restore from a backup', content: body });
+  const modal = openModal({ title: '从备份恢复', content: body });
   return modal;
 }
 
@@ -154,19 +154,19 @@ export function openCsvImport() {
       // far outside "a spreadsheet of contracts" would lock the tab up rather
       // than import anything.
       if (file.size > MAX_CSV_BYTES) {
-        renderProblem(`That file is ${formatBytes(file.size)}. CSV imports are limited to ${formatBytes(MAX_CSV_BYTES)}.`);
+        renderProblem(`该文件大小为 ${formatBytes(file.size)}，CSV 导入最大支持 ${formatBytes(MAX_CSV_BYTES)}。`);
         return;
       }
       let text;
       try {
         text = await readText(file);
       } catch {
-        renderProblem('That file could not be read. Try picking it again.');
+        renderProblem('无法读取该文件，请重新选择。');
         return;
       }
       table = parseTable(text);
       if (!table.headers.length || !table.rows.length) {
-        renderProblem('That file has no rows to import. It needs a header row and at least one contract.');
+        renderProblem('该文件中没有可导入的数据行，至少需要包含一行表头和一条合同记录。');
         return;
       }
       mapping = guessMapping(table.headers);
@@ -178,14 +178,14 @@ export function openCsvImport() {
     clear(body);
     append(body, [
       el('p.modal-note', {},
-        'Export your spreadsheet as CSV, then pick it here. The first row must be the column names.'),
+        '请将电子表格另存为 CSV 格式后在此选择，第一行须为列标题。'),
       el('button.btn.btn-primary.btn-block', {
         html: icon('fileUp', 15, 2),
         onclick: () => fileInput.click(),
-      }, ' Choose a CSV file'),
+      }, ' 选择 CSV 文件'),
       fileInput,
       el('p.field-hint', { style: { marginTop: '12px' } },
-        'Imported contracts are added to your book; nothing already in it is touched. Columns you do not map are kept in the contract notes.'),
+        '导入的合同会追加到现有台账中，不会修改已有数据；未映射的列会自动保留在合同备注里。'),
     ]);
   }
 
@@ -195,7 +195,7 @@ export function openCsvImport() {
       el('div.callout.callout-danger', {},
         el('span', { html: icon('warning', 18, 2) }),
         el('div', {}, message)),
-      el('button.btn.btn-primary.btn-block', { onclick: renderPick }, 'Try another file'),
+      el('button.btn.btn-primary.btn-block', { onclick: renderPick }, '重新选择文件'),
       fileInput,
     ]);
   }
@@ -203,8 +203,8 @@ export function openCsvImport() {
   function renderMapping(filename, delimiter) {
     clear(body);
     const columnOptions = [
-      { value: '', label: 'Not imported' },
-      ...table.headers.map((h, i) => ({ value: String(i), label: h || `Column ${i + 1}` })),
+      { value: '', label: '不导入' },
+      ...table.headers.map((h, i) => ({ value: String(i), label: h || `第 ${i + 1} 列` })),
     ];
 
     const preview = el('div.import-preview');
@@ -228,7 +228,7 @@ export function openCsvImport() {
         const { shown, problems } = previewFields(row, mapping, table.headers, options);
         preview.append(el('div.import-card', {},
           problems.length
-            ? el('div.import-problem', { html: icon('warning', 13, 2.2) }, ` Skipped: ${problems.join('; ')}`)
+            ? el('div.import-problem', { html: icon('warning', 13, 2.2) }, ` 将跳过：${problems.join('；')}`)
             : null,
           el('dl.import-fields', {}, shown.map(([label, value]) =>
             el('div', {}, el('dt', {}, label), el('dd', {}, value))))
@@ -236,12 +236,12 @@ export function openCsvImport() {
       }
       if (skipped.length) {
         preview.append(el('p.import-skipped', {},
-          `${skipped.length} of ${table.rows.length} rows cannot be imported yet: ${skipped.slice(0, 3).map((s) => `row ${s.row} (${s.reasons[0]})`).join(', ')}${skipped.length > 3 ? ', …' : ''}`));
+          `共 ${table.rows.length} 行中有 ${skipped.length} 行暂无法导入：${skipped.slice(0, 3).map((s) => `第 ${s.row} 行（${s.reasons[0]}）`).join('、')}${skipped.length > 3 ? '等' : ''}`));
       }
 
       importBtn.textContent = contracts.length
-        ? `Import ${contracts.length} contract${contracts.length === 1 ? '' : 's'}`
-        : 'Nothing to import yet';
+        ? `导入 ${contracts.length} 份合同`
+        : '暂无可导入记录';
       importBtn.disabled = contracts.length === 0;
     };
 
@@ -264,14 +264,14 @@ export function openCsvImport() {
       });
       rowsField.append(el('div.map-row', {},
         el('label.map-label', { htmlFor: sel.id }, f.label,
-          f.required ? el('span.map-required', {}, ' required') : null),
+          f.required ? el('span.map-required', {}, ' 必填') : null),
         el('div.select-wrap.grow', {}, sel)
       ));
     }
 
     const orderSel = select([
-      { value: 'dmy', label: 'Day / Month / Year (31/01/2026)' },
-      { value: 'mdy', label: 'Month / Day / Year (01/31/2026)' },
+      { value: 'dmy', label: '日 / 月 / 年（31/01/2026）' },
+      { value: 'mdy', label: '月 / 日 / 年（01/31/2026）' },
     ], dateOrder);
     orderSel.addEventListener('change', () => { dateOrder = orderSel.value; refresh(); });
 
@@ -279,7 +279,7 @@ export function openCsvImport() {
       onclick: async () => {
         const { contracts, newContacts, skipped } = buildImport(table, mapping, importOptions());
         if (!contracts.length) {
-          toast('No rows can be imported with this mapping', { icon: 'info' });
+          toast('当前列映射下没有可导入的数据行', { icon: 'info' });
           return;
         }
         importBtn.disabled = true;
@@ -302,26 +302,26 @@ export function openCsvImport() {
         } catch (err) {
           console.error(err);
           importBtn.disabled = false;
-          toast('Could not import. Check your connection', { icon: 'wifiOff' });
+          toast('导入失败，请检查网络连接', { icon: 'wifiOff' });
         }
       },
-    }, 'Import');
+    }, '开始导入');
 
     refresh();
 
     append(body, [
       el('p.modal-note', {},
-        `${filename}: ${table.rows.length} row${table.rows.length === 1 ? '' : 's'}, ${table.headers.length} column${table.headers.length === 1 ? '' : 's'}${delimiter !== ',' ? `, separated by "${delimiter === '\t' ? 'tab' : delimiter}"` : ''}.`),
-      el('h3.card-title', { style: { marginBottom: '8px' } }, 'Match your columns'),
+        `${filename}：共 ${table.rows.length} 行、${table.headers.length} 列${delimiter !== ',' ? `，分隔符为“${delimiter === '\t' ? '制表符' : delimiter}”` : ''}。`),
+      el('h3.card-title', { style: { marginBottom: '8px' } }, '匹配字段列'),
       rowsField,
-      field('Date order in this file', orderSel, {
-        hint: 'Only matters for numeric dates like 03/04/2026.',
+      field('文件中的日期格式顺序', orderSel, {
+        hint: '仅影响类似 03/04/2026 的纯数字日期识别。',
       }),
       el('h3.card-title', { style: { margin: '16px 0 8px' } },
-        `First ${Math.min(PREVIEW_ROWS, table.rows.length)} row${table.rows.length === 1 ? '' : 's'}, as they will be saved`),
+        `前 ${Math.min(PREVIEW_ROWS, table.rows.length)} 行导入预览`),
       preview,
       importBtn,
-      el('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: renderPick }, 'Pick a different file'),
+      el('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: renderPick }, '换一个文件'),
       fileInput,
     ]);
   }
@@ -332,29 +332,29 @@ export function openCsvImport() {
       el('div.callout.callout-ok', {},
         el('span', { html: icon('done', 18, 2) }),
         el('div', {},
-          el('strong', {}, `${imported} contract${imported === 1 ? '' : 's'} imported`),
+          el('strong', {}, `已成功导入 ${imported} 份合同`),
           contactsCreated
-            ? el('div.callout-sub', {}, `${contactsCreated} new contact${contactsCreated === 1 ? '' : 's'} created from the counterparty column.`)
+            ? el('div.callout-sub', {}, `并根据签约方列自动创建了 ${contactsCreated} 位新联系人。`)
             : null)),
       skipped.length
         ? el('div', {},
-          el('h3.card-title', { style: { margin: '4px 0 8px' } }, `${skipped.length} row${skipped.length === 1 ? '' : 's'} skipped`),
+          el('h3.card-title', { style: { margin: '4px 0 8px' } }, `已跳过 ${skipped.length} 行`),
           el('div.list', {}, skipped.map((s) =>
             el('div.list-row', {},
-              el('span.badge.badge-muted', {}, `Row ${s.row}`),
-              el('div.grow.min0', {}, el('div.row-sub.wrap', {}, s.reasons.join('; ')))))),
+              el('span.badge.badge-muted', {}, `第 ${s.row} 行`),
+              el('div.grow.min0', {}, el('div.row-sub.wrap', {}, s.reasons.join('；')))))),
           el('p.field-hint', { style: { marginTop: '8px' } },
-            'Fix these rows in your spreadsheet and import the file again. The contracts that came in are already saved.'))
+            '您可在表格中修正以上数据行后重新导入，已成功导入的合同现已保存。'))
         : null,
       el('a.btn.btn-primary.btn-block', {
         href: '#/contracts', style: { marginTop: '12px' },
         onclick: () => doneModal.close(),
-      }, 'See the contracts'),
+      }, '查看合同台账'),
     ]);
-    const doneModal = openModal({ title: 'Import finished', content: doneBody });
+    const doneModal = openModal({ title: '导入完成', content: doneBody });
   }
 
   renderPick();
-  const modal = openModal({ title: 'Import from a spreadsheet', content: body, wide: true });
+  const modal = openModal({ title: '从电子表格导入', content: body, wide: true });
   return modal;
 }

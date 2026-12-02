@@ -7,11 +7,11 @@ import { openContractForm } from '../ui/contract-form.js';
 import { debounce, joinDot } from '../lib/util.js';
 
 const FILTERS = [
-  { key: 'all', label: 'All', match: () => true },
+  { key: 'all', label: '全部', match: () => true },
   { key: 'active', label: '生效中', match: (c, info) => c.status === 'active' && info.phase !== 'expired' },
-  { key: 'attention', label: 'Needs attention', match: (c, info) => needsAttention(c, info) },
-  { key: 'draft', label: 'Drafts', match: (c) => c.status === 'draft' },
-  { key: 'closed', label: 'Ended', match: (c, info) => c.status === 'terminated' || (c.status === 'active' && info.phase === 'expired') },
+  { key: 'attention', label: '待处理', match: (c, info) => needsAttention(c, info) },
+  { key: 'draft', label: '草稿', match: (c) => c.status === 'draft' },
+  { key: 'closed', label: '已结束', match: (c, info) => c.status === 'terminated' || (c.status === 'active' && info.phase === 'expired') },
 ];
 
 export function contractsView() {
@@ -25,12 +25,12 @@ export function contractsView() {
   // where a filter starts to feel slow.
   const runSearch = debounce(() => { query = search.value; renderList(); }, 120);
   const search = el('input.input.search-input', {
-    type: 'search', placeholder: 'Search contracts, contacts, tags',
-    'aria-label': 'Search contracts',
+    type: 'search', placeholder: '搜索合同标题、联系人或标签',
+    'aria-label': '搜索合同',
     oninput: runSearch,
   });
 
-  const chips = el('div.chip-row', { role: 'group', 'aria-label': 'Filter contracts' });
+  const chips = el('div.chip-row', { role: 'group', 'aria-label': '筛选合同' });
   const listWrap = el('div');
 
   function renderChips() {
@@ -65,17 +65,17 @@ export function contractsView() {
     if (!store.contracts.length) {
       listWrap.append(emptyState({
         icon: 'scroll',
-        title: 'No contracts yet',
-        sub: 'Add your first agreement to start tracking renewals and obligations.',
-        action: el('button.btn.btn-primary', { onclick: () => openContractForm() }, 'Add a contract'),
+        title: '暂无合同',
+        sub: '添加您的第一份合同，即可开始追踪续约节点与履约义务。',
+        action: el('button.btn.btn-primary', { onclick: () => openContractForm() }, '添加合同'),
       }));
       return;
     }
     if (!matches.length) {
       listWrap.append(emptyState({
         icon: 'search',
-        title: 'Nothing matches',
-        sub: 'Try a different search or filter.',
+        title: '未找到匹配结果',
+        sub: '请尝试更换搜索关键词或筛选条件。',
       }));
       return;
     }
@@ -92,7 +92,7 @@ export function contractsView() {
         const standing = contract.status === 'active'
           ? renewalLine(contract, info) : rowSubtitle(contract, info);
         const bits = joinDot([contact ? (contact.company || contact.name) : null, standing]);
-        return contractRow(contract, info, { sub: bits || 'No end date' });
+        return contractRow(contract, info, { sub: bits || '无到期日' });
       }))
     ));
   }
@@ -105,13 +105,13 @@ export function contractsView() {
   root.append(
     el('div.page-head', {},
       el('div', {},
-        el('h1.page-title', {}, 'Contracts'),
-        el('p.page-sub', {}, 'Every agreement in one place')
+        el('h1.page-title', {}, '合同台账'),
+        el('p.page-sub', {}, '集中归档与管理您的所有合同协议')
       ),
       el('button.btn.btn-primary.head-add', {
         html: icon('plus', 16, 2.2),
         onclick: () => openContractForm(),
-      }, ' New contract')
+      }, ' 新建合同')
     ),
     el('div.toolbar', {},
       el('div.search-wrap', { html: icon('search', 16, 2) }, search),

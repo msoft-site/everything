@@ -17,9 +17,9 @@ import { avatar, field, textInput } from '../ui/bits.js';
 /** Confirm-and-sign-out, shared by Settings and the sidebar user block. */
 export async function confirmSignOut() {
   const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: 'Your data stays safe in your local account.',
-    confirmLabel: 'Sign out',
+    title: '退出登录？',
+    message: '您的数据会安全保留在本地账号中。',
+    confirmLabel: '退出登录',
     danger: false,
   });
   if (!ok) return;
@@ -35,15 +35,15 @@ export function settingsView() {
   root.append(
     el('div.page-head', {},
       el('div', {},
-        el('h1.page-title', {}, 'Settings'),
-        el('p.page-sub', {}, 'Account, appearance, and your data')
+        el('h1.page-title', {}, '设置'),
+        el('p.page-sub', {}, '账号、外观与数据管理')
       )
     )
   );
 
   /* --- Account --- */
-  const username = store.user?.username || 'Local user';
-  root.append(group('Account',
+  const username = store.user?.username || '本地用户';
+  root.append(group('账号',
     el('div.user-chip', {},
       avatar(username),
       // min0, like every other row in the app: without it the name and the
@@ -53,19 +53,19 @@ export function settingsView() {
         el('div.row-title', {}, username),
         // A sentence, and the only place it is said: on a phone the one-line
         // cut left "Synced with …" beside the Sign out button.
-        el('div.row-sub.wrap', {}, 'Synced with your local storage')
+        el('div.row-sub.wrap', {}, '已同步至本地存储')
       ),
-      !isApp && el('button.btn.btn-ghost', { onclick: confirmSignOut }, 'Sign out')
+      !isApp && el('button.btn.btn-ghost', { onclick: confirmSignOut }, '退出登录')
     )
   ));
 
   /* --- Appearance --- */
-  const themeSeg = el('div.segmented', { role: 'group', 'aria-label': 'Theme' });
+  const themeSeg = el('div.segmented', { role: 'group', 'aria-label': '主题外观' });
   function renderTheme() {
     // Rebuilding drops focus; put keyboard users back on the active button.
     const hadFocus = themeSeg.contains(document.activeElement);
     clear(themeSeg);
-    for (const [value, label, ic] of [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'System', 'monitor']]) {
+    for (const [value, label, ic] of [['light', '浅色', 'sun'], ['dark', '深色', 'moon'], ['system', '跟随系统', 'monitor']]) {
       themeSeg.append(el('button', {
         type: 'button',
         className: currentTheme() === value ? 'active' : '',
@@ -80,7 +80,7 @@ export function settingsView() {
           store.updateSettings({ theme: value }).catch(() => {
             applyTheme(previous);
             renderTheme();
-            toast('Could not save. Check your connection', { icon: 'wifiOff' });
+            toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           });
         },
       }, ` ${label}`));
@@ -88,7 +88,7 @@ export function settingsView() {
     if (hadFocus) themeSeg.querySelector('button.active')?.focus();
   }
   renderTheme();
-  root.append(group('Appearance', themeSeg));
+  root.append(group('外观', themeSeg));
 
   /* --- Defaults --- */
   const currencyList = el('datalist', { id: 'st-currency-codes' },
@@ -106,7 +106,7 @@ export function settingsView() {
     // "12" saved happily, was then ignored by every contract (which normalize
     // back to USD) and printed raw on the dashboard as "12 0".
     if (code && !isCurrencyCode(code)) {
-      toast('Use a three-letter currency code, e.g. USD', { icon: 'info' });
+      toast('请输入三位字母币种代码，例如 CNY、USD', { icon: 'info' });
       currencyInput.focus();
       return;
     }
@@ -115,18 +115,18 @@ export function settingsView() {
     const noticeDefault = Math.max(0, Math.min(365, Number(noticeInput.value) || 0));
     try {
       await store.updateSettings({ currency, noticeDefault });
-      toast('Defaults saved');
+      toast('默认设置已保存');
     } catch {
-      toast('Could not save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     }
   };
-  root.append(group('Defaults',
+  root.append(group('默认设置',
     el('div.field-row', {},
-      field('Currency code', currencyInput, { grow: true, hint: 'Prefilled on new contracts; existing ones keep theirs.' }),
-      field('Notice period (days)', noticeInput, { grow: true, hint: 'Prefilled on new contracts.' })
+      field('默认币种代码', currencyInput, { grow: true, hint: '新建合同时自动预填，不影响已有合同的币种。' }),
+      field('默认提前通知期（天）', noticeInput, { grow: true, hint: '新建合同时自动预填。' })
     ),
     currencyList,
-    el('button.btn.btn-primary', { onclick: saveDefaults }, 'Save defaults')
+    el('button.btn.btn-primary', { onclick: saveDefaults }, '保存默认设置')
   ));
 
   /* --- Mixed-currency totals ---
@@ -138,7 +138,7 @@ export function settingsView() {
   let reporting = normalizeCurrency(store.settings.reportingCurrency, '');
 
   const reportingInput = textInput({
-    value: reporting, maxLength: 3, placeholder: 'e.g. USD',
+    value: reporting, maxLength: 3, placeholder: '例如 CNY',
     className: 'input code-input', autocomplete: 'off', spellcheck: false,
     list: 'st-currency-codes',
   });
@@ -159,7 +159,7 @@ export function settingsView() {
     rateInputs.clear();
     if (!reporting) {
       ratesWrap.append(el('p.quiet-note', {},
-        'No reporting currency: each currency is totalled separately, which is always exact.'));
+        '未设置报表币种：各币种将始终独立汇总，保持完全精确。'));
       return;
     }
     // Rates are expressed in the reporting currency, so switching it makes the
@@ -169,20 +169,20 @@ export function settingsView() {
     const others = currenciesInUse().filter((c) => c !== reporting);
     if (!others.length) {
       ratesWrap.append(el('p.quiet-note', {},
-        `Every priced contract is already in ${reporting}, so no rates are needed.`));
+        `所有含金额的合同均已采用 ${reporting} 计价，无需额外配置汇率。`));
       return;
     }
     const preview = el('p.field-hint', { style: { marginTop: '10px' } });
     const updatePreview = () => {
       const { total } = convertTotals(annualByCurrency(store.contracts), reporting, ratesFromInputs(saved));
       preview.textContent = total !== null
-        ? `Shows as ≈ ${formatMoney(total, reporting)} per year on the dashboard.`
-        : 'Fill in every rate to get a single total on the dashboard.';
+        ? `首页概览将显示为约 ${formatMoney(total, reporting)} / 年。`
+        : '请填全所有币种的汇率，以便在首页展示统一的估算总额。';
     };
     for (const code of others) {
       const input = textInput({
         value: saved[code]?.rate ?? '', type: 'number', min: '0', step: 'any',
-        inputmode: 'decimal', placeholder: '0.00', 'aria-label': `Rate: 1 ${code} in ${reporting}`,
+        inputmode: 'decimal', placeholder: '0.00', 'aria-label': `汇率：1 ${code} 折合 ${reporting}`,
         oninput: () => updatePreview(),
       });
       rateInputs.set(code, input);
@@ -191,7 +191,7 @@ export function settingsView() {
         input,
         el('span.rate-label', {}, reporting),
         saved[code]?.at
-          ? el('span.rate-at', {}, `entered ${formatDate(saved[code].at)}`)
+          ? el('span.rate-at', {}, `录入于 ${formatDate(saved[code].at)}`)
           : null
       ));
     }
@@ -216,7 +216,7 @@ export function settingsView() {
   const saveRates = async () => {
     const code = reportingInput.value.trim();
     if (code && !isCurrencyCode(code)) {
-      toast('Use a three-letter currency code, e.g. USD', { icon: 'info' });
+      toast('请输入三位字母币种代码，例如 CNY、USD', { icon: 'info' });
       reportingInput.focus();
       return;
     }
@@ -229,9 +229,9 @@ export function settingsView() {
         rates: next ? { ...saved, ...ratesFromInputs(saved) } : {},
       });
       renderRates();
-      toast(next ? 'Conversion saved' : 'Conversion turned off');
+      toast(next ? '币种折算设置已保存' : '已关闭币种折算');
     } catch {
-      toast('Could not save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     }
   };
 
@@ -269,24 +269,24 @@ export function settingsView() {
     renderRates();
   }
 
-  root.append(group('Totals across currencies',
+  root.append(group('多币种汇总折算',
     el('p.about-text', { style: { marginBottom: '14px' } },
-      'Contracts are always totalled per currency. If you also want one comparable figure, name a reporting currency and enter the rates you want used. They are yours, kept as typed, and shown with the date you entered them.'),
-    field('Reporting currency', reportingInput, { hint: 'Leave empty to keep every currency separate.' }),
+      '合同金额默认按各自币种独立统计。如需查看统一的折算估算总额，可指定报表币种并录入自定义汇率。汇率由您自主维护，并会标注录入日期。'),
+    field('报表币种', reportingInput, { hint: '留空则保持各币种分别汇总。' }),
     ratesWrap,
-    el('button.btn.btn-primary', { style: { marginTop: '14px' }, onclick: saveRates }, 'Save conversion')
+    el('button.btn.btn-primary', { style: { marginTop: '14px' }, onclick: saveRates }, '保存折算设置')
   ));
 
   /* --- Calendar ---
      The one channel that reaches the user when the app is closed. */
   const feedSection = calendarFeedSection();
-  root.append(group('Calendar',
+  root.append(group('日历提醒',
     el('p.about-text', { style: { marginBottom: '12px' } },
-      'Renewal deadlines, notice dates and dated obligations, as calendar events with reminders 7 days and 1 day before.'),
+      '将合同续约截止日、提前通知期及带日期的履约义务导出为日历日程，默认在到期前 7 天和前 1 天自动提醒。'),
     el('button.btn.btn-primary', {
       html: icon('calendar', 15, 2),
       onclick: downloadBookCalendar,
-    }, ' Download .ics'),
+    }, ' 下载日历文件 (.ics)'),
     el('div', { style: { marginTop: '16px' } }, feedSection)
   ));
 
@@ -297,58 +297,58 @@ export function settingsView() {
   function renderDataRows() {
     clear(dataRows);
     append(dataRows, [
-      settingRow('download', 'Export everything', 'Contracts and contacts as a JSON file (documents stay in your cloud).', () => {
+      settingRow('download', '导出全部数据', '将合同与联系人导出为 JSON 备份文件（合同附件仍保留在本地存储中）。', () => {
         const data = JSON.stringify(store.exportAll(), null, 2);
         downloadBlob(new Blob([data], { type: 'application/json' }), `contract-manager-export-${todayISO()}.json`);
       }),
-      settingRow('upload', 'Import from a spreadsheet',
-        'Bring in a CSV of contracts, mapping your columns to ours.', openCsvImport),
-      settingRow('undo', 'Restore from a backup',
-        'Read a JSON file this app exported, replacing what is here now.', openRestore),
+      settingRow('upload', '从电子表格导入',
+        '导入 CSV 格式的合同清单，并自由映射各列字段。', openCsvImport),
+      settingRow('undo', '从备份恢复',
+        '读取由本应用导出的 JSON 备份文件，并替换当前全部数据。', openRestore),
       trashRow(),
       // Shown only once the permission exists, like the sample-data row below:
       // the one thing this app sends out of the user's own cloud has to be
       // takeable back, and somewhere they can find it.
       store.settings.ocrConsent
-        ? settingRow('sparkle', 'Ask before AI reads a scan',
-          'Scanned documents with no text in them are currently read by Puter\'s AI without asking each time.', async () => {
+        ? settingRow('sparkle', '扫描件 OCR 识别前每次询问',
+          '当前已允许直接通过 AI 识别无文本层的扫描文档，点击可恢复为每次询问。', async () => {
             try {
               await store.updateSettings({ ocrConsent: false });
-              toast('You will be asked again next time');
+              toast('下次识别扫描件时将再次询问您');
             } catch {
-              toast('Could not save. Check your connection', { icon: 'wifiOff' });
+              toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
             }
           })
         : null,
       store.settings.sampleData
-        ? settingRow('sparkle', 'Wipe sample data', 'Remove the demo contracts and start with your own.', async () => {
+        ? settingRow('sparkle', '清除示例数据', '移除全部演示合同，从零开始录入您的真实数据。', async () => {
           const ok = await confirmDialog({
-            title: 'Start fresh?',
-            message: 'Everything currently in the app is removed: the sample data and anything you added while exploring.',
-            confirmLabel: 'Wipe sample data',
+            title: '重新开始？',
+            message: '当前应用内的全部数据（包括示例数据以及您在体验期间添加的内容）都将被清空。',
+            confirmLabel: '清除示例数据',
           });
           if (!ok) return;
           try {
             await wipeSampleData(store);
             openOnboarding();
           } catch {
-            toast('Could not wipe. Check your connection', { icon: 'wifiOff' });
+            toast('清除失败，请检查网络连接', { icon: 'wifiOff' });
           }
         })
         : (store.contracts.length === 0 && store.contacts.length === 0
-          ? settingRow('sparkle', 'Load sample data', 'Explore the app with a demo contract book.', async () => {
+          ? settingRow('sparkle', '加载示例数据', '使用一套预设商业合同台账快速体验全部功能。', async () => {
             try {
               await store.importAll(sampleDataset(store));
-              toast('Sample data loaded', { icon: 'sparkle' });
+              toast('示例数据已加载', { icon: 'sparkle' });
             } catch {
-              toast('Could not load. Check your connection', { icon: 'wifiOff' });
+              toast('加载失败，请检查网络连接', { icon: 'wifiOff' });
             }
           })
           : null),
     ]);
   }
   renderDataRows();
-  root.append(group('Your data', dataRows));
+  root.append(group('数据管理', dataRows));
   /* Every block on this page is drawn from settings, so they all follow them:
      the theme's active pill (main.js has already applied the theme itself by
      the time this runs), the defaults, the rates, and the rows above. */
@@ -364,11 +364,9 @@ export function settingsView() {
   };
 
   /* --- About --- */
-  root.append(group('About',
+  root.append(group('关于',
     el('p.about-text', {},
-      'Contract Manager stores everything in your own local storage: nothing is sent anywhere else. Obligation extraction sends the text you give it to the AI; a scan with no text in it is sent as page images, and only once you have agreed to that. Built on ',
-      el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'),
-      '.')
+      '「合同管理」将您的所有数据保存在本地存储中，不会主动发送到其他服务器。使用 AI 提取履约义务时，仅会发送您提供的合同文本；遇到无文本层的扫描件时，也只会在征得您同意后才以页面图像形式发送至 AI 识别。')
   ));
 
   function group(title, ...children) {
@@ -381,10 +379,10 @@ export function settingsView() {
   /** Always present, so the trash is somewhere you can look — not a surprise. */
   function trashRow() {
     const n = store.trashCount();
-    return settingRow('trashBin', 'Trash',
+    return settingRow('trashBin', '回收站',
       n
-        ? `${n} deleted item${n === 1 ? '' : 's'}, removed for good after ${TRASH_DAYS} days.`
-        : `Deleted items wait here for ${TRASH_DAYS} days before they are gone.`,
+        ? `共有 ${n} 个已删除项目，将于移入 ${TRASH_DAYS} 天后彻底清除。`
+        : `已删除的项目将在此保留 ${TRASH_DAYS} 天，逾期后自动彻底清除。`,
       openTrash);
   }
 

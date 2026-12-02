@@ -32,25 +32,25 @@ export function openOnboarding() {
         await store.importAll(sampleDataset(store));
       } catch (err) {
         console.error(err);
-        toast('Could not load the sample data. Check your connection', { icon: 'wifiOff' });
+        toast('无法加载示例数据，请检查网络连接', { icon: 'wifiOff' });
         sampleBtn.disabled = false;
         return;
       }
       modal.close();
-      toast('Sample data loaded. Wipe it anytime from the banner', { icon: 'sparkle' });
+      toast('示例数据已加载，您可随时从顶部横幅一键清除', { icon: 'sparkle' });
     },
-  }, ' Explore with sample data');
+  }, ' 使用示例数据体验');
 
   const body = el('div', {},
     el('div.empty.onboard-hero', {},
       el('img.onboard-logo', { src: './icon-128.png', width: 72, height: 72, alt: '' }),
-      el('h3', {}, 'Every agreement, one calm place'),
-      el('p', {}, 'Store contracts, get ahead of renewal deadlines, track who owes what to whom, and keep documents next to the people behind them. Everything lives in your own local storage.')
+      el('h3', {}, '所有合同协议，井然有序'),
+      el('p', {}, '集中归档合同文件、提前把控续约节点、清晰追踪双方履约义务，并将合同附件与对接联系人紧密关联。全部数据仅保存在您的本地存储中。')
     ),
     el('ul.onboard-points', {},
-      point('calendar-clock', 'Renewal and notice-period tracking that warns you before deadlines'),
-      point('checklist', 'Obligations extracted from contract text by AI, reviewed by you'),
-      point('users', 'Contacts connected to every agreement and document')
+      point('calendar-clock', '智能追踪续约日与提前通知期，关键节点提前预警'),
+      point('checklist', '通过 AI 从合同文本提炼履约义务，经您核对后入账'),
+      point('users', '将每份合同与附件清晰关联到对应合作方与对接人')
     ),
     el('button.btn.btn-primary.btn-block', {
       type: 'button', style: { padding: '13px' },
@@ -59,15 +59,15 @@ export function openOnboarding() {
         modal.close();
         openContractForm();
       },
-    }, 'Add my first contract'),
+    }, '添加第一份合同'),
     sampleBtn,
     el('button.btn.btn-ghost.btn-block', {
       type: 'button', style: { marginTop: '10px' },
       onclick: () => { markDone(); modal.close(); },
-    }, 'Skip for now')
+    }, '暂时跳过')
   );
 
-  const modal = openModal({ title: 'Welcome', content: body, onClose: markDone });
+  const modal = openModal({ title: '欢迎使用', content: body, onClose: markDone });
 
   function point(ic, text) {
     return el('li', { html: icon(ic, 18, 1.8) }, el('span', {}, text));

@@ -11,15 +11,15 @@ import { store, REPEAT_OPTIONS, repeatAnchor } from '../lib/store.js';
 import { field, textInput, select, formSnapshot } from './bits.js';
 
 const OWNERS = [
-  { value: 'us', label: 'Ours' },
-  { value: 'them', label: 'Theirs' },
-  { value: 'mutual', label: 'Mutual' },
+  { value: 'us', label: '我方' },
+  { value: 'them', label: '对方' },
+  { value: 'mutual', label: '双方' },
 ];
 
 const ENDS = [
-  { value: 'contract', label: 'When the contract ends' },
-  { value: 'date', label: 'On a date' },
-  { value: 'count', label: 'After a number of times' },
+  { value: 'contract', label: '合同结束时' },
+  { value: 'date', label: '指定截止日期' },
+  { value: 'count', label: '履行指定次数后' },
 ];
 
 /** openObligationForm({ contract, obligation?, onSaved? }) */
@@ -27,7 +27,7 @@ export function openObligationForm({ contract, obligation = null, onSaved = null
   const isEdit = !!obligation;
   const text = textInput({
     value: obligation?.text || '', required: true, maxLength: 200,
-    placeholder: 'e.g. Pay invoice net 30',
+    placeholder: '例如：收到发票后 30 日内付款',
   });
   const owner = select(OWNERS, obligation?.owner || 'us');
   const due = textInput({ type: 'date', value: obligation?.due || '' });
@@ -61,8 +61,8 @@ export function openObligationForm({ contract, obligation = null, onSaved = null
    * occurrence back (reopenedSeries, in the store).
    */
   const finished = !!obligation?.done && !!obligation?.repeat && doneCount > 0;
-  const dueLabelText = () => (repeat.value === 'none' ? 'Due date (optional)'
-    : finished ? 'Last due date' : 'Next due date');
+  const dueLabelText = () => (repeat.value === 'none' ? '截止日期（可选）'
+    : finished ? '最后一次截止日期' : '下次截止日期');
 
   /*
    * The end condition is one of three, and only the chosen one is on screen —
@@ -84,21 +84,21 @@ export function openObligationForm({ contract, obligation = null, onSaved = null
     clear(repeatWrap);
     syncRepeatBounds();
     if (repeat.value === 'none') return;
-    const completed = `${doneCount} occurrence${doneCount === 1 ? '' : 's'}`;
-    repeatWrap.append(field('Repeats until', endKind, {
+    const completed = `已完成 ${doneCount} 次`;
+    repeatWrap.append(field('重复截止条件', endKind, {
       hint: finished
-        ? `${completed} completed and the series has finished. Give it more room and the next one is scheduled.`
+        ? `${completed}，该周期序列已结束。如放宽上限，将自动安排下一次履约。`
         : doneCount
-          ? `${completed} already completed; the date above is the next one.`
-          : 'Only the next occurrence is tracked at a time.',
+          ? `${completed}；上方日期为下一次到期日。`
+          : '系统每次仅展示并追踪下一次待履约节点。',
     }));
-    if (endKind.value === 'date') repeatWrap.append(field('Last occurrence on or before', untilInput));
+    if (endKind.value === 'date') repeatWrap.append(field('最后一次不晚于', untilInput));
     if (endKind.value === 'count') {
-      repeatWrap.append(field('Number of occurrences', countInput, {
+      repeatWrap.append(field('总履行次数', countInput, {
         hint: finished
-          ? `Counted from the first. ${doneCount} are done, so anything above that schedules the next one.`
+          ? `自首次起算，目前已完结 ${doneCount} 次；调大该数值即可继续安排下一次。`
           : doneCount
-            ? `Counted from the first, so it has to be more than the ${doneCount} already done.`
+            ? `自首次起算，必须大于已完成的 ${doneCount} 次。`
             : null,
       }));
     }
@@ -108,7 +108,7 @@ export function openObligationForm({ contract, obligation = null, onSaved = null
   renderRepeat();
 
   const save = el('button.btn.btn-primary.btn-block', { type: 'submit' },
-    isEdit ? 'Save changes' : 'Add obligation');
+    isEdit ? '保存修改' : '添加履约义务');
 
   const form = el('form', {
     onsubmit: async (e) => {
@@ -116,7 +116,7 @@ export function openObligationForm({ contract, obligation = null, onSaved = null
       if (!form.reportValidity()) return;
       // A repeat is a schedule, and a schedule needs a first date to count from.
       if (repeat.value !== 'none' && !due.value) {
-        due.setCustomValidity('A repeating obligation needs its first due date');
+        due.setCustomValidity('重复性履约义务必须设置首次截止日期');
         form.reportValidity();
         return;
       }
@@ -144,21 +144,21 @@ export function openObligationForm({ contract, obligation = null, onSaved = null
           await store.addObligations(contract.id, [data]);
         }
         modal.close();
-        toast(isEdit ? 'Obligation updated' : 'Obligation added');
+        toast(isEdit ? '履约义务已更新' : '履约义务已添加');
         onSaved?.();
       } catch (err) {
         console.error(err);
         save.disabled = false;
-        toast('Could not save. Check your connection', { icon: 'wifiOff' });
+        toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       }
     },
   },
-    field('What must happen', text),
+    field('义务内容', text),
     el('div.field-row', {},
-      field('Whose duty', owner, { grow: true }),
+      field('责任方', owner, { grow: true }),
       field(dueLabelText(), due, { grow: true })
     ),
-    field('Repeats', repeat),
+    field('重复频率', repeat),
     repeatWrap,
     save
   );
@@ -178,12 +178,12 @@ export function openObligationForm({ contract, obligation = null, onSaved = null
 
   const initial = formSnapshot(form);
   const modal = openModal({
-    title: isEdit ? 'Edit obligation' : 'Add obligation',
+    title: isEdit ? '编辑履约义务' : '添加履约义务',
     content: form,
     beforeClose: () => formSnapshot(form) === initial || confirmDialog({
-      title: isEdit ? 'Discard changes?' : 'Discard this obligation?',
-      message: 'What you typed has not been saved.',
-      confirmLabel: 'Discard',
+      title: isEdit ? '放弃未保存的更改？' : '放弃添加此义务？',
+      message: '您填写的内容尚未保存。',
+      confirmLabel: '放弃',
     }),
   });
   return modal;

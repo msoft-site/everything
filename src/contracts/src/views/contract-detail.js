@@ -1,7 +1,7 @@
 import { el, clear, append, preservingFocus } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import {
-  store, typeInfo, BILLING_PERIODS, liveDocuments, TRASH_DAYS, TERM_ENDING_LABELS, endedOn,
+  store, typeInfo, BILLING_PERIODS, liveDocuments, TRASH_DAYS, TERM_ENDING_LABELS, endedOn, repeatLabel,
 } from '../lib/store.js';
 import { renewalInfo, formatDate, relativeDays, dateToISO, needsAttention } from '../lib/dates.js';
 import { openDecisionSheet, decisionSummary } from '../ui/decision.js';
@@ -39,9 +39,9 @@ export function contractDetailView({ param }) {
     if (!contract) {
       body.append(emptyState({
         icon: 'file-text',
-        title: 'Contract not found',
-        sub: 'It may have been deleted.',
-        action: el('a.btn.btn-primary', { href: '#/contracts' }, 'Back to contracts'),
+        title: '未找到该合同',
+        sub: '该合同可能已被删除。',
+        action: el('a.btn.btn-primary', { href: '#/contracts' }, '返回合同台账'),
       }));
       return;
     }
@@ -66,49 +66,49 @@ export function contractDetailView({ param }) {
         // Only offered when there is something dated to put in a calendar.
         hasCalendarEvents(contract, { baseUrl: appBaseUrl() }) && el('button.icon-btn', {
           html: icon('calendar', 18, 2),
-          'aria-label': 'Add these deadlines to a calendar',
-          title: 'Download calendar file (.ics)',
+          'aria-label': '将这些节点添加到日历',
+          title: '下载日历文件 (.ics)',
           onclick: () => {
             const { text, count } = singleContractCalendar(contract);
             downloadBlob(new Blob([text], { type: 'text/calendar;charset=utf-8' }),
               calendarFilename(contract.title));
-            toast(`${count} deadline${count === 1 ? '' : 's'} exported`, { icon: 'calendar' });
+            toast(`已导出 ${count} 个关键节点`, { icon: 'calendar' });
           },
         }),
         el('button.btn.btn-ghost', {
           html: icon('pencil', 15, 2),
           onclick: () => openContractForm({ contract }),
-        }, ' Edit'),
+        }, ' 编辑'),
         el('button.icon-btn.danger', {
           html: icon('trash', 18, 2), 'aria-label': '删除合同',
           title: '删除合同',
           onclick: async () => {
             const docCount = liveDocuments(contract).length;
             const ok = await confirmDialog({
-              title: 'Delete this contract?',
+              title: '删除该合同？',
               message: docCount
-                ? `"${contract.title}" and its ${docCount} attached document${docCount === 1 ? '' : 's'} move to the trash. You can restore them there for ${TRASH_DAYS} days.`
-                : `"${contract.title}" moves to the trash. You can restore it there for ${TRASH_DAYS} days.`,
+                ? `“${contract.title}”及其 ${docCount} 份关联附件将移入回收站，您可以在 ${TRASH_DAYS} 天内随时恢复。`
+                : `“${contract.title}”将移入回收站，您可以在 ${TRASH_DAYS} 天内随时恢复。`,
               confirmLabel: '删除',
             });
             if (!ok) return;
             try {
               await store.deleteContract(contract.id);
               location.hash = '#/contracts';
-              toast('Contract deleted', {
+              toast('合同已删除', {
                 icon: 'trash',
                 action: {
-                  label: 'Undo',
+                  label: '撤销',
                   onClick: () => {
                     store.restoreContract(contract.id)
                       .then(() => { location.hash = `#/contracts/${contract.id}`; })
-                      .catch(() => toast('Could not restore. Check your connection', { icon: 'wifiOff' }));
+                      .catch(() => toast('恢复失败，请检查网络连接', { icon: 'wifiOff' }));
                   },
                 },
               });
             } catch (err) {
               console.error(err);
-              toast('Could not delete. Check your connection', { icon: 'wifiOff' });
+              toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
             }
           },
         })
@@ -135,15 +135,15 @@ export function contractDetailView({ param }) {
             : null,
           !info.handled && info.noticeDate && info.phase !== 'expired' && el('div.callout-sub', {},
             info.noticeDaysLeft >= 0
-              ? `Cancellation notice must be given by ${formatDate(info.noticeDate)} (${relativeDays(info.noticeDaysLeft)}).`
-              : `The notice deadline passed ${formatDate(info.noticeDate)}; the term ${contract.autoRenew ? 'will renew' : 'ends'} as scheduled.`),
+              ? `须在 ${formatDate(info.noticeDate)} 前发出取消或重谈通知（${relativeDays(info.noticeDaysLeft)}）。`
+              : `提前通知截止日（${formatDate(info.noticeDate)}）已过；本周期将按原计划${contract.autoRenew ? '自动续约' : '到期'}。`),
           !info.handled && info.phase === 'expired' && el('div.callout-sub', {},
-            'Record what happened, or update the end date.'),
+            '请记录实际处理结果，或更新合同结束日期。'),
           decidable && el('div.row.wrap', { style: { marginTop: '10px' } },
             el('button.btn.btn-compact', {
               className: `btn btn-compact ${info.handled ? 'btn-ghost' : 'btn-primary'}`,
               onclick: () => openDecisionSheet(contract, info),
-            }, info.handled ? 'Change decision' : 'Record a decision')
+            }, info.handled ? '更改决策' : '记录决策')
           )
         )
       ));
@@ -161,21 +161,21 @@ export function contractDetailView({ param }) {
     // term's end that `endDate` still holds.
     const ended = contract.status === 'terminated' ? endedOn(contract) : null;
     const facts = el('div.facts', {},
-      fact('Counterparty', contact
+      fact('签约方', contact
         ? el('a.fact-link', { href: `#/contacts/${contact.id}` },
-          avatar(contact.name), `${contact.name}${contact.company ? `, ${contact.company}` : ''}`)
-        : el('span.muted', {}, 'None')),
-      fact('Value', contract.value !== null
+          avatar(contact.name), `${contact.name}${contact.company ? `，${contact.company}` : ''}`)
+        : el('span.muted', {}, '未关联')),
+      fact('合同金额', contract.value !== null
         ? `${formatMoney(contract.value, contract.currency)} ${billingLabel(contract.billing)}`
-        : el('span.muted', {}, 'Not set')),
-      fact('Start date', contract.startDate ? formatDate(contract.startDate) : el('span.muted', {}, 'Not set')),
+        : el('span.muted', {}, '未设置')),
+      fact('开始日期', contract.startDate ? formatDate(contract.startDate) : el('span.muted', {}, '未设置')),
       contract.status === 'terminated'
-        ? fact('Ended', ended ? formatDate(ended) : el('span.muted', {}, 'Date not recorded'))
-        : fact(rolled ? 'Current term ends' : 'End date',
+        ? fact('结束日期', ended ? formatDate(ended) : el('span.muted', {}, '未记录日期'))
+        : fact(rolled ? '当前周期截止' : '结束日期',
           rolled ? formatDate(rolled)
-            : contract.endDate ? formatDate(contract.endDate) : el('span.muted', {}, 'None (evergreen)')),
-      fact('Renewal', contract.autoRenew ? `Auto-renews every ${contract.termMonths} months` : 'Fixed term'),
-      fact('Notice period', contract.noticeDays ? `${contract.noticeDays} days` : el('span.muted', {}, 'None'))
+            : contract.endDate ? formatDate(contract.endDate) : el('span.muted', {}, '无（长期有效）')),
+      fact('续约方式', contract.autoRenew ? `每 ${contract.termMonths} 个月自动续约` : '固定期限'),
+      fact('提前通知期', contract.noticeDays ? `${contract.noticeDays} 天` : el('span.muted', {}, '无'))
     );
     body.append(el('section.card', {}, facts));
 
@@ -186,7 +186,7 @@ export function contractDetailView({ param }) {
 
     if (contract.notes.trim()) {
       body.append(el('section.card', {},
-        el('div.card-head', {}, el('h2.card-title', {}, 'Notes')),
+        el('div.card-head', {}, el('h2.card-title', {}, '备注')),
         el('p.notes-text', {}, contract.notes)
       ));
     }
@@ -200,8 +200,8 @@ export function contractDetailView({ param }) {
   }
 
   function billingLabel(billing) {
-    if (billing === 'one-time') return 'one-time';
-    return { monthly: 'per month', quarterly: 'per quarter', annual: 'per year' }[billing]
+    if (billing === 'one-time') return '（一次性）';
+    return { monthly: '/ 月', quarterly: '/ 季', annual: '/ 年' }[billing]
       || BILLING_PERIODS.find((b) => b.value === billing)?.label || '';
   }
 
@@ -218,8 +218,8 @@ export function contractDetailView({ param }) {
     return el('section.card', {},
       el('div.card-head', {},
         el('div', {},
-          el('h2.card-title', {}, 'Term history'),
-          el('p.card-sub', {}, `${terms.length} completed term${terms.length === 1 ? '' : 's'}`)
+          el('h2.card-title', {}, '历史周期记录'),
+          el('p.card-sub', {}, `已完成 ${terms.length} 个周期`)
         )
       ),
       el('div.list', {}, [...terms].reverse().map((term) =>
@@ -229,7 +229,7 @@ export function contractDetailView({ param }) {
           }),
           el('div.grow.min0', {},
             el('div.row-title', {},
-              `${term.start ? `${formatDate(term.start)} – ` : 'Until '}${formatDate(term.end)}`),
+              `${term.start ? `${formatDate(term.start)} – ` : '截至 '}${formatDate(term.end)}`),
             term.note ? el('div.row-sub.wrap', {}, term.note) : null
           ),
           term.value !== null
@@ -248,30 +248,30 @@ export function contractDetailView({ param }) {
 
     const section = el('section.card', {},
       el('div.card-head', {},
-        el('h2.card-title', {}, `Obligations${open.length ? ` (${open.length} open)` : ''}`),
+        el('h2.card-title', {}, `履约义务${open.length ? `（${open.length} 项待办）` : ''}`),
         el('div.row', {},
           el('button.btn.btn-ghost.btn-compact', {
             html: icon('sparkle', 14, 2),
             onclick: () => openExtractModal(contract),
-          }, ' Extract with AI'),
+          }, ' AI 提取'),
           el('button.btn.btn-ghost.btn-compact', {
             html: icon('plus', 14, 2.2),
             onclick: () => openObligationForm({ contract }),
-          }, ' Add')
+          }, ' 添加')
         )
       )
     );
 
     if (!open.length && !done.length) {
       section.append(el('p.quiet-note', {},
-        'Track what each side owes: payments, deliverables, notices. Add them by hand or let AI read the contract text.'));
+        '记录双方需要履行的付款、交付与通知义务。您可以手动添加，或让 AI 阅读合同文本自动提炼。'));
       return section;
     }
 
     const item = (ob) => obligationRow(contract, ob, {
       onToggle: (done) => {
         store.setObligation(contract.id, ob.id, { done })
-          .catch(() => toast('Could not save. Check your connection', { icon: 'wifiOff' }));
+          .catch(() => toast('保存失败，请检查网络连接', { icon: 'wifiOff' }));
       },
       onEdit: () => openObligationForm({ contract, obligation: ob }),
       onDelete: async () => {
@@ -281,17 +281,17 @@ export function contractDetailView({ param }) {
         try {
           removed = await store.deleteObligation(contract.id, ob.id);
         } catch {
-          toast('Could not delete. Check your connection', { icon: 'wifiOff' });
+          toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         if (!removed) return;
-        toast('Obligation deleted', {
+        toast('履约义务已删除', {
           icon: 'trash',
           action: {
-            label: 'Undo',
+            label: '撤销',
             onClick: () => {
               store.restoreObligation(contract.id, removed.obligation, removed.index)
-                .catch(() => toast('Could not restore. Check your connection', { icon: 'wifiOff' }));
+                .catch(() => toast('恢复失败，请检查网络连接', { icon: 'wifiOff' }));
             },
           },
         });
@@ -301,7 +301,7 @@ export function contractDetailView({ param }) {
     section.append(el('div.list', {}, open.map(item)));
     if (done.length) {
       section.append(
-        el('div.list-sep', {}, `Completed (${done.length})`),
+        el('div.list-sep', {}, `已完成（${done.length}）`),
         el('div.list', {}, done.map(item))
       );
     }
@@ -316,17 +316,17 @@ export function contractDetailView({ param }) {
     let reviewing = false; // suggestions on screen, not yet saved
     let pendingText = '';  // last run's text, recoverable from error screens
     const modal = openModal({
-      title: 'Extract obligations',
+      title: '提取履约义务',
       content: bodyEl,
       beforeClose: () => {
         const dirty = busy || reviewing || !!pendingText.trim()
           || !!bodyEl.querySelector('textarea')?.value.trim();
         return !dirty || confirmDialog({
-          title: 'Discard extraction?',
+          title: '放弃本次提取？',
           message: busy || reviewing
-            ? 'The suggestions from this run will be lost.'
-            : 'The pasted agreement text will be lost.',
-          confirmLabel: 'Discard',
+            ? '本次提取生成的履约建议将会丢失。'
+            : '已粘贴的合同文本将会丢失。',
+          confirmLabel: '放弃',
         });
       },
     });
@@ -341,8 +341,8 @@ export function contractDetailView({ param }) {
       const readable = liveDocuments(contract).filter(isReadableDoc);
       const textarea = el('textarea.input.extract-input', {
         rows: 10,
-        placeholder: 'Paste the agreement text here…',
-        'aria-label': 'Agreement text',
+        placeholder: '在此粘贴合同正文或关键条款…',
+        'aria-label': '合同文本',
         maxLength: MAX_EXTRACT_CHARS,
         value: prefill,
       });
@@ -351,18 +351,18 @@ export function contractDetailView({ param }) {
         onclick: () => {
           const text = textarea.value.trim();
           if (text.length < 40) {
-            toast('Paste more of the agreement first', { icon: 'info' });
+            toast('请先粘贴更完整的合同条款内容', { icon: 'info' });
             return;
           }
           run(text);
         },
-      }, ' Find obligations');
+      }, ' 智能识别履约义务');
 
       append(bodyEl, [
         el('p.modal-note', {},
-          'AI reads the text and suggests the duties it creates. Nothing is saved until you approve it.'),
+          'AI 将阅读合同内容并提炼具体的履约事项；所有建议均需您审核勾选后才会保存。'),
         readable.length ? el('div.doc-source-row', {},
-          el('span.field-label', {}, 'Load from an attached document:'),
+          el('span.field-label', {}, '从已上传附件读取：'),
           el('div.row.wrap', {}, readable.map((doc) =>
             el('button.chip', {
               type: 'button',
@@ -370,7 +370,7 @@ export function contractDetailView({ param }) {
             }, doc.name)))
         ) : null,
         note ? el('p.field-hint', { style: { marginBottom: '10px' } }, note) : null,
-        field('Agreement text', textarea),
+        field('合同文本', textarea),
         runBtn,
       ]);
 
@@ -406,9 +406,9 @@ export function contractDetailView({ param }) {
           confirmOcr: async () => {
             if (store.settings.ocrConsent) return true;
             const ok = await confirmDialog({
-              title: 'Read the pages with AI?',
-              message: 'This document has no text in it, so it can only be read as images by Puter\'s AI. PDFs that do contain text are read here in your browser and never leave your device. Agreeing covers scans from now on, so this is not asked per document. Settings can turn it back into a question.',
-              confirmLabel: 'Read it',
+              title: '使用 AI 识别扫描页面？',
+              message: '该文档不含可复制的文本层，需以页面图像形式交由 AI 进行 OCR 识别。包含文本层的 PDF 会直接在浏览器本地读取，不会离开您的设备。确认同意后后续扫描件将不再重复弹窗询问，您随时可在「设置」中撤回授权。',
+              confirmLabel: '开始识别',
               danger: false,
             });
             if (ok) store.updateSettings({ ocrConsent: true }).catch(() => {});
@@ -416,7 +416,7 @@ export function contractDetailView({ param }) {
           },
         });
         if (!result.text.trim()) {
-          toast('No text could be read from that document', { icon: 'info' });
+          toast('未能从该文档中提取到有效文字', { icon: 'info' });
           return;
         }
         // The note stays on screen: how the text was read changes how closely
@@ -428,8 +428,8 @@ export function contractDetailView({ param }) {
         if (err?.message === 'OCR_DECLINED') return;
         console.error(err);
         toast(err?.message === 'UNREADABLE_DOC'
-          ? 'That file type cannot be read as text'
-          : 'Could not read that document. Check your connection', { icon: 'wifiOff' });
+          ? '该文件格式暂不支持读取文字'
+          : '读取文档失败，请检查网络连接', { icon: 'wifiOff' });
       } finally {
         chip.disabled = false;
         chip.textContent = label;
@@ -442,7 +442,7 @@ export function contractDetailView({ param }) {
       clear(bodyEl);
       bodyEl.append(el('div.extract-busy', {},
         el('span.spinner', { 'aria-hidden': 'true' }),
-        el('p', { role: 'status' }, 'Reading the agreement…')
+        el('p', { role: 'status' }, '正在分析合同条款…')
       ));
       let suggestions;
       try {
@@ -452,8 +452,8 @@ export function contractDetailView({ param }) {
         busy = false;
         clear(bodyEl);
         bodyEl.append(
-          el('p.modal-note', {}, 'The AI request failed. Check your connection and try again.'),
-          el('button.btn.btn-primary.btn-block', { onclick: () => renderInput(text) }, 'Back')
+          el('p.modal-note', {}, 'AI 请求失败，请检查网络连接后重试。'),
+          el('button.btn.btn-primary.btn-block', { onclick: () => renderInput(text) }, '返回')
         );
         return;
       }
@@ -461,8 +461,8 @@ export function contractDetailView({ param }) {
       if (!suggestions.length) {
         clear(bodyEl);
         bodyEl.append(
-          el('p.modal-note', {}, 'No concrete obligations were found in that text. Try pasting the full clauses (payment, delivery, notice periods).'),
-          el('button.btn.btn-primary.btn-block', { onclick: () => renderInput(text) }, 'Back')
+          el('p.modal-note', {}, '未能从文本中识别出明确的履约义务，请尝试粘贴包含付款、交付或通知期的完整条款。'),
+          el('button.btn.btn-primary.btn-block', { onclick: () => renderInput(text) }, '返回')
         );
         return;
       }
@@ -479,17 +479,17 @@ export function contractDetailView({ param }) {
       const firstDue = new Map();
       const list = el('div.list', {}, suggestions.map((s, i) => {
         const meta = el('div.ob-meta', {});
-        if (s.due) meta.append(el('span', {}, `due ${formatDate(s.due)}`));
+        if (s.due) meta.append(el('span', {}, `截止日期 ${formatDate(s.due)}`));
         if (s.repeat) {
           if (meta.childNodes.length) meta.append(document.createTextNode(DOT));
-          meta.append(el('span.ob-cadence', { html: icon('renew', 12, 2.2) }, ` ${s.repeat}`));
+          meta.append(el('span.ob-cadence', { html: icon('renew', 12, 2.2) }, ` ${repeatLabel(s.repeat) || s.repeat}`));
         }
         let dateField = null;
         if (s.repeat) {
           const input = textInput({ type: 'date', value: s.due || '', className: 'input sug-due' });
           firstDue.set(i, input);
           dateField = el('div.sug-first-due', {},
-            el('label.field-label', { htmlFor: `sugdue-${i}` }, 'First due'),
+            el('label.field-label', { htmlFor: `sugdue-${i}` }, '首次截止日'),
             Object.assign(input, { id: `sugdue-${i}` })
           );
         }
@@ -526,32 +526,32 @@ export function contractDetailView({ param }) {
               };
             }));
             modal.close();
-            toast(`${added.length} obligation${added.length === 1 ? '' : 's'} added`, { icon: 'checklist' });
+            toast(`已添加 ${added.length} 项履约义务`, { icon: 'checklist' });
           } catch (err) {
             console.error(err);
             addBtn.disabled = false;
-            toast('Could not save. Check your connection', { icon: 'wifiOff' });
+            toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           }
         },
       });
       const updateCount = () => {
         addBtn.textContent = picked.size
-          ? `Add ${picked.size} obligation${picked.size === 1 ? '' : 's'}`
-          : 'Select obligations to add';
+          ? `添加选中的 ${picked.size} 项履约义务`
+          : '请至少选择一项义务';
         addBtn.disabled = picked.size === 0;
       };
       updateCount();
 
       const undatedRepeats = suggestions.some((s) => s.repeat && !s.due);
       append(bodyEl, [
-        el('p.modal-note', {}, 'Review the suggestions. Uncheck anything wrong, then add the rest.'),
+        el('p.modal-note', {}, '请核对以下提取建议，取消勾选不准确的条目后点击添加。'),
         list,
         undatedRepeats
           ? el('p.field-hint', { style: { marginBottom: '12px' } },
-            'A repeating duty needs a first due date. Leave it empty and it is saved as a one-off.')
+            '周期性义务需要填写首次截止日期；若留空则按单次义务保存。')
           : null,
         addBtn,
-        el('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: () => renderInput(text) }, 'Start over'),
+        el('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: () => renderInput(text) }, '重新输入'),
       ]);
     }
 
@@ -571,36 +571,36 @@ export function contractDetailView({ param }) {
         fileInput.value = '';
         if (!file) return;
         if (file.size > 25 * 1024 * 1024) {
-          toast('Files up to 25 MB only', { icon: 'info' });
+          toast('单个文件大小不能超过 25 MB', { icon: 'info' });
           return;
         }
-        const t = toast('Uploading…', { icon: 'upload', duration: 60000 });
+        const t = toast('正在上传…', { icon: 'upload', duration: 60000 });
         try {
           await store.attachDocument(contract.id, file);
           t.dismiss();
-          toast('Document attached', { icon: 'paperclip' });
+          toast('附件已上传', { icon: 'paperclip' });
         } catch (err) {
           console.error(err);
           t.dismiss();
-          toast('Upload failed. Check your connection', { icon: 'wifiOff' });
+          toast('上传失败，请检查网络连接', { icon: 'wifiOff' });
         }
       },
     });
 
     const section = el('section.card', {},
       el('div.card-head', {},
-        el('h2.card-title', {}, 'Documents'),
+        el('h2.card-title', {}, '合同附件'),
         el('button.btn.btn-ghost.btn-compact', {
           html: icon('fileUp', 14, 2),
           onclick: () => fileInput.click(),
-        }, ' Upload')
+        }, ' 上传')
       ),
       fileInput
     );
 
     if (!docs.length) {
       section.append(el('p.quiet-note', {},
-        'Attach the signed agreement, amendments, and related files. They are stored in local storage.'));
+        '上传已签署的合同正文、补充协议及相关扫描件，文件将保存在您的本地存储中。'));
       return section;
     }
 
@@ -610,7 +610,7 @@ export function contractDetailView({ param }) {
         // out of the app to find it in their downloads.
         el('button.doc-open.grow.min0', {
           type: 'button',
-          'aria-label': `Preview ${doc.name}`,
+          'aria-label': `预览 ${doc.name}`,
           onclick: () => openDocumentPreview(doc),
         },
           el('span.doc-ic', {
@@ -618,12 +618,12 @@ export function contractDetailView({ param }) {
           }),
           el('span.grow.min0', {},
             el('span.row-title', {}, doc.name),
-            el('span.row-sub', {}, `${formatBytes(doc.size)}${DOT}added ${formatDate(dateToISO(new Date(doc.addedAt)))}`)
+            el('span.row-sub', {}, `${formatBytes(doc.size)}${DOT}上传于 ${formatDate(dateToISO(new Date(doc.addedAt)))}`)
           )
         ),
         el('button.icon-btn.subtle', {
-          html: icon('download', 17, 2), 'aria-label': `Download ${doc.name}`,
-          title: 'Download',
+          html: icon('download', 17, 2), 'aria-label': `下载 ${doc.name}`,
+          title: '下载',
           onclick: async (e) => {
             const btn = e.currentTarget;
             btn.disabled = true;
@@ -631,30 +631,30 @@ export function contractDetailView({ param }) {
               const blob = await store.readDocument(doc);
               downloadBlob(blob, doc.name);
             } catch {
-              toast('Could not download. Check your connection', { icon: 'wifiOff' });
+              toast('下载失败，请检查网络连接', { icon: 'wifiOff' });
             }
             btn.disabled = false;
           },
         }),
         el('button.icon-btn.subtle', {
-          html: icon('trash', 17, 2), 'aria-label': `Delete ${doc.name}`,
-          title: 'Delete document',
+          html: icon('trash', 17, 2), 'aria-label': `删除 ${doc.name}`,
+          title: '删除附件',
           onclick: () => {
             // The delete icon sits next to Download, and on a phone those are
             // one thumb apart — so the file itself stays in your cloud until
             // the trash lets it go, and the way back is one tap.
             store.deleteDocument(contract.id, doc.id)
-              .then(() => toast('Document moved to the trash', {
+              .then(() => toast('附件已移至回收站', {
                 icon: 'trash',
                 action: {
-                  label: 'Undo',
+                  label: '撤销',
                   onClick: () => {
                     store.restoreDocument(contract.id, doc.id)
-                      .catch(() => toast('Could not restore. Check your connection', { icon: 'wifiOff' }));
+                      .catch(() => toast('恢复失败，请检查网络连接', { icon: 'wifiOff' }));
                   },
                 },
               }))
-              .catch(() => toast('Could not delete. Check your connection', { icon: 'wifiOff' }));
+              .catch(() => toast('删除失败，请检查网络连接', { icon: 'wifiOff' }));
           },
         })
       ))));
@@ -662,7 +662,7 @@ export function contractDetailView({ param }) {
   }
 
   root.append(
-    el('a.back-link', { href: '#/contracts', html: icon('chevL', 16, 2.2) }, 'Contracts'),
+    el('a.back-link', { href: '#/contracts', html: icon('chevL', 16, 2.2) }, '返回合同台账'),
     body
   );
 

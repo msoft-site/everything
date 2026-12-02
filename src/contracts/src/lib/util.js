@@ -54,15 +54,15 @@ export function formatBytes(n) {
 }
 
 /** Money with currency code: formatMoney(12500, 'USD') → "$12,500". */
-export function formatMoney(amount, currency = 'USD') {
+export function formatMoney(amount, currency = 'CNY') {
   const n = Number(amount);
   if (!Number.isFinite(n)) return '';
   try {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat('zh-CN', {
       style: 'currency', currency, maximumFractionDigits: n % 1 === 0 ? 0 : 2,
     }).format(n);
   } catch {
-    return `${currency} ${n.toLocaleString()}`;
+    return `${currency} ${n.toLocaleString('zh-CN')}`;
   }
 }
 

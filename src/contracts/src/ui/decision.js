@@ -20,26 +20,26 @@ const OPTIONS = [
   {
     kind: 'notice-given',
     icon: 'mail',
-    title: 'Notice given',
-    sub: 'You told them you are cancelling or renegotiating. The term runs to its end and does not roll forward.',
+    title: '已发出通知',
+    sub: '已告知对方终止或重新商议。当前周期结束后将不再自动顺延。',
   },
   {
     kind: 'renewing',
     icon: 'renew',
-    title: 'Renewing',
-    sub: 'You are deliberately letting it roll forward on the same terms.',
+    title: '确认续约',
+    sub: '明确同意按原条款自动顺延进入下一周期。',
   },
   {
     kind: 'not-renewing',
     icon: 'calendar',
-    title: 'Not renewing',
-    sub: 'It ends at the term end. Nothing to send, nothing to sign.',
+    title: '到期不续',
+    sub: '合同在本周期结束后自然终止，无需另行发送通知或签署文件。',
   },
   {
     kind: 'snoozed',
     icon: 'clock',
-    title: 'Not decided yet',
-    sub: 'Set a date to be asked again. It stays out of the way until then, and comes back on its own.',
+    title: '暂未决定',
+    sub: '设定一个再次提醒的日期，在此之前暂不打扰，到期时将自动重新提醒。',
   },
 ];
 
@@ -50,7 +50,7 @@ export function openDecisionSheet(contract, info) {
 
   const noteInput = textInput({
     value: info.decision?.note || '',
-    placeholder: 'e.g. emailed Maya, cancellation confirmed',
+    placeholder: '例如：已邮件通知林知远，对方已确认不再续约',
     maxLength: 500,
   });
   const snoozeUntilLimit = snoozeLimit(info);
@@ -67,15 +67,15 @@ export function openDecisionSheet(contract, info) {
     clear(extras);
     if (!kind) return;
     if (kind === 'snoozed') {
-      extras.append(field('Ask me again on', untilInput, {
+      extras.append(field('再次提醒日期', untilInput, {
         hint: !info.date ? null
           : snoozeUntilLimit
-            ? `The term ends ${formatDate(info.date)}, so that is as long as this can wait.`
-            : `The term ends ${formatDate(info.date)}.`,
+            ? `本周期将于 ${formatDate(info.date)} 结束，最晚只能推迟至该日。`
+            : `本周期结束日为 ${formatDate(info.date)}。`,
       }));
     }
-    extras.append(field('Note (optional)', noteInput, {
-      hint: 'Kept with the term history, so next year you know what happened.',
+    extras.append(field('备注（可选）', noteInput, {
+      hint: '将随历史周期一同归档，方便日后查阅当时的决策背景。',
     }));
   }
 
@@ -104,10 +104,10 @@ export function openDecisionSheet(contract, info) {
     }
   }
 
-  const list = el('div.choice-list', { role: 'group', 'aria-label': 'Renewal decision' });
+  const list = el('div.choice-list', { role: 'group', 'aria-label': '续约决策' });
 
   function updateSave() {
-    save.textContent = kind ? `Record "${DECISION_LABELS[kind]}"` : 'Choose what happened';
+    save.textContent = kind ? `记录为“${DECISION_LABELS[kind]}”` : '请选择处理方式';
     save.disabled = !kind;
   }
 
@@ -115,7 +115,7 @@ export function openDecisionSheet(contract, info) {
     if (!kind) return;
     if (kind === 'snoozed') {
       if (!isValidISO(untilInput.value)) {
-        toast('Pick a date to be asked again', { icon: 'info' });
+        toast('请选择再次提醒的日期', { icon: 'info' });
         untilInput.focus();
         return;
       }
@@ -134,12 +134,12 @@ export function openDecisionSheet(contract, info) {
       });
       modal.close();
       toast(kind === 'snoozed'
-        ? `Back on ${formatDate(untilInput.value)}`
-        : `Recorded: ${DECISION_LABELS[kind]}`, { icon: 'check' });
+        ? `将于 ${formatDate(untilInput.value)} 再次提醒`
+        : `已记录：${DECISION_LABELS[kind]}`, { icon: 'check' });
     } catch (err) {
       console.error(err);
       save.disabled = false;
-      toast('Could not save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     }
   });
 
@@ -157,23 +157,23 @@ export function openDecisionSheet(contract, info) {
       style: { marginTop: '8px' },
       onclick: async () => {
         const ok = await confirmDialog({
-          title: 'Clear this decision?',
-          message: 'The renewal goes back to needing a decision, and shows up in the attention list again.',
-          confirmLabel: 'Clear',
+          title: '清除此续约决策？',
+          message: '该合同将恢复为待处理状态，并重新出现在需要关注的续约列表中。',
+          confirmLabel: '清除',
         });
         if (!ok) return;
         try {
           await store.clearDecision(contract.id);
           modal.close();
-          toast('Decision cleared', { icon: 'undo' });
+          toast('已清除续约决策', { icon: 'undo' });
         } catch {
-          toast('Could not save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
         }
       },
-    }, 'Clear the recorded decision'),
+    }, '清除已记录的决策'),
   ]);
 
-  const modal = openModal({ title: 'Renewal decision', content: body });
+  const modal = openModal({ title: '续约决策', content: body });
   return modal;
 }
 
@@ -200,30 +200,30 @@ function defaultSnooze(info) {
 }
 
 function deadlineSentence(contract, info) {
-  if (!info.date) return 'This contract has no end date.';
-  const term = `The term ${info.daysLeft < 0 ? 'ended' : contract.autoRenew ? 'renews' : 'ends'} ${formatDate(info.date)}`;
-  if (!info.noticeDate) return `${term} (${relativeDays(info.daysLeft)}).`;
+  if (!info.date) return '本合同未设定结束日期。';
+  const term = `当前周期${info.daysLeft < 0 ? '已于 ' : '将于 '}${formatDate(info.date)}${info.daysLeft < 0 ? ' 结束' : contract.autoRenew ? ' 自动续约' : ' 到期'}`;
+  if (!info.noticeDate) return `${term}（${relativeDays(info.daysLeft)}）。`;
   return info.noticeDaysLeft >= 0
-    ? `${term} (${relativeDays(info.daysLeft)}). Notice is due by ${formatDate(info.noticeDate)}.`
-    : `${term} (${relativeDays(info.daysLeft)}). The notice deadline passed ${formatDate(info.noticeDate)}.`;
+    ? `${term}（${relativeDays(info.daysLeft)}）。提前通知截止日为 ${formatDate(info.noticeDate)}。`
+    : `${term}（${relativeDays(info.daysLeft)}）。通知截止日（${formatDate(info.noticeDate)}）已过。`;
 }
 
-/** "Notice given 4 Mar · term ends 12 Apr" for the callout and list rows. */
+/** "已发出通知 2026年3月4日 · 本周期于 2026年4月12日 结束" for the callout and list rows. */
 export function decisionSummary(info) {
   const d = info.decision;
   if (!d) return null;
   // A decision can be recorded against a term that has already run out, so the
   // tense follows the date rather than assuming it is still ahead.
   const past = info.daysLeft !== null && info.daysLeft < 0;
-  const termLine = info.date ? `term ${past ? 'ended' : 'ends'} ${formatDate(info.date)}` : '';
+  const termLine = info.date ? `周期${past ? '已于' : '将于'} ${formatDate(info.date)} 结束` : '';
   if (d.kind === 'snoozed') {
-    return `Snoozed until ${formatDate(d.until)}${termLine ? `${DOT}${termLine}` : ''}`;
+    return `已推迟至 ${formatDate(d.until)}${termLine ? `${DOT}${termLine}` : ''}`;
   }
   const label = DECISION_LABELS[d.kind];
-  const when = isValidISO(d.date) ? ` ${formatDate(d.date)}` : '';
+  const when = isValidISO(d.date) ? `（${formatDate(d.date)}）` : '';
   if (!info.date) return `${label}${when}`;
   const tail = d.kind === 'renewing' && !past
-    ? `renews ${formatDate(info.date)}`
+    ? `将于 ${formatDate(info.date)} 续约`
     : termLine;
   return `${label}${when}${DOT}${tail}`;
 }

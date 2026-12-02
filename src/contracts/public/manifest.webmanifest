@@ -1,7 +1,7 @@
 {
-  "name": "Contract Manager",
-  "short_name": "Contracts",
-  "description": "Store agreements, track renewal dates, extract obligations, and connect documents to contacts.",
+  "name": "合同管理",
+  "short_name": "合同管理",
+  "description": "集中归档合同协议、追踪续约与通知节点、智能提取履约义务并关联对接联系人。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

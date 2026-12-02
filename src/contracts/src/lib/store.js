@@ -30,26 +30,26 @@ const CONTACTS_PATH = `${DATA_DIR}/contacts.json`;
 const docDir = (contractId) => `${DATA_DIR}/docs/${contractId}`;
 
 export const CONTRACT_TYPES = [
-  { value: 'service', label: 'Service agreement', icon: 'handshake' },
-  { value: 'vendor', label: 'Vendor / supplier', icon: 'package' },
-  { value: 'nda', label: 'NDA', icon: 'shield' },
-  { value: 'employment', label: 'Employment', icon: 'briefcase' },
-  { value: 'lease', label: 'Lease', icon: 'building' },
-  { value: 'license', label: 'License / SaaS', icon: 'key' },
-  { value: 'other', label: 'Other', icon: 'file-text' },
+  { value: 'service', label: '服务协议', icon: 'handshake' },
+  { value: 'vendor', label: '供应商合同', icon: 'package' },
+  { value: 'nda', label: '保密协议', icon: 'shield' },
+  { value: 'employment', label: '雇佣合同', icon: 'briefcase' },
+  { value: 'lease', label: '租赁合同', icon: 'building' },
+  { value: 'license', label: '软件许可与订阅', icon: 'key' },
+  { value: 'other', label: '其他', icon: 'file-text' },
 ];
 
 export const CONTRACT_STATUSES = [
-  { value: 'active', label: 'Active' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'terminated', label: 'Terminated' },
+  { value: 'active', label: '生效中' },
+  { value: 'draft', label: '草稿' },
+  { value: 'terminated', label: '已终止' },
 ];
 
 export const BILLING_PERIODS = [
-  { value: 'one-time', label: 'One-time', perYear: 0 },
-  { value: 'monthly', label: 'Monthly', perYear: 12 },
-  { value: 'quarterly', label: 'Quarterly', perYear: 4 },
-  { value: 'annual', label: 'Annual', perYear: 1 },
+  { value: 'one-time', label: '一次性', perYear: 0 },
+  { value: 'monthly', label: '按月', perYear: 12 },
+  { value: 'quarterly', label: '按季', perYear: 4 },
+  { value: 'annual', label: '按年', perYear: 1 },
 ];
 
 export const OBLIGATION_OWNERS = ['us', 'them', 'mutual'];
@@ -59,10 +59,10 @@ export const OBLIGATION_OWNERS = ['us', 'them', 'mutual'];
  * month counts — no weekly cadence, no arbitrary rules.
  */
 export const REPEAT_OPTIONS = [
-  { value: 'none', label: 'Does not repeat', months: 0 },
-  { value: 'monthly', label: 'Monthly', months: 1 },
-  { value: 'quarterly', label: 'Quarterly', months: 3 },
-  { value: 'annually', label: 'Annually', months: 12 },
+  { value: 'none', label: '不重复', months: 0 },
+  { value: 'monthly', label: '每月', months: 1 },
+  { value: 'quarterly', label: '每季度', months: 3 },
+  { value: 'annually', label: '每年', months: 12 },
 ];
 
 export function repeatMonths(every) {
@@ -330,7 +330,7 @@ function normalizeContract(data) {
   const id = safeId(data.id);
   return {
     id,
-    title: String(data.title || '').trim() || 'Untitled contract',
+    title: String(data.title || '').trim() || '未命名合同',
     contactId: data.contactId || null,
     type: CONTRACT_TYPES.some((t) => t.value === data.type) ? data.type : 'other',
     status: CONTRACT_STATUSES.some((s) => s.value === data.status) ? data.status : 'active',
@@ -369,10 +369,10 @@ function normalizeContract(data) {
 export const TERM_ENDINGS = ['renewed', 'notice-given', 'expired', 'terminated'];
 
 export const TERM_ENDING_LABELS = {
-  renewed: 'Renewed',
-  'notice-given': 'Notice given',
-  expired: 'Ran to the end',
-  terminated: 'Terminated',
+  renewed: '已续约',
+  'notice-given': '已发出通知',
+  expired: '到期结束',
+  terminated: '已终止',
 };
 
 /**
@@ -548,7 +548,7 @@ function normalizeRepeat(data, due) {
 function normalizeContact(data) {
   return {
     id: data.id || uid(),
-    name: String(data.name || '').trim() || 'Unnamed contact',
+    name: String(data.name || '').trim() || '未命名联系人',
     company: String(data.company || '').trim(),
     role: String(data.role || '').trim(),
     email: String(data.email || '').trim(),
@@ -585,7 +585,7 @@ export function liveDocuments(contract) {
 
 const DEFAULT_SETTINGS = {
   theme: 'system',
-  currency: 'USD',
+  currency: 'CNY',
   noticeDefault: 30,
   onboarded: false,
   sampleData: false,
@@ -1066,7 +1066,7 @@ export class Store extends EventTarget {
         const docs = (c.documents || []).length;
         out.push({
           kind: 'contract', id: c.id, title: c.title, deletedAt: c.deletedAt,
-          detail: docs ? `${docs} document${docs === 1 ? '' : 's'}` : '',
+          detail: docs ? `${docs} 份附件` : '',
         });
         continue;
       }

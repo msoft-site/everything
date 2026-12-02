@@ -55,19 +55,16 @@ export function daysBetween(a, b) {
 export function formatDate(iso) {
   if (!isValidISO(iso)) return '';
   const [y, m, d] = iso.split('-').map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return date.toLocaleDateString(undefined, {
-    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
-  });
+  return `${y}年${m}月${d}日`;
 }
 
-/** "in 3 days" / "today" / "5 days ago" for list rows. */
+/** "3天后" / "今天" / "5天前" for list rows. */
 export function relativeDays(days) {
-  if (days === 0) return 'today';
-  if (days === 1) return 'tomorrow';
-  if (days === -1) return 'yesterday';
-  if (days > 1) return `in ${days} days`;
-  return `${-days} days ago`;
+  if (days === 0) return '今天';
+  if (days === 1) return '明天';
+  if (days === -1) return '昨天';
+  if (days > 1) return `${days}天后`;
+  return `${-days}天前`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -85,10 +82,10 @@ export const DECISION_KINDS = ['notice-given', 'renewing', 'not-renewing', 'snoo
 export const ENDING_DECISIONS = ['notice-given', 'not-renewing'];
 
 export const DECISION_LABELS = {
-  'notice-given': 'Notice given',
-  renewing: 'Renewing',
-  'not-renewing': 'Ending at term',
-  snoozed: 'Snoozed',
+  'notice-given': '已发出通知',
+  renewing: '确认续约',
+  'not-renewing': '到期不续',
+  snoozed: '稍后决定',
 };
 
 /** The contract's decision if it applies to `termEnd`, else null (stale). */

@@ -70,7 +70,7 @@ export function mountShell(appRoot) {
         onclick: async () => {
           const ok = await confirmDialog({
             title: '重新开始？',
-            message: 'Everything currently in the app is removed: the sample data and anything you added while exploring.',
+            message: '当前应用内的全部数据（包括示例数据以及您在体验期间添加的内容）都将被清空。',
             confirmLabel: '清除示例数据',
           });
           if (!ok) return;
@@ -78,7 +78,7 @@ export function mountShell(appRoot) {
             await wipeSampleData(store);
           } catch (err) {
             console.error(err);
-            toast('Could not wipe. Check your connection', { icon: 'wifiOff' });
+            toast('清除失败，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           openOnboarding();
@@ -110,20 +110,20 @@ export function mountShell(appRoot) {
     const n = counts[route.path] || 0;
     if (!n) return null;
     const label = route.path === '/renewals'
-      ? `${n} renewal${n === 1 ? ' needs' : 's need'} attention`
-      : `${n} obligation${n === 1 ? '' : 's'} overdue`;
+      ? `${n} 项续约需要处理`
+      : `${n} 项履约义务已逾期`;
     return el('span.nav-badge', { role: 'img', 'aria-label': label, title: label },
       n > 9 ? '9+' : String(n));
   }
 
   /* Sidebar (desktop) */
   const isApp = typeof puter !== 'undefined' && puter.env === 'app';
-  const username = store.user?.username || 'Local user';
+  const username = store.user?.username || '本地用户';
   const sidebarNav = el('div', { style: { display: 'contents' } });
-  const sidebar = el('nav.sidebar', { 'aria-label': 'Main navigation' },
+  const sidebar = el('nav.sidebar', { 'aria-label': '主导航' },
     el('div.brand', {},
       el('img', { src: './icon-128.png', width: 30, height: 30, alt: '' }),
-      'Contract Manager'
+      '合同管理'
     ),
     sidebarNav,
     el('div.sidebar-spacer'),
@@ -145,7 +145,7 @@ export function mountShell(appRoot) {
   );
 
   /* Tab bar (mobile) */
-  const tabbar = el('nav.tabbar', { 'aria-label': 'Main navigation' });
+  const tabbar = el('nav.tabbar', { 'aria-label': '主导航' });
 
   function renderNav() {
     const { route: active } = resolve(location.hash);
@@ -206,14 +206,14 @@ export function mountShell(appRoot) {
   let addNew = () => openContractForm();
   const fab = el('button.fab', {
     html: icon('plus', 26, 2.2),
-    'aria-label': 'New contract',
+    'aria-label': '新建合同',
     onclick: () => addNew(),
   });
 
   function renderFab(route) {
     const onContacts = route.path === '/contacts';
     addNew = onContacts ? () => openContactForm() : () => openContractForm();
-    fab.setAttribute('aria-label', onContacts ? 'New contact' : 'New contract');
+    fab.setAttribute('aria-label', onContacts ? '新建联系人' : '新建合同');
   }
 
   /*

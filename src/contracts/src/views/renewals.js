@@ -9,12 +9,12 @@ import { openDecisionSheet, decisionSummary } from '../ui/decision.js';
  * soon it lands. Groups appear only when they have members.
  */
 const GROUPS = [
-  { key: 'attention', title: 'Needs attention', sub: 'Waiting on a decision from you' },
-  { key: 'decided', title: 'Decided', sub: 'Still coming up, but you have already said what happens' },
-  { key: 'd30', title: 'Next 30 days' },
-  { key: 'd90', title: '31 to 90 days' },
-  { key: 'later', title: 'Later' },
-  { key: 'evergreen', title: 'No end date', sub: 'Evergreen agreements with no renewal clock' },
+  { key: 'attention', title: '待处理', sub: '等待您确认并记录续约处理决策' },
+  { key: 'decided', title: '已决策', sub: '即将到期，您已明确后续处理方式' },
+  { key: 'd30', title: '未来 30 天内' },
+  { key: 'd90', title: '31 至 90 天' },
+  { key: 'later', title: '更晚到期' },
+  { key: 'evergreen', title: '无到期日', sub: '长期有效且无固定续约节点的协议' },
 ];
 
 function groupOf({ contract, info }) {
@@ -41,8 +41,8 @@ export function renewalsView() {
     if (!entries.length) {
       body.append(emptyState({
         icon: 'calendar-clock',
-        title: 'No active contracts',
-        sub: 'Renewal deadlines show up here as soon as you add agreements with end dates.',
+        title: '暂无生效中合同',
+        sub: '添加带有结束日期的合同后，所有续约与到期节点将自动汇总在此。',
       }));
       return;
     }
@@ -56,7 +56,7 @@ export function renewalsView() {
             // Counted in the heading, the way the Obligations groups are: the
             // two pages group the same way and were read the same way, so a
             // count on one and not the other was the odd thing.
-            el('h2.card-title', {}, `${g.title} (${members.length})`),
+            el('h2.card-title', {}, `${g.title}（${members.length}）`),
             g.sub && el('p.card-sub', {}, g.sub)
           )
         ),
@@ -70,7 +70,7 @@ export function renewalsView() {
             row,
             el('button.btn.btn-primary.btn-compact.renewal-decide', {
               onclick: () => openDecisionSheet(contract, info),
-            }, 'Record decision')
+            }, '记录决策')
           );
         }))
       ));
@@ -82,15 +82,15 @@ export function renewalsView() {
     // The same words the dashboard uses for the same rows: both lists answer
     // "what is this one waiting on", so they should not answer differently.
     if (info.phase === 'expired' || info.phase === 'notice') return attentionLine(contract, info);
-    if (info.phase === 'evergreen') return 'No end date';
-    return `${contract.autoRenew ? 'Renews' : 'Expires'} ${formatDate(info.date)} (${relativeDays(info.daysLeft)})`;
+    if (info.phase === 'evergreen') return '无到期日';
+    return `${formatDate(info.date)}${contract.autoRenew ? '续约' : '到期'}（${relativeDays(info.daysLeft)}）`;
   }
 
   root.append(
     el('div.page-head', {},
       el('div', {},
-        el('h1.page-title', {}, 'Renewals'),
-        el('p.page-sub', {}, 'Every deadline, soonest first')
+        el('h1.page-title', {}, '续约提醒'),
+        el('p.page-sub', {}, '按到期先后排列全部关键时间节点')
       )
     ),
     body

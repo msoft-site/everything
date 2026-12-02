@@ -146,7 +146,7 @@ export async function renderPdfPage(pdf, pageNumber, { scale = 1.5, canvas = nul
 
 function canvasToBlob(canvas) {
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not read the page image'))), 'image/png');
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('无法读取页面图像'))), 'image/png');
   });
 }
 
@@ -213,7 +213,7 @@ export async function documentText(doc, {
   };
 
   if (isTextDoc(doc)) {
-    say('Reading the document…');
+    say('正在读取文档…');
     const blob = await read(doc);
     const text = await blob.text();
     return {
@@ -227,7 +227,7 @@ export async function documentText(doc, {
 
   if (isImageDoc(doc)) {
     await okToOcr();
-    say('Scanned image: reading it by OCR…');
+    say('扫描图像：正在通过 OCR 识别文字…');
     const blob = await read(doc);
     const text = await ocrBlob(blob);
     return {
@@ -240,23 +240,23 @@ export async function documentText(doc, {
   }
 
   if (isPdfDoc(doc)) {
-    say('Opening the PDF…');
+    say('正在打开 PDF…');
     const blob = await read(doc);
     const pdf = await openPdf(blob);
     try {
       const layer = await pdfText(pdf, {
         maxChars,
-        onPage: (n, total) => say(`Reading page ${n} of ${total}…`),
+        onPage: (n, total) => say(`正在读取第 ${n}/${total} 页…`),
       });
       // A scan has a page count but no words: fall back to OCR.
       if (layer.text.trim().length >= TEXT_LAYER_MIN_CHARS * Math.max(1, layer.pagesRead)) {
         return { ...layer, method: 'pdf' };
       }
       await okToOcr();
-      say('No text layer: reading the pages by OCR…');
+      say('未检测到文本层：正在通过 OCR 识别页面…');
       const ocr = await ocrPdf(pdf, {
         maxChars,
-        onPage: (n, total) => say(`Reading page ${n} of ${total} by OCR…`),
+        onPage: (n, total) => say(`正在通过 OCR 识别第 ${n}/${total} 页…`),
       });
       return { ...ocr, method: 'ocr' };
     } finally {
@@ -272,13 +272,15 @@ export async function documentText(doc, {
 export function readSummary(result) {
   if (!result) return '';
   const pages = result.pagesRead
-    ? `${result.pagesRead}${result.pages && result.pages !== result.pagesRead ? ` of ${result.pages}` : ''} page${result.pagesRead === 1 ? '' : 's'}`
+    ? (result.pages && result.pages !== result.pagesRead
+      ? `第 1–${result.pagesRead} 页，共 ${result.pages} 页`
+      : `共 ${result.pagesRead} 页`)
     : '';
   if (result.method === 'ocr') {
-    return `Scanned document, read by OCR${pages ? ` (${pages})` : ''}. Check the suggestions carefully.`;
+    return `扫描件已通过 OCR 识别${pages ? `（${pages}）` : ''}，请仔细核对提取结果。`;
   }
   if (result.method === 'pdf') {
-    return `Read ${pages || 'the PDF'}${result.truncated ? '; the rest was too long to send' : ''}.`;
+    return `已读取 ${pages || 'PDF 文档'}${result.truncated ? '；超出长度限制的后续内容未纳入分析' : ''}。`;
   }
-  return `Read the document${result.truncated ? '; the rest was too long to send' : ''}.`;
+  return `已读取文档${result.truncated ? '；超出长度限制的后续内容未纳入分析' : ''}。`;
 }

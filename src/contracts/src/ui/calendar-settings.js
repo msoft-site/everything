@@ -18,11 +18,11 @@ import {
 export function downloadBookCalendar() {
   const { text, count } = bookCalendar();
   if (!count) {
-    toast('No dated deadlines to export yet', { icon: 'info' });
+    toast('暂无带日期的关键节点可导出', { icon: 'info' });
     return;
   }
   downloadBlob(new Blob([text], { type: 'text/calendar;charset=utf-8' }), calendarFilename('contract-deadlines'));
-  toast(`${count} deadline${count === 1 ? '' : 's'} exported`, { icon: 'calendar' });
+  toast(`已导出 ${count} 个关键节点`, { icon: 'calendar' });
 }
 
 /**
@@ -38,7 +38,7 @@ export function calendarFeedSection() {
 
     if (!feedSupported()) {
       wrap.append(el('p.quiet-note', {},
-        'A subscription link needs Puter hosting, which this environment does not offer. The download above always works.'));
+        '日历订阅链接需要托管服务支持，当前本地环境暂不支持，您可直接使用上方的文件下载功能。'));
       return;
     }
 
@@ -47,26 +47,26 @@ export function calendarFeedSection() {
         html: icon('link', 15, 2),
         onclick: async () => {
           const ok = await confirmDialog({
-            title: 'Create a subscription link?',
-            message: 'The link is unguessable, but anyone who has it can read your contract titles, dates and values without signing in. You can revoke it at any time.',
-            confirmLabel: 'Create the link',
+            title: '创建日历订阅链接？',
+            message: '该链接随机生成且难以猜测，但任何持有该链接的人无需登录即可查看您的合同标题、日期和金额。您随时可以停用该链接。',
+            confirmLabel: '创建链接',
             danger: false,
           });
           if (!ok) return;
           create.disabled = true;
           try {
             await publishFeed();
-            toast('Subscription link ready', { icon: 'link' });
+            toast('日历订阅链接已就绪', { icon: 'link' });
           } catch (err) {
             console.error(err);
             create.disabled = false;
-            toast('Could not publish the feed. Check your connection', { icon: 'wifiOff' });
+            toast('无法发布日历订阅，请检查网络连接', { icon: 'wifiOff' });
           }
         },
-      }, ' Create a subscription link');
+      }, ' 创建订阅链接');
       append(wrap, [
         el('p.about-text', { style: { marginBottom: '12px' } },
-          'A subscription keeps up on its own: your calendar re-reads it, so deadlines stay right as contracts change. It is served from your own Puter storage.'),
+          '日历订阅会自动同步更新：您的日历应用会定期刷新，确保合同变动后的关键节点始终准确。'),
         create,
       ]);
       return;
@@ -74,64 +74,64 @@ export function calendarFeedSection() {
 
     const urlInput = el('input.input', {
       value: feed.url, readOnly: true, spellcheck: false,
-      'aria-label': 'Calendar subscription URL',
+      'aria-label': '日历订阅地址',
       onclick: (e) => e.target.select(),
     });
 
     append(wrap, [
       el('p.about-text', { style: { marginBottom: '10px' } },
-        'Paste this into Google Calendar (Other calendars → From URL), Apple Calendar (File → New Calendar Subscription) or Outlook (Add calendar → Subscribe from web).'),
+        '将此链接粘贴到您的日历应用中订阅（如苹果日历：文件 → 新建日历订阅；或通过网址添加日历订阅）。'),
       el('div.feed-row', {}, urlInput,
         el('button.btn.btn-ghost.btn-compact', {
           html: icon('link', 14, 2),
           onclick: async () => {
             try {
               await navigator.clipboard.writeText(feed.url);
-              toast('Link copied');
+              toast('已复制链接');
             } catch {
               urlInput.select();
-              toast('Press Ctrl+C to copy the selected link', { icon: 'info' });
+              toast('请按 Ctrl+C 复制已选中的链接', { icon: 'info' });
             }
           },
-        }, ' Copy')),
+        }, ' 复制')),
       el('p.field-hint', {},
-        `Created ${formatDate(dateToISO(new Date(feed.createdAt)))}. Anyone with this link can read these deadlines.`),
+        `创建于 ${formatDate(dateToISO(new Date(feed.createdAt)))}。任何拥有此链接的人均可读取其中的节点信息。`),
       el('div.row.wrap', { style: { marginTop: '12px' } },
         el('button.btn.btn-ghost.btn-compact', {
           html: icon('undo', 14, 2),
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Make a new link?',
-              message: 'The current link stops working immediately. Anyone still subscribed to it will need the new one.',
-              confirmLabel: 'Replace the link',
+              title: '更换新的订阅链接？',
+              message: '当前链接将立即失效，已订阅该链接的日历应用需要改用新地址。',
+              confirmLabel: '更换链接',
             });
             if (!ok) return;
             try {
               await regenerateFeed();
-              toast('New link ready', { icon: 'link' });
+              toast('新订阅链接已生成', { icon: 'link' });
             } catch (err) {
               console.error(err);
-              toast('Could not replace the link. Check your connection', { icon: 'wifiOff' });
+              toast('无法更换链接，请检查网络连接', { icon: 'wifiOff' });
             }
           },
-        }, ' Replace link'),
+        }, ' 更换链接'),
         el('button.btn.btn-ghost.btn-compact.btn-danger-ghost', {
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Turn the feed off?',
-              message: 'The link stops working and the published file is deleted. Your contracts are untouched.',
-              confirmLabel: 'Turn it off',
+              title: '关闭日历订阅？',
+              message: '订阅链接将立即失效并删除已发布的日历文件，您的合同数据不受影响。',
+              confirmLabel: '关闭订阅',
             });
             if (!ok) return;
             try {
               await revokeFeed();
-              toast('Subscription turned off', { icon: 'trash' });
+              toast('已关闭日历订阅', { icon: 'trash' });
             } catch (err) {
               console.error(err);
-              toast('Could not turn it off. Check your connection', { icon: 'wifiOff' });
+              toast('无法关闭订阅，请检查网络连接', { icon: 'wifiOff' });
             }
           },
-        }, 'Turn off')
+        }, '关闭订阅')
       ),
     ]);
   }

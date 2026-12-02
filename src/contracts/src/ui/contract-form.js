@@ -18,7 +18,7 @@ export function openContractForm({ contract = null, contactId = null, onSaved = 
 
   const title = textInput({
     value: contract?.title || '', required: true, maxLength: 120,
-    placeholder: 'e.g. Cloud hosting subscription',
+    placeholder: '例如：云服务器年度订阅协议',
   });
   const type = select(CONTRACT_TYPES, contract?.type || 'service');
   const status = select(CONTRACT_STATUSES, contract?.status || 'active');
@@ -27,23 +27,23 @@ export function openContractForm({ contract = null, contactId = null, onSaved = 
   const contactSel = el('select.select');
   function fillContacts(selectedId) {
     clear(contactSel);
-    contactSel.append(el('option', { value: '' }, 'No contact'));
+    contactSel.append(el('option', { value: '' }, '未关联联系人'));
     for (const c of store.contacts) {
       contactSel.append(el('option', {
         value: c.id, selected: c.id === selectedId,
-      }, c.company ? `${c.name} (${c.company})` : c.name));
+      }, c.company ? `${c.name}（${c.company}）` : c.name));
     }
     // The linked contact may be in the trash. Keep the option so saving the
     // contract doesn't quietly drop a link that a restore would bring back.
     if (selectedId && !store.contactById(selectedId)) {
-      contactSel.append(el('option', { value: selectedId, selected: true }, 'Contact in the trash'));
+      contactSel.append(el('option', { value: selectedId, selected: true }, '联系人已在回收站中'));
     }
   }
   fillContacts(contract?.contactId || contactId || '');
   const newContactBtn = el('button.btn.btn-ghost.btn-compact', {
     type: 'button', html: icon('plus', 14, 2.2),
     onclick: () => openContactForm({ onSaved: (c) => fillContacts(c.id) }),
-  }, ' New');
+  }, ' 新建');
 
   const value = textInput({
     value: contract?.value ?? '', type: 'number', min: '0', step: '0.01',
@@ -56,8 +56,8 @@ export function openContractForm({ contract = null, contactId = null, onSaved = 
     value: normalizeCurrency(contract?.currency || store.settings.currency),
     maxLength: 3, pattern: '[A-Za-z]{3}', required: true,
     list: 'cf-currency-codes', autocomplete: 'off', spellcheck: false,
-    className: 'input currency-input', 'aria-label': 'Currency code',
-    title: 'Three-letter currency code, e.g. USD',
+    className: 'input currency-input', 'aria-label': '币种代码',
+    title: '三位字母币种代码，例如 CNY、USD',
   });
   currency.addEventListener('blur', () => {
     currency.value = currency.value.trim().toUpperCase();
@@ -72,7 +72,7 @@ export function openContractForm({ contract = null, contactId = null, onSaved = 
      like a stale date somebody forgot to update. */
   const rolledTo = contract ? renewalInfo(contract).date : null;
   const endHint = rolledTo && rolledTo !== contract.endDate
-    ? `The current term ends ${formatDate(rolledTo)}. This is where the first term ended, which every renewal since is counted from.`
+    ? `当前周期将于 ${formatDate(rolledTo)} 结束。此处记录的是首个周期的结束日期，后续每次续约均以此为基准顺延。`
     : null;
   // An "end before start" error makes native validation block the submit
   // event from ever firing again, so it must clear when either date changes
@@ -88,7 +88,7 @@ export function openContractForm({ contract = null, contactId = null, onSaved = 
     type: 'number', min: '0', max: '365', inputmode: 'numeric',
   });
   const tags = textInput({
-    value: (contract?.tags || []).join(', '), placeholder: 'legal, critical',
+    value: (contract?.tags || []).join(', '), placeholder: '法务、核心系统',
     autocomplete: 'off',
   });
   const notes = el('textarea.input', { rows: 4, maxLength: 20000 }, contract?.notes || '');
@@ -96,25 +96,25 @@ export function openContractForm({ contract = null, contactId = null, onSaved = 
   const renewRow = el('div.field-row');
   function renderRenewRow() {
     clear(renewRow);
-    if (autoRenew) renewRow.append(field('Renewal term (months)', termMonths, { grow: true }));
-    renewRow.append(field('Notice period (days)', noticeDays, {
+    if (autoRenew) renewRow.append(field('续约期限（月）', termMonths, { grow: true }));
+    renewRow.append(field('提前通知期（天）', noticeDays, {
       grow: true,
       hint: autoRenew
-        ? 'Days before renewal you can still cancel or renegotiate.'
-        : 'Days of heads-up you want before the end date.',
+        ? '在续约日前多少天内仍可发出取消或重谈通知。'
+        : '希望在合同到期前提前多少天收到提醒。',
     }));
   }
   renderRenewRow();
 
   const save = el('button.btn.btn-primary.btn-block', { type: 'submit' },
-    isEdit ? 'Save changes' : 'Add contract');
+    isEdit ? '保存修改' : '添加合同');
 
   const form = el('form', {
     onsubmit: async (e) => {
       e.preventDefault();
       if (!form.reportValidity()) return;
       if (startDate.value && endDate.value && endDate.value < startDate.value) {
-        endDate.setCustomValidity('End date must be after the start date');
+        endDate.setCustomValidity('结束日期必须晚于开始日期');
         form.reportValidity();
         return;
       }
@@ -132,7 +132,7 @@ export function openContractForm({ contract = null, contactId = null, onSaved = 
         autoRenew,
         termMonths: Number(termMonths.value) || 12,
         noticeDays: Number(noticeDays.value) || 0,
-        tags: tags.value.split(',').map((t) => t.trim()).filter(Boolean),
+        tags: tags.value.split(/[,，、]/).map((t) => t.trim()).filter(Boolean),
         notes: notes.value,
       };
       // A recorded decision answers for one term end. If this edit moved the
@@ -150,26 +150,26 @@ export function openContractForm({ contract = null, contactId = null, onSaved = 
           : await store.addContract(data);
         modal.close();
         if (orphaned) {
-          toast('Contract updated. Its renewal decision was about a term end that has moved, so it was cleared',
+          toast('合同已更新。由于原周期结束日已变更，此前记录的续约决策已自动清除',
             { icon: 'info', duration: 6000 });
         } else {
-          toast(isEdit ? 'Contract updated' : 'Contract added');
+          toast(isEdit ? '合同已更新' : '合同已添加');
         }
         onSaved?.(saved);
       } catch (err) {
         console.error(err);
         save.disabled = false;
-        toast('Could not save. Check your connection', { icon: 'wifiOff' });
+        toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       }
     },
   },
-    field('Title', title),
+    field('合同标题', title),
     el('div.field-row', {},
-      field('Type', type, { grow: true }),
-      field('Status', status, { grow: true })
+      field('合同类型', type, { grow: true }),
+      field('状态', status, { grow: true })
     ),
     el('div.field', {},
-      el('label.field-label', { htmlFor: 'cf-contact' }, 'Counterparty'),
+      el('label.field-label', { htmlFor: 'cf-contact' }, '签约方'),
       el('div.row', {},
         el('div.select-wrap.grow', {}, Object.assign(contactSel, { id: 'cf-contact' })),
         newContactBtn
@@ -177,39 +177,39 @@ export function openContractForm({ contract = null, contactId = null, onSaved = 
     ),
     el('div.field-row', {},
       el('div.field.grow', {},
-        el('label.field-label', { htmlFor: 'cf-value' }, 'Value'),
+        el('label.field-label', { htmlFor: 'cf-value' }, '合同金额'),
         el('div.money-input', {}, currency, value),
         currencyList
       ),
-      field('Billing', billing, { grow: true })
+      field('计费周期', billing, { grow: true })
     ),
     el('div.field-row', {},
-      field('Start date', startDate, { grow: true }),
-      field('End date', endDate, { grow: true, hint: endHint })
+      field('开始日期', startDate, { grow: true }),
+      field('结束日期', endDate, { grow: true, hint: endHint })
     ),
     el('div.field.switch-field', {},
       el('div', {},
-        el('span.field-label', {}, 'Auto-renews'),
-        el('p.field-hint', {}, 'Rolls forward by its term until cancelled.')
+        el('span.field-label', {}, '自动续约'),
+        el('p.field-hint', {}, '到期未取消时按续约期限自动顺延。')
       ),
-      switchControl(autoRenew, (v) => { autoRenew = v; renderRenewRow(); }, 'Auto-renews')
+      switchControl(autoRenew, (v) => { autoRenew = v; renderRenewRow(); }, '自动续约')
     ),
     renewRow,
-    field('Tags', tags, { hint: 'Comma-separated, used in search.' }),
-    field('Notes', notes),
+    field('标签', tags, { hint: '用逗号分隔，支持在搜索中快速检索。' }),
+    field('备注', notes),
     save
   );
 
   const initial = formSnapshot(form);
   const modal = openModal({
-    title: isEdit ? 'Edit contract' : 'New contract',
+    title: isEdit ? '编辑合同' : '新建合同',
     content: form,
     beforeClose: () => formSnapshot(form) === initial || confirmDialog({
-      title: 'Discard changes?',
+      title: '放弃未保存的更改？',
       message: isEdit
-        ? 'Your unsaved edits to this contract will be lost.'
-        : 'This contract has not been saved yet.',
-      confirmLabel: 'Discard',
+        ? '您对此合同的未保存修改将会丢失。'
+        : '此合同尚未保存。',
+      confirmLabel: '放弃',
     }),
   });
   return modal;

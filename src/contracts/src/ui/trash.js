@@ -15,17 +15,17 @@ import { emptyState } from './bits.js';
 import { DOT, joinDot } from '../lib/util.js';
 
 const KINDS = {
-  contract: { label: 'Contract', icon: 'file-text' },
-  contact: { label: 'Contact', icon: 'user' },
-  document: { label: 'Document', icon: 'paperclip' },
+  contract: { label: '合同', icon: 'file-text' },
+  contact: { label: '联系人', icon: 'user' },
+  document: { label: '附件', icon: 'paperclip' },
 };
 
-/** "deleted yesterday · 29 days left" — both halves matter before restoring. */
+/** "昨天删除 · 剩余 29 天" — both halves matter before restoring. */
 function timing(deletedAt) {
   const days = Math.max(0, daysBetween(dateToISO(new Date(deletedAt)), todayISO()));
-  const when = days === 0 ? 'deleted today' : `deleted ${relativeDays(-days)}`;
+  const when = days === 0 ? '今天删除' : `${relativeDays(-days)}删除`;
   const left = Math.max(0, TRASH_DAYS - days);
-  return `${when}${DOT}${left === 0 ? 'goes today' : `${left} day${left === 1 ? '' : 's'} left`}`;
+  return `${when}${DOT}${left === 0 ? '今日彻底清除' : `剩余 ${left} 天`}`;
 }
 
 export function openTrash() {
@@ -38,14 +38,14 @@ export function openTrash() {
     if (!entries.length) {
       body.append(emptyState({
         icon: 'trashBin',
-        title: 'Nothing in the trash',
-        sub: `Deleted contracts, contacts, and documents wait here for ${TRASH_DAYS} days before they are removed for good.`,
+        title: '回收站为空',
+        sub: `已删除的合同、联系人和附件将在此保留 ${TRASH_DAYS} 天，之后将被彻底清除。`,
       }));
       return;
     }
 
     body.append(el('p.modal-note', {},
-      `Restore anything here, or remove it now. Whatever is left is deleted for good ${TRASH_DAYS} days after it went in.`));
+      `您可随时恢复此处的项目，或立即彻底删除。未处理的项目将在移入 ${TRASH_DAYS} 天后自动永久清除。`));
 
     body.append(el('div.list', {}, entries.map((entry) => {
       const kind = KINDS[entry.kind];
@@ -70,33 +70,33 @@ export function openTrash() {
             btn.disabled = true;
             try {
               await store.restoreTrashEntry(entry);
-              toast(`${kind.label} restored`, { icon: 'undo' });
+              toast(`已恢复${kind.label}`, { icon: 'undo' });
             } catch (err) {
               console.error(err);
               btn.disabled = false;
-              toast('Could not restore. Check your connection', { icon: 'wifiOff' });
+              toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
             }
           },
-        }, ' Restore'),
+        }, ' 恢复'),
         el('button.icon-btn.subtle.danger', {
           html: icon('trash', 16, 2),
-          'aria-label': `Delete ${entry.title} permanently`,
-          title: 'Delete permanently',
+          'aria-label': `永久删除 ${entry.title}`,
+          title: '永久删除',
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Delete permanently?',
+              title: '永久删除该项目？',
               message: entry.kind === 'contract'
-                ? `"${entry.title}" and any documents attached to it are erased from your cloud. This cannot be undone.`
-                : `"${entry.title}" is erased from your cloud. This cannot be undone.`,
-              confirmLabel: 'Delete for good',
+                ? `“${entry.title}”及其全部关联附件将被彻底抹除，此操作不可撤销。`
+                : `“${entry.title}”将被彻底抹除，此操作不可撤销。`,
+              confirmLabel: '永久删除',
             });
             if (!ok) return;
             try {
               await store.purgeTrashEntry(entry);
-              toast('Deleted permanently', { icon: 'trash' });
+              toast('已永久删除', { icon: 'trash' });
             } catch (err) {
               console.error(err);
-              toast('Could not delete. Check your connection', { icon: 'wifiOff' });
+              toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
             }
           },
         })
@@ -108,20 +108,20 @@ export function openTrash() {
       onclick: async () => {
         const n = entries.length;
         const ok = await confirmDialog({
-          title: 'Empty the trash?',
-          message: `${n} item${n === 1 ? '' : 's'} and any attached documents are erased from your cloud. This cannot be undone.`,
-          confirmLabel: 'Empty trash',
+          title: '清空回收站？',
+          message: `回收站中的 ${n} 个项目及其全部关联附件将被彻底抹除，此操作不可撤销。`,
+          confirmLabel: '清空回收站',
         });
         if (!ok) return;
         try {
           await store.emptyTrash();
-          toast('Trash emptied', { icon: 'trash' });
+          toast('回收站已清空', { icon: 'trash' });
         } catch (err) {
           console.error(err);
-          toast('Could not empty the trash. Check your connection', { icon: 'wifiOff' });
+          toast('清空失败，请检查网络连接', { icon: 'wifiOff' });
         }
       },
-    }, 'Empty trash now'));
+    }, '立即清空回收站'));
   }
 
   render();
@@ -129,7 +129,7 @@ export function openTrash() {
   // state on screen rather than a stale row.
   store.addEventListener('change', render);
   return openModal({
-    title: 'Trash',
+    title: '回收站',
     content: body,
     onClose: () => store.removeEventListener('change', render),
   });

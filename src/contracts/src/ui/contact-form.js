@@ -20,7 +20,7 @@ export function openContactForm({ contact = null, onSaved = null } = {}) {
   const notes = el('textarea.input', { rows: 3, maxLength: 2000 }, contact?.notes || '');
 
   const save = el('button.btn.btn-primary.btn-block', { type: 'submit' },
-    isEdit ? 'Save changes' : 'Add contact');
+    isEdit ? '保存修改' : '添加联系人');
 
   const form = el('form', {
     onsubmit: async (e) => {
@@ -36,38 +36,38 @@ export function openContactForm({ contact = null, onSaved = null } = {}) {
           ? await store.updateContact(contact.id, data)
           : await store.addContact(data);
         modal.close();
-        toast(isEdit ? 'Contact updated' : 'Contact added');
+        toast(isEdit ? '联系人已更新' : '联系人已添加');
         onSaved?.(saved);
       } catch (err) {
         console.error(err);
         save.disabled = false;
-        toast('Could not save. Check your connection', { icon: 'wifiOff' });
+        toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       }
     },
   },
-    field('Name', name),
+    field('姓名', name),
     el('div.field-row', {},
-      field('Company', company, { grow: true }),
-      field('Role', role, { grow: true })
+      field('公司', company, { grow: true }),
+      field('职位', role, { grow: true })
     ),
     el('div.field-row', {},
-      field('Email', email, { grow: true }),
-      field('Phone', phone, { grow: true })
+      field('邮箱', email, { grow: true }),
+      field('电话', phone, { grow: true })
     ),
-    field('Notes', notes),
+    field('备注', notes),
     save
   );
 
   const initial = formSnapshot(form);
   const modal = openModal({
-    title: isEdit ? 'Edit contact' : 'New contact',
+    title: isEdit ? '编辑联系人' : '新建联系人',
     content: form,
     beforeClose: () => formSnapshot(form) === initial || confirmDialog({
-      title: 'Discard changes?',
+      title: '放弃未保存的更改？',
       message: isEdit
-        ? 'Your unsaved edits to this contact will be lost.'
-        : 'This contact has not been saved yet.',
-      confirmLabel: 'Discard',
+        ? '您对此联系人的未保存修改将会丢失。'
+        : '此联系人尚未保存。',
+      confirmLabel: '放弃',
     }),
   });
   return modal;

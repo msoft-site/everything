@@ -8,8 +8,8 @@ import { openModal } from '../ui/modal.js';
 import { contractRow, emptyState, ownerBadge, attentionLine } from '../ui/bits.js';
 import { openContractForm } from '../ui/contract-form.js';
 
-const RENEWALS_LINK = { href: '#/renewals', label: 'View all renewals' };
-const OBLIGATIONS_LINK = { href: '#/obligations', label: 'View all obligations' };
+const RENEWALS_LINK = { href: '#/renewals', label: '查看全部续约' };
+const OBLIGATIONS_LINK = { href: '#/obligations', label: '查看全部履约义务' };
 
 export function dashboardView() {
   const root = el('div.view');
@@ -24,19 +24,19 @@ export function dashboardView() {
     if (!store.contracts.length) {
       body.append(emptyState({
         icon: 'scroll',
-        title: 'No contracts yet',
-        sub: 'Add your first agreement to start tracking renewals and obligations.',
-        action: el('button.btn.btn-primary', { onclick: () => openContractForm() }, 'Add a contract'),
+        title: '暂无合同',
+        sub: '添加您的第一份合同，即可开始追踪续约节点与履约义务。',
+        action: el('button.btn.btn-primary', { onclick: () => openContractForm() }, '添加合同'),
       }));
       return;
     }
 
     /* Stat tiles */
     body.append(el('div.stat-grid', {},
-      stat('Active contracts', String(stats.active), 'file-text'),
-      stat('Renewing in 60 days', String(stats.expiring60), 'calendar-clock',
+      stat('生效中合同', String(stats.active), 'file-text'),
+      stat('60 天内续约', String(stats.expiring60), 'calendar-clock',
         { tone: stats.expiring60 > 0 ? 'warn' : null }),
-      stat('Open obligations', String(stats.openObligations), 'checklist'),
+      stat('待履约义务', String(stats.openObligations), 'checklist'),
       valueTile(stats.annualByCurrency)
     ));
 
@@ -46,19 +46,19 @@ export function dashboardView() {
       .filter(({ contract, info }) => needsAttention(contract, info))
       .sort((a, b) => a.info.daysLeft - b.info.daysLeft);
     if (urgent.length) {
-      body.append(section('Needs attention', RENEWALS_LINK,
+      body.append(section('待处理续约', RENEWALS_LINK,
         urgent.slice(0, 4).map(({ contract, info }) =>
           contractRow(contract, info, { sub: attentionLine(contract, info) }))));
     }
 
     /* Upcoming renewals */
-    body.append(section('Upcoming renewals', RENEWALS_LINK,
+    body.append(section('近期续约与到期', RENEWALS_LINK,
       renewals.length
         ? renewals.slice(0, 5).map(({ contract, info }) => contractRow(contract, info))
-        : el('p.quiet-note', {}, 'Nothing renews in the next 90 days.')));
+        : el('p.quiet-note', {}, '未来 90 天内暂无即将续约或到期的合同。')));
 
     /* Obligations due soon */
-    body.append(section('Obligations due soon', OBLIGATIONS_LINK,
+    body.append(section('近期履约义务', OBLIGATIONS_LINK,
       obligations.length
         ? obligations.slice(0, 6).map(({ contract, obligation, daysLeft }) =>
           el('a.list-row', { href: `#/contracts/${contract.id}` },
@@ -67,11 +67,11 @@ export function dashboardView() {
             }),
             el('div.grow.min0', {},
               el('div.row-title', {}, obligation.text),
-              el('div.row-sub', {}, `${contract.title}${DOT}${daysLeft < 0 ? 'overdue, was due' : 'due'} ${formatDate(obligation.due)}`)
+              el('div.row-sub', {}, `${contract.title}${DOT}${daysLeft < 0 ? '已逾期，原定' : '截止日期'} ${formatDate(obligation.due)}`)
             ),
             ownerBadge(obligation.owner)
           ))
-        : el('p.quiet-note', {}, 'No dated obligations in the next 30 days.')));
+        : el('p.quiet-note', {}, '未来 30 天内暂无带截止日期的履约义务。')));
   }
 
   /*
@@ -111,16 +111,16 @@ export function dashboardView() {
     let sub = null;
     if (totals.length > 1) {
       if (converted.total !== null) {
-        sub = `≈ ${formatMoney(converted.total, reporting)} in total`;
+        sub = `约合计 ${formatMoney(converted.total, reporting)}`;
       } else {
         const second = formatMoney(totals[1].amount, totals[1].currency);
         sub = totals.length === 2
-          ? `+ ${second}`
-          : `+ ${second} and ${totals.length - 2} more`;
+          ? `另含 ${second}`
+          : `另含 ${second} 及其他 ${totals.length - 2} 种币种`;
       }
     }
 
-    return stat('Value per year', headline, 'money', {
+    return stat('年化合同总额', headline, 'money', {
       sub,
       onClick: totals.length > 1 ? () => openTotalsBreakdown(totals, reporting, converted) : null,
     });
@@ -129,11 +129,11 @@ export function dashboardView() {
   function openTotalsBreakdown(totals, reporting, converted) {
     const rates = store.settings.rates || {};
     const content = el('div', {},
-      el('p.modal-note', {}, 'Each currency is totalled on its own. Nothing is converted unless you have entered a rate for it.'),
+      el('p.modal-note', {}, '系统默认按各币种独立汇总，仅在您手动配置汇率后才会提供折算估算值。'),
       el('div.list', {}, totals.map(({ currency, amount }) =>
         el('div.list-row', {},
           el('span.badge.badge-muted', {}, currency),
-          el('div.grow.min0', {}, el('div.row-title', {}, `${formatMoney(amount, currency)} per year`)),
+          el('div.grow.min0', {}, el('div.row-title', {}, `${formatMoney(amount, currency)} / 年`)),
           currency !== reporting && rates[currency]?.rate
             ? el('span.row-sub', {}, `1 ${currency} = ${rates[currency].rate} ${reporting}`)
             : null
@@ -142,38 +142,38 @@ export function dashboardView() {
         ? el('div.callout.callout-ok', { style: { marginTop: '16px' } },
           el('span', { html: icon('money', 18, 2) }),
           el('div', {},
-            el('strong', {}, `≈ ${formatMoney(converted.total, reporting)} per year`),
+            el('strong', {}, `约 ${formatMoney(converted.total, reporting)} / 年`),
             el('div.callout-sub', {}, ratesProvenance(totals, reporting, rates))
           ))
         : null,
       reporting && converted.missing.length
         ? el('p.quiet-note', { style: { marginTop: '12px' } },
-          `No rate yet for ${converted.missing.join(', ')}, so there is no single total to show.`)
+          `尚未设置 ${converted.missing.join('、')} 的折算汇率，因此暂不显示合并总额。`)
         : null,
       !reporting
         ? el('p.quiet-note', { style: { marginTop: '12px' } },
-          'Want one comparable figure? Set a reporting currency and your own rates in Settings.')
+          '需要统一口径对比总额？您可以在“设置”中指定报表币种并录入自定义汇率。')
         : null,
       el('a.btn.btn-ghost.btn-block', {
         href: '#/settings', style: { marginTop: '12px' },
         onclick: () => modal.close(),
-      }, reporting ? 'Update rates in Settings' : 'Set up conversion in Settings')
+      }, reporting ? '前往设置更新汇率' : '前往设置配置币种折算')
     );
-    const modal = openModal({ title: 'Yearly value by currency', content });
+    const modal = openModal({ title: '各币种年化合同总额', content });
   }
 
-  /** "Your rates, entered 6 Aug 2026" — with the oldest date, which is the honest one. */
+  /** "按您录入的汇率计算，录入日期 2026年8月6日" — with the oldest date, which is the honest one. */
   function ratesProvenance(totals, reporting, rates) {
     const dates = totals
       .filter(({ currency }) => currency !== reporting)
       .map(({ currency }) => rates[currency]?.at)
       .filter(Boolean)
       .sort();
-    if (!dates.length) return 'Using the rates you entered.';
+    if (!dates.length) return '按您录入的自定义汇率计算。';
     const oldest = formatDate(dates[0]);
     return dates.length === 1 || dates[0] === dates[dates.length - 1]
-      ? `Using your rates, entered ${oldest}.`
-      : `Using your rates, oldest entered ${oldest}.`;
+      ? `按您录入的汇率计算（录入于 ${oldest}）。`
+      : `按您录入的汇率计算（最早录入于 ${oldest}）。`;
   }
 
   /*
@@ -186,7 +186,7 @@ export function dashboardView() {
     return el('section.card', {},
       el('div.card-head', {},
         el('h2.card-title', {}, title),
-        href && el('a.card-more', { href, 'aria-label': label }, 'View all')
+        href && el('a.card-more', { href, 'aria-label': label }, '查看全部')
       ),
       el('div.list', {}, children)
     );
@@ -195,13 +195,13 @@ export function dashboardView() {
   root.append(
     el('div.page-head', {},
       el('div', {},
-        el('h1.page-title', {}, 'Overview'),
-        el('p.page-sub', {}, 'Where your agreements stand today')
+        el('h1.page-title', {}, '概览'),
+        el('p.page-sub', {}, '今日合同履约与续约状态一览')
       ),
       el('button.btn.btn-primary.head-add', {
         html: icon('plus', 16, 2.2),
         onclick: () => openContractForm(),
-      }, ' New contract')
+      }, ' 新建合同')
     ),
     body
   );

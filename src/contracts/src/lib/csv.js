@@ -132,46 +132,46 @@ export function parseTable(text, delimiter = null) {
  */
 export const IMPORT_FIELDS = [
   {
-    key: 'title', label: 'Title', required: true,
-    aliases: ['title', 'contract', 'contractname', 'name', 'agreement', 'description'],
+    key: 'title', label: '合同标题', required: true,
+    aliases: ['title', 'contract', 'contractname', 'name', 'agreement', 'description', '合同标题', '合同名称', '协议名称', '标题', '名称'],
   },
   {
-    key: 'counterparty', label: 'Counterparty',
-    aliases: ['counterparty', 'vendor', 'supplier', 'company', 'client', 'customer', 'party', 'contact'],
+    key: 'counterparty', label: '签约方',
+    aliases: ['counterparty', 'vendor', 'supplier', 'company', 'client', 'customer', 'party', 'contact', '签约方', '相对方', '合作方', '供应商', '客户', '联系人', '公司'],
   },
-  { key: 'type', label: 'Type', aliases: ['type', 'category', 'kind'] },
-  { key: 'status', label: 'Status', aliases: ['status', 'state'] },
-  { key: 'value', label: 'Value', aliases: ['value', 'amount', 'price', 'cost', 'fee', 'spend'] },
-  { key: 'currency', label: 'Currency', aliases: ['currency', 'ccy', 'curr'] },
+  { key: 'type', label: '合同类型', aliases: ['type', 'category', 'kind', '合同类型', '类型', '分类'] },
+  { key: 'status', label: '状态', aliases: ['status', 'state', '状态', '合同状态'] },
+  { key: 'value', label: '合同金额', aliases: ['value', 'amount', 'price', 'cost', 'fee', 'spend', '金额', '合同金额', '费用', '价格'] },
+  { key: 'currency', label: '币种', aliases: ['currency', 'ccy', 'curr', '币种', '货币'] },
   {
-    key: 'billing', label: 'Billing period',
-    aliases: ['billing', 'billingperiod', 'frequency', 'period', 'paymentterms'],
-  },
-  {
-    key: 'startDate', label: 'Start date',
-    aliases: ['startdate', 'start', 'commencement', 'effectivedate', 'signed', 'from'],
+    key: 'billing', label: '计费周期',
+    aliases: ['billing', 'billingperiod', 'frequency', 'period', 'paymentterms', '计费周期', '付款周期', '结算周期', '周期'],
   },
   {
-    key: 'endDate', label: 'End date',
-    aliases: ['enddate', 'end', 'expiry', 'expiration', 'expires', 'renewaldate', 'renewal', 'to'],
+    key: 'startDate', label: '开始日期',
+    aliases: ['startdate', 'start', 'commencement', 'effectivedate', 'signed', 'from', '开始日期', '生效日期', '起始日期', '签署日期'],
   },
   {
-    key: 'autoRenew', label: 'Auto-renews',
-    aliases: ['autorenew', 'autorenews', 'autorenewal', 'renews', 'evergreen'],
+    key: 'endDate', label: '结束日期',
+    aliases: ['enddate', 'end', 'expiry', 'expiration', 'expires', 'renewaldate', 'renewal', 'to', '结束日期', '到期日期', '截止日期', '续约日期'],
   },
   {
-    key: 'termMonths', label: 'Renewal term (months)',
-    aliases: ['termmonths', 'term', 'renewalterm', 'termlength', 'contractlength'],
+    key: 'autoRenew', label: '自动续约',
+    aliases: ['autorenew', 'autorenews', 'autorenewal', 'renews', 'evergreen', '自动续约', '是否自动续约'],
   },
   {
-    key: 'noticeDays', label: 'Notice period (days)',
-    aliases: ['noticedays', 'notice', 'noticeperiod', 'cancellationnotice'],
+    key: 'termMonths', label: '续约期限（月）',
+    aliases: ['termmonths', 'term', 'renewalterm', 'termlength', 'contractlength', '续约期限', '合同期限', '期限'],
   },
-  { key: 'tags', label: 'Tags', aliases: ['tags', 'labels', 'tag'] },
-  { key: 'notes', label: 'Notes', aliases: ['notes', 'comments', 'remarks', 'detail', 'details'] },
+  {
+    key: 'noticeDays', label: '提前通知期（天）',
+    aliases: ['noticedays', 'notice', 'noticeperiod', 'cancellationnotice', '通知期', '提前通知', '提前通知期'],
+  },
+  { key: 'tags', label: '标签', aliases: ['tags', 'labels', 'tag', '标签'] },
+  { key: 'notes', label: '备注', aliases: ['notes', 'comments', 'remarks', 'detail', 'details', '备注', '说明'] },
 ];
 
-const squash = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const squash = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]/g, '');
 
 /**
  * Best guess at { fieldKey: columnIndex }, exact alias matches first so a
@@ -299,8 +299,8 @@ export function parseImportNumber(value) {
   return negative ? -n : n;
 }
 
-const TRUE_WORDS = ['yes', 'y', 'true', 't', '1', 'auto', 'autorenew', 'evergreen', 'rolling', 'x'];
-const FALSE_WORDS = ['no', 'n', 'false', 'f', '0', 'fixed', 'none'];
+const TRUE_WORDS = ['yes', 'y', 'true', 't', '1', 'auto', 'autorenew', 'evergreen', 'rolling', 'x', '是', '自动', '自动续约'];
+const FALSE_WORDS = ['no', 'n', 'false', 'f', '0', 'fixed', 'none', '否', '不续约', '固定期限'];
 
 /** Tri-state: true, false, or null when the cell says nothing. */
 export function parseImportBoolean(value) {
@@ -319,18 +319,18 @@ export function parseImportBoolean(value) {
  * used to be read as monthly and active.
  */
 const BILLING_WORDS = {
-  'one-time': ['onetime', 'oneoff', 'once', 'single', 'lumpsum', 'upfront'],
-  monthly: ['monthly', 'month', 'permonth', 'amonth', 'eachmonth', 'mo', 'pm', 'pcm', 'mth'],
-  quarterly: ['quarterly', 'quarter', 'perquarter', 'qtr', 'q'],
-  annual: ['annual', 'annually', 'yearly', 'year', 'peryear', 'ayear', 'perannum', 'annum', 'pa', 'yr'],
+  'one-time': ['onetime', 'oneoff', 'once', 'single', 'lumpsum', 'upfront', '一次性', '单次'],
+  monthly: ['monthly', 'month', 'permonth', 'amonth', 'eachmonth', 'mo', 'pm', 'pcm', 'mth', '按月', '每月', '月付'],
+  quarterly: ['quarterly', 'quarter', 'perquarter', 'qtr', 'q', '按季', '每季', '季付'],
+  annual: ['annual', 'annually', 'yearly', 'year', 'peryear', 'ayear', 'perannum', 'annum', 'pa', 'yr', '按年', '每年', '年付'],
 };
 
 const STATUS_WORDS = {
-  active: ['active', 'live', 'current', 'inforce', 'ongoing', 'open', 'signed', 'running'],
-  draft: ['draft', 'pending', 'proposed', 'unsigned', 'negotiating', 'innegotiation'],
+  active: ['active', 'live', 'current', 'inforce', 'ongoing', 'open', 'signed', 'running', '生效中', '生效', '有效', '执行中'],
+  draft: ['draft', 'pending', 'proposed', 'unsigned', 'negotiating', 'innegotiation', '草稿', '待签署', '洽谈中'],
   terminated: [
     'terminated', 'ended', 'expired', 'cancelled', 'canceled', 'closed', 'completed',
-    'inactive', 'lapsed', 'finished', 'archived',
+    'inactive', 'lapsed', 'finished', 'archived', '已终止', '已结束', '已到期', '已关闭', '已归档',
   ],
 };
 
@@ -375,13 +375,13 @@ export function rowToContract(row, mapping, headers = [], {
 
   const problems = [];
   const title = cell('title');
-  if (!title) problems.push('no title');
+  if (!title) problems.push('缺少合同标题');
 
   const startDate = parseImportDate(cell('startDate'), dateOrder);
   const endDate = parseImportDate(cell('endDate'), dateOrder);
-  if (cell('startDate') && !startDate) problems.push(`start date "${cell('startDate')}" not understood`);
-  if (cell('endDate') && !endDate) problems.push(`end date "${cell('endDate')}" not understood`);
-  if (startDate && endDate && endDate < startDate) problems.push('end date is before the start date');
+  if (cell('startDate') && !startDate) problems.push(`无法识别开始日期“${cell('startDate')}”`);
+  if (cell('endDate') && !endDate) problems.push(`无法识别结束日期“${cell('endDate')}”`);
+  if (startDate && endDate && endDate < startDate) problems.push('结束日期早于开始日期');
 
   const value = parseImportNumber(cell('value'));
   const termMonths = parseImportNumber(cell('termMonths'));
@@ -395,7 +395,7 @@ export function rowToContract(row, mapping, headers = [], {
     if (used.has(i)) continue;
     const text = String(row[i] ?? '').trim();
     if (!text) continue;
-    extras.push(`${headers[i]?.trim() || `Column ${i + 1}`}: ${text}`);
+    extras.push(`${headers[i]?.trim() || `第 ${i + 1} 列`}: ${text}`);
   }
 
   const notes = [cell('notes'), ...extras].filter(Boolean).join('\n');
@@ -467,20 +467,20 @@ export function buildImport(table, mapping, {
 export function previewFields(row, mapping, headers, options) {
   const { contract, counterparty, problems } = rowToContract(row, mapping, headers, options);
   const shown = [
-    ['Title', contract.title],
-    ['Counterparty', counterparty],
-    ['Type', CONTRACT_TYPES.find((t) => t.value === contract.type)?.label],
-    ['Value', contract.value === null ? '' : `${contract.currency} ${contract.value.toLocaleString()}`],
+    ['合同标题', contract.title],
+    ['签约方', counterparty],
+    ['合同类型', CONTRACT_TYPES.find((t) => t.value === contract.type)?.label],
+    ['合同金额', contract.value === null ? '' : `${contract.currency} ${contract.value.toLocaleString('zh-CN')}`],
     // The period decides what the value counts for over a year, and it is
     // assumed when the sheet does not say — so it has to be visible here,
     // where "as they will be saved" is the promise.
-    ['Billing', contract.value !== null || mapping.billing !== undefined
+    ['计费周期', contract.value !== null || mapping.billing !== undefined
       ? BILLING_PERIODS.find((b) => b.value === contract.billing)?.label : ''],
-    ['Start date', contract.startDate || ''],
-    ['End date', contract.endDate || ''],
-    ['Auto-renews', mapping.autoRenew !== undefined ? (contract.autoRenew ? 'Yes' : 'No') : ''],
-    ['Notice', `${contract.noticeDays} days`],
-    ['Tags', contract.tags.join(', ')],
+    ['开始日期', contract.startDate || ''],
+    ['结束日期', contract.endDate || ''],
+    ['自动续约', mapping.autoRenew !== undefined ? (contract.autoRenew ? '是' : '否') : ''],
+    ['提前通知期', `${contract.noticeDays} 天`],
+    ['标签', contract.tags.join('、')],
   ].filter(([, v]) => v);
   return { shown, problems };
 }

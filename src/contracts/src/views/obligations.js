@@ -15,19 +15,19 @@ import { openObligationForm } from '../ui/obligation-form.js';
 import { debounce } from '../lib/util.js';
 
 const OWNER_FILTERS = [
-  { key: 'all', label: 'Everyone', match: () => true },
-  { key: 'us', label: 'Ours', match: (ob) => (ob.owner || 'us') === 'us' },
-  { key: 'them', label: 'Theirs', match: (ob) => ob.owner === 'them' },
-  { key: 'mutual', label: 'Mutual', match: (ob) => ob.owner === 'mutual' },
+  { key: 'all', label: '全部责任方', match: () => true },
+  { key: 'us', label: '我方', match: (ob) => (ob.owner || 'us') === 'us' },
+  { key: 'them', label: '对方', match: (ob) => ob.owner === 'them' },
+  { key: 'mutual', label: '双方', match: (ob) => ob.owner === 'mutual' },
 ];
 
 const GROUPS = [
-  { key: 'overdue', title: 'Overdue', sub: 'Past their due date and still open' },
-  { key: 'week', title: 'This week' },
-  { key: 'month', title: 'This month' },
-  { key: 'later', title: 'Later' },
-  { key: 'undated', title: 'No due date', sub: 'Standing duties with no deadline attached' },
-  { key: 'done', title: 'Completed' },
+  { key: 'overdue', title: '已逾期', sub: '已超过截止日期但尚未完成' },
+  { key: 'week', title: '本周到期' },
+  { key: 'month', title: '本月到期' },
+  { key: 'later', title: '后续待办' },
+  { key: 'undated', title: '无截止日期', sub: '长期持续生效且未绑定具体日期的常态义务' },
+  { key: 'done', title: '已完成' },
 ];
 
 function groupOf({ obligation, daysLeft }) {
@@ -47,12 +47,12 @@ export function obligationsView() {
 
   const runSearch = debounce(() => { query = search.value; renderList(); }, 120);
   const search = el('input.input.search-input', {
-    type: 'search', placeholder: 'Search obligations and contracts',
-    'aria-label': 'Search obligations',
+    type: 'search', placeholder: '搜索履约义务或合同标题',
+    'aria-label': '搜索履约义务',
     oninput: runSearch,
   });
 
-  const chips = el('div.chip-row', { role: 'group', 'aria-label': 'Filter obligations' });
+  const chips = el('div.chip-row', { role: 'group', 'aria-label': '筛选履约义务' });
   const listWrap = el('div');
 
   function renderChips() {
@@ -78,7 +78,7 @@ export function obligationsView() {
       'aria-pressed': String(showDone),
       html: icon('done', 13, 2.2),
       onclick: () => { showDone = !showDone; renderChips(); renderList(); },
-    }, ' Completed'));
+    }, ' 显示已完成'));
     if (focused > -1) chips.children[focused]?.focus();
   }
 
@@ -94,10 +94,10 @@ export function obligationsView() {
     if (!anyAtAll) {
       listWrap.append(emptyState({
         icon: 'checklist',
-        title: 'No obligations yet',
-        sub: 'Obligations are what each side owes: payments, deliverables, notices. Add them on a contract, or let AI read the agreement text and suggest them.',
+        title: '暂无履约义务',
+        sub: '履约义务记录合同双方的付款、交付与通知要求。您可在合同详情页手动添加，或通过 AI 从合同文本中自动提取。',
         action: store.contracts.length
-          ? el('a.btn.btn-primary', { href: '#/contracts' }, 'Pick a contract')
+          ? el('a.btn.btn-primary', { href: '#/contracts' }, '选择一份合同')
           : null,
       }));
       return;
@@ -105,8 +105,8 @@ export function obligationsView() {
     if (!entries.length) {
       listWrap.append(emptyState({
         icon: 'search',
-        title: 'Nothing matches',
-        sub: showDone ? 'Try a different search or filter.' : 'Try a different search, or show completed ones.',
+        title: '未找到匹配结果',
+        sub: showDone ? '请尝试更换搜索关键词或筛选条件。' : '请尝试更换搜索条件，或勾选“显示已完成”。',
       }));
       return;
     }
@@ -117,7 +117,7 @@ export function obligationsView() {
       listWrap.append(el('section.card', {},
         el('div.card-head', {},
           el('div', {},
-            el('h2.card-title', {}, `${g.title} (${members.length})`),
+            el('h2.card-title', {}, `${g.title}（${members.length}）`),
             g.sub && el('p.card-sub', {}, g.sub)
           )
         ),
@@ -126,7 +126,7 @@ export function obligationsView() {
             withContract: true,
             onToggle: (done) => {
               store.setObligation(contract.id, obligation.id, { done })
-                .catch(() => toast('Could not save. Check your connection', { icon: 'wifiOff' }));
+                .catch(() => toast('保存失败，请检查网络连接', { icon: 'wifiOff' }));
             },
             onEdit: () => openObligationForm({ contract, obligation }),
             onDelete: () => removeObligation(contract, obligation),
@@ -140,17 +140,17 @@ export function obligationsView() {
     try {
       removed = await store.deleteObligation(contract.id, obligation.id);
     } catch {
-      toast('Could not delete. Check your connection', { icon: 'wifiOff' });
+      toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
     if (!removed) return;
-    toast('Obligation deleted', {
+    toast('履约义务已删除', {
       icon: 'trash',
       action: {
-        label: 'Undo',
+        label: '撤销',
         onClick: () => {
           store.restoreObligation(contract.id, removed.obligation, removed.index)
-            .catch(() => toast('Could not restore. Check your connection', { icon: 'wifiOff' }));
+            .catch(() => toast('恢复失败，请检查网络连接', { icon: 'wifiOff' }));
         },
       },
     });
@@ -166,8 +166,8 @@ export function obligationsView() {
   root.append(
     el('div.page-head', {},
       el('div', {},
-        el('h1.page-title', {}, 'Obligations'),
-        el('p.page-sub', {}, 'What each side owes, across your active contracts')
+        el('h1.page-title', {}, '履约义务'),
+        el('p.page-sub', {}, '汇总全部生效中合同的双方履约事项')
       )
     ),
     el('div.toolbar', {},

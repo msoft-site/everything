@@ -19,7 +19,7 @@ const appRoot = document.getElementById('app');
 function showBooting() {
   const boot = el('div.boot', {},
     el('span.spinner', { 'aria-hidden': 'true' }),
-    el('p', {}, 'Connecting to local storage…')
+    el('p', {}, '正在连接本地存储…')
   );
   appRoot.replaceChildren(boot);
   // A boot that lands in under half a second should not flash a spinner at
@@ -33,15 +33,15 @@ function showError(title, message, onRetry) {
     el('div.empty-icon', { html: icon('wifiOff', 30) }),
     el('h1.auth-title', { style: { fontSize: '22px' } }, title),
     el('p.auth-sub', {}, message),
-    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, 'Try again')
+    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, '重试')
   ));
 }
 
 async function start() {
   showBooting();
   if (typeof puter === 'undefined') {
-    showError('Could not reach storage service',
-      'Local storage engine failed to load. Please reload.',
+    showError('无法连接存储服务',
+      '本地存储引擎加载失败，请刷新页面重试。',
       () => location.reload());
     return;
   }
@@ -69,8 +69,8 @@ async function boot() {
     await store.init();
   } catch (err) {
     console.error(err);
-    showError('Could not load your data',
-      'Something went wrong talking to local storage. Check your connection and try again.',
+    showError('无法加载您的数据',
+      '读取本地存储时发生异常，请检查网络或浏览器状态后重试。',
       () => location.reload());
     return;
   }

@@ -30,7 +30,7 @@ const contactNameFor = (contract) => {
 };
 
 /** The whole book as one calendar. */
-export function bookCalendar({ today = todayISO(), name = 'Contract deadlines' } = {}) {
+export function bookCalendar({ today = todayISO(), name = '合同关键节点' } = {}) {
   const events = bookEvents(store.contracts, {
     today,
     baseUrl: appBaseUrl(),
@@ -47,7 +47,7 @@ export function singleContractCalendar(contract, { today = todayISO() } = {}) {
     contactName: contactNameFor(contract),
   });
   return {
-    text: buildCalendar(events, { name: `${contract.title} deadlines` }),
+    text: buildCalendar(events, { name: `${contract.title} 关键节点` }),
     count: events.length,
   };
 }
@@ -78,7 +78,7 @@ async function writeFeedFile() {
  * it lives in. Returns the URL to paste into a calendar app.
  */
 export async function publishFeed() {
-  if (!feedSupported()) throw new Error('Hosting is not available');
+  if (!feedSupported()) throw new Error('当前环境不支持日历订阅托管');
   // The subdomain is the only thing standing between this data and the open
   // web, so it is a real secret, not a readable id.
   const subdomain = `cm-${randomToken()}`;
@@ -123,7 +123,7 @@ function isAlreadyGone(err) {
  */
 export async function revokeFeed() {
   const feed = store.settings.feed;
-  if (feed?.subdomain && !feedSupported()) throw new Error('Hosting is not available');
+  if (feed?.subdomain && !feedSupported()) throw new Error('当前环境不支持日历订阅托管');
   const [, site] = await Promise.allSettled([
     puter.fs.delete(FEED_PATH),
     feed?.subdomain ? puter.hosting.delete(feed.subdomain) : Promise.resolve(),

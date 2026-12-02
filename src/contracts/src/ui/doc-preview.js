@@ -51,7 +51,7 @@ export function openDocumentPreview(doc) {
     el('button.btn.btn-ghost.btn-compact', {
       html: icon('download', 14, 2),
       onclick: () => downloadBlob(blob, doc.name),
-    }, ' Download'),
+    }, ' 下载'),
     el('span.field-hint', {}, formatBytes(doc.size)));
 
   function renderBusy(message) {
@@ -73,14 +73,14 @@ export function openDocumentPreview(doc) {
   }
 
   async function render() {
-    renderBusy('Opening the document…');
+    renderBusy('正在打开文档…');
     let blob;
     try {
       blob = await store.readDocument(doc);
       bytes = blob;
     } catch (err) {
       console.error(err);
-      renderProblem('Could not read this document from your cloud. Check your connection.');
+      renderProblem('无法从本地存储读取此文档，请检查浏览器存储状态。');
       return;
     }
 
@@ -109,7 +109,7 @@ export function openDocumentPreview(doc) {
         opened = await openPdf(blob);
       } catch (err) {
         console.error(err);
-        renderProblem('This PDF could not be opened here. Downloading it will still work.', blob);
+        renderProblem('无法在此处预览该 PDF，您仍可直接下载查看。', blob);
         return;
       }
       // Closed while it was opening: onClose had nothing to release yet, so
@@ -121,7 +121,7 @@ export function openDocumentPreview(doc) {
       pdf = opened;
       clear(body);
       const pageWrap = el('div.doc-pages');
-      const status = el('p.field-hint', {}, `${pdf.numPages} page${pdf.numPages === 1 ? '' : 's'}`);
+      const status = el('p.field-hint', {}, `共 ${pdf.numPages} 页`);
       const moreBtn = el('button.btn.btn-ghost.btn-block', { style: { marginTop: '10px' } });
       let shown = 0;
 
@@ -131,7 +131,7 @@ export function openDocumentPreview(doc) {
           const until = Math.min(pdf.numPages, shown + count);
           for (let n = shown + 1; n <= until; n++) {
             if (closed) return;
-            const canvas = el('canvas.doc-page', { 'aria-label': `Page ${n}` });
+            const canvas = el('canvas.doc-page', { 'aria-label': `第 ${n} 页` });
             // Fit the sheet's width; the canvas element scales down with CSS.
             // Drawn before it goes in, so a page that fails leaves no blank.
             await renderPdfPage(pdf, n, { scale: 1.5, canvas });
@@ -153,9 +153,9 @@ export function openDocumentPreview(doc) {
         const left = pdf.numPages - shown;
         moreBtn.style.display = left > 0 ? '' : 'none';
         moreBtn.textContent = left > 0
-          ? `Show ${Math.min(MORE_PAGES, left)} more page${Math.min(MORE_PAGES, left) === 1 ? '' : 's'} (${left} left)`
+          ? `继续加载 ${Math.min(MORE_PAGES, left)} 页（剩余 ${left} 页）`
           : '';
-        status.textContent = `Showing ${shown} of ${pdf.numPages} page${pdf.numPages === 1 ? '' : 's'}`;
+        status.textContent = `已显示 ${shown} / ${pdf.numPages} 页`;
       };
 
       moreBtn.addEventListener('click', () => {
@@ -164,7 +164,7 @@ export function openDocumentPreview(doc) {
           // user's own doing, not a failure to report at them.
           if (closed) return;
           console.error(err);
-          toast('Could not render that page', { icon: 'info' });
+          toast('该页渲染失败', { icon: 'info' });
         });
       });
 
@@ -173,7 +173,7 @@ export function openDocumentPreview(doc) {
       return;
     }
 
-    renderProblem('There is no preview for this file type, but you can download it.', blob);
+    renderProblem('暂不支持在线预览此文件格式，但您可以直接下载。', blob);
   }
 
   // Everything below the read has its own error screen, but a decode that
@@ -183,7 +183,7 @@ export function openDocumentPreview(doc) {
   render().catch((err) => {
     if (closed) return;
     console.error(err);
-    renderProblem('This document could not be shown here. Downloading it will still work.', bytes);
+    renderProblem('无法在此处显示该文档，您仍可直接下载查看。', bytes);
   });
   return modal;
 }

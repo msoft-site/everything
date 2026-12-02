@@ -28,7 +28,7 @@ export function openModal({ title, content, onClose, beforeClose = null, wide = 
     el('div.modal-head', {},
       el('h2.modal-title', {}, title),
       el('button.icon-btn', {
-        html: icon('x', 20), 'aria-label': 'Close', title: 'Close',
+        html: icon('x', 20), 'aria-label': '关闭', title: '关闭',
         onclick: () => requestClose(),
       })
     ),
@@ -125,12 +125,12 @@ export function openModal({ title, content, onClose, beforeClose = null, wide = 
 }
 
 /** Simple confirm dialog. Resolves true/false (false on Escape/scrim/close). */
-export function confirmDialog({ title, message, confirmLabel = 'Delete', danger = true }) {
+export function confirmDialog({ title, message, confirmLabel = '删除', danger = true }) {
   return new Promise((resolve) => {
     const content = el('div', {},
       el('p', { style: { color: 'var(--ink-2)', marginBottom: '18px', fontSize: '14px' } }, message),
       el('div.row', { style: { justifyContent: 'flex-end' } },
-        el('button.btn.btn-ghost', { onclick: () => modal.close() }, 'Cancel'),
+        el('button.btn.btn-ghost', { onclick: () => modal.close() }, '取消'),
         el(`button.btn.${danger ? 'btn-danger' : 'btn-primary'}`, {
           // Resolve before close() — close fires onClose, which resolves false.
           onclick: () => { resolve(true); modal.close(); },

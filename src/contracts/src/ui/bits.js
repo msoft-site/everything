@@ -12,8 +12,8 @@ import { typeInfo, repeatLabel, endedOn } from '../lib/store.js';
  * signal: every phase has its own label (and the urgent ones an icon).
  */
 export function phaseBadge(contract, info) {
-  if (contract.status === 'draft') return el('span.badge.badge-muted', {}, 'Draft');
-  if (contract.status === 'terminated') return el('span.badge.badge-muted', {}, 'Terminated');
+  if (contract.status === 'draft') return el('span.badge.badge-muted', {}, '草稿');
+  if (contract.status === 'terminated') return el('span.badge.badge-muted', {}, '已终止');
   // A decision on the record replaces the alarm: "Notice given" is not urgent.
   if (info.handled) {
     const { kind } = info.decision;
@@ -24,15 +24,15 @@ export function phaseBadge(contract, info) {
   }
   switch (info.phase) {
     case 'expired':
-      return el('span.badge.badge-danger', { html: icon('warning', 12, 2.4) }, 'Expired');
+      return el('span.badge.badge-danger', { html: icon('warning', 12, 2.4) }, '已到期');
     case 'notice':
-      return el('span.badge.badge-danger', { html: icon('alert', 12, 2.4) }, 'Notice due');
+      return el('span.badge.badge-danger', { html: icon('alert', 12, 2.4) }, '需发通知');
     case 'soon':
-      return el('span.badge.badge-warn', { html: icon('clock', 12, 2.4) }, 'Renews soon');
+      return el('span.badge.badge-warn', { html: icon('clock', 12, 2.4) }, '即将续约');
     case 'evergreen':
-      return el('span.badge.badge-ok', {}, 'Evergreen');
+      return el('span.badge.badge-ok', {}, '长期有效');
     default:
-      return el('span.badge.badge-ok', {}, 'Active');
+      return el('span.badge.badge-ok', {}, '生效中');
   }
 }
 
@@ -46,17 +46,17 @@ export function phaseBadge(contract, info) {
  */
 export function attentionLine(contract, info) {
   if (info.phase === 'expired') {
-    return `Term ended ${formatDate(info.date)} (${relativeDays(info.daysLeft)})`;
+    return `合同周期已于 ${formatDate(info.date)} 结束（${relativeDays(info.daysLeft)}）`;
   }
   if (info.noticeDaysLeft >= 0) {
-    return `Cancel or renegotiate by ${formatDate(info.noticeDate)} (${relativeDays(info.noticeDaysLeft)})`;
+    return `须在 ${formatDate(info.noticeDate)} 前决定取消或重谈（${relativeDays(info.noticeDaysLeft)}）`;
   }
-  return `Notice deadline passed ${formatDate(info.noticeDate)}${DOT}`
-    + `${contract.autoRenew ? 'renews' : 'ends'} ${formatDate(info.date)} (${relativeDays(info.daysLeft)})`;
+  return `通知截止日已过（${formatDate(info.noticeDate)}）${DOT}`
+    + `将于 ${formatDate(info.date)} ${contract.autoRenew ? '自动续约' : '到期'}（${relativeDays(info.daysLeft)}）`;
 }
 
 /**
- * "Renews 12 Sep 2026 (in 18 days)" / "Expires ..." one-liner.
+ * "2026年9月12日续约（18天后）" / "2026年9月12日到期..." one-liner.
  *
  * A recorded "notice given" or "not renewing" makes this term the last one,
  * so the contract ends on that date whatever it would otherwise have done.
@@ -68,11 +68,11 @@ export function renewalLine(contract, info) {
   const past = info.phase === 'expired';
   const ending = !!info.decision && ENDING_DECISIONS.includes(info.decision.kind);
   const verb = ending
-    ? (past ? 'Ended' : 'Ends')
+    ? (past ? '已结束' : '将结束')
     : past
-      ? (contract.autoRenew ? 'Lapsed' : 'Expired')
-      : (contract.autoRenew ? 'Renews' : 'Expires');
-  return `${verb} ${formatDate(info.date)} (${relativeDays(info.daysLeft)})`;
+      ? (contract.autoRenew ? '已过续约日' : '已到期')
+      : (contract.autoRenew ? '续约' : '到期');
+  return `${formatDate(info.date)}${verb}（${relativeDays(info.daysLeft)}）`;
 }
 
 /** Square type glyph used in contract lists. */
@@ -82,7 +82,7 @@ export function typeGlyph(contract, size = 20) {
 }
 
 export function ownerBadge(owner) {
-  const label = owner === 'them' ? 'Theirs' : owner === 'mutual' ? 'Mutual' : 'Ours';
+  const label = owner === 'them' ? '对方' : owner === 'mutual' ? '双方' : '我方';
   return el(`span.badge.badge-owner.owner-${owner || 'us'}`, {}, label);
 }
 
@@ -109,8 +109,8 @@ export function obligationRow(contract, ob, {
     if (meta.childNodes.length) meta.append(document.createTextNode(DOT));
     meta.append(el(`span${overdue ? '.overdue' : ''}`, {},
       overdue
-        ? `overdue, was due ${formatDate(ob.due)}`
-        : `${ob.done ? 'was due' : 'due'} ${formatDate(ob.due)}${ob.done ? '' : ` (${relativeDays(daysLeft)})`}`));
+        ? `已逾期，原定 ${formatDate(ob.due)} 截止`
+        : `${ob.done ? '原截止日期' : '截止日期'} ${formatDate(ob.due)}${ob.done ? '' : `（${relativeDays(daysLeft)}）`}`));
   }
   // Cadence on the row, so a monthly duty is never mistaken for a one-off.
   if (ob.repeat) {
@@ -121,7 +121,7 @@ export function obligationRow(contract, ob, {
   return el('div.ob-row', {},
     el('input', {
       type: 'checkbox', className: 'ob-check', checked: !!ob.done, id,
-      'aria-label': `Done: ${ob.text}`,
+      'aria-label': `已完成：${ob.text}`,
       onchange: (e) => onToggle?.(e.target.checked),
     }),
     el('div.grow.min0', {},
@@ -131,13 +131,13 @@ export function obligationRow(contract, ob, {
     ),
     ownerBadge(ob.owner),
     onEdit && el('button.icon-btn.subtle', {
-      html: icon('pencil', 15, 2), 'aria-label': `Edit obligation: ${ob.text}`,
-      title: 'Edit obligation',
+      html: icon('pencil', 15, 2), 'aria-label': `编辑履约义务：${ob.text}`,
+      title: '编辑履约义务',
       onclick: () => onEdit(),
     }),
     onDelete && el('button.icon-btn.subtle', {
-      html: icon('x', 16, 2), 'aria-label': `Delete obligation: ${ob.text}`,
-      title: 'Delete obligation',
+      html: icon('x', 16, 2), 'aria-label': `删除履约义务：${ob.text}`,
+      title: '删除履约义务',
       onclick: () => onDelete(),
     })
   );
@@ -151,9 +151,9 @@ function occurrenceHistory(ob) {
   const done = ob.history || [];
   if (!done.length) return null;
   return el('details.ob-history', {},
-    el('summary', {}, `${done.length} completed`),
+    el('summary', {}, `已完成 ${done.length} 次`),
     el('ul', {}, [...done].reverse().map((h) =>
-      el('li', {}, h.due ? formatDate(h.due) : `marked done ${formatDate(dateToISO(new Date(h.doneAt)))}`)))
+      el('li', {}, h.due ? formatDate(h.due) : `于 ${formatDate(dateToISO(new Date(h.doneAt)))} 标记完成`)))
   );
 }
 
@@ -177,10 +177,10 @@ export function emptyState({ icon: name, title, sub, action = null }) {
 export function rowSubtitle(contract, info) {
   if (contract.status === 'terminated') {
     const ended = endedOn(contract);
-    return ended ? `Ended ${formatDate(ended)}` : 'Closed out';
+    return ended ? `已于 ${formatDate(ended)} 结束` : '已结项关闭';
   }
-  if (contract.status === 'draft') return 'Not yet in force';
-  return renewalLine(contract, info) ?? 'No end date';
+  if (contract.status === 'draft') return '尚未生效';
+  return renewalLine(contract, info) ?? '无到期日';
 }
 
 /**
