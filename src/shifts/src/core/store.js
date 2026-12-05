@@ -86,7 +86,7 @@ export function createStore(
 
   function requireEmployee(id) {
     const employee = state.employees.find((e) => e.id === id);
-    if (!employee) throw new Error('Employee not found.');
+    if (!employee) throw new Error('未找到该员工。');
     return employee;
   }
 
@@ -100,14 +100,14 @@ export function createStore(
   function requireActiveEmployee(id) {
     const employee = requireEmployee(id);
     if (!employee.active) {
-      throw new Error(`${employee.name} is archived. Restore them before scheduling them.`);
+      throw new Error(`${employee.name} 已归档，请先恢复在职状态再排班。`);
     }
     return employee;
   }
 
   function requireShift(id) {
     const shift = state.shifts.find((s) => s.id === id);
-    if (!shift) throw new Error('Shift not found.');
+    if (!shift) throw new Error('未找到该班次。');
     return shift;
   }
 
@@ -129,7 +129,7 @@ export function createStore(
    * evaluateMove had already painted the drop as clean.
    */
   function assertValidDate(date) {
-    if (!isValidDate(date ?? '')) throw new Error('A valid date is required.');
+    if (!isValidDate(date ?? '')) throw new Error('请输入有效的日期。');
   }
 
   /** '' or nullish -> 0; otherwise whole minutes of unpaid break. */
@@ -137,7 +137,7 @@ export function createStore(
     if (value === null || value === undefined || value === '') return 0;
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0) {
-      throw new Error('The unpaid break must be zero or more minutes.');
+      throw new Error('无薪休息时间不能为负数。');
     }
     return Math.round(n);
   }
@@ -147,7 +147,7 @@ export function createStore(
     if (value === null || value === undefined || value === '') return null;
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0 || n > 168) {
-      throw new Error(`${label} must be between 0 and 168 hours.`);
+      throw new Error(`${label}必须在 0 到 168 小时之间。`);
     }
     return n;
   }
@@ -161,7 +161,7 @@ export function createStore(
     const email = String(value ?? '').trim();
     if (!email) return '';
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new Error('That email address doesn’t look right.');
+      throw new Error('电子邮箱格式不正确。');
     }
     return email;
   }
@@ -170,7 +170,7 @@ export function createStore(
     const phone = String(value ?? '').trim();
     if (!phone) return '';
     if (phone.length > 32 || !/^\+?[\d\s().-]+$/.test(phone)) {
-      throw new Error('A phone number can hold digits, spaces, and + ( ) - . only.');
+      throw new Error('电话号码只能包含数字、空格以及 + ( ) - . 符号。');
     }
     return phone;
   }
@@ -180,14 +180,14 @@ export function createStore(
     if (value === null || value === undefined || value === '') return null;
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0) {
-      throw new Error('Hourly rate must be zero or more.');
+      throw new Error('时薪不能为负数。');
     }
     return n;
   }
 
   function assertHourLimits(targetHours, maxHours) {
     if (targetHours != null && maxHours != null && maxHours < targetHours) {
-      throw new Error('Max hours cannot be below target hours.');
+      throw new Error('工时上限不能低于目标工时。');
     }
   }
 
@@ -218,7 +218,7 @@ export function createStore(
   function registerUndo(restore) {
     const entry = {
       async apply() {
-        if (lastUndo !== entry) throw new Error('This can no longer be undone.');
+        if (lastUndo !== entry) throw new Error('该操作已无法撤销。');
         lastUndo = null;
         await restore();
         notify();
@@ -274,20 +274,20 @@ export function createStore(
     async updateRules(patch) {
       const limits = { minRestHours: 24, maxDailyHours: 24, maxConsecutiveDays: 60 };
       const labels = {
-        minRestHours: 'Minimum rest',
-        maxDailyHours: 'Maximum hours in a day',
-        maxConsecutiveDays: 'Maximum consecutive days',
+        minRestHours: '最短休息时间',
+        maxDailyHours: '单日工时上限',
+        maxConsecutiveDays: '最多连续工作天数',
       };
       const next = { ...EMPTY_RULES, ...(state.settings.rules ?? {}) };
       for (const [key, value] of Object.entries(patch ?? {})) {
-        if (!(key in limits)) throw new Error(`Unknown rule: ${key}`);
+        if (!(key in limits)) throw new Error(`未知规则：${key}`);
         if (value === null || value === undefined || value === '') {
           next[key] = null;
           continue;
         }
         const n = Number(value);
         if (!Number.isFinite(n) || n <= 0 || n > limits[key]) {
-          throw new Error(`${labels[key]} must be between 1 and ${limits[key]}, or blank for off.`);
+          throw new Error(`${labels[key]}必须在 1 到 ${limits[key]} 之间，留空表示关闭。`);
         }
         next[key] = n;
       }
@@ -305,14 +305,14 @@ export function createStore(
      */
     async updateCosting(patch) {
       const limits = {
-        laborBudget: { max: 100000000, label: 'The weekly budget', integer: false },
-        overtimeThresholdHours: { max: 168, label: 'The overtime threshold', integer: false },
-        overtimeMultiplier: { max: 5, label: 'The overtime multiplier', integer: false, min: 1 },
+        laborBudget: { max: 100000000, label: '每周预算', integer: false },
+        overtimeThresholdHours: { max: 168, label: '加班阈值', integer: false },
+        overtimeMultiplier: { max: 5, label: '加班倍率', integer: false, min: 1 },
       };
       const next = {};
       for (const [key, value] of Object.entries(patch ?? {})) {
         const limit = limits[key];
-        if (!limit) throw new Error(`Unknown cost setting: ${key}`);
+        if (!limit) throw new Error(`未知成本设置：${key}`);
         if (value === null || value === undefined || value === '') {
           next[key] = null;
           continue;
@@ -320,7 +320,7 @@ export function createStore(
         const n = Number(value);
         const min = limit.min ?? 0;
         if (!Number.isFinite(n) || n < min || n > limit.max) {
-          throw new Error(`${limit.label} must be between ${min} and ${limit.max}, or blank for off.`);
+          throw new Error(`${limit.label}必须在 ${min} 到 ${limit.max} 之间，留空表示关闭。`);
         }
         next[key] = n;
       }
@@ -339,7 +339,7 @@ export function createStore(
       if (value !== null && value !== undefined && value !== '') {
         const n = Number(value);
         if (!Number.isInteger(n) || n < 0 || n > 120) {
-          throw new Error('The grace period must be a whole number of minutes from 0 to 120.');
+          throw new Error('迟到宽限期必须为 0 到 120 之间的整数分钟。');
         }
         minutes = n;
       }
@@ -362,9 +362,9 @@ export function createStore(
       phone = '',
     }) {
       const trimmed = String(name ?? '').trim();
-      if (!trimmed) throw new Error('A name is required.');
-      const target = normalizeHours(targetHours, 'Target hours');
-      const max = normalizeHours(maxHours, 'Max hours');
+      if (!trimmed) throw new Error('请输入姓名。');
+      const target = normalizeHours(targetHours, '每周目标工时');
+      const max = normalizeHours(maxHours, '每周最高工时');
       assertHourLimits(target, max);
       const employee = {
         id: uid('emp'),
@@ -390,11 +390,11 @@ export function createStore(
       const employee = requireEmployee(id);
       const next = { ...patch };
       if (next.name !== undefined) {
-        if (!String(next.name).trim()) throw new Error('A name is required.');
+        if (!String(next.name).trim()) throw new Error('请输入姓名。');
         next.name = String(next.name).trim();
       }
-      if ('targetHours' in next) next.targetHours = normalizeHours(next.targetHours, 'Target hours');
-      if ('maxHours' in next) next.maxHours = normalizeHours(next.maxHours, 'Max hours');
+      if ('targetHours' in next) next.targetHours = normalizeHours(next.targetHours, '每周目标工时');
+      if ('maxHours' in next) next.maxHours = normalizeHours(next.maxHours, '每周最高工时');
       if ('hourlyRate' in next) next.hourlyRate = normalizeRate(next.hourlyRate);
       if ('email' in next) next.email = normalizeEmail(next.email);
       if ('phone' in next) next.phone = normalizePhone(next.phone);
@@ -418,7 +418,7 @@ export function createStore(
      */
     async archiveEmployee(id) {
       const employee = requireEmployee(id);
-      if (!employee.active) throw new Error('This employee is already archived.');
+      if (!employee.active) throw new Error('该员工已归档。');
       const cutoff = today();
       const openedShiftIds = state.shifts
         .filter((s) => s.assigneeId === id && s.date >= cutoff && !state.attendance[s.id])
@@ -451,7 +451,7 @@ export function createStore(
     /** Brings an archived employee back into scheduling. */
     async unarchiveEmployee(id) {
       const employee = requireEmployee(id);
-      if (employee.active) throw new Error('This employee is not archived.');
+      if (employee.active) throw new Error('该员工未处于归档状态。');
       employee.active = true;
       await persist('employees');
       notify();
@@ -510,7 +510,7 @@ export function createStore(
     async setAvailability(employeeId, days) {
       requireEmployee(employeeId);
       if (!Array.isArray(days) || days.length !== 7) {
-        throw new Error('Availability must cover all seven days.');
+        throw new Error('可用时间必须覆盖一周七天。');
       }
       const current = state.availability[employeeId] ?? defaultAvailability();
       state.availability[employeeId] = { ...current, days };
@@ -522,9 +522,9 @@ export function createStore(
     async addTimeOff(employeeId, { from, to, note = '' }) {
       requireEmployee(employeeId);
       if (!isValidDate(from ?? '') || !isValidDate(to ?? '')) {
-        throw new Error('Valid start and end dates are required.');
+        throw new Error('请输入有效的开始和结束日期。');
       }
-      if (to < from) throw new Error('Time off must end on or after the day it starts.');
+      if (to < from) throw new Error('请假结束日期不能早于开始日期。');
       const entry = { id: uid('off'), from, to, note: String(note).trim() };
       const current = state.availability[employeeId] ?? defaultAvailability();
       state.availability[employeeId] = {
@@ -541,7 +541,7 @@ export function createStore(
       requireEmployee(employeeId);
       const current = state.availability[employeeId];
       const entry = current?.exceptions?.find((x) => x.id === entryId);
-      if (!entry) throw new Error('Time-off entry not found.');
+      if (!entry) throw new Error('未找到该请假记录。');
       state.availability[employeeId] = {
         ...current,
         exceptions: current.exceptions.filter((x) => x.id !== entryId),
@@ -605,11 +605,11 @@ export function createStore(
       assertValidShift(template);
       if (assigneeId) requireActiveEmployee(assigneeId);
       const days = [...new Set(weekdays ?? [])].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
-      if (days.length === 0) throw new Error('Pick at least one weekday to repeat on.');
-      if (!isValidDate(until ?? '')) throw new Error('A valid repeat end date is required.');
-      if (until < date) throw new Error('The repeat end date must be on or after the shift date.');
+      if (days.length === 0) throw new Error('请至少选择一个重复的星期。');
+      if (!isValidDate(until ?? '')) throw new Error('请输入有效的重复结束日期。');
+      if (until < date) throw new Error('重复结束日期不能早于班次日期。');
       if (until > addDays(date, REPEAT_MAX_WEEKS * 7)) {
-        throw new Error(`Repeats are capped at ${REPEAT_MAX_WEEKS} weeks ahead.`);
+        throw new Error(`重复排班最多支持提前 ${REPEAT_MAX_WEEKS} 周。`);
       }
 
       const keyOf = (s) => `${s.date}|${s.start}|${s.end}|${s.role}|${s.assigneeId ?? ''}`;
@@ -671,7 +671,7 @@ export function createStore(
         shift,
         undo: registerUndo(async () => {
           const current = state.shifts.find((s) => s.id === id);
-          if (!current) throw new Error('That shift no longer exists.');
+          if (!current) throw new Error('该班次已不存在。');
           Object.assign(current, previous);
           await persist('shifts');
         }),
@@ -688,7 +688,7 @@ export function createStore(
      */
     async assignShifts(assignments) {
       const list = assignments ?? [];
-      if (list.length === 0) throw new Error('There is nothing to assign.');
+      if (list.length === 0) throw new Error('没有可分配的班次。');
       // Check everything before touching anything: a half-applied batch
       // would leave the review list the user just approved half true.
       const previous = new Map();
@@ -759,14 +759,14 @@ export function createStore(
      */
     async copyWeek(fromDate, toDate) {
       if (!isValidDate(fromDate ?? '') || !isValidDate(toDate ?? '')) {
-        throw new Error('Invalid week.');
+        throw new Error('无效的周次。');
       }
       const fromDates = weekDates(startOfWeek(fromDate));
       const toDates = weekDates(startOfWeek(toDate));
-      if (fromDates[0] === toDates[0]) throw new Error('That is the same week.');
+      if (fromDates[0] === toDates[0]) throw new Error('不能复制到同一周。');
 
       const source = state.shifts.filter((s) => fromDates.includes(s.date));
-      if (source.length === 0) throw new Error('There are no shifts in that week to copy.');
+      if (source.length === 0) throw new Error('该周没有可复制的班次。');
 
       const employeeIds = new Set(state.employees.filter((e) => e.active).map((e) => e.id));
       const keyOf = (s) => `${s.date}|${s.start}|${s.end}|${s.role}|${s.assigneeId ?? ''}`;
@@ -839,7 +839,7 @@ export function createStore(
       const duplicate = state.swaps.some(
         (s) => s.shiftId === shiftId && s.status === SWAP_STATUS.PENDING
       );
-      if (duplicate) throw new Error('This shift already has a pending swap request.');
+      if (duplicate) throw new Error('该班次已有待处理的换班申请。');
       const swap = createSwapRequest({ shift, toEmployeeId, reason, id: uid('swp'), now: now() });
       state.swaps.push(swap);
       await persist('swaps');
@@ -850,7 +850,7 @@ export function createStore(
     /** Approves a pending swap and reassigns its shift. */
     async approveSwap(id) {
       const swap = state.swaps.find((s) => s.id === id);
-      if (!swap) throw new Error('Swap request not found.');
+      if (!swap) throw new Error('未找到该换班申请。');
       // Check the request first. resolveSwap rejects one that is already
       // resolved, and a declined request still points at its original
       // assignee, so applySwap would happily move the shift and only then
@@ -874,7 +874,7 @@ export function createStore(
 
     async _closeSwap(id, status) {
       const swap = state.swaps.find((s) => s.id === id);
-      if (!swap) throw new Error('Swap request not found.');
+      if (!swap) throw new Error('未找到该换班申请。');
       const resolved = resolveSwap(swap, status, now());
       state.swaps = state.swaps.map((s) => (s.id === id ? resolved : s));
       await persist('swaps');
@@ -886,7 +886,7 @@ export function createStore(
 
     async recordAttendance(shiftId, { status, clockIn = '', clockOut = '', note = '' }) {
       requireShift(shiftId);
-      if (!isValidAttendanceStatus(status)) throw new Error(`Invalid status: ${status}`);
+      if (!isValidAttendanceStatus(status)) throw new Error(`无效状态：${status}`);
       state.attendance[shiftId] = {
         status,
         clockIn,
@@ -921,20 +921,20 @@ export function createStore(
     /** Adds a minimum-headcount requirement for a role on given weekdays. */
     async addCoverage({ role, days, count, start = null, end = null }) {
       const trimmedRole = String(role ?? '').trim();
-      if (!trimmedRole) throw new Error('A role is required.');
+      if (!trimmedRole) throw new Error('请选择或输入岗位。');
       const dayList = [...new Set(days ?? [])]
         .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
         .sort((a, b) => a - b);
-      if (dayList.length === 0) throw new Error('Pick at least one day.');
+      if (dayList.length === 0) throw new Error('请至少选择一天。');
       const n = Number(count);
       if (!Number.isInteger(n) || n < 1 || n > 50) {
-        throw new Error('Headcount must be a whole number between 1 and 50.');
+        throw new Error('所需人数必须为 1 到 50 之间的整数。');
       }
       if (Boolean(start) !== Boolean(end)) {
-        throw new Error('Set both window times, or neither for the whole day.');
+        throw new Error('请同时设置开始和结束时段，或均留空表示全天。');
       }
       if (start && !(isValidTime(start) && isValidTime(end) && start < end)) {
-        throw new Error('The window end must be after its start.');
+        throw new Error('时段结束时间必须晚于开始时间。');
       }
       const entry = {
         id: uid('cov'),
@@ -952,7 +952,7 @@ export function createStore(
 
     async removeCoverage(id) {
       const coverage = state.settings.coverage ?? [];
-      if (!coverage.some((c) => c.id === id)) throw new Error('Requirement not found.');
+      if (!coverage.some((c) => c.id === id)) throw new Error('未找到该人手配置需求。');
       state.settings = { ...state.settings, coverage: coverage.filter((c) => c.id !== id) };
       await persist('settings');
       notify();
@@ -963,10 +963,10 @@ export function createStore(
     /** Adds a role (name plus optional color) to the managed list. */
     async addRole({ name, color = null }) {
       const trimmed = String(name ?? '').trim();
-      if (!trimmed) throw new Error('A role name is required.');
+      if (!trimmed) throw new Error('请输入岗位名称。');
       const roles = state.settings.roles ?? [];
       if (roles.some((r) => r.name.toLowerCase() === trimmed.toLowerCase())) {
-        throw new Error('That role already exists.');
+        throw new Error('该岗位已存在。');
       }
       const role = { id: uid('role'), name: trimmed, color };
       state.settings = {
@@ -1000,11 +1000,11 @@ export function createStore(
     async updateRole(id, { name, color } = {}) {
       const roles = state.settings.roles ?? [];
       const role = roles.find((r) => r.id === id);
-      if (!role) throw new Error('Role not found.');
+      if (!role) throw new Error('未找到该岗位。');
       const nextName = name !== undefined ? String(name).trim() : role.name;
-      if (!nextName) throw new Error('A role name is required.');
+      if (!nextName) throw new Error('请输入岗位名称。');
       if (roles.some((r) => r.id !== id && r.name.toLowerCase() === nextName.toLowerCase())) {
-        throw new Error('That role already exists.');
+        throw new Error('该岗位已存在。');
       }
       const oldName = role.name;
       const matches = (v) => String(v ?? '').trim().toLowerCase() === oldName.toLowerCase();
@@ -1046,7 +1046,7 @@ export function createStore(
     async deleteRole(id, { clearRecords = false } = {}) {
       const roles = state.settings.roles ?? [];
       const role = roles.find((r) => r.id === id);
-      if (!role) throw new Error('Role not found.');
+      if (!role) throw new Error('未找到该岗位。');
       const matches = (v) => String(v ?? '').trim().toLowerCase() === role.name.toLowerCase();
 
       state.settings = { ...state.settings, roles: roles.filter((r) => r.id !== id) };
@@ -1087,16 +1087,16 @@ export function createStore(
      */
     async importRecords({ employees = [], shifts = [], roles = [] } = {}) {
       if (employees.length === 0 && shifts.length === 0) {
-        throw new Error('There is nothing to import.');
+        throw new Error('没有可导入的数据。');
       }
 
       // Build everything before touching state: a spreadsheet with one
       // bad row in it should fail as a whole rather than land half in.
       const createdEmployees = employees.map((entry, index) => {
         const name = String(entry.name ?? '').trim();
-        if (!name) throw new Error('An imported employee has no name.');
-        const target = normalizeHours(entry.targetHours, 'Target hours');
-        const max = normalizeHours(entry.maxHours, 'Max hours');
+        if (!name) throw new Error('导入的员工记录缺少姓名。');
+        const target = normalizeHours(entry.targetHours, '每周目标工时');
+        const max = normalizeHours(entry.maxHours, '每周最高工时');
         assertHourLimits(target, max);
         return {
           id: uid('emp'),

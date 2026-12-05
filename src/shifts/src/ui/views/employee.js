@@ -57,7 +57,7 @@ function hoursLine(minutes, employee, { showTarget = true } = {}) {
     'span',
     { class: status !== 'ok' ? `hours-${status}` : null },
     formatHours(minutes),
-    showTarget && employee.targetHours != null ? ` of ${employee.targetHours}h target` : ''
+    showTarget && employee.targetHours != null ? ` / 目标 ${employee.targetHours} 小时` : ''
   );
 }
 
@@ -81,11 +81,11 @@ function contactLinks(employee) {
         {
           class: 'btn btn-sm',
           href: `sms:${employee.phone}`,
-          'aria-label': `Text ${employee.name}`,
-          title: `Text ${employee.name}`,
+          'aria-label': `给 ${employee.name} 发短信`,
+          title: `给 ${employee.name} 发短信`,
         },
         icon('message', 15),
-        'Text'
+        '短信'
       )
     );
   }
@@ -101,23 +101,23 @@ export function renderEmployeeProfile(ctx, employeeId) {
     'button',
     { class: 'btn btn-sm back-link', onClick: () => ctx.navigate('team') },
     icon('chevron-left', 15),
-    'Team'
+    '团队'
   );
 
   if (!employee) {
     return el(
       'div',
       {},
-      el('div', { class: 'view-header' }, el('div', {}, backButton, el('h1', {}, 'Not found'))),
+      el('div', { class: 'view-header' }, el('div', {}, backButton, el('h1', {}, '未找到'))),
       el(
         'div',
         { class: 'card' },
         emptyState({
           iconName: 'users',
-          title: 'This person is no longer on record',
-          message: 'They may have been deleted. Their past shifts stay on reports as a former employee.',
+          title: '该员工已不在记录中',
+          message: '可能已被删除。其过往班次仍会在报表中以“已离职员工”显示。',
           actions: [
-            el('button', { class: 'btn btn-primary', onClick: () => ctx.navigate('team') }, 'Back to Team'),
+            el('button', { class: 'btn btn-primary', onClick: () => ctx.navigate('team') }, '返回团队'),
           ],
         })
       )
@@ -165,12 +165,12 @@ export function renderEmployeeProfile(ctx, employeeId) {
     .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
     .slice(0, 6);
 
-  const nameOf = (id) => state.employees.find((e) => e.id === id)?.name ?? 'Former employee';
+  const nameOf = (id) => state.employees.find((e) => e.id === id)?.name ?? '已离职员工';
 
   async function archive() {
     try {
       const undo = await store.archiveEmployee(employee.id);
-      undoToast(`${employee.name} archived`, undo);
+      undoToast(`已归档 ${employee.name}`, undo);
     } catch (err) {
       toast(err.message, 'error');
     }
@@ -179,7 +179,7 @@ export function renderEmployeeProfile(ctx, employeeId) {
   async function restore() {
     try {
       await store.unarchiveEmployee(employee.id);
-      toast(`${employee.name} is back on the team`);
+      toast(`${employee.name} 已回到团队`);
     } catch (err) {
       toast(err.message, 'error');
     }
@@ -202,17 +202,17 @@ export function renderEmployeeProfile(ctx, employeeId) {
 
   const deletePermanently = async () => {
     const ok = await confirmDialog({
-      title: `Delete ${employee.name} permanently?`,
+      title: `永久删除 ${employee.name}？`,
       message:
-        'Their availability and time off are deleted and upcoming shifts become open. Past shifts stay on reports, but under “Former employee” instead of their name. Leaving them archived keeps all of it.',
-      confirmLabel: 'Delete permanently',
+        '其可上班时间和休假记录将被删除，未来班次将变为空缺。过往班次仍保留在报表中，但会显示为“已离职员工”而不是其姓名。若仅归档则会保留全部数据。',
+      confirmLabel: '永久删除',
       danger: true,
     });
     if (!ok) return;
     try {
       const undo = await store.deleteEmployee(employee.id);
       ctx.navigate('team');
-      undoToast(`${employee.name} deleted`, undo);
+      undoToast(`已删除 ${employee.name}`, undo);
     } catch (err) {
       toast(err.message, 'error');
     }
@@ -241,12 +241,12 @@ export function renderEmployeeProfile(ctx, employeeId) {
             el(
               'p',
               { class: 'subtitle' },
-              employee.role || 'No role',
+              employee.role || '无岗位',
               employee.hourlyRate != null
-                ? ` · ${formatMoney(employee.hourlyRate, state.settings.currency)}/h`
+                ? ` · ${formatMoney(employee.hourlyRate, state.settings.currency)}/小时`
                 : '',
-              employee.maxHours != null ? ` · max ${employee.maxHours}h/week` : '',
-              employee.active ? null : el('span', { class: 'badge', style: { marginLeft: '8px' } }, 'Archived')
+              employee.maxHours != null ? ` · 每周最多 ${employee.maxHours} 小时` : '',
+              employee.active ? null : el('span', { class: 'badge', style: { marginLeft: '8px' } }, '已归档')
             )
           )
         )
@@ -269,27 +269,27 @@ export function renderEmployeeProfile(ctx, employeeId) {
                   }),
               },
               icon('plus', 15),
-              'Add shift'
+              '添加班次'
             )
           : null,
         el(
           'button',
           { class: 'btn', onClick: () => openEmployeeEditor(ctx, { employee }) },
           icon('pencil', 15),
-          'Edit'
+          '编辑'
         ),
         el(
           'button',
           { class: 'btn', onClick: () => ctx.navigate(`availability/${employee.id}`) },
           icon('clock', 15),
-          'Availability'
+          '可上班时间'
         ),
         el(
           'button',
           {
             class: 'btn btn-icon',
-            'aria-label': `Export ${employee.name}’s calendar`,
-            title: 'Export to calendar (.ics)',
+            'aria-label': `导出 ${employee.name} 的日历`,
+            title: '导出到日历（.ics）',
             onClick: () => openCalendarExportDialog(ctx, { employeeId: employee.id }),
           },
           icon('calendar-check', 16)
@@ -298,8 +298,8 @@ export function renderEmployeeProfile(ctx, employeeId) {
           'button',
           {
             class: 'btn btn-icon',
-            'aria-label': `Print ${employee.name}’s week`,
-            title: 'Print their week as a handout',
+            'aria-label': `打印 ${employee.name} 的本周排班`,
+            title: '打印其本周排班作为发放材料',
             onClick: printWeek,
           },
           icon('printer', 16)
@@ -309,17 +309,17 @@ export function renderEmployeeProfile(ctx, employeeId) {
               'button',
               {
                 class: 'btn btn-icon',
-                'aria-label': `Archive ${employee.name}`,
-                title: 'Archive: keeps history, frees upcoming shifts',
+                'aria-label': `归档 ${employee.name}`,
+                title: '归档：保留历史记录，释放未来班次',
                 onClick: archive,
               },
               icon('archive', 16)
             )
           : el(
               'button',
-              { class: 'btn', title: 'Bring them back into scheduling', onClick: restore },
+              { class: 'btn', title: '让其重新参与排班', onClick: restore },
               icon('archive-restore', 15),
-              'Restore'
+              '恢复'
             )
       )
     ),
@@ -328,24 +328,24 @@ export function renderEmployeeProfile(ctx, employeeId) {
       : el(
           'div',
           { class: 'profile-contact' },
-          el('span', { class: 'item-sub' }, 'No phone or email on file.'),
+          el('span', { class: 'item-sub' }, '未登记电话或邮箱。'),
           el(
             'button',
             { class: 'btn btn-sm', onClick: () => openEmployeeEditor(ctx, { employee }) },
             icon('user-plus', 15),
-            'Add contact details'
+            '添加联系方式'
           )
         ),
     el(
       'div',
       { class: 'stat-grid' },
       statCard({
-        label: 'This week',
+        label: '本周',
         value: hoursLine(weekMinutes, employee, { showTarget: false }),
         sub:
           employee.targetHours != null
-            ? `of ${employee.targetHours}h target`
-            : `${mine.filter((s) => s.date >= weekStart && s.date <= addDays(weekStart, 6)).length} shifts`,
+            ? `目标 ${employee.targetHours} 小时`
+            : `${mine.filter((s) => s.date >= weekStart && s.date <= addDays(weekStart, 6)).length} 个班次`,
         iconName: 'clock',
         onClick: () => ctx.navigate('schedule'),
       }),
@@ -354,37 +354,37 @@ export function renderEmployeeProfile(ctx, employeeId) {
         value: formatHours(monthMinutes),
         sub:
           monthTargetHours != null
-            ? `of about ${monthTargetHours}h at their weekly target`
-            : `${mine.filter((s) => s.date >= monthStart && s.date <= monthEnd).length} shifts`,
+            ? `按每周目标约为 ${monthTargetHours} 小时`
+            : `${mine.filter((s) => s.date >= monthStart && s.date <= monthEnd).length} 个班次`,
         iconName: 'calendar',
       }),
       statCard({
-        label: 'Attendance (30d)',
-        value: attendance.rate === null ? 'N/A' : `${Math.round(attendance.rate * 100)}%`,
+        label: '考勤（近 30 天）',
+        value: attendance.rate === null ? '暂无' : `${Math.round(attendance.rate * 100)}%`,
         sub: attendance.total
-          ? `${attendance.late} late · ${attendance.absent} absent`
-          : 'Nothing recorded yet',
+          ? `${attendance.late} 次迟到 · ${attendance.absent} 次缺勤`
+          : '暂无记录',
         iconName: 'clipboard',
         onClick: () => ctx.navigate('attendance'),
       }),
       statCard({
-        label: 'Upcoming shifts',
+        label: '即将到来的班次',
         value: String(mine.filter((s) => s.date >= today).length),
-        sub: upcoming.length > 0 ? `Next: ${relativeDayLabel(upcoming[0].date, today)}` : 'Nothing scheduled',
+        sub: upcoming.length > 0 ? `下一个：${relativeDayLabel(upcoming[0].date, today)}` : '暂无排班',
         iconName: 'calendar-check',
       })
     ),
-    el('h2', { class: 'section-title' }, 'Upcoming shifts'),
+    el('h2', { class: 'section-title' }, '即将到来的班次'),
     el(
       'div',
       { class: 'card row-list' },
       upcoming.length === 0
         ? emptyState({
             iconName: 'calendar',
-            title: 'Nothing scheduled',
+            title: '暂无排班',
             message: employee.active
-              ? `${employee.name} has no shifts from today onwards.`
-              : `${employee.name} is archived, so nothing is scheduled for them. Restoring them puts them back on the rota.`,
+              ? `${employee.name} 从今天起没有班次。`
+              : `${employee.name} 已归档，因此没有排班。恢复后即可重新参与排班。`,
             actions: [
               employee.active
                 ? el(
@@ -397,13 +397,13 @@ export function renderEmployeeProfile(ctx, employeeId) {
                         }),
                     },
                     icon('plus', 16),
-                    'Add shift'
+                    '添加班次'
                   )
                 : el(
                     'button',
                     { class: 'btn btn-primary', onClick: restore },
                     icon('archive-restore', 16),
-                    'Restore'
+                    '恢复'
                   ),
             ],
           })
@@ -418,8 +418,8 @@ export function renderEmployeeProfile(ctx, employeeId) {
                 el(
                   'div',
                   { class: 'item-sub tnum' },
-                  `${formatTimeRange(shift.start, shift.end)} · ${shift.role || 'No role'}${
-                    shift.breakMinutes > 0 ? ` · ${shift.breakMinutes}m break` : ''
+                  `${formatTimeRange(shift.start, shift.end)} · ${shift.role || '无岗位'}${
+                    shift.breakMinutes > 0 ? ` · 休息 ${shift.breakMinutes} 分钟` : ''
                   }`
                 )
               ),
@@ -427,7 +427,7 @@ export function renderEmployeeProfile(ctx, employeeId) {
                 'div',
                 { class: 'item-actions' },
                 timeOffOn(state.availability[employee.id], shift.date)
-                  ? badge('Time off', 'warning')
+                  ? badge('休假', 'warning')
                   : null,
                 el('span', { class: 'item-sub tnum' }, formatHours(shiftNetMinutes(shift)))
               )
@@ -438,7 +438,7 @@ export function renderEmployeeProfile(ctx, employeeId) {
       ? el(
           'div',
           {},
-          el('h2', { class: 'section-title' }, 'Time off'),
+          el('h2', { class: 'section-title' }, '休假'),
           el(
             'div',
             { class: 'card row-list' },
@@ -456,27 +456,27 @@ export function renderEmployeeProfile(ctx, employeeId) {
                       ? formatDateLong(entry.from)
                       : `${formatDate(entry.from)} – ${formatDate(entry.to)}`
                   ),
-                  el('div', { class: 'item-sub' }, entry.note || 'No note')
+                  el('div', { class: 'item-sub' }, entry.note || '无备注')
                 ),
                 el(
                   'div',
                   { class: 'item-actions' },
-                  entry.to < today ? badge('Past') : badge(entry.from <= today ? 'Away now' : 'Upcoming', 'warning')
+                  entry.to < today ? badge('已结束') : badge(entry.from <= today ? '休假中' : '即将开始', 'warning')
                 )
               )
             )
           )
         )
       : null,
-    el('h2', { class: 'section-title' }, 'Recent attendance'),
+    el('h2', { class: 'section-title' }, '近期考勤'),
     el(
       'div',
       { class: 'card row-list' },
       recent.length === 0
         ? emptyState({
             iconName: 'clipboard',
-            title: 'No attendance recorded',
-            message: 'Nothing has been taken for their shifts in the last 30 days.',
+            title: '暂无考勤记录',
+            message: '近 30 天内其班次没有考勤记录。',
           })
         : recent.slice(0, 10).map(({ shift, record }) => {
             const late = record.status === 'absent' ? 0 : lateMinutes(shift, record.clockIn);
@@ -492,9 +492,9 @@ export function renderEmployeeProfile(ctx, employeeId) {
                 el(
                   'div',
                   { class: 'item-sub tnum' },
-                  `${formatTimeRange(shift.start, shift.end)} · ${shift.role || 'No role'}${
-                    late > 0 ? ` · ${late} min late` : ''
-                  }${worked === null ? '' : ` · ${formatHours(Math.max(0, worked - (shift.breakMinutes ?? 0)))} worked`}`
+                  `${formatTimeRange(shift.start, shift.end)} · ${shift.role || '无岗位'}${
+                    late > 0 ? ` · 迟到 ${late} 分钟` : ''
+                  }${worked === null ? '' : ` · 已工作 ${formatHours(Math.max(0, worked - (shift.breakMinutes ?? 0)))}`}`
                 )
               ),
               el('div', { class: 'item-actions' }, attendanceBadge(record.status))
@@ -505,7 +505,7 @@ export function renderEmployeeProfile(ctx, employeeId) {
       ? el(
           'div',
           {},
-          el('h2', { class: 'section-title' }, 'Swap history'),
+          el('h2', { class: 'section-title' }, '换班记录'),
           el(
             'div',
             { class: 'card row-list' },
@@ -521,13 +521,13 @@ export function renderEmployeeProfile(ctx, employeeId) {
                   el(
                     'div',
                     { class: 'item-title' },
-                    outgoing ? `To ${nameOf(swap.toEmployeeId)}` : `From ${nameOf(swap.fromEmployeeId)}`
+                    outgoing ? `转给 ${nameOf(swap.toEmployeeId)}` : `来自 ${nameOf(swap.fromEmployeeId)}`
                   ),
                   el(
                     'div',
                     { class: 'item-sub tnum' },
                     `${formatDate(snap.date)} · ${formatTimeRange(snap.start, snap.end)} · ${
-                      snap.role || 'No role'
+                      snap.role || '无岗位'
                     }`
                   )
                 ),
@@ -550,12 +550,12 @@ export function renderEmployeeProfile(ctx, employeeId) {
             'button',
             { class: 'btn btn-danger btn-sm', onClick: deletePermanently },
             icon('trash', 15),
-            'Delete permanently'
+            '永久删除'
           ),
           el(
             'span',
             { class: 'item-sub' },
-            'Archived keeps their history. Deleting drops their availability and takes their name off past shifts.'
+            '归档会保留其历史记录；删除则会清除其可上班时间，并从过往班次中移除其姓名。'
           )
         )
   );

@@ -89,7 +89,7 @@ function openFillGapDialog(ctx, gap) {
     try {
       await store.addShift({ ...proposal, assigneeId });
       const employee = state.employees.find((e) => e.id === assigneeId);
-      toast(employee ? `Shift assigned to ${employee.name}` : 'Open shift added to the schedule');
+      toast(employee ? `已将班次分配给 ${employee.name}` : '已将空缺班次添加到排班表');
       modal.close();
     } catch (err) {
       submitting = false;
@@ -100,7 +100,7 @@ function openFillGapDialog(ctx, gap) {
   }
 
   const modal = openModal({
-    title: `Fill: ${describeGap(gap)}`,
+    title: `填补：${describeGap(gap)}`,
     content: [
       el(
         'p',
@@ -108,13 +108,13 @@ function openFillGapDialog(ctx, gap) {
         `${formatDateLong(gap.date)} · ${formatTimeRange(proposal.start, proposal.end)} · ${proposal.role}`
       ),
       suggestions.length === 0
-        ? el('p', { class: 'coverage-empty' }, 'Nobody is a clean fit right now: everyone is off, booked, or would go over their max hours.')
+        ? el('p', { class: 'coverage-empty' }, '目前没有合适人选：所有人要么休假、已有排班，要么会超出每周工时上限。')
         : suggestionList(suggestions, (s, button) => create(s.employee.id, button)),
       el(
         'button',
         { class: 'btn btn-block', onClick: (e) => create(null, e.currentTarget) },
         icon('plus', 15),
-        'Add as open shift instead'
+        '改为添加为空缺班次'
       ),
     ],
   });
@@ -138,11 +138,11 @@ function clockButton(ctx, shift, record) {
       : clockInRecord(shift, record, at, store.state.settings.graceMinutes ?? 0);
     try {
       await store.recordAttendance(shift.id, next);
-      const name = store.state.employees.find((e) => e.id === shift.assigneeId)?.name ?? 'Shift';
+      const name = store.state.employees.find((e) => e.id === shift.assigneeId)?.name ?? '班次';
       toast(
         out
-          ? `${name} clocked out at ${formatTime(at)}`
-          : `${name} clocked in at ${formatTime(at)}${next.status === ATTENDANCE_STATUS.LATE ? ' (late)' : ''}`
+          ? `${name} 已于 ${formatTime(at)} 下班打卡`
+          : `${name} 已于 ${formatTime(at)} 上班打卡${next.status === ATTENDANCE_STATUS.LATE ? '（迟到）' : ''}`
       );
     } catch (err) {
       toast(err.message, 'error');
@@ -153,15 +153,15 @@ function clockButton(ctx, shift, record) {
     'button',
     { class: `btn btn-sm${out ? '' : ' btn-primary'}`, onClick: stamp },
     icon('clock', 15),
-    out ? 'Clock out' : 'Clock in'
+    out ? '下班打卡' : '上班打卡'
   );
 }
 
 function greeting(now = new Date()) {
   const h = now.getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (h < 12) return '早上好';
+  if (h < 18) return '下午好';
+  return '晚上好';
 }
 
 export function renderDashboard(ctx) {
@@ -176,21 +176,21 @@ export function renderDashboard(ctx) {
       el(
         'div',
         { class: 'view-header' },
-        el('div', {}, el('h1', {}, 'Welcome to Shifts'), el('p', { class: 'subtitle' }, formatDateLong(today)))
+        el('div', {}, el('h1', {}, '欢迎使用排班管理'), el('p', { class: 'subtitle' }, formatDateLong(today)))
       ),
       el(
         'div',
         { class: 'card' },
         emptyState({
           iconName: 'users',
-          title: 'No team yet',
-          message: 'Add your first employee to start scheduling, or explore with sample data.',
+          title: '还没有团队成员',
+          message: '添加第一位员工即可开始排班，也可以先用示例数据体验。',
           actions: [
             el(
               'button',
               { class: 'btn btn-primary', onClick: () => openEmployeeEditor(ctx) },
               icon('user-plus', 16),
-              'Add employee'
+              '添加员工'
             ),
             el(
               'button',
@@ -201,7 +201,7 @@ export function renderDashboard(ctx) {
                   button.disabled = true;
                   try {
                     await store.loadSampleData(buildSeedData());
-                    toast('Sample data loaded. Wipe it anytime from the banner.');
+                    toast('示例数据已载入，可随时通过顶部横幅清除。');
                   } catch (err) {
                     button.disabled = false;
                     toast(err.message, 'error');
@@ -209,7 +209,7 @@ export function renderDashboard(ctx) {
                 },
               },
               icon('sparkles', 15),
-              'Load sample data'
+              '载入示例数据'
             ),
           ],
         })
@@ -260,34 +260,34 @@ export function renderDashboard(ctx) {
       el(
         'div',
         { class: 'view-actions' },
-        el('button', { class: 'btn btn-primary', onClick: () => openShiftEditor(ctx) }, icon('plus', 16), 'New shift')
+        el('button', { class: 'btn btn-primary', onClick: () => openShiftEditor(ctx) }, icon('plus', 16), '新建班次')
       )
     ),
     el(
       'div',
       { class: 'stat-grid' },
       statCard({
-        label: 'Shifts today',
+        label: '今日班次',
         value: String(todayShifts.length),
         sub: (() => {
           const open = todayShifts.filter((s) => !s.assigneeId).length;
           const running = state.shifts.filter(
             (s) => s.assigneeId && isRunningNow(s, state.attendance[s.id], today)
           ).length;
-          return `${open} open${running ? ` · ${running} on now` : ''}`;
+          return `${open} 个空缺${running ? ` · ${running} 个进行中` : ''}`;
         })(),
         iconName: 'calendar',
         onClick: () => ctx.navigate('schedule'),
       }),
       statCard({
-        label: 'Scheduled this week',
+        label: '本周已排班',
         value: formatHours(weekMinutes),
         sub: (() => {
           const active = state.employees.filter((e) => e.active);
           const over = active.filter(
             (e) => hoursStatus(weeklyMinutes(state.shifts, e.id, week), e) === 'over'
           ).length;
-          return `${active.length} active employees${over ? ` · ${over} over max hours` : ''}`;
+          return `${active.length} 名在职员工${over ? ` · ${over} 人超出工时上限` : ''}`;
         })(),
         iconName: 'clock',
         onClick: () => ctx.navigate('schedule'),
@@ -303,44 +303,44 @@ export function renderDashboard(ctx) {
         const budget = budgetStatus(cost.cost, state.settings.laborBudget);
         const currency = state.settings.currency;
         return statCard({
-          label: 'Projected cost',
+          label: '预计成本',
           value: formatMoney(cost.cost, currency),
           // The budget is the thing that makes the number mean
           // something, so it comes first when there is one.
           sub: budget.budget
             ? `${
                 budget.over
-                  ? `${formatMoney(budget.difference, currency)} over`
-                  : `${formatMoney(-budget.difference, currency)} left`
-              } of ${formatMoney(budget.budget, currency)}`
+                  ? `超出 ${formatMoney(budget.difference, currency)}`
+                  : `剩余 ${formatMoney(-budget.difference, currency)}`
+              }，预算 ${formatMoney(budget.budget, currency)}`
             : cost.ratedCount < cost.employeeCount
-              ? `${cost.ratedCount} of ${cost.employeeCount} have rates`
-              : 'This week, net of breaks',
+              ? `${cost.employeeCount} 人中有 ${cost.ratedCount} 人设置了时薪`
+              : '本周，已扣除休息时间',
           iconName: 'banknote',
           onClick: () => ctx.navigate('schedule'),
         });
       })(),
       statCard({
-        label: 'Pending swaps',
+        label: '待处理换班',
         value: String(pending.length),
-        sub: pending.length ? 'Awaiting review' : 'All clear',
+        sub: pending.length ? '等待审核' : '全部处理完毕',
         iconName: 'arrow-left-right',
         onClick: () => ctx.navigate('swaps'),
       }),
       statCard({
-        label: 'Attendance (7d)',
-        value: attendance.rate === null ? 'N/A' : `${Math.round(attendance.rate * 100)}%`,
-        sub: attendance.total ? `${attendance.late} late · ${attendance.absent} absent` : 'No records yet',
+        label: '考勤（近 7 天）',
+        value: attendance.rate === null ? '暂无' : `${Math.round(attendance.rate * 100)}%`,
+        sub: attendance.total ? `${attendance.late} 次迟到 · ${attendance.absent} 次缺勤` : '暂无记录',
         iconName: 'clipboard',
         onClick: () => ctx.navigate('attendance'),
       })
     ),
-    el('h2', { class: 'section-title' }, 'Today'),
+    el('h2', { class: 'section-title' }, '今天'),
     el(
       'div',
       { class: 'card row-list' },
       todayShifts.length === 0
-        ? emptyState({ iconName: 'calendar', title: 'Nothing scheduled today', message: 'Enjoy the quiet, or add a shift.' })
+        ? emptyState({ iconName: 'calendar', title: '今天没有排班', message: '享受清闲，或添加一个班次。' })
         : todayShifts.map((shift) => {
             const emp = employeeById(shift.assigneeId);
             const record = state.attendance[shift.id];
@@ -362,19 +362,19 @@ export function renderDashboard(ctx) {
                   el(
                     'div',
                     { class: 'item-title' },
-                    emp ? emp.name : shift.assigneeId ? 'Former employee' : 'Open shift'
+                    emp ? emp.name : shift.assigneeId ? '已离职员工' : '空缺班次'
                   ),
                   el(
                     'div',
                     { class: 'item-sub tnum' },
-                    `${formatTimeRange(shift.start, shift.end)} · ${shift.role || 'No role'}`
+                    `${formatTimeRange(shift.start, shift.end)} · ${shift.role || '无岗位'}`
                   ),
                   running
                     ? el(
                         'span',
                         { class: 'live-pill' },
                         el('span', { class: 'live-dot' }),
-                        'On now · ',
+                        '进行中 · ',
                         liveText(() => formatElapsed(elapsedMinutes(record.clockIn, nowTime()) ?? 0))
                       )
                     : null
@@ -386,7 +386,7 @@ export function renderDashboard(ctx) {
                 shift.assigneeId ? clockButton(ctx, shift, record) : null,
                 shift.assigneeId
                   ? attendanceBadge(record?.status)
-                  : el('span', { class: 'badge badge-accent' }, 'Open')
+                  : el('span', { class: 'badge badge-accent' }, '空缺')
               )
             );
           })
@@ -395,7 +395,7 @@ export function renderDashboard(ctx) {
       ? el(
           'div',
           {},
-          el('h2', { class: 'section-title' }, 'Coverage gaps'),
+          el('h2', { class: 'section-title' }, '人手缺口'),
           el(
             'div',
             { class: 'card row-list' },
@@ -406,8 +406,8 @@ export function renderDashboard(ctx) {
                 el(
                   'div',
                   { class: 'item-main' },
-                  el('div', { class: 'item-title' }, `Needs ${describeGap(gap)}`),
-                  el('div', { class: 'item-sub tnum' }, `${relativeDayLabel(gap.date, today)} · ${gap.scheduled} scheduled`)
+                  el('div', { class: 'item-title' }, `需要 ${describeGap(gap)}`),
+                  el('div', { class: 'item-sub tnum' }, `${relativeDayLabel(gap.date, today)} · 已排 ${gap.scheduled} 人`)
                 ),
                 el(
                   'div',
@@ -416,7 +416,7 @@ export function renderDashboard(ctx) {
                     'button',
                     { class: 'btn btn-sm', onClick: () => openFillGapDialog(ctx, gap) },
                     icon('user-plus', 14),
-                    'Fill'
+                    '填补'
                   )
                 )
               )
@@ -428,7 +428,7 @@ export function renderDashboard(ctx) {
       ? el(
           'div',
           {},
-          el('h2', { class: 'section-title' }, 'Away this week'),
+          el('h2', { class: 'section-title' }, '本周休假'),
           el(
             'div',
             { class: 'card row-list' },
@@ -447,7 +447,7 @@ export function renderDashboard(ctx) {
                     `${entry.from === entry.to ? formatDate(entry.from) : `${formatDate(entry.from)} – ${formatDate(entry.to)}`}${entry.note ? ` · ${entry.note}` : ''}`
                   )
                 ),
-                el('div', { class: 'item-actions' }, badge('Time off', 'warning'))
+                el('div', { class: 'item-actions' }, badge('休假', 'warning'))
               )
             )
           )
@@ -457,7 +457,7 @@ export function renderDashboard(ctx) {
       ? el(
           'div',
           {},
-          el('h2', { class: 'section-title' }, 'Pending swap requests'),
+          el('h2', { class: 'section-title' }, '待处理的换班申请'),
           el(
             'div',
             { class: 'card row-list' },
@@ -477,12 +477,12 @@ export function renderDashboard(ctx) {
                     { class: 'item-title' },
                     // The same word the rest of the app uses for somebody
                     // who has been deleted.
-                    `${from?.name ?? 'Former employee'} → ${to?.name ?? 'Former employee'}`
+                    `${from?.name ?? '已离职员工'} → ${to?.name ?? '已离职员工'}`
                   ),
                   el(
                     'div',
                     { class: 'item-sub tnum' },
-                    `${formatDateLong(snap.date)} · ${formatTimeRange(snap.start, snap.end)} · ${snap.role || 'No role'}`
+                    `${formatDateLong(snap.date)} · ${formatTimeRange(snap.start, snap.end)} · ${snap.role || '无岗位'}`
                   )
                 ),
                 el('div', { class: 'item-actions' }, swapStatusBadge(swap.status))

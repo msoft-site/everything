@@ -50,11 +50,11 @@ export function toast(message, type = 'success', { action = null, duration } = {
 export function undoToast(message, undo) {
   toast(message, 'success', {
     action: {
-      label: 'Undo',
+      label: '撤销',
       onClick: async () => {
         try {
           await undo();
-          toast('Restored');
+          toast('已恢复');
         } catch (err) {
           toast(err.message, 'error');
         }

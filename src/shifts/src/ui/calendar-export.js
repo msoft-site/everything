@@ -28,15 +28,15 @@ export function openCalendarExportDialog(ctx, { employeeId = '' } = {}) {
   const requested = store.state.employees.find((e) => e.id === employeeId);
   if (requested && !requested.active) offered.push(requested);
   const whoSelect = employeeSelect(offered, employeeId, {
-    emptyLabel: 'Everyone',
-    describe: (emp) => (emp.active ? '' : ' · archived'),
+    emptyLabel: '全部员工',
+    describe: (emp) => (emp.active ? '' : ' · 已归档'),
   });
   const preview = el('p', { class: 'export-preview' });
   const errorBox = el('div', { style: { display: 'contents' } });
 
   const PRESETS = [
-    { label: 'This week', from: week, to: addDays(week, 6) },
-    { label: 'Next 4 weeks', from: week, to: addDays(week, 27) },
+    { label: '本周', from: week, to: addDays(week, 6) },
+    { label: '未来 4 周', from: week, to: addDays(week, 27) },
   ];
 
   function currentOptions() {
@@ -57,14 +57,14 @@ export function openCalendarExportDialog(ctx, { employeeId = '' } = {}) {
     // range totals up every shift on record, and a backwards one reads
     // as an empty week rather than a range entered the wrong way round.
     if (!validRange()) {
-      preview.textContent = 'Pick a valid date range.';
+      preview.textContent = '请选择有效的日期范围。';
       return;
     }
     const { count } = buildScheduleICS(store.state, currentOptions());
     preview.textContent =
       count === 0
-        ? 'No assigned shifts in this range.'
-        : `${count} shift${count === 1 ? '' : 's'} become calendar events. Re-importing a newer export updates them instead of duplicating.`;
+        ? '该日期范围内没有已分配的班次。'
+        : `共 ${count} 个班次将导出为日历日程。重新导入新导出的文件时将自动更新已有日程，不会重复创建。`;
   }
 
   for (const input of [fromInput, toInput, whoSelect]) {
@@ -73,7 +73,7 @@ export function openCalendarExportDialog(ctx, { employeeId = '' } = {}) {
   refreshPreview();
 
   const modal = openModal({
-    title: 'Export to calendar',
+    title: '导出到日历',
     content: [
       el(
         'div',
@@ -93,14 +93,14 @@ export function openCalendarExportDialog(ctx, { employeeId = '' } = {}) {
           )
         )
       ),
-      el('div', { class: 'form-grid keep-2col' }, field('From', fromInput), field('Until', toInput)),
-      field('Whose shifts', whoSelect),
+      el('div', { class: 'form-grid keep-2col' }, field('开始日期', fromInput), field('结束日期', toInput)),
+      field('导出员工', whoSelect),
       preview,
       errorBox,
     ],
     footer: [
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
       el(
         'button',
         {
@@ -108,21 +108,21 @@ export function openCalendarExportDialog(ctx, { employeeId = '' } = {}) {
           onClick: () => {
             const options = currentOptions();
             if (!validRange()) {
-              showFormError(errorBox, 'Pick a valid date range.');
+              showFormError(errorBox, '请选择有效的日期范围。');
               return;
             }
             const { ics, count } = buildScheduleICS(store.state, options);
             if (count === 0) {
-              showFormError(errorBox, 'There are no assigned shifts in this range.');
+              showFormError(errorBox, '该日期范围内没有已分配的班次。');
               return;
             }
             downloadTextFile(`shifts-${options.from}_${options.to}.ics`, ics, 'text/calendar');
-            toast('Calendar file downloaded');
+            toast('日历文件已下载');
             modal.close();
           },
         },
         icon('download', 15),
-        'Download .ics'
+        '下载 .ics 文件'
       ),
     ],
   });

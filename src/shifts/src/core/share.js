@@ -53,7 +53,7 @@ function cellContent(state, employee, day, matches, filter) {
       .map(
         (s) =>
           `<div class="s"><b>${esc(formatTimeRange(s.start, s.end))}</b><i>${esc(
-            [s.role || 'No role', s.breakMinutes > 0 ? `${s.breakMinutes}m break` : null]
+            [s.role || '无岗位', s.breakMinutes > 0 ? `休息 ${s.breakMinutes} 分钟` : null]
               .filter(Boolean)
               .join(' · ')
           )}</i></div>`
@@ -61,9 +61,9 @@ function cellContent(state, employee, day, matches, filter) {
       .join('');
   }
   if (!employee) return '';
-  if (timeOffOn(state.availability[employee.id], day)) return '<div class="off">Time off</div>';
+  if (timeOffOn(state.availability[employee.id], day)) return '<div class="off">请假</div>';
   if (state.availability[employee.id]?.days?.[parseISO(day).getDay()]?.off) {
-    return '<div class="off">Off</div>';
+    return '<div class="off">休息</div>';
   }
   return '';
 }
@@ -102,20 +102,20 @@ export function buildWeekSnapshot(state, weekStartISO, { generatedAt = isoToday(
 
   const bodyRows = [
     hasOpen
-      ? `<tr data-emp="__open"><th><b>Open shifts</b><span>Unassigned</span></th>${days
+      ? `<tr data-emp="__open"><th><b>空缺班次</b><span>未分配</span></th>${days
           .map((d) => `<td>${cellContent(state, null, d, (s) => !s.assigneeId, filter)}</td>`)
           .join('')}</tr>`
       : '',
     ...employees.map(
       (emp) =>
         `<tr data-emp="${esc(emp.id)}"><th><b>${esc(emp.name)}</b><span>${esc(
-          [emp.role || '', emp.active ? '' : 'Archived'].filter(Boolean).join(' · ')
+          [emp.role || '', emp.active ? '' : '已归档'].filter(Boolean).join(' · ')
         )}</span></th>${days
           .map((d) => `<td>${cellContent(state, emp, d, (s) => s.assigneeId === emp.id, filter)}</td>`)
           .join('')}</tr>`
     ),
     hasFormer
-      ? `<tr data-emp="__former"><th><b>Former employees</b><span>No longer on the team</span></th>${days
+      ? `<tr data-emp="__former"><th><b>已离职员工</b><span>已不在团队中</span></th>${days
           .map((d) => `<td>${cellContent(state, null, d, isFormer, filter)}</td>`)
           .join('')}</tr>`
       : '',
@@ -126,21 +126,21 @@ export function buildWeekSnapshot(state, weekStartISO, { generatedAt = isoToday(
     .join('');
 
   return `<!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Schedule · ${esc(range)}</title>
+<title>排班表 · ${esc(range)}</title>
 <style>${STYLE}</style>
 </head>
 <body>
 <header>
-<h1>Team schedule</h1>
-<p>${esc(range)} · Updated ${esc(formatDate(generatedAt))}</p>
-${isFiltered(filter) ? `<p class="filtered">Showing ${esc(describeFilter(filter, state))}. This is not the whole week.</p>` : ''}
-<label class="filter">Show:
-<select id="emp-filter"><option value="">Everyone</option>${filterOptions}</select>
+<h1>团队排班表</h1>
+<p>${esc(range)} · 更新于 ${esc(formatDate(generatedAt))}</p>
+${isFiltered(filter) ? `<p class="filtered">当前仅显示：${esc(describeFilter(filter, state))}（非完整周排班）。</p>` : ''}
+<label class="filter">筛选员工：
+<select id="emp-filter"><option value="">全部员工</option>${filterOptions}</select>
 </label>
 </header>
 <div class="wrap">
@@ -149,7 +149,7 @@ ${isFiltered(filter) ? `<p class="filtered">Showing ${esc(describeFilter(filter,
 <tbody>${bodyRows}</tbody>
 </table>
 </div>
-<footer>Read-only schedule snapshot. Published with Shifts, .</footer>
+<footer>只读排班表快照 · 由「排班管理」发布。</footer>
 <script>
 document.getElementById('emp-filter').addEventListener('change', function () {
   var v = this.value;

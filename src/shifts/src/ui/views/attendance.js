@@ -47,31 +47,27 @@ function openExportDialog(ctx) {
   const errorBox = el('div', { style: { display: 'contents' } });
 
   const PRESETS = [
-    { label: 'This week', from: startOfWeek(today), to: addDays(startOfWeek(today), 6) },
-    { label: 'Last week', from: addDays(startOfWeek(today), -7), to: addDays(startOfWeek(today), -1) },
-    { label: '1st to 15th', from: monthStart, to: `${today.slice(0, 8)}15` },
-    { label: '16th to month end', from: `${today.slice(0, 8)}16`, to: endOfMonth },
+    { label: '本周', from: startOfWeek(today), to: addDays(startOfWeek(today), 6) },
+    { label: '上周', from: addDays(startOfWeek(today), -7), to: addDays(startOfWeek(today), -1) },
+    { label: '本月 1 日至 15 日', from: monthStart, to: `${today.slice(0, 8)}15` },
+    { label: '本月 16 日至月底', from: `${today.slice(0, 8)}16`, to: endOfMonth },
   ];
 
-  /** A date input reports '' when cleared, which is not a bound at all. */
   const validRange = () =>
     Boolean(fromInput.value && toInput.value && toInput.value >= fromInput.value);
 
   function refreshPreview() {
     errorBox.replaceChildren();
-    // Count only what the download would actually accept. An open-ended
-    // range totals up every shift on record, and a backwards one reads
-    // as an empty week rather than a range entered the wrong way round.
     if (!validRange()) {
-      preview.textContent = 'Pick a valid date range.';
+      preview.textContent = '请选择有效的日期范围。';
       return;
     }
     const rows = timesheetRows(store.state, fromInput.value, toInput.value);
     const people = new Set(rows.map((r) => r.employeeId)).size;
     preview.textContent =
       rows.length === 0
-        ? 'No assigned shifts in this range.'
-        : `${rows.length} shift${rows.length === 1 ? '' : 's'} across ${people} employee${people === 1 ? '' : 's'}.`;
+        ? '该日期范围内没有已分配的班次。'
+        : `共 ${rows.length} 个班次，涉及 ${people} 名员工。`;
   }
 
   fromInput.addEventListener('change', refreshPreview);
@@ -79,7 +75,7 @@ function openExportDialog(ctx) {
   refreshPreview();
 
   const modal = openModal({
-    title: 'Export timesheet',
+    title: '导出工时表',
     content: [
       el(
         'div',
@@ -99,13 +95,13 @@ function openExportDialog(ctx) {
           )
         )
       ),
-      el('div', { class: 'form-grid keep-2col' }, field('From', fromInput), field('Until', toInput)),
+      el('div', { class: 'form-grid keep-2col' }, field('开始日期', fromInput), field('结束日期', toInput)),
       preview,
       errorBox,
     ],
     footer: [
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
       el(
         'button',
         {
@@ -114,29 +110,25 @@ function openExportDialog(ctx) {
             const from = fromInput.value;
             const to = toInput.value;
             if (!validRange()) {
-              showFormError(errorBox, 'Pick a valid date range.');
+              showFormError(errorBox, '请选择有效的日期范围。');
               return;
             }
             if (timesheetRows(store.state, from, to).length === 0) {
-              showFormError(errorBox, 'There are no assigned shifts in this range.');
+              showFormError(errorBox, '该日期范围内没有已分配的班次。');
               return;
             }
             downloadTextFile(`timesheet-${from}_${to}.csv`, timesheetCSV(store.state, from, to), 'text/csv');
-            toast('Timesheet downloaded');
+            toast('工时表已下载');
             modal.close();
           },
         },
         icon('download', 15),
-        'Download CSV'
+        '下载 CSV'
       ),
     ],
   });
 }
 
-/**
- * The one setting attendance has: how long after the scheduled start a
- * clock-in still counts as on time.
- */
 function openGraceDialog(ctx) {
   const { store } = ctx;
   const input = el('input', {
@@ -146,24 +138,24 @@ function openGraceDialog(ctx) {
     max: '120',
     step: '1',
     value: store.state.settings.graceMinutes ?? '',
-    placeholder: 'None',
+    placeholder: '无',
   });
   const errorBox = el('div', { style: { display: 'contents' } });
 
   const modal = openModal({
-    title: 'Attendance settings',
+    title: '考勤设置',
     content: [
       el(
         'p',
         { class: 'share-copy' },
-        'Clocking somebody in after their scheduled start marks them late. A grace period is how much of that you let go: within it, or early, counts as present. Changing a status by hand always stands.'
+        '若员工在排班开始时间之后打卡上班，系统会自动标记为迟到。设置宽限期后，在此分钟数内（或提前）打卡仍计为正常出勤；手动修改的考勤状态不受影响。'
       ),
-      field('Grace period (minutes)', input),
+      field('迟到宽限期（分钟）', input),
       errorBox,
     ],
     footer: [
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
       el(
         'button',
         {
@@ -180,19 +172,19 @@ function openGraceDialog(ctx) {
               return;
             }
             modal.close();
-            toast(input.value === '' ? 'Grace period turned off' : `Grace period set to ${input.value} min`);
+            toast(input.value === '' ? '已关闭迟到宽限期' : `迟到宽限期已设为 ${input.value} 分钟`);
           },
         },
-        'Save'
+        '保存'
       ),
     ],
   });
 }
 
 const STATUS_OPTIONS = [
-  { value: ATTENDANCE_STATUS.PRESENT, label: 'Present' },
-  { value: ATTENDANCE_STATUS.LATE, label: 'Late' },
-  { value: ATTENDANCE_STATUS.ABSENT, label: 'Absent' },
+  { value: ATTENDANCE_STATUS.PRESENT, label: '正常' },
+  { value: ATTENDANCE_STATUS.LATE, label: '迟到' },
+  { value: ATTENDANCE_STATUS.ABSENT, label: '缺勤' },
 ];
 
 export function renderAttendance(ctx) {
@@ -264,11 +256,11 @@ export function renderAttendance(ctx) {
         : clockOutRecord(existing, at);
     try {
       await store.recordAttendance(shift.id, record);
-      const name = employeeById(shift.assigneeId)?.name ?? 'Shift';
+      const name = employeeById(shift.assigneeId)?.name ?? '员工';
       toast(
         direction === 'in'
-          ? `${name} clocked in at ${formatTime(at)}${record.status === ATTENDANCE_STATUS.LATE ? ' (late)' : ''}`
-          : `${name} clocked out at ${formatTime(at)}`
+          ? `${name} 已于 ${formatTime(at)} 打卡上班${record.status === ATTENDANCE_STATUS.LATE ? '（迟到）' : ''}`
+          : `${name} 已于 ${formatTime(at)} 打卡下班`
       );
     } catch (err) {
       toast(err.message, 'error');
@@ -279,13 +271,6 @@ export function renderAttendance(ctx) {
   function clockButton(shift) {
     const record = state.attendance[shift.id];
     if (record?.status === ATTENDANCE_STATUS.ABSENT) return null;
-    // A night shift clocks in before midnight and out after it, so the
-    // one still running this morning sits on yesterday's row. The live
-    // pill beside it says "on now"; the button that ends it has to be
-    // there too, or the only way off the clock is typing the time in.
-    // Yesterday's day shifts are left out on purpose: one of those still
-    // clocked in is a forgotten clock-out, and stamping the minute the
-    // button is pressed onto it would record a made-up time.
     const canClockOut =
       isRunningNow(shift, record, today) && (shift.date === today || isOvernight(shift.start, shift.end));
     if (canClockOut) {
@@ -297,11 +282,9 @@ export function renderAttendance(ctx) {
           onClick: () => clock(shift, 'out'),
         },
         icon('clock', 15),
-        'Clock out'
+        '下班打卡'
       );
     }
-    // Anything else on another day is typed in, not stamped: a clock is
-    // only honest about the minute it is pressed.
     if (shift.date !== today) return null;
     if (record?.clockIn && record?.clockOut) return null;
     return el(
@@ -312,19 +295,19 @@ export function renderAttendance(ctx) {
         onClick: () => clock(shift, 'in'),
       },
       icon('clock', 15),
-      'Clock in'
+      '上班打卡'
     );
   }
 
-  /** "On now · 2h 15m", ticking while the shift runs. */
+  /** "值班中 · 2小时15分钟", ticking while the shift runs. */
   function livePill(shift) {
     const record = state.attendance[shift.id];
     if (!isRunningNow(shift, record, today)) return null;
     return el(
       'span',
-      { class: 'live-pill', title: `Clocked in at ${formatTime(record.clockIn)}` },
+      { class: 'live-pill', title: `打卡上班时间：${formatTime(record.clockIn)}` },
       el('span', { class: 'live-dot' }),
-      'On now · ',
+      '值班中 · ',
       liveText(() => formatElapsed(elapsedMinutes(record.clockIn, nowTime()) ?? 0))
     );
   }
@@ -354,13 +337,13 @@ export function renderAttendance(ctx) {
         el(
           'div',
           { class: 'item-main' },
-          el('div', { class: 'item-title' }, emp?.name ?? 'Former employee'),
+          el('div', { class: 'item-title' }, emp?.name ?? '已离职员工'),
           el(
             'div',
             { class: 'item-sub tnum' },
-            `${formatTimeRange(shift.start, shift.end)} · ${shift.role || 'No role'}${
-              late > 0 ? ` · ${late} min late` : ''
-            }${worked === null ? '' : ` · ${formatHours(worked)} worked`}`
+            `${formatTimeRange(shift.start, shift.end)} · ${shift.role || '无岗位'}${
+              late > 0 ? ` · 迟到 ${late} 分钟` : ''
+            }${worked === null ? '' : ` · 实干 ${formatHours(worked)}`}`
           ),
           livePill(shift)
         )
@@ -368,8 +351,6 @@ export function renderAttendance(ctx) {
       el(
         'div',
         { class: 'att-controls' },
-        // Taking attendance saves and re-renders on every change, so each
-        // control is tagged to get focus handed back (see app.js render()).
         clockButton(shift),
         segmented(STATUS_OPTIONS, record?.status, (value) => save(shift, { status: value }), {
           focusKeyPrefix: `att:${shift.id}`,
@@ -382,16 +363,16 @@ export function renderAttendance(ctx) {
                 class: 'input',
                 type: 'time',
                 value: record.clockIn ?? '',
-                'aria-label': 'Clock in',
+                'aria-label': '上班打卡时间',
                 dataset: { focusKey: `att:${shift.id}:in` },
                 onChange: (e) => save(shift, { clockIn: e.target.value }),
               }),
-              el('span', { class: 'sep' }, 'to'),
+              el('span', { class: 'sep' }, '至'),
               el('input', {
                 class: 'input',
                 type: 'time',
                 value: record.clockOut ?? '',
-                'aria-label': 'Clock out',
+                'aria-label': '下班打卡时间',
                 dataset: { focusKey: `att:${shift.id}:out` },
                 onChange: (e) => save(shift, { clockOut: e.target.value }),
               })
@@ -402,12 +383,12 @@ export function renderAttendance(ctx) {
               'button',
               {
                 class: 'btn btn-ghost btn-sm btn-icon',
-                'aria-label': 'Clear record',
-                title: 'Clear record',
+                'aria-label': '清除记录',
+                title: '清除记录',
                 onClick: async () => {
                   try {
                     const undo = await store.clearAttendance(shift.id);
-                    if (undo) undoToast('Attendance record cleared', undo);
+                    if (undo) undoToast('考勤记录已清除', undo);
                   } catch (err) {
                     toast(err.message, 'error');
                   }
@@ -429,7 +410,7 @@ export function renderAttendance(ctx) {
       el(
         'div',
         {},
-        el('h1', {}, 'Attendance'),
+        el('h1', {}, '考勤记录'),
         el('p', { class: 'subtitle' }, relativeDayLabel(date, today))
       ),
       el(
@@ -439,21 +420,21 @@ export function renderAttendance(ctx) {
           'button',
           { class: 'btn', onClick: () => ctx.navigate('reports') },
           icon('chart', 15),
-          'Reports'
+          '统计报表'
         ),
         el(
           'button',
           { class: 'btn', onClick: () => openExportDialog(ctx) },
           icon('download', 15),
-          'Export'
+          '导出'
         ),
         el(
           'button',
           {
             class: 'btn btn-icon',
-            'aria-label': 'Attendance settings',
-            title: `Lateness grace period: ${
-              state.settings.graceMinutes ? `${state.settings.graceMinutes} min` : 'none'
+            'aria-label': '考勤设置',
+            title: `迟到宽限期：${
+              state.settings.graceMinutes ? `${state.settings.graceMinutes} 分钟` : '无'
             }`,
             onClick: () => openGraceDialog(ctx),
           },
@@ -462,27 +443,21 @@ export function renderAttendance(ctx) {
         el(
           'div',
           { class: 'week-nav' },
-          // Stepping a day re-renders the view, which rebuilds these
-          // controls; the stable keys hand focus back to the equivalent
-          // one so a keyboard user is not dropped at the top of the page
-          // on every press (see render() in app.js).
           el(
             'button',
             {
               class: 'btn btn-icon',
-              'aria-label': 'Previous day',
+              'aria-label': '前一天',
               dataset: { focusKey: 'att:prev' },
               onClick: () => setDate(addDays(date, -1)),
             },
             icon('chevron-left', 16)
           ),
           el('input', {
-            // Sized in CSS (see .week-nav .date-nav), which also has to
-            // widen it where a touch device renders the value larger.
             class: 'input date-nav',
             type: 'date',
             value: date,
-            'aria-label': 'Date',
+            'aria-label': '日期',
             dataset: { focusKey: 'att:date' },
             onChange: (e) => e.target.value && setDate(e.target.value),
           }),
@@ -490,7 +465,7 @@ export function renderAttendance(ctx) {
             'button',
             {
               class: 'btn btn-icon',
-              'aria-label': 'Next day',
+              'aria-label': '后一天',
               dataset: { focusKey: 'att:next' },
               onClick: () => setDate(addDays(date, 1)),
             },
@@ -500,7 +475,7 @@ export function renderAttendance(ctx) {
             ? el(
                 'button',
                 { class: 'btn', dataset: { focusKey: 'att:today' }, onClick: () => setDate(today) },
-                'Today'
+                '今天'
               )
             : null
         )
@@ -510,23 +485,23 @@ export function renderAttendance(ctx) {
       'div',
       { class: 'stat-grid' },
       statCard({
-        label: 'On now',
+        label: '当前在岗',
         value: String(onNow.length),
         sub: onNow.length
           ? onNow
-              .map((s) => employeeById(s.assigneeId)?.name ?? 'Former employee')
+              .map((s) => employeeById(s.assigneeId)?.name ?? '已离职员工')
               .slice(0, 2)
-              .join(', ') + (onNow.length > 2 ? ` +${onNow.length - 2}` : '')
-          : 'Nobody clocked in',
+              .join('、') + (onNow.length > 2 ? ` 等 ${onNow.length} 人` : '')
+          : '暂无人员打卡',
         iconName: 'clock',
       }),
-      statCard({ label: 'Recorded this week', value: String(summary.total), iconName: 'clipboard' }),
-      statCard({ label: 'Present', value: String(summary.present), iconName: 'circle-check' }),
-      statCard({ label: 'Late', value: String(summary.late), iconName: 'clock' }),
+      statCard({ label: '本周已记录', value: String(summary.total), iconName: 'clipboard' }),
+      statCard({ label: '正常出勤', value: String(summary.present), iconName: 'circle-check' }),
+      statCard({ label: '迟到', value: String(summary.late), iconName: 'clock' }),
       statCard({
-        label: 'Show-up rate',
-        value: summary.rate === null ? 'N/A' : `${Math.round(summary.rate * 100)}%`,
-        sub: `${summary.absent} absent`,
+        label: '出勤率',
+        value: summary.rate === null ? '暂无' : `${Math.round(summary.rate * 100)}%`,
+        sub: `${summary.absent} 次缺勤`,
         iconName: 'users',
       })
     ),
@@ -536,8 +511,8 @@ export function renderAttendance(ctx) {
           { class: 'card' },
           emptyState({
             iconName: 'clipboard',
-            title: 'No assigned shifts this day',
-            message: 'Attendance is taken per assigned shift. Pick another day or add shifts to the schedule.',
+            title: '当天暂无已分配班次',
+            message: '考勤按已分配的班次进行记录。请选择其他日期或先在排班表中添加班次。',
           })
         )
       : el('div', { class: 'card row-list' }, dayShifts.map(row))

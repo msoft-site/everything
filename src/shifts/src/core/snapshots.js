@@ -25,16 +25,16 @@ const INDEX_FILE = 'index.json';
 
 /** Why a snapshot was taken, for the line the restore list shows. */
 export const SNAPSHOT_REASONS = {
-  daily: 'first change of the day',
-  manual: 'taken by hand',
-  import: 'before restoring a backup',
-  restore: 'before restoring a snapshot',
-  sample: 'before loading sample data',
-  wipe: 'before wiping sample data',
+  daily: '当日首次修改自动保存',
+  manual: '手动创建',
+  import: '恢复备份前自动保存',
+  restore: '恢复还原点前自动保存',
+  sample: '加载示例数据前自动保存',
+  wipe: '清空示例数据前自动保存',
 };
 
 export function describeReason(reason) {
-  return SNAPSHOT_REASONS[reason] ?? 'automatic';
+  return SNAPSHOT_REASONS[reason] ?? '自动保存';
 }
 
 /** A file name that sorts by time and carries its own reason. */
@@ -180,7 +180,7 @@ export function createSnapshotStore(
       try {
         data = JSON.parse(await fs.read(name));
       } catch {
-        throw new Error('That restore point could not be read.');
+        throw new Error('无法读取该还原点。');
       }
       const errors = validateBackup(data);
       if (errors.length > 0) throw new Error(errors[0]);
@@ -222,7 +222,7 @@ export function watchForDailySnapshot(store, snapshots, { today = isoToday, onli
 export function createPuterSnapshotFS(puterInstance) {
   const fs = () => {
     const p = puterInstance ?? globalThis.puter;
-    if (!p?.fs) throw new Error('Puter storage is not available.');
+    if (!p?.fs) throw new Error('Puter 存储不可用。');
     return p.fs;
   };
   /**
@@ -232,7 +232,7 @@ export function createPuterSnapshotFS(puterInstance) {
    */
   const path = (name) => {
     if (!/^[A-Za-z0-9._-]+$/.test(String(name)) || name === '.' || name === '..') {
-      throw new Error('Invalid snapshot name.');
+      throw new Error('无效的快照文件名。');
     }
     return `${SNAPSHOT_DIR}/${name}`;
   };
@@ -250,7 +250,7 @@ export function createPuterSnapshotFS(puterInstance) {
       const blob = await fs().read(path(name));
       if (typeof blob === 'string') return blob;
       if (blob && typeof blob.text === 'function') return blob.text();
-      throw new Error('Unreadable snapshot file.');
+      throw new Error('无法读取快照文件。');
     },
     async write(name, text) {
       await fs().write(path(name), text, { createMissingParents: true, overwrite: true });

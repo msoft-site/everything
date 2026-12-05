@@ -26,11 +26,11 @@ export const SWAP_STATUS = {
  * is embedded so history remains readable if the shift is later deleted.
  */
 export function createSwapRequest({ shift, toEmployeeId, reason = '', id, now }) {
-  if (!shift) throw new Error('A shift is required.');
-  if (!shift.assigneeId) throw new Error('Only assigned shifts can be swapped.');
-  if (!toEmployeeId) throw new Error('Choose an employee to take the shift.');
+  if (!shift) throw new Error('请选择班次。');
+  if (!shift.assigneeId) throw new Error('仅已分配的班次可以发起换班。');
+  if (!toEmployeeId) throw new Error('请选择接班员工。');
   if (toEmployeeId === shift.assigneeId) {
-    throw new Error('The shift is already assigned to that employee.');
+    throw new Error('该班次已分配给该员工。');
   }
   return {
     id,
@@ -64,13 +64,13 @@ export function evaluateSwap({
   const warnings = [];
   const conflicts = findConflicts(shift, shifts, toEmployeeId);
   if (conflicts.length > 0) {
-    warnings.push('The receiving employee already has an overlapping shift.');
+    warnings.push('接班员工在该时段已有重叠班次。');
   }
   const status = availabilityStatus(shift, availability?.[toEmployeeId]);
   if (status === AVAILABILITY.UNAVAILABLE) {
-    warnings.push('The receiving employee is marked unavailable at this time.');
+    warnings.push('接班员工在该时段标记为不可用。');
   } else if (status === AVAILABILITY.PARTIAL) {
-    warnings.push('The shift only partially fits the receiving employee’s availability.');
+    warnings.push('该班次仅部分符合接班员工的可用时间。');
   }
   const employee = employees?.find((e) => e.id === toEmployeeId);
   if (employee?.maxHours != null) {
@@ -79,29 +79,23 @@ export function evaluateSwap({
       weeklyMinutes(others, toEmployeeId, startOfWeek(shift.date)) + shiftNetMinutes(shift);
     if (projected > employee.maxHours * 60) {
       warnings.push(
-        `This puts ${employee.name} at ${formatHours(projected)} that week, over their ${employee.maxHours}h max.`
+        `接班后 ${employee.name} 该周工时将达 ${formatHours(projected)}，超过每周 ${employee.maxHours} 小时上限。`
       );
     }
   }
   if (rules) {
     const others = shifts.filter((s) => s.id !== shift.id);
     for (const violation of ruleViolations({ ...shift, assigneeId: toEmployeeId }, toEmployeeId, others, rules, {
-      name: employee?.name ?? 'The receiving employee',
+      name: employee?.name ?? '接班员工',
     })) {
       warnings.push(violation.message);
     }
   }
-  // A request outlives the day it was made for: nothing expires a pending
-  // one, so a shift can be worked and clocked before anybody reviews it.
-  // Approving reassigns the shift, and attendance is keyed by shift, so
-  // the record goes with it and the receiving employee's timesheet pays
-  // out somebody else's clock times. Same hazard evaluateMove warns
-  // about when a chip is dragged onto another row.
   if (attendance?.[shift.id]) {
     warnings.push(
-      `The attendance already recorded for this shift becomes ${
-        employee?.name ?? 'the receiving employee'
-      }’s.`
+      `该班次已有的考勤记录将归属给 ${
+        employee?.name ?? '接班员工'
+      }。`
     );
   }
   return { ok: warnings.length === 0, warnings };
@@ -110,10 +104,10 @@ export function evaluateSwap({
 /** Returns a resolved copy of the swap. Only pending swaps can be resolved. */
 export function resolveSwap(swap, status, now) {
   if (swap.status !== SWAP_STATUS.PENDING) {
-    throw new Error('This request has already been resolved.');
+    throw new Error('该换班申请已处理。');
   }
   if (![SWAP_STATUS.APPROVED, SWAP_STATUS.DECLINED, SWAP_STATUS.CANCELLED].includes(status)) {
-    throw new Error(`Invalid resolution: ${status}`);
+    throw new Error(`无效的处理结果：${status}`);
   }
   return { ...swap, status, resolvedAt: now ?? null };
 }
@@ -124,9 +118,9 @@ export function resolveSwap(swap, status, now) {
  */
 export function applySwap(swap, shifts) {
   const shift = shifts.find((s) => s.id === swap.shiftId);
-  if (!shift) throw new Error('The shift in this request no longer exists.');
+  if (!shift) throw new Error('该申请关联的班次已不存在。');
   if (shift.assigneeId !== swap.fromEmployeeId) {
-    throw new Error('The shift has been reassigned since this request was made.');
+    throw new Error('自提交申请以来，该班次已重新分配给其他人。');
   }
   return shifts.map((s) => (s.id === swap.shiftId ? { ...s, assigneeId: swap.toEmployeeId } : s));
 }

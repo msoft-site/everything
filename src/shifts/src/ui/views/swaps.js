@@ -14,7 +14,7 @@ export function renderSwaps(ctx) {
   // requests they were part of. "Former employee" is what the schedule,
   // the timesheet, and the reports call that person, and one word for it
   // beats three.
-  const nameOf = (employee) => employee?.name ?? 'Former employee';
+  const nameOf = (employee) => employee?.name ?? '已离职员工';
 
   const pending = pendingSwaps(state.swaps).sort((a, b) =>
     a.shiftSnapshot.date.localeCompare(b.shiftSnapshot.date)
@@ -39,18 +39,18 @@ export function renderSwaps(ctx) {
   const blocker =
     state.employees.filter((e) => e.active).length < 2
       ? {
-          message: 'A swap hands a shift from one person to another, so the team needs at least two people.',
-          label: 'Go to Team',
+          message: '换班需要把班次从一人转给另一人，因此团队至少需要两名成员。',
+          label: '前往团队',
           route: 'team',
         }
       : upcomingAssigned.length === 0
         ? {
-            message: 'A swap needs an upcoming shift that is already assigned to someone. Schedule one first.',
-            label: 'Go to Schedule',
+            message: '换班需要一个已分配给某人的未来班次，请先安排班次。',
+            label: '前往排班',
             route: 'schedule',
           }
         : upcomingAssigned.every((s) => pendingShiftIds.has(s.id))
-          ? { message: 'Every upcoming assigned shift already has a request waiting for review.' }
+          ? { message: '所有已分配的未来班次都已有待审核的申请。' }
           : null;
 
   async function act(action, successMessage) {
@@ -79,7 +79,7 @@ export function renderSwaps(ctx) {
           attendance: state.attendance,
           rules: state.settings.rules,
         })
-      : { ok: false, warnings: ['The shift in this request no longer exists.'] };
+      : { ok: false, warnings: ['此申请对应的班次已不存在。'] };
 
     return el(
       'div',
@@ -96,7 +96,7 @@ export function renderSwaps(ctx) {
       el(
         'div',
         { class: 'swap-shift' },
-        `${formatDate(snap.date)} · ${formatTimeRange(snap.start, snap.end)} · ${snap.role || 'No role'}`
+        `${formatDate(snap.date)} · ${formatTimeRange(snap.start, snap.end)} · ${snap.role || '无岗位'}`
       ),
       swap.reason ? el('div', { class: 'swap-reason' }, `“${swap.reason}”`) : null,
       evaluation.warnings.length
@@ -111,32 +111,32 @@ export function renderSwaps(ctx) {
       el(
         'div',
         { class: 'swap-foot' },
-        el('span', { class: 'swap-meta' }, 'Approving reassigns the shift.'),
+        el('span', { class: 'swap-meta' }, '批准后将重新分配该班次。'),
         el(
           'div',
           { class: 'item-actions' },
           el(
             'button',
-            { class: 'btn btn-sm', onClick: () => act(() => store.cancelSwap(swap.id), 'Request cancelled') },
-            'Cancel'
+            { class: 'btn btn-sm', onClick: () => act(() => store.cancelSwap(swap.id), '申请已取消') },
+            '取消申请'
           ),
           el(
             'button',
             {
               class: 'btn btn-sm btn-danger',
-              onClick: () => act(() => store.declineSwap(swap.id), 'Request declined'),
+              onClick: () => act(() => store.declineSwap(swap.id), '申请已拒绝'),
             },
-            'Decline'
+            '拒绝'
           ),
           el(
             'button',
             {
               class: 'btn btn-sm btn-primary',
               disabled: !shift,
-              onClick: () => act(() => store.approveSwap(swap.id), 'Swap approved and shift reassigned'),
+              onClick: () => act(() => store.approveSwap(swap.id), '已批准换班并重新分配班次'),
             },
             icon('check', 14),
-            'Approve'
+            '批准'
           )
         )
       )
@@ -158,7 +158,7 @@ export function renderSwaps(ctx) {
         el(
           'div',
           { class: 'item-sub tnum' },
-          `${formatDate(snap.date)} · ${formatTimeRange(snap.start, snap.end)} · ${snap.role || 'No role'}`
+          `${formatDate(snap.date)} · ${formatTimeRange(snap.start, snap.end)} · ${snap.role || '无岗位'}`
         )
       ),
       el('div', { class: 'item-actions' }, swapStatusBadge(swap.status))
@@ -174,8 +174,8 @@ export function renderSwaps(ctx) {
       el(
         'div',
         {},
-        el('h1', {}, 'Shift swaps'),
-        el('p', { class: 'subtitle' }, pending.length ? `${pending.length} awaiting review` : 'No pending requests')
+        el('h1', {}, '换班'),
+        el('p', { class: 'subtitle' }, pending.length ? `${pending.length} 个待审核` : '没有待处理的申请')
       ),
       el(
         'div',
@@ -192,7 +192,7 @@ export function renderSwaps(ctx) {
             onClick: () => openSwapEditor(ctx),
           },
           icon('plus', 16),
-          'New request'
+          '新建申请'
         )
       )
     ),
@@ -202,10 +202,10 @@ export function renderSwaps(ctx) {
           { class: 'card', style: { marginBottom: '20px' } },
           emptyState({
             iconName: 'arrow-left-right',
-            title: 'No pending requests',
+            title: '没有待处理的申请',
             message:
               blocker?.message ??
-              'When someone needs to give away a shift, create a request here and review it before the schedule changes.',
+              '有人需要转让班次时，请在此创建申请，审核通过后排班才会变更。',
             actions: blocker
               ? blocker.route
                 ? [
@@ -221,7 +221,7 @@ export function renderSwaps(ctx) {
                     'button',
                     { class: 'btn btn-primary', onClick: () => openSwapEditor(ctx) },
                     icon('plus', 16),
-                    'New request'
+                    '新建申请'
                   ),
                 ],
           })
@@ -235,7 +235,7 @@ export function renderSwaps(ctx) {
       ? el(
           'div',
           {},
-          el('h2', { class: 'section-title' }, 'History'),
+          el('h2', { class: 'section-title' }, '历史记录'),
           el('div', { class: 'card row-list' }, history.slice(0, 20).map(historyRow))
         )
       : null

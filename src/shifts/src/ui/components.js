@@ -66,16 +66,16 @@ export function badge(text, variant = '') {
  * imported record aren't in the palette, so they keep the raw value.
  */
 const COLOR_NAMES = {
-  '#6366f1': 'Indigo',
-  '#0ea5e9': 'Sky',
-  '#10b981': 'Emerald',
-  '#f59e0b': 'Amber',
-  '#ef4444': 'Red',
-  '#8b5cf6': 'Violet',
-  '#14b8a6': 'Teal',
-  '#f97316': 'Orange',
-  '#ec4899': 'Pink',
-  '#84cc16': 'Lime',
+  '#6366f1': '靛蓝',
+  '#0ea5e9': '天蓝',
+  '#10b981': '翠绿',
+  '#f59e0b': '琥珀',
+  '#ef4444': '红色',
+  '#8b5cf6': '紫罗兰',
+  '#14b8a6': '青色',
+  '#f97316': '橙色',
+  '#ec4899': '粉色',
+  '#84cc16': '草绿',
 };
 
 export function colorName(hex) {
@@ -114,7 +114,7 @@ export function colorSwatches(colors, selected, onPick, { ariaLabel, allowNone =
   }
 
   for (const value of values) {
-    const label = value ? colorName(value) : 'No color';
+    const label = value ? colorName(value) : '无颜色';
     const button = el('button', {
       type: 'button',
       class: `swatch${value ? '' : ' swatch-none'}`,
@@ -150,10 +150,10 @@ export function colorSwatches(colors, selected, onPick, { ariaLabel, allowNone =
 }
 
 const SWAP_BADGES = {
-  pending: ['Pending', 'warning'],
-  approved: ['Approved', 'success'],
-  declined: ['Declined', 'danger'],
-  cancelled: ['Cancelled', ''],
+  pending: ['待审批', 'warning'],
+  approved: ['已批准', 'success'],
+  declined: ['已拒绝', 'danger'],
+  cancelled: ['已取消', ''],
 };
 
 export function swapStatusBadge(status) {
@@ -162,13 +162,13 @@ export function swapStatusBadge(status) {
 }
 
 const ATTENDANCE_BADGES = {
-  present: ['Present', 'success'],
-  late: ['Late', 'warning'],
-  absent: ['Absent', 'danger'],
+  present: ['正常出勤', 'success'],
+  late: ['迟到', 'warning'],
+  absent: ['缺勤', 'danger'],
 };
 
 export function attendanceBadge(status) {
-  const [label, variant] = ATTENDANCE_BADGES[status] ?? ['Not recorded', ''];
+  const [label, variant] = ATTENDANCE_BADGES[status] ?? ['未记录', ''];
   return badge(label, variant);
 }
 
@@ -259,7 +259,7 @@ export function suggestionList(suggestions, onAssign) {
         el(
           'button',
           { class: 'btn btn-sm', type: 'button', onClick: (e) => onAssign(s, e.currentTarget) },
-          'Assign'
+          '分配'
         )
       )
     )

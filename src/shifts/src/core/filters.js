@@ -90,14 +90,14 @@ export function describeFilter(filter, state) {
   const parts = [];
   const roles = filter?.roles ?? [];
   if (roles.length === 1) parts.push(roles[0]);
-  else if (roles.length > 1) parts.push(`${roles.length} roles`);
+  else if (roles.length > 1) parts.push(`${roles.length} 个岗位`);
   const employees = filter?.employees ?? [];
   if (employees.length === 1) {
-    parts.push(state?.employees?.find((e) => e.id === employees[0])?.name ?? '1 person');
+    parts.push(state?.employees?.find((e) => e.id === employees[0])?.name ?? '1 名员工');
   } else if (employees.length > 1) {
-    parts.push(`${employees.length} people`);
+    parts.push(`${employees.length} 名员工`);
   }
-  if (filter?.openOnly) parts.push('open shifts only');
-  if (filter?.understaffedOnly) parts.push('understaffed days only');
+  if (filter?.openOnly) parts.push('仅空缺班次');
+  if (filter?.understaffedOnly) parts.push('仅人手不足日期');
   return parts.join(' · ');
 }

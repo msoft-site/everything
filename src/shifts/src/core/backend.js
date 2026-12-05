@@ -16,7 +16,7 @@ const NS = 'shifts.v1';
 export function createPuterBackend(puterInstance) {
   const kv = () => {
     const p = puterInstance ?? globalThis.puter;
-    if (!p?.kv) throw new Error('Storage engine is not available');
+    if (!p?.kv) throw new Error('存储引擎不可用');
     return p.kv;
   };
 

@@ -24,21 +24,21 @@ function authScreen({ puterAvailable }) {
       onClick: async (e) => {
         const button = e.currentTarget;
         button.disabled = true;
-        button.textContent = 'Loading local workspace…';
+        button.textContent = '正在加载本地工作区…';
         try {
           await puter.auth.signIn();
         } catch {
           // Only a rejected sign-in lands here; boot failures below get
           // the real error screen instead of a misleading "cancelled".
           button.disabled = false;
-          button.textContent = 'Sign in';
-          toast('Sign-in was cancelled.', 'error');
+          button.textContent = '登录';
+          toast('已取消登录。', 'error');
           return;
         }
         bootSignedIn().catch(showFatalError);
       },
     },
-    'Sign in'
+    '登录'
   );
 
   const feature = (iconName, text) =>
@@ -52,19 +52,19 @@ function authScreen({ puterAvailable }) {
       el(
         'div',
         { class: 'auth-card' },
-        el('img', { class: 'auth-logo', src: './icons/icon-192.png', width: 76, height: 76, alt: 'Shifts logo' }),
-        el('h1', {}, 'Shifts'),
+        el('img', { class: 'auth-logo', src: './icons/icon-192.png', width: 76, height: 76, alt: '排班管理图标' }),
+        el('h1', {}, '排班管理'),
         el(
           'p',
           { class: 'tagline' },
-          'Schedules, swaps, and attendance. Beautifully simple, on every device.'
+          '排班表、换班与考勤管理。简洁高效，跨设备随时掌控。'
         ),
         el(
           'div',
           { class: 'feature-list' },
-          feature('cloud', 'Your data lives in your own local storage, not on our servers'),
-          feature('calendar-check', 'Availability-aware scheduling that catches conflicts as you assign'),
-          feature('arrow-left-right', 'Shift swaps and attendance reviewed and resolved in one place')
+          feature('cloud', '数据保存在您的本地与个人云端存储，安全私密'),
+          feature('calendar-check', '结合员工可用时间智能排班，实时检测时间冲突'),
+          feature('arrow-left-right', '一站式处理换班申请与考勤打卡记录')
         ),
         signInButton,
         !puterAvailable
@@ -72,14 +72,14 @@ function authScreen({ puterAvailable }) {
               'div',
               { class: 'form-error', style: { marginTop: '10px' } },
               icon('circle-alert', 15),
-              'Storage engine could not be loaded. Check your connection and reload the page.'
+              '存储引擎加载失败，请检查网络连接后刷新页面。'
             )
           : null
       ),
       el(
         'p',
         { class: 'auth-footer' },
-        'Free • No ads • Powered by ',
+        '免费 • 无广告 • 技术支持 ',
         el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noreferrer' }, 'Puter')
       )
     )
@@ -89,7 +89,7 @@ function authScreen({ puterAvailable }) {
 async function bootSignedIn() {
   // Show the splash only when loading is actually slow; rendering it
   // unconditionally makes fast loads flash it for a frame or two.
-  const splashTimer = setTimeout(() => splashScreen('Loading your schedule…'), 250);
+  const splashTimer = setTimeout(() => splashScreen('正在加载排班数据…'), 250);
   const backend = createOfflineBackend(createPuterBackend(), offline, isNetworkError);
   // Restore points live as files in the user's own storage, and are
   // skipped rather than queued while offline (see core/snapshots.js).
@@ -127,11 +127,9 @@ async function bootSignedIn() {
       const pending = backend.pendingWrites();
       if (pending > 0) {
         const ok = await confirmDialog({
-          title: 'Discard unsynced changes?',
-          message: `${pending} change${pending === 1 ? '' : 's'} saved on this device ${
-            pending === 1 ? 'hasn’t' : 'haven’t'
-          } reached your cloud yet. Signing out deletes ${pending === 1 ? 'it' : 'them'} permanently.`,
-          confirmLabel: 'Sign out anyway',
+          title: '放弃未同步的更改？',
+          message: `此设备上仍有 ${pending} 项更改尚未同步到云端。退出登录将永久删除这些未同步的数据。`,
+          confirmLabel: '仍然退出',
           danger: true,
         });
         if (!ok) return;
@@ -156,7 +154,7 @@ function setupOfflineIndicators(backend) {
         'div',
         { class: 'offline-banner' },
         icon('wifi-off', 14),
-        'Offline. Changes save here and sync when you’re back.'
+        '当前处于离线状态。更改将保存在本地，恢复网络后自动同步。'
       );
       document.body.append(banner);
     } else if (navigator.onLine && banner) {
@@ -174,7 +172,7 @@ function setupOfflineIndicators(backend) {
     syncing = true;
     try {
       const flushed = await backend.flushPending();
-      if (flushed > 0) toast(`Back online. ${flushed} change${flushed === 1 ? '' : 's'} synced.`);
+      if (flushed > 0) toast(`已恢复网络连接，已同步 ${flushed} 项更改。`);
     } catch (err) {
       console.error(err); // still offline or a real error: the queue is kept
     } finally {
@@ -217,8 +215,8 @@ function splashScreen(message) {
       el(
         'div',
         { class: 'auth-card' },
-        el('img', { class: 'auth-logo', src: './icons/icon-192.png', width: 76, height: 76, alt: 'Shifts logo' }),
-        el('h1', {}, 'Shifts'),
+        el('img', { class: 'auth-logo', src: './icons/icon-192.png', width: 76, height: 76, alt: '排班管理图标' }),
+        el('h1', {}, '排班管理'),
         el('p', { class: 'tagline' }, message)
       )
     )
@@ -294,9 +292,9 @@ function showFatalError(err) {
       el(
         'div',
         { class: 'card auth-card' },
-        el('h1', {}, 'Something went wrong'),
-        el('p', { class: 'tagline' }, err?.message ?? 'Unknown error'),
-        el('button', { class: 'btn btn-primary', onClick: () => location.reload() }, 'Reload')
+        el('h1', {}, '出现了一些问题'),
+        el('p', { class: 'tagline' }, err?.message ?? '未知错误'),
+        el('button', { class: 'btn btn-primary', onClick: () => location.reload() }, '重新加载')
       )
     )
   );

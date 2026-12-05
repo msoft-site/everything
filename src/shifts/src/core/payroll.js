@@ -114,7 +114,7 @@ export function laborCost(shifts, employees, dates, { thresholdHours = null, mul
     }
 
     add('byDay', shift.date, net, money);
-    add('byRole', String(shift.role ?? '').trim() || 'No role', net, money);
+    add('byRole', String(shift.role ?? '').trim() || '无岗位', net, money);
     add('byEmployee', shift.assigneeId, net, money);
   }
 

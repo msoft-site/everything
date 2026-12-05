@@ -6,32 +6,32 @@ import { shiftBreakMinutes, shiftNetMinutes } from './scheduling.js';
 import { lateMinutes, workedMinutes, ATTENDANCE_STATUS } from './attendance.js';
 
 const ROW_HEADERS = [
-  'Date',
-  'Employee',
-  'Role',
-  'Scheduled start',
-  'Scheduled end',
-  'Break minutes',
-  'Scheduled hours',
-  'Status',
-  'Clock in',
-  'Clock out',
-  'Worked hours',
-  'Minutes late',
-  'Hourly rate',
-  'Pay',
+  '日期',
+  '员工',
+  '岗位',
+  '排班开始',
+  '排班结束',
+  '休息分钟',
+  '排班工时',
+  '考勤状态',
+  '上班打卡',
+  '下班打卡',
+  '实际工时',
+  '迟到分钟',
+  '时薪',
+  '薪资',
 ];
 
 const SUMMARY_HEADERS = [
-  'Employee',
-  'Shifts',
-  'Scheduled hours',
-  'Worked hours',
-  'Present',
-  'Late',
-  'Absent',
-  'Not recorded',
-  'Pay',
+  '员工',
+  '班次数',
+  '排班工时',
+  '实际工时',
+  '正常出勤',
+  '迟到',
+  '缺勤',
+  '未记录',
+  '薪资',
 ];
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -61,13 +61,13 @@ export function timesheetRows(state, fromISO, toISO) {
       return {
         date: shift.date,
         employeeId: shift.assigneeId,
-        employee: employee?.name ?? 'Former employee',
+        employee: employee?.name ?? '已离职员工',
         role: shift.role,
         start: shift.start,
         end: shift.end,
         breakMinutes: breakMins,
         scheduledHours: round2(shiftNetMinutes(shift) / 60),
-        status: record?.status ?? 'not recorded',
+        status: record?.status ?? '未记录',
         clockIn: (!absent && record?.clockIn) || '',
         clockOut: (!absent && record?.clockOut) || '',
         workedHours: worked === null ? '' : round2(worked / 60),
@@ -137,6 +137,12 @@ export function toCSV(headers, rows) {
   return [headers, ...rows].map((row) => row.map(csvField).join(',')).join('\r\n');
 }
 
+const STATUS_LABELS = {
+  present: '正常出勤',
+  late: '迟到',
+  absent: '缺勤',
+};
+
 /** The complete export: detail table, blank line, per-employee summary. */
 export function timesheetCSV(state, fromISO, toISO) {
   const rows = timesheetRows(state, fromISO, toISO);
@@ -150,7 +156,7 @@ export function timesheetCSV(state, fromISO, toISO) {
       r.end,
       r.breakMinutes,
       r.scheduledHours,
-      r.status,
+      STATUS_LABELS[r.status] ?? '未记录',
       r.clockIn,
       r.clockOut,
       r.workedHours,

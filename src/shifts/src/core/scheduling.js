@@ -52,19 +52,19 @@ export function timeOffOn(availability, iso) {
 /** Returns a list of human-readable problems; empty means the shift is valid. */
 export function validateShift(shift) {
   const errors = [];
-  if (!isValidDate(shift.date ?? '')) errors.push('A valid date is required.');
-  if (!isValidTime(shift.start ?? '')) errors.push('A valid start time is required.');
-  if (!isValidTime(shift.end ?? '')) errors.push('A valid end time is required.');
+  if (!isValidDate(shift.date ?? '')) errors.push('请输入有效的日期。');
+  if (!isValidTime(shift.start ?? '')) errors.push('请输入有效的开始时间。');
+  if (!isValidTime(shift.end ?? '')) errors.push('请输入有效的结束时间。');
   if (errors.length === 0 && durationMinutes(shift.start, shift.end) === null) {
-    errors.push('End time must differ from start time.');
+    errors.push('结束时间不能与开始时间相同。');
   }
-  if (!shift.role || !String(shift.role).trim()) errors.push('A role or label is required.');
+  if (!shift.role || !String(shift.role).trim()) errors.push('请输入岗位或班次标签。');
   if (shift.breakMinutes !== undefined && shift.breakMinutes !== null && shift.breakMinutes !== '') {
     const brk = Number(shift.breakMinutes);
     if (!Number.isFinite(brk) || brk < 0) {
-      errors.push('The unpaid break must be zero or more minutes.');
+      errors.push('无薪休息时间不能为负数。');
     } else if (errors.length === 0 && brk >= durationMinutes(shift.start, shift.end)) {
-      errors.push('The unpaid break must be shorter than the shift itself.');
+      errors.push('无薪休息时间必须短于班次总时长。');
     }
   }
   return errors;
@@ -203,23 +203,17 @@ export function evaluateMove(
   const employee = to ? (employees.find((e) => e.id === to) ?? null) : null;
 
   if (!isValidDate(date ?? '')) {
-    return { changed, blocked: 'That is not a valid date.', warnings };
+    return { changed, blocked: '日期格式无效。', warnings };
   }
-  // Where the shift already sits is not a proposal, so there is nothing
-  // to refuse yet. Checked before the assignee below: a shift still held
-  // by somebody archived or deleted opens the Move dialog at its own
-  // spot, and reporting that person as the reason the move is blocked
-  // before any move was asked for reads as an error in the record. The
-  // same block still lands the moment the day is changed on them.
   if (!changed) return { changed, blocked: null, warnings };
   if (to && !employee) {
-    return { changed, blocked: 'That person is no longer on the team.', warnings };
+    return { changed, blocked: '该员工已不在团队中。', warnings };
   }
   if (employee && !employee.active) {
-    return { changed, blocked: `${employee.name} is archived.`, warnings };
+    return { changed, blocked: `${employee.name} 已归档。`, warnings };
   }
   if (employee && findConflicts(target, shifts, to).length > 0) {
-    return { changed, blocked: `${employee.name} already has an overlapping shift then.`, warnings };
+    return { changed, blocked: `${employee.name} 在该时段已有重叠班次。`, warnings };
   }
 
   if (employee) {
@@ -228,13 +222,13 @@ export function evaluateMove(
       timeOffOn(record, date) ??
       (isOvernight(shift.start, shift.end) ? timeOffOn(record, addDays(date, 1)) : null);
     if (timeOff) {
-      warnings.push(`${employee.name} has time off then${timeOff.note ? ` (${timeOff.note})` : ''}.`);
+      warnings.push(`${employee.name} 在该日期正在请假${timeOff.note ? `（${timeOff.note}）` : ''}。`);
     } else {
       const status = availabilityStatus(target, record);
       if (status === AVAILABILITY.UNAVAILABLE) {
-        warnings.push(`${employee.name} is marked unavailable at this time.`);
+        warnings.push(`${employee.name} 在该时段标记为不可用。`);
       } else if (status === AVAILABILITY.PARTIAL) {
-        warnings.push(`This only partially fits ${employee.name}’s availability.`);
+        warnings.push(`该班次仅部分符合 ${employee.name} 的可用时间。`);
       }
     }
     if (employee.maxHours != null) {
@@ -243,23 +237,18 @@ export function evaluateMove(
         weeklyMinutes(others, to, startOfWeek(date)) + shiftNetMinutes(target);
       if (projected > employee.maxHours * 60) {
         warnings.push(
-          `This puts ${employee.name} at ${formatHours(projected)} that week, over their ${employee.maxHours}h max.`
+          `调整后 ${employee.name} 该周工时将达 ${formatHours(projected)}，超过每周 ${employee.maxHours} 小时上限。`
         );
       }
     }
   }
-  // Attendance is keyed by shift, so it travels with a moved shift: onto
-  // a day nobody worked, and onto whoever the shift lands on, whose
-  // timesheet then pays out somebody else's clock times and carries
-  // their lateness. A copy leaves the record behind on the original,
-  // which is right.
   if (!copy && attendance[shift.id]) {
     warnings.push(
       to === from
-        ? 'Attendance was already recorded for this shift.'
+        ? '该班次已有考勤记录。'
         : employee
-          ? `The attendance already recorded for this shift becomes ${employee.name}’s.`
-          : 'Unassigning takes the attendance already recorded for this shift off the timesheet.'
+          ? `该班次已有的考勤记录将归属给 ${employee.name}。`
+          : '取消分配后，该班次已有的考勤记录将从工时表中移除。'
     );
   }
   return { changed, blocked: null, warnings };
@@ -307,9 +296,9 @@ export function suggestAssignees(shift, { employees, shifts, availability, rules
       ? ruleViolations(shift, employee.id, others, rules, { name: employee.name })
       : [];
 
-    const reasons = [status === AVAILABILITY.AVAILABLE ? 'Available' : 'Partially available'];
-    if (deficitMinutes > 0) reasons.push(`${formatHours(deficitMinutes)} below target`);
-    if (roleMatch) reasons.push('Role matches');
+    const reasons = [status === AVAILABILITY.AVAILABLE ? '时间完全匹配' : '时间部分匹配'];
+    if (deficitMinutes > 0) reasons.push(`距目标工时差 ${formatHours(deficitMinutes)}`);
+    if (roleMatch) reasons.push('岗位匹配');
     for (const violation of ruleWarnings) reasons.push(violation.short);
 
     candidates.push({

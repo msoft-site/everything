@@ -32,9 +32,9 @@ export function roleField(store, initialValue, { allowEmpty = false } = {}) {
   const known = roles.some((r) => r.name.toLowerCase() === current.toLowerCase());
 
   const select = el('select', { class: 'select', id: uid('fld') });
-  if (allowEmpty) select.appendChild(el('option', { value: '' }, 'No role'));
+  if (allowEmpty) select.appendChild(el('option', { value: '' }, '无岗位'));
   else if (!current && roles.length > 0) {
-    select.appendChild(el('option', { value: '', selected: true }, 'Choose a role…'));
+    select.appendChild(el('option', { value: '', selected: true }, '请选择岗位…'));
   }
   if (current && !known) select.appendChild(el('option', { value: current, selected: true }, current));
   for (const role of roles) {
@@ -46,14 +46,14 @@ export function roleField(store, initialValue, { allowEmpty = false } = {}) {
       )
     );
   }
-  select.appendChild(el('option', { value: NEW_ROLE }, '+ New role…'));
+  select.appendChild(el('option', { value: NEW_ROLE }, '+ 新建岗位…'));
   if (!allowEmpty && !current && roles.length === 0) select.value = NEW_ROLE;
 
   const input = el('input', {
     class: 'input',
     type: 'text',
-    placeholder: 'New role name',
-    'aria-label': 'New role name',
+    placeholder: '新岗位名称',
+    'aria-label': '新岗位名称',
   });
   const wrap = el('div', { class: 'role-field' }, select, input);
 
@@ -87,27 +87,27 @@ export function openRolesEditor(ctx) {
     const people = state.employees.filter((e) => matches(e.role)).length;
     const reqs = (state.settings.coverage ?? []).filter((c) => matches(c.role)).length;
     const parts = [];
-    if (shifts) parts.push(`${shifts} shift${shifts === 1 ? '' : 's'}`);
-    if (people) parts.push(`${people} ${people === 1 ? 'person' : 'people'}`);
-    if (reqs) parts.push(`${reqs} requirement${reqs === 1 ? '' : 's'}`);
-    return parts.length ? parts.join(' · ') : 'Not used yet';
+    if (shifts) parts.push(`${shifts} 个班次`);
+    if (people) parts.push(`${people} 名员工`);
+    if (reqs) parts.push(`${reqs} 条人手需求`);
+    return parts.length ? parts.join(' · ') : '暂未使用';
   }
 
   function confirmDelete(role) {
     const used = usage(role.name);
     const inner = openModal({
-      title: `Delete “${role.name}”?`,
+      title: `删除“${role.name}”？`,
       content: el(
         'p',
         { style: { color: 'var(--text-2)', fontSize: '13.5px' } },
-        used === 'Not used yet'
-          ? 'This role is not used by any records.'
-          : `It is used by ${used}. Keeping labels leaves every record readable as plain text; clearing removes the label from shifts and people and deletes matching coverage requirements.`
+        used === '暂未使用'
+          ? '该岗位尚未被任何记录使用。'
+          : `当前正被 ${used} 使用。保留标签可使原有记录继续显示该名称；彻底清除则会从班次和员工中移除该标签，并删除匹配的人手需求。`
       ),
       footer: [
         el('span', { class: 'grow' }),
-        el('button', { class: 'btn', onClick: () => inner.close() }, 'Cancel'),
-        used === 'Not used yet'
+        el('button', { class: 'btn', onClick: () => inner.close() }, '取消'),
+        used === '暂未使用'
           ? null
           : el(
               'button',
@@ -116,7 +116,7 @@ export function openRolesEditor(ctx) {
                 onClick: async () => {
                   try {
                     await store.deleteRole(role.id, { clearRecords: true });
-                    toast(`Role deleted and cleared from records`);
+                    toast('岗位已删除，并已从所有记录中清除');
                     inner.close();
                     renderList();
                   } catch (err) {
@@ -124,23 +124,16 @@ export function openRolesEditor(ctx) {
                   }
                 },
               },
-              'Clear everywhere'
+              '彻底清除'
             ),
         el(
           'button',
           {
-            // Two buttons when the role is in use, and this is the milder
-            // of them: it deletes the role but leaves every label behind
-            // as plain text, so it reads as the recommended way out. On a
-            // role nothing uses it is the only action, and a plain delete
-            // painted in the accent color was the one confirmation in the
-            // app asking for a deletion in the color of "yes, safe".
-            class: used === 'Not used yet' ? 'btn btn-danger' : 'btn btn-primary',
+            class: used === '暂未使用' ? 'btn btn-danger' : 'btn btn-primary',
             onClick: async () => {
               try {
                 await store.deleteRole(role.id);
-                // Nothing carried the label, so there is none to keep.
-                toast(used === 'Not used yet' ? 'Role deleted' : 'Role deleted, labels kept');
+                toast(used === '暂未使用' ? '岗位已删除' : '岗位已删除，已保留原标签');
                 inner.close();
                 renderList();
               } catch (err) {
@@ -148,7 +141,7 @@ export function openRolesEditor(ctx) {
               }
             },
           },
-          used === 'Not used yet' ? 'Delete role' : 'Keep labels'
+          used === '暂未使用' ? '删除岗位' : '保留标签'
         ),
       ],
     });
@@ -160,20 +153,20 @@ export function openRolesEditor(ctx) {
     const errorBox = el('div', { style: { display: 'contents' } });
 
     body.replaceChildren(
-      field('Role name', nameInput),
+      field('岗位名称', nameInput),
       el(
         'div',
         { class: 'field' },
-        el('label', {}, 'Color'),
+        el('label', {}, '颜色'),
         colorSwatches(EMPLOYEE_COLORS, color, (c) => (color = c), {
-          ariaLabel: 'Role color',
+          ariaLabel: '岗位颜色',
           allowNone: true,
         })
       ),
       el(
         'p',
         { class: 'export-preview' },
-        `Renaming updates ${usage(role.name).toLowerCase() === 'not used yet' ? 'nothing yet' : usage(role.name)} in one go.`
+        `重命名将同步更新 ${usage(role.name) === '暂未使用' ? '（当前暂无关联记录）' : usage(role.name)}。`
       ),
       errorBox,
       el(
@@ -183,14 +176,14 @@ export function openRolesEditor(ctx) {
           'button',
           {
             class: 'btn btn-danger btn-icon',
-            'aria-label': `Delete ${role.name}`,
-            title: 'Delete role',
+            'aria-label': `删除 ${role.name}`,
+            title: '删除岗位',
             onClick: () => confirmDelete(role),
           },
           icon('trash', 15)
         ),
         el('span', { class: 'grow' }),
-        el('button', { class: 'btn', onClick: renderList }, 'Cancel'),
+        el('button', { class: 'btn', onClick: renderList }, '取消'),
         el(
           'button',
           {
@@ -201,7 +194,7 @@ export function openRolesEditor(ctx) {
               button.disabled = true;
               try {
                 await store.updateRole(role.id, { name: nameInput.value, color });
-                toast('Role updated');
+                toast('岗位已更新');
                 renderList();
               } catch (err) {
                 button.disabled = false;
@@ -209,7 +202,7 @@ export function openRolesEditor(ctx) {
               }
             },
           },
-          'Save role'
+          '保存岗位'
         )
       )
     );
@@ -218,7 +211,7 @@ export function openRolesEditor(ctx) {
 
   function renderList() {
     const roles = store.state.settings.roles ?? [];
-    const nameInput = el('input', { class: 'input', type: 'text', placeholder: 'e.g. Barista, Opening' });
+    const nameInput = el('input', { class: 'input', type: 'text', placeholder: '例如：咖啡师、早班开店' });
     let color = null;
     const errorBox = el('div', { style: { display: 'contents' } });
 
@@ -227,7 +220,7 @@ export function openRolesEditor(ctx) {
         ? el(
             'p',
             { class: 'coverage-empty' },
-            'No roles yet. Roles keep labels consistent everywhere: shifts, people, and coverage requirements pick from this list.'
+            '暂无岗位。统一管理岗位可确保班次、员工档案和人手需求使用一致的标签。'
           )
         : el(
             'div',
@@ -235,7 +228,7 @@ export function openRolesEditor(ctx) {
             roles.map((role) =>
               el(
                 'div',
-                { ...buttonize(() => renderEdit(role)), class: 'item-row is-clickable', 'aria-label': `Edit role ${role.name}` },
+                { ...buttonize(() => renderEdit(role)), class: 'item-row is-clickable', 'aria-label': `编辑岗位 ${role.name}` },
                 el('span', {
                   class: `role-dot${role.color ? '' : ' is-none'}`,
                   style: role.color ? { '--emp': role.color } : {},
@@ -250,14 +243,14 @@ export function openRolesEditor(ctx) {
               )
             )
           ),
-      el('h3', { class: 'coverage-add-title' }, 'Add role'),
-      field('Name', nameInput),
+      el('h3', { class: 'coverage-add-title' }, '添加岗位'),
+      field('名称', nameInput),
       el(
         'div',
         { class: 'field' },
-        el('label', {}, 'Color'),
+        el('label', {}, '颜色'),
         colorSwatches(EMPLOYEE_COLORS, null, (c) => (color = c), {
-          ariaLabel: 'Role color',
+          ariaLabel: '岗位颜色',
           allowNone: true,
         })
       ),
@@ -272,7 +265,7 @@ export function openRolesEditor(ctx) {
             button.disabled = true;
             try {
               await store.addRole({ name: nameInput.value, color });
-              toast('Role added');
+              toast('岗位已添加');
               renderList();
             } catch (err) {
               button.disabled = false;
@@ -280,11 +273,11 @@ export function openRolesEditor(ctx) {
             }
           },
         },
-        'Add role'
+        '添加岗位'
       )
     );
   }
 
   renderList();
-  openModal({ title: 'Roles', content: body });
+  openModal({ title: '岗位管理', content: body });
 }

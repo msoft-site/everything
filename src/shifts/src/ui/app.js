@@ -17,13 +17,13 @@ import { openShiftEditor } from './editors.js';
 import { openDataDialog } from './data.js';
 
 const VIEWS = {
-  dashboard: { title: 'Home', icon: 'dashboard', render: renderDashboard },
-  schedule: { title: 'Schedule', icon: 'calendar', render: renderSchedule },
-  team: { title: 'Team', icon: 'users', render: renderEmployees },
-  availability: { title: 'Availability', icon: 'clock', render: renderAvailability },
-  swaps: { title: 'Swaps', icon: 'arrow-left-right', render: renderSwaps },
-  attendance: { title: 'Attendance', icon: 'clipboard', render: renderAttendance },
-  reports: { title: 'Reports', icon: 'chart', render: renderReports },
+  dashboard: { title: '概览', icon: 'dashboard', render: renderDashboard },
+  schedule: { title: '排班表', icon: 'calendar', render: renderSchedule },
+  team: { title: '团队', icon: 'users', render: renderEmployees },
+  availability: { title: '可用时间', icon: 'clock', render: renderAvailability },
+  swaps: { title: '换班审批', icon: 'arrow-left-right', render: renderSwaps },
+  attendance: { title: '考勤记录', icon: 'clipboard', render: renderAttendance },
+  reports: { title: '统计报表', icon: 'chart', render: renderReports },
 };
 
 const SIDEBAR_ORDER = ['dashboard', 'schedule', 'team', 'availability', 'swaps', 'attendance', 'reports'];
@@ -33,9 +33,9 @@ const TABBAR_ORDER = ['dashboard', 'schedule', 'team', 'swaps', 'attendance'];
 
 const THEME_KEY = 'shifts.theme';
 const THEMES = [
-  { value: 'light', label: 'Light', icon: 'sun' },
-  { value: 'dark', label: 'Dark', icon: 'moon' },
-  { value: 'system', label: 'System', icon: 'monitor' },
+  { value: 'light', label: '浅色', icon: 'sun' },
+  { value: 'dark', label: '深色', icon: 'moon' },
+  { value: 'system', label: '跟随系统', icon: 'monitor' },
 ];
 
 /**
@@ -110,8 +110,8 @@ const themeMeta = (value) =>
 function syncThemeButton(button) {
   const { icon: iconName, label } = themeMeta(getTheme());
   button.replaceChildren(icon(iconName, 17));
-  button.setAttribute('aria-label', `Theme: ${label}`);
-  button.title = `Theme: ${label}`;
+  button.setAttribute('aria-label', `主题：${label}`);
+  button.title = `主题：${label}`;
 }
 
 /** Close function of the open theme menu, so its button acts as a toggle. */
@@ -318,17 +318,17 @@ export function startApp({ store, user, snapshots, onSignOut }) {
         'div',
         { class: 'brand' },
         el('img', { class: 'brand-logo', src: './icons/icon-192.png', width: 30, height: 30, alt: '' }),
-        el('div', { class: 'brand-name' }, 'Shifts')
+        el('div', { class: 'brand-name' }, '排班管理')
       ),
-      el('nav', { class: 'nav', 'aria-label': 'Main' }, SIDEBAR_ORDER.map((name) => navButton(name, 'nav-item'))),
+      el('nav', { class: 'nav', 'aria-label': '主导航' }, SIDEBAR_ORDER.map((name) => navButton(name, 'nav-item'))),
       el(
         'div',
         { class: 'sidebar-footer' },
         el(
           'button',
-          { class: 'nav-item', title: 'Backup & restore', onClick: () => openDataDialog(ctx) },
+          { class: 'nav-item', title: '备份与恢复', onClick: () => openDataDialog(ctx) },
           icon('database', 17),
-          el('span', {}, 'Backup & restore')
+          el('span', {}, '备份与恢复')
         ),
         el(
           'div',
@@ -337,22 +337,22 @@ export function startApp({ store, user, snapshots, onSignOut }) {
           el(
             'div',
             { class: 'user-info' },
-            el('div', { class: 'name' }, user?.username ?? 'Account'),
-            el('div', { class: 'meta' }, 'Signed in')
+            el('div', { class: 'name' }, user?.username ?? '账号'),
+            el('div', { class: 'meta' }, '已登录')
           ),
           themeButton(),
           el(
             'button',
             {
               class: 'btn btn-ghost btn-icon',
-              'aria-label': 'Sign out',
-              title: 'Sign out',
+              'aria-label': '退出登录',
+              title: '退出登录',
               onClick: onSignOut,
             },
             icon('log-out', 16)
           )
         ),
-        el('div', { class: 'powered' }, 'Powered by ', el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noreferrer' }, 'Puter'))
+        el('div', { class: 'powered' }, '技术支持 ', el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noreferrer' }, 'Puter'))
       )
     );
   }
@@ -362,17 +362,17 @@ export function startApp({ store, user, snapshots, onSignOut }) {
       'header',
       { class: 'mobile-topbar' },
       el('img', { class: 'brand-logo', src: './icons/icon-192.png', width: 28, height: 28, alt: '' }),
-      el('div', { class: 'brand-name' }, 'Shifts'),
+      el('div', { class: 'brand-name' }, '排班管理'),
       el('span', { class: 'spacer' }),
       el(
         'button',
-        { class: 'btn btn-ghost btn-icon', 'aria-label': 'Backup & restore', onClick: () => openDataDialog(ctx) },
+        { class: 'btn btn-ghost btn-icon', 'aria-label': '备份与恢复', onClick: () => openDataDialog(ctx) },
         icon('database', 16)
       ),
       themeButton(),
       el(
         'button',
-        { class: 'btn btn-ghost btn-icon', 'aria-label': 'Sign out', onClick: onSignOut },
+        { class: 'btn btn-ghost btn-icon', 'aria-label': '退出登录', onClick: onSignOut },
         icon('log-out', 16)
       )
     );
@@ -381,7 +381,7 @@ export function startApp({ store, user, snapshots, onSignOut }) {
   function tabbar() {
     return el(
       'nav',
-      { class: 'tabbar', 'aria-label': 'Main' },
+      { class: 'tabbar', 'aria-label': '主导航' },
       el('div', { class: 'tabbar-inner' }, TABBAR_ORDER.map((name) => navButton(name, 'tab-item')))
     );
   }
@@ -397,16 +397,16 @@ export function startApp({ store, user, snapshots, onSignOut }) {
         'div',
         { class: 'sample-banner' },
         icon('sparkles', 14),
-        el('span', { class: 'grow' }, 'Sample data. Explore freely, nothing here is yours.'),
+        el('span', { class: 'grow' }, '当前为示例数据，您可以自由体验。'),
         el(
           'button',
           {
             class: 'btn btn-sm',
             onClick: async () => {
               const ok = await confirmDialog({
-                title: 'Start fresh?',
-                message: 'All sample data is removed so you can set up your own team from scratch.',
-                confirmLabel: 'Wipe sample data',
+                title: '重新开始？',
+                message: '将清空所有示例数据，以便您从头创建自己的团队。',
+                confirmLabel: '清空示例数据',
                 danger: true,
               });
               if (!ok) return;
@@ -414,13 +414,13 @@ export function startApp({ store, user, snapshots, onSignOut }) {
                 await store.wipeSampleData();
               } catch (err) {
                 console.error(err);
-                toast('Couldn’t wipe the sample data. Check your connection.', 'error');
+                toast('无法清空示例数据，请检查网络连接。', 'error');
                 return;
               }
               openOnboarding(store);
             },
           },
-          'Start fresh'
+          '清空并重新开始'
         )
       )
     );
@@ -451,7 +451,7 @@ export function startApp({ store, user, snapshots, onSignOut }) {
       'button',
       {
         class: 'fab',
-        'aria-label': 'New shift',
+        'aria-label': '新建班次',
         onClick: () => openShiftEditor(ctx, { defaults: newShiftDefaults() }),
       },
       icon('plus', 22)
@@ -510,7 +510,7 @@ export function startApp({ store, user, snapshots, onSignOut }) {
         }
       }
     }
-    document.title = `${ui.pageTitle ?? VIEWS[route.name].title} · Shifts`;
+    document.title = `${ui.pageTitle ?? VIEWS[route.name].title} · 排班管理`;
   }
 
   store.subscribe(render);

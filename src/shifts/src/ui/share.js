@@ -70,7 +70,7 @@ export function openShareDialog(ctx, weekStart) {
         'div',
         { class: 'form-note' },
         icon('filter', 15),
-        'The schedule is filtered, so the published page shows the same narrowed week and says so at the top. Clear the filter first to publish everyone.'
+        '排班表当前已启用筛选，因此发布的页面将仅显示筛选后的内容并在顶部注明。如需发布全员排班，请先清除筛选。'
       )
     : null;
 
@@ -80,41 +80,43 @@ export function openShareDialog(ctx, weekStart) {
 
     if (!puterAvailable) {
       body.replaceChildren(
-        el('div', { class: 'form-error' }, icon('circle-alert', 15), 'Sharing needs a signed-in local session.')
+        el('div', { class: 'form-error' }, icon('circle-alert', 15), '分享功能需要已登录的本地会话。')
       );
       return;
     }
 
     if (!site?.subdomain) {
       body.replaceChildren(
-        el(
-          'p',
-          { class: 'share-copy' },
-          `Publishing creates a read-only page with the schedule for ${weekLabel}. Anyone with the link can view it; names and roles are included, attendance is not.`
-        ),
-        filterNote,
-        el(
-          'button',
-          {
-            class: 'btn btn-primary btn-block',
-            onClick: async (e) => {
-              const button = e.currentTarget;
-              button.disabled = true;
-              button.textContent = 'Publishing…';
-              try {
-                await publish(store, weekStart, filter);
-                toast('Schedule published');
-                render();
-              } catch (err) {
-                console.error(err);
-                button.disabled = false;
-                button.textContent = 'Publish public link';
-                toast('Couldn’t publish. Check your connection.', 'error');
-              }
+        ...[
+          el(
+            'p',
+            { class: 'share-copy' },
+            `发布后将生成一个包含 ${weekLabel} 排班表的只读页面。任何拥有该链接的人均可查看；页面仅包含姓名与岗位，不包含考勤数据。`
+          ),
+          filterNote,
+          el(
+            'button',
+            {
+              class: 'btn btn-primary btn-block',
+              onClick: async (e) => {
+                const button = e.currentTarget;
+                button.disabled = true;
+                button.textContent = '正在发布…';
+                try {
+                  await publish(store, weekStart, filter);
+                  toast('排班表已发布');
+                  render();
+                } catch (err) {
+                  console.error(err);
+                  button.disabled = false;
+                  button.textContent = '发布公开链接';
+                  toast('发布失败，请检查网络连接。', 'error');
+                }
+              },
             },
-          },
-          'Publish public link'
-        )
+            '发布公开链接'
+          ),
+        ].filter(Boolean)
       );
       return;
     }
@@ -124,99 +126,98 @@ export function openShareDialog(ctx, weekStart) {
       class: 'input',
       type: 'text',
       readonly: true,
-      'aria-label': 'Public link to the published schedule',
+      'aria-label': '已发布排班表的公开链接',
       value: url,
     });
     body.replaceChildren(
-      el('p', { class: 'share-copy' }, 'Anyone with this link sees the last published week.'),
-      filterNote,
-      el(
-        'div',
-        { class: 'share-link-row' },
-        linkInput,
+      ...[
+        el('p', { class: 'share-copy' }, '任何拥有此链接的人都可查看最近一次发布的周排班表。'),
+        filterNote,
+        el(
+          'div',
+          { class: 'share-link-row' },
+          linkInput,
+          el(
+            'button',
+            {
+              class: 'btn',
+              onClick: async () => {
+                try {
+                  await navigator.clipboard.writeText(url);
+                  toast('链接已复制');
+                  return;
+                } catch {
+                  /* no clipboard permission, or an insecure context */
+                }
+                linkInput.focus();
+                linkInput.select();
+                let copied = false;
+                try {
+                  copied = document.execCommand('copy');
+                } catch {
+                  copied = false;
+                }
+                toast(
+                  copied ? '链接已复制' : '无法自动复制，已为您选中链接，请手动复制。',
+                  copied ? 'success' : 'error'
+                );
+              },
+            },
+            icon('copy', 15),
+            '复制'
+          )
+        ),
         el(
           'button',
           {
-            class: 'btn',
-            onClick: async () => {
+            class: 'btn btn-primary btn-block',
+            onClick: async (e) => {
+              const button = e.currentTarget;
+              const label = button.textContent;
+              button.disabled = true;
+              button.textContent = '正在更新…';
               try {
-                await navigator.clipboard.writeText(url);
-                toast('Link copied');
-                return;
-              } catch {
-                /* no clipboard permission, or an insecure context */
+                await publish(store, weekStart, filter);
+                toast(`已发布 ${formatDate(weekStart)} 所在周的排班表`);
+              } catch (err) {
+                console.error(err);
+                toast('更新失败，请检查网络连接。', 'error');
               }
-              // The fallback can fail too (execCommand returns false, or
-              // is gone entirely). Saying "copied" either way leaves the
-              // user pasting whatever was on the clipboard before.
-              linkInput.focus();
-              linkInput.select();
-              let copied = false;
-              try {
-                copied = document.execCommand('copy');
-              } catch {
-                copied = false;
-              }
-              toast(
-                copied ? 'Link copied' : 'Couldn’t copy automatically. The link is selected, so copy it.',
-                copied ? 'success' : 'error'
-              );
+              button.textContent = label;
+              button.disabled = false;
             },
           },
-          icon('copy', 15),
-          'Copy'
-        )
-      ),
-      el(
-        'button',
-        {
-          class: 'btn btn-primary btn-block',
-          onClick: async (e) => {
-            const button = e.currentTarget;
-            const label = button.textContent;
-            button.disabled = true;
-            button.textContent = 'Updating…';
-            try {
-              await publish(store, weekStart, filter);
-              toast(`Published the week of ${formatDate(weekStart)}`);
-            } catch (err) {
-              console.error(err);
-              toast('Couldn’t update. Check your connection.', 'error');
-            }
-            button.textContent = label;
-            button.disabled = false;
+          `更新为本周排班（${weekLabel}）`
+        ),
+        el(
+          'button',
+          {
+            class: 'btn btn-danger btn-block',
+            onClick: async () => {
+              const ok = await confirmDialog({
+                title: '停止分享？',
+                message: '公开链接将立即失效。您随时可以重新发布新链接。',
+                confirmLabel: '停止分享',
+                danger: true,
+              });
+              if (!ok) return;
+              try {
+                await puter.hosting.delete(site.subdomain);
+                await store.updateSettings({ shareSite: null });
+                toast('已停止分享');
+                render();
+              } catch (err) {
+                console.error(err);
+                toast('停止分享失败，请检查网络连接。', 'error');
+              }
+            },
           },
-        },
-        `Update with this week (${weekLabel})`
-      ),
-      el(
-        'button',
-        {
-          class: 'btn btn-danger btn-block',
-          onClick: async () => {
-            const ok = await confirmDialog({
-              title: 'Stop sharing?',
-              message: 'The public link stops working immediately. You can publish a new link any time.',
-              confirmLabel: 'Stop sharing',
-              danger: true,
-            });
-            if (!ok) return;
-            try {
-              await puter.hosting.delete(site.subdomain);
-              await store.updateSettings({ shareSite: null });
-              toast('Sharing stopped');
-              render();
-            } catch (err) {
-              console.error(err);
-              toast('Couldn’t stop sharing. Check your connection.', 'error');
-            }
-          },
-        },
-        'Stop sharing'
-      )
+          '停止分享'
+        ),
+      ].filter(Boolean)
     );
   }
 
   render();
-  openModal({ title: 'Share schedule', content: body });
+  openModal({ title: '分享排班表', content: body });
 }

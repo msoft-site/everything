@@ -1,7 +1,7 @@
 {
-  "name": "Shifts",
-  "short_name": "Shifts",
-  "description": "Shift scheduling: employee availability, assignments, swaps, and attendance.",
+  "name": "排班管理",
+  "short_name": "排班管理",
+  "description": "智能排班管理：员工可用时间、班次安排、换班审批与考勤记录。",
   "id": "shifts-scheduling",
   "start_url": "./",
   "scope": "./",
@@ -16,8 +16,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Open schedule",
-      "short_name": "Schedule",
+      "name": "打开排班表",
+      "short_name": "排班表",
       "url": "./#/schedule",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
     }

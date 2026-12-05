@@ -13,8 +13,8 @@ import { employeeSelect, field, switchControl } from './components.js';
 
 /** Who a target assignee id names, for messages. */
 function assigneeLabel(state, assigneeId) {
-  if (!assigneeId) return 'Open shift';
-  return state.employees.find((e) => e.id === assigneeId)?.name ?? 'Former employee';
+  if (!assigneeId) return '空缺班次';
+  return state.employees.find((e) => e.id === assigneeId)?.name ?? '已离职员工';
 }
 
 /** The context evaluateMove needs, straight off the live state. */
@@ -50,7 +50,7 @@ export async function applyMove(ctx, shift, target, { copy = false } = {}) {
     // The warnings are whole sentences already, so the lead-in gets the
     // full stop the join can't add for it.
     undoToast(
-      [`${copy ? 'Copied to' : 'Moved to'} ${where}.`, ...verdict.warnings].join(' '),
+      [`${copy ? '已复制到' : '已移动到'} ${where}。`, ...verdict.warnings].join(' '),
       undo
     );
     return true;
@@ -78,28 +78,26 @@ export function openMoveDialog(ctx, { shift }) {
   const current = state.employees.find((e) => e.id === shift.assigneeId);
   if (current && !current.active) assignable.push(current);
   const assigneeSelect = employeeSelect(assignable, shift.assigneeId ?? '', {
-    emptyLabel: 'Open shift (unassigned)',
+    emptyLabel: '空缺班次（未分配）',
   });
   if (shift.assigneeId && !current) {
     assigneeSelect.appendChild(
-      el('option', { value: shift.assigneeId, selected: true }, 'Former employee')
+      el('option', { value: shift.assigneeId, selected: true }, '已离职员工')
     );
   }
 
   let copy = false;
   const notesBox = el('div', { style: { display: 'contents' } });
-  const submit = el('button', { class: 'btn btn-primary' }, icon('move', 15), 'Move shift');
+  const submit = el('button', { class: 'btn btn-primary' }, icon('move', 15), '移动班次');
 
   const target = () => ({ date: dateInput.value, assigneeId: assigneeSelect.value || null });
 
   function refresh() {
     notesBox.replaceChildren();
-    submit.replaceChildren(icon(copy ? 'copy' : 'move', 15), copy ? 'Copy shift' : 'Move shift');
+    submit.replaceChildren(icon(copy ? 'copy' : 'move', 15), copy ? '复制班次' : '移动班次');
     const verdict = evaluateMove(shift, target(), moveContext(state), { copy });
     submit.disabled = Boolean(verdict.blocked) || !verdict.changed;
     if (verdict.blocked) {
-      // Red, not amber: everything else here is a warning the move goes
-      // ahead with, and this is the one thing it will not do.
       notesBox.appendChild(
         el('div', { class: 'form-error' }, icon('circle-alert', 15), verdict.blocked)
       );
@@ -111,7 +109,7 @@ export function openMoveDialog(ctx, { shift }) {
           'div',
           { class: 'form-note is-info' },
           icon('info', 15),
-          'This is where the shift already sits.'
+          '当前班次已处于该位置。'
         )
       );
       return;
@@ -121,7 +119,7 @@ export function openMoveDialog(ctx, { shift }) {
     }
     if (verdict.warnings.length === 0) {
       notesBox.appendChild(
-        el('div', { class: 'form-note is-ok' }, icon('circle-check', 15), 'No conflicts here.')
+        el('div', { class: 'form-note is-ok' }, icon('circle-check', 15), '无时间冲突。')
       );
     }
   }
@@ -144,13 +142,13 @@ export function openMoveDialog(ctx, { shift }) {
   });
 
   const modal = openModal({
-    title: 'Move shift',
+    title: '移动班次',
     content: [
       el(
         'p',
         { class: 'share-copy' },
         `${formatDate(shift.date)} · ${formatTimeRange(shift.start, shift.end)} · ${
-          shift.role || 'No role'
+          shift.role || '无岗位'
         } · ${assigneeLabel(state, shift.assigneeId)}`
       ),
       el(
@@ -159,14 +157,14 @@ export function openMoveDialog(ctx, { shift }) {
         el(
           'div',
           { class: 'span-2' },
-          field('Day', dateInput),
+          field('日期', dateInput),
           el(
             'div',
             { class: 'preset-row', style: { marginTop: '8px' } },
             [
-              { label: 'Previous day', delta: -1 },
-              { label: 'Next day', delta: 1 },
-              { label: 'Next week', delta: 7 },
+              { label: '前一天', delta: -1 },
+              { label: '后一天', delta: 1 },
+              { label: '下周同天', delta: 7 },
             ].map((p) =>
               el(
                 'button',
@@ -182,7 +180,7 @@ export function openMoveDialog(ctx, { shift }) {
             )
           )
         ),
-        el('div', { class: 'span-2' }, field('Assigned to', assigneeSelect))
+        el('div', { class: 'span-2' }, field('分配给', assigneeSelect))
       ),
       el(
         'div',
@@ -190,14 +188,14 @@ export function openMoveDialog(ctx, { shift }) {
         el(
           'div',
           { class: 'repeat-head' },
-          el('label', {}, 'Leave the original in place (copy)'),
+          el('label', {}, '保留原班次（复制）'),
           switchControl(
             false,
             (checked) => {
               copy = checked;
               refresh();
             },
-            'Copy instead of moving'
+            '复制而非移动'
           )
         )
       ),
@@ -205,7 +203,7 @@ export function openMoveDialog(ctx, { shift }) {
     ],
     footer: [
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
       submit,
     ],
   });

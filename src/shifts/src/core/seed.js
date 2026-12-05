@@ -6,15 +6,15 @@ import { addDays, isoToday, startOfWeek } from '../lib/time.js';
 import { EMPLOYEE_COLORS } from './store.js';
 
 const TEAM = [
-  { id: 'emp_ava', name: 'Ava Chen', role: 'Shift Lead', targetHours: 38, maxHours: 40, hourlyRate: 22, email: 'ava@example.com', phone: '+1 555 0101' },
-  { id: 'emp_liam', name: 'Liam Torres', role: 'Barista', targetHours: 32, maxHours: 40, hourlyRate: 17.5, email: 'liam@example.com', phone: '+1 555 0102' },
-  { id: 'emp_noor', name: 'Noor Haddad', role: 'Barista', targetHours: 32, maxHours: 40, hourlyRate: 17.5, email: 'noor@example.com' },
-  { id: 'emp_max', name: 'Max Kowalski', role: 'Server', targetHours: 30, maxHours: 40, hourlyRate: 16, phone: '+1 555 0104' },
-  { id: 'emp_ines', name: 'Ines Fontaine', role: 'Server', targetHours: 32, maxHours: 36, hourlyRate: 16.5, email: 'ines@example.com', phone: '+1 555 0105' },
+  { id: 'emp_ava', name: '陈雅晴', role: '值班主管', targetHours: 38, maxHours: 40, hourlyRate: 22, email: 'ava@example.com', phone: '+86 138 0000 0101' },
+  { id: 'emp_liam', name: '林子轩', role: '咖啡师', targetHours: 32, maxHours: 40, hourlyRate: 17.5, email: 'liam@example.com', phone: '+86 138 0000 0102' },
+  { id: 'emp_noor', name: '许诺', role: '咖啡师', targetHours: 32, maxHours: 40, hourlyRate: 17.5, email: 'noor@example.com' },
+  { id: 'emp_max', name: '周明远', role: '前厅服务员', targetHours: 30, maxHours: 40, hourlyRate: 16, phone: '+86 138 0000 0104' },
+  { id: 'emp_ines', name: '苏婉清', role: '前厅服务员', targetHours: 32, maxHours: 36, hourlyRate: 16.5, email: 'ines@example.com', phone: '+86 138 0000 0105' },
   // Theo has no rate on purpose: the cost totals show how partial data is
   // flagged. He has no contact details either, so the profile page shows
   // how that reads.
-  { id: 'emp_theo', name: 'Theo Brandt', role: 'Kitchen', targetHours: 36, maxHours: 38 },
+  { id: 'emp_theo', name: '唐宇哲', role: '后厨', targetHours: 36, maxHours: 38 },
 ];
 
 function day(off, start = '08:00', end = '18:00') {
@@ -34,34 +34,34 @@ const AVAILABILITY = {
 // Weekly shift pattern:
 // [dayOffset from Monday, start, end, role, employee|null, unpaid break minutes]
 const WEEK_PATTERN = [
-  [0, '07:00', '15:00', 'Opening', 'emp_ava', 30],
-  [0, '06:30', '13:30', 'Barista', 'emp_liam'],
-  [0, '12:00', '20:00', 'Close', 'emp_noor', 30],
-  [0, '08:00', '16:00', 'Floor', 'emp_ines', 30],
-  [1, '07:00', '15:00', 'Opening', 'emp_ava', 30],
-  [1, '06:30', '13:30', 'Barista', 'emp_liam'],
-  [1, '12:00', '20:00', 'Close', 'emp_noor', 30],
-  [1, '10:00', '18:00', 'Floor', 'emp_max', 30],
-  [1, '11:00', '19:00', 'Kitchen', 'emp_theo', 30],
-  [2, '07:00', '15:00', 'Opening', 'emp_ava', 30],
-  [2, '12:00', '20:00', 'Close', 'emp_noor', 30],
-  [2, '10:00', '18:00', 'Floor', 'emp_max', 30],
-  [2, '11:00', '19:00', 'Kitchen', 'emp_theo', 30],
-  [3, '07:00', '15:00', 'Opening', 'emp_ava', 30],
-  [3, '06:30', '13:30', 'Barista', 'emp_liam'],
-  [3, '08:00', '16:00', 'Floor', 'emp_ines', 30],
-  [3, '12:00', '20:00', 'Close', null, 30],
-  [4, '07:00', '14:00', 'Opening', 'emp_ava'],
-  [4, '06:30', '13:30', 'Barista', 'emp_liam'],
-  [4, '12:00', '20:00', 'Close', 'emp_noor', 30],
-  [4, '10:00', '18:00', 'Floor', 'emp_max', 30],
-  [4, '11:00', '19:00', 'Kitchen', 'emp_theo', 30],
-  [5, '09:00', '17:00', 'Brunch', 'emp_max', 30],
-  [5, '08:00', '16:00', 'Floor', 'emp_ines', 30],
-  [5, '10:00', '18:00', 'Kitchen', 'emp_theo', 30],
-  [5, '12:00', '20:00', 'Close', null, 30],
-  [6, '09:00', '17:00', 'Brunch', 'emp_liam', 30],
-  [6, '10:00', '18:00', 'Kitchen', 'emp_theo', 30],
+  [0, '07:00', '15:00', '早班开店', 'emp_ava', 30],
+  [0, '06:30', '13:30', '咖啡师', 'emp_liam'],
+  [0, '12:00', '20:00', '晚班打烊', 'emp_noor', 30],
+  [0, '08:00', '16:00', '前厅接待', 'emp_ines', 30],
+  [1, '07:00', '15:00', '早班开店', 'emp_ava', 30],
+  [1, '06:30', '13:30', '咖啡师', 'emp_liam'],
+  [1, '12:00', '20:00', '晚班打烊', 'emp_noor', 30],
+  [1, '10:00', '18:00', '前厅接待', 'emp_max', 30],
+  [1, '11:00', '19:00', '后厨', 'emp_theo', 30],
+  [2, '07:00', '15:00', '早班开店', 'emp_ava', 30],
+  [2, '12:00', '20:00', '晚班打烊', 'emp_noor', 30],
+  [2, '10:00', '18:00', '前厅接待', 'emp_max', 30],
+  [2, '11:00', '19:00', '后厨', 'emp_theo', 30],
+  [3, '07:00', '15:00', '早班开店', 'emp_ava', 30],
+  [3, '06:30', '13:30', '咖啡师', 'emp_liam'],
+  [3, '08:00', '16:00', '前厅接待', 'emp_ines', 30],
+  [3, '12:00', '20:00', '晚班打烊', null, 30],
+  [4, '07:00', '14:00', '早班开店', 'emp_ava'],
+  [4, '06:30', '13:30', '咖啡师', 'emp_liam'],
+  [4, '12:00', '20:00', '晚班打烊', 'emp_noor', 30],
+  [4, '10:00', '18:00', '前厅接待', 'emp_max', 30],
+  [4, '11:00', '19:00', '后厨', 'emp_theo', 30],
+  [5, '09:00', '17:00', '早午餐班', 'emp_max', 30],
+  [5, '08:00', '16:00', '前厅接待', 'emp_ines', 30],
+  [5, '10:00', '18:00', '后厨', 'emp_theo', 30],
+  [5, '12:00', '20:00', '晚班打烊', null, 30],
+  [6, '09:00', '17:00', '早午餐班', 'emp_liam', 30],
+  [6, '10:00', '18:00', '后厨', 'emp_theo', 30],
 ];
 
 export function buildSeedData(todayISO = isoToday()) {
@@ -84,7 +84,7 @@ export function buildSeedData(todayISO = isoToday()) {
     id: 'off_seed_1',
     from: addDays(thisMonday, 5),
     to: addDays(thisMonday, 6),
-    note: 'Moving apartments',
+    note: '搬家请假',
   });
 
   const shifts = [];
@@ -92,7 +92,7 @@ export function buildSeedData(todayISO = isoToday()) {
   for (const [weekIdx, monday] of [lastMonday, thisMonday, nextMonday].entries()) {
     for (const [offset, start, end, role, assigneeId, breakMinutes] of WEEK_PATTERN) {
       // Keep next week lighter: skip a few slots so open shifts stand out.
-      if (weekIdx === 2 && ['Close', 'Brunch'].includes(role) && offset > 3) continue;
+      if (weekIdx === 2 && ['晚班打烊', '早午餐班'].includes(role) && offset > 3) continue;
       shifts.push({
         id: `shf_seed_${n++}`,
         date: addDays(monday, offset),
@@ -112,7 +112,7 @@ export function buildSeedData(todayISO = isoToday()) {
   const past = shifts.filter((s) => s.date < todayISO && s.assigneeId);
   past.forEach((s, i) => {
     if (i % 9 === 8) {
-      attendance[s.id] = { status: 'absent', clockIn: '', clockOut: '', note: 'Called in sick', recordedAt: createdAt };
+      attendance[s.id] = { status: 'absent', clockIn: '', clockOut: '', note: '病假请假', recordedAt: createdAt };
     } else if (i % 4 === 3) {
       const [h, m] = s.start.split(':').map(Number);
       const lateBy = 10 + (i % 3) * 5;
@@ -136,7 +136,7 @@ export function buildSeedData(todayISO = isoToday()) {
         shiftId: a.id,
         fromEmployeeId: a.assigneeId,
         toEmployeeId: otherFor(a),
-        reason: 'Doctor’s appointment',
+        reason: '预约看牙医',
         status: 'pending',
         createdAt,
         resolvedAt: null,
@@ -147,7 +147,7 @@ export function buildSeedData(todayISO = isoToday()) {
         shiftId: b.id,
         fromEmployeeId: b.assigneeId,
         toEmployeeId: otherFor(b),
-        reason: 'Family visit that day',
+        reason: '当天家里有事',
         status: 'pending',
         createdAt,
         resolvedAt: null,
@@ -158,21 +158,21 @@ export function buildSeedData(todayISO = isoToday()) {
 
   // Coverage requirements that leave a couple of visible gaps to explore.
   const coverage = [
-    { id: 'cov_seed_1', role: 'Barista', days: [1, 2, 3, 4, 5], count: 1, start: null, end: null },
-    { id: 'cov_seed_2', role: 'Close', days: [0, 1, 2, 3, 4, 5, 6], count: 1, start: '17:00', end: '19:00' },
+    { id: 'cov_seed_1', role: '咖啡师', days: [1, 2, 3, 4, 5], count: 1, start: null, end: null },
+    { id: 'cov_seed_2', role: '晚班打烊', days: [0, 1, 2, 3, 4, 5, 6], count: 1, start: '17:00', end: '19:00' },
   ];
 
   // Managed roles covering every label used above; a few carry colors so
   // open shifts on the schedule pick up an accent.
   const roles = [
-    { id: 'role_seed_1', name: 'Barista', color: '#0ea5e9' },
-    { id: 'role_seed_2', name: 'Brunch', color: null },
-    { id: 'role_seed_3', name: 'Close', color: '#8b5cf6' },
-    { id: 'role_seed_4', name: 'Floor', color: null },
-    { id: 'role_seed_5', name: 'Kitchen', color: '#f97316' },
-    { id: 'role_seed_6', name: 'Opening', color: '#10b981' },
-    { id: 'role_seed_7', name: 'Server', color: null },
-    { id: 'role_seed_8', name: 'Shift Lead', color: null },
+    { id: 'role_seed_1', name: '咖啡师', color: '#0ea5e9' },
+    { id: 'role_seed_2', name: '早午餐班', color: null },
+    { id: 'role_seed_3', name: '晚班打烊', color: '#8b5cf6' },
+    { id: 'role_seed_4', name: '前厅接待', color: null },
+    { id: 'role_seed_5', name: '后厨', color: '#f97316' },
+    { id: 'role_seed_6', name: '早班开店', color: '#10b981' },
+    { id: 'role_seed_7', name: '前厅服务员', color: null },
+    { id: 'role_seed_8', name: '值班主管', color: null },
   ];
 
   return { employees, availability, shifts, swaps, attendance, coverage, roles };

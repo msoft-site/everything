@@ -32,7 +32,7 @@ export function openDataDialog(ctx) {
       JSON.stringify(backup, null, 2),
       'application/json'
     );
-    toast('Backup downloaded');
+    toast('备份文件已下载');
   }
 
   async function importBackup(file) {
@@ -41,7 +41,7 @@ export function openDataDialog(ctx) {
     try {
       data = JSON.parse(await file.text());
     } catch {
-      showError('That file is not valid JSON.');
+      showError('该文件不是有效的 JSON 格式。');
       return;
     }
     const errors = validateBackup(data);
@@ -50,15 +50,15 @@ export function openDataDialog(ctx) {
       return;
     }
     const ok = await confirmDialog({
-      title: 'Replace all data?',
-      message: `The file contains ${describeBackup(data)}. Importing replaces everything currently in Shifts with the file’s contents.`,
-      confirmLabel: 'Replace my data',
+      title: '替换所有数据？',
+      message: `该文件包含 ${describeBackup(data)}。导入将使用文件内容完全替换当前排班管理中的所有数据。`,
+      confirmLabel: '替换我的数据',
       danger: true,
     });
     if (!ok) return;
     try {
       await store.importData(data);
-      toast('Backup restored');
+      toast('备份已恢复');
       modal.close();
     } catch (err) {
       showError(err.message);
@@ -94,7 +94,7 @@ export function openDataDialog(ctx) {
         try {
           text = await file.text();
         } catch {
-          showError('That file could not be read.');
+          showError('无法读取该文件。');
           return;
         }
         openCSVImportDialog(ctx, { kind, text, fileName: file.name });
@@ -126,7 +126,7 @@ export function openDataDialog(ctx) {
     if (Number.isNaN(stamped.getTime())) return String(at);
     const day = relativeDayLabel(isoDate(stamped));
     const time = stamped.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    return `${day} at ${time}`;
+    return `${day} ${time}`;
   }
 
   async function restoreSnapshot(entry, button) {
@@ -138,12 +138,10 @@ export function openDataDialog(ctx) {
       showError(err.message);
       return;
     }
-    // The same preview and confirmation a file import gets, because it
-    // does the same thing to the data.
     const ok = await confirmDialog({
-      title: 'Restore this point?',
-      message: `It holds ${describeBackup(data)} from ${snapshotWhen(entry.at)}. Everything currently in Shifts is replaced. A restore point of what is here now is taken first, so this is itself reversible.`,
-      confirmLabel: 'Restore this point',
+      title: '恢复此还原点？',
+      message: `该还原点保存于 ${snapshotWhen(entry.at)}，包含 ${describeBackup(data)}。恢复后将替换当前所有数据；系统会先为当前状态创建一个还原点，因此此操作本身也可撤销。`,
+      confirmLabel: '恢复此还原点',
       danger: true,
     });
     if (!ok) return;
@@ -151,7 +149,7 @@ export function openDataDialog(ctx) {
     try {
       await store.importData(data, { reason: 'restore' });
       ctx.snapshots.invalidate();
-      toast('Restore point applied');
+      toast('已恢复至所选还原点');
       modal.close();
     } catch (err) {
       button.disabled = false;
@@ -173,22 +171,22 @@ export function openDataDialog(ctx) {
     // as the word "null".
     mount(
       snapshotBox,
-      el('h3', { class: 'coverage-add-title' }, 'Restore points'),
+      el('h3', { class: 'coverage-add-title' }, '还原点'),
       el(
         'p',
         { class: 'share-copy' },
-        'Shifts keeps the last ten snapshots of everything in your own storage: one on the first change of a day, and one immediately before anything replaces your data wholesale. Restoring one replaces everything, and takes a snapshot first.'
+        '排班管理会在您的存储中保留最近 10 个自动快照：每日首次修改时自动保存一个，并在执行批量覆盖操作前自动保存一个。恢复还原点前也会先为当前状态创建快照。'
       ),
       offline
         ? el(
             'div',
             { class: 'form-note' },
             icon('wifi-off', 15),
-            'Snapshots pause while you are offline, so they never sit in the write queue.'
+            '离线状态下暂停创建快照，以免占用同步队列。'
           )
         : null,
       entries.length === 0
-        ? el('p', { class: 'coverage-empty' }, 'No restore points yet. One is taken on your first change of the day.')
+        ? el('p', { class: 'coverage-empty' }, '暂无还原点。每日首次修改数据时将自动创建一个还原点。')
         : el(
             'div',
             { class: 'card row-list' },
@@ -218,7 +216,7 @@ export function openDataDialog(ctx) {
                     onClick: (e) => restoreSnapshot(entry, e.currentTarget),
                   },
                   icon('history', 15),
-                  'Restore'
+                  '恢复'
                 )
               )
             )
@@ -228,18 +226,18 @@ export function openDataDialog(ctx) {
         {
           class: 'btn btn-block',
           disabled: offline,
-          title: offline ? 'Snapshots pause while you are offline' : 'Take a snapshot of everything right now',
+          title: offline ? '离线状态下暂停创建快照' : '立即为当前所有数据创建快照',
           onClick: async (e) => {
             const button = e.currentTarget;
             button.disabled = true;
             const entry = await ctx.snapshots.save(store.state, 'manual');
-            if (entry) toast('Restore point taken');
-            else toast('Couldn’t take a restore point right now.', 'error');
+            if (entry) toast('已创建还原点');
+            else toast('暂时无法创建还原点。', 'error');
             renderSnapshots();
           },
         },
         icon('camera', 15),
-        'Snapshot now'
+        '立即创建快照'
       )
     );
   }
@@ -247,25 +245,25 @@ export function openDataDialog(ctx) {
   renderSnapshots();
 
   const modal = openModal({
-    title: 'Backup & restore',
+    title: '备份与恢复',
     content: [
       el(
         'p',
         { class: 'share-copy' },
-        'Your data lives in your local account. A backup file is a full copy: keep it somewhere safe, move it to another account, or restore it after a mistake.'
+        '您的数据保存在本地账号空间中。备份文件包含完整数据副本：可用于妥善保管、迁移至其他账号，或在误操作后恢复。'
       ),
-      el('p', { class: 'export-preview' }, `Right now: ${describeBackup(store.state)}.`),
+      el('p', { class: 'export-preview' }, `当前数据：${describeBackup(store.state)}。`),
       el(
         'button',
         { class: 'btn btn-primary btn-block', onClick: exportBackup },
         icon('download', 15),
-        'Download backup'
+        '下载备份文件'
       ),
-      el('h3', { class: 'coverage-add-title' }, 'Import from a spreadsheet'),
+      el('h3', { class: 'coverage-add-title' }, '从表格导入'),
       el(
         'p',
         { class: 'share-copy' },
-        'CSV import adds to what you already have; nothing is replaced or deleted. You’ll see which column is which, and what each row would create, before anything is written.'
+        'CSV 导入仅用于追加数据，不会替换或删除现有记录。在正式写入前，您可以先预览列映射和每行将创建的内容。'
       ),
       el(
         'div',
@@ -274,35 +272,35 @@ export function openDataDialog(ctx) {
           'button',
           { class: 'btn', onClick: () => employeesCSV.click() },
           icon('users', 15),
-          'Employees CSV'
+          '员工 CSV'
         ),
         el(
           'button',
           { class: 'btn', onClick: () => shiftsCSV.click() },
           icon('calendar', 15),
-          'Shifts CSV'
+          '班次 CSV'
         ),
         el(
           'button',
           { class: 'btn', onClick: () => openNameListDialog(ctx) },
           icon('user-plus', 15),
-          'Paste names'
+          '批量粘贴姓名'
         )
       ),
       employeesCSV,
       shiftsCSV,
-      el('h3', { class: 'coverage-add-title' }, 'Restore from a backup'),
+      el('h3', { class: 'coverage-add-title' }, '从备份恢复'),
       el(
         'div',
         { class: 'form-note' },
         icon('warning', 15),
-        'A backup restore replaces everything currently in the app with the file’s contents. This is not the CSV import above, which only adds. You’ll see what the file holds before anything changes.'
+        '从备份恢复将使用文件内容完全替换当前应用中的所有数据（不同于上方的 CSV 追加导入）。修改前您可先确认文件内容。'
       ),
       el(
         'button',
         { class: 'btn btn-block', onClick: () => fileInput.click() },
         icon('upload', 15),
-        'Choose backup file'
+        '选择备份文件'
       ),
       fileInput,
       snapshotBox,

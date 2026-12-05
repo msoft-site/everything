@@ -75,7 +75,7 @@ export function buildReport(state, fromISO, toISO) {
       name: entry.employee,
       // The same labels timesheets use, so one report and one export
       // never disagree about who somebody is.
-      label: !employee ? 'Former employee' : employee.active ? null : 'Archived',
+      label: !employee ? '已离职员工' : employee.active ? null : '已归档',
       recorded,
       lateMinutes: lateByEmployee.get(entry.employeeId) ?? 0,
       showUpRate: recorded === 0 ? null : (entry.present + entry.late) / recorded,
@@ -90,7 +90,7 @@ export function buildReport(state, fromISO, toISO) {
   const shiftsByRole = new Map();
   for (const shift of state.shifts) {
     if (!shift.assigneeId || shift.date < fromISO || shift.date > toISO) continue;
-    const role = String(shift.role ?? '').trim() || 'No role';
+    const role = String(shift.role ?? '').trim() || '无岗位';
     shiftsByRole.set(role, (shiftsByRole.get(role) ?? 0) + 1);
   }
   const roles = [...roleNames.values()].map((entry) => ({
@@ -169,11 +169,11 @@ export function buildReport(state, fromISO, toISO) {
 
 const SECTIONS = {
   hours: {
-    headers: ['Employee', 'Status', 'Shifts', 'Scheduled hours', 'Worked hours', 'Difference'],
+    headers: ['员工', '状态', '班次数', '排班工时', '实际工时', '差值'],
     rows: (report) =>
       report.people.map((p) => [
         p.name,
-        p.label ?? 'Active',
+        p.label ?? '在职',
         p.shifts,
         p.scheduledHours,
         p.workedHours,
@@ -181,7 +181,7 @@ const SECTIONS = {
       ]),
   },
   cost: {
-    headers: ['Employee', 'Status', 'Scheduled hours', 'Worked hours', 'Pay'],
+    headers: ['员工', '状态', '排班工时', '实际工时', '薪资'],
     // Only the people this section can put a figure against, which is
     // what its table shows. The button beside that table offers to
     // export it, and an export carrying rows the table left out is a
@@ -189,15 +189,15 @@ const SECTIONS = {
     rows: (report) =>
       report.people
         .filter((p) => p.pay !== '')
-        .map((p) => [p.name, p.label ?? 'Active', p.scheduledHours, p.workedHours, p.pay]),
+        .map((p) => [p.name, p.label ?? '在职', p.scheduledHours, p.workedHours, p.pay]),
   },
   roles: {
-    headers: ['Role', 'Shifts', 'Hours', 'Projected cost'],
+    headers: ['岗位', '班次数', '工时', '预计人力成本'],
     rows: (report) =>
       report.roles.map((r) => [r.role, r.shifts, round2(r.minutes / 60), round2(r.cost)]),
   },
   attendance: {
-    headers: ['Employee', 'Recorded', 'Present', 'Late', 'Absent', 'Not recorded', 'Show-up rate', 'Minutes late'],
+    headers: ['员工', '已记录', '正常出勤', '迟到', '缺勤', '未记录', '出勤率', '迟到分钟数'],
     rows: (report) =>
       report.people.map((p) => [
         p.name,
@@ -211,7 +211,7 @@ const SECTIONS = {
       ]),
   },
   coverage: {
-    headers: ['Role', 'Days short', 'People short'],
+    headers: ['岗位', '缺人天数', '缺口人数'],
     rows: (report) => report.coverage.byRole.map((g) => [g.role, g.days, g.missing]),
   },
 };

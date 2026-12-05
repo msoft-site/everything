@@ -59,7 +59,7 @@ import { toast } from '../toast.js';
 /** One-line description of a gap, e.g. "1 more Barista (5 PM – 7 PM)". */
 export function describeGap(gap) {
   const req = gap.requirement;
-  return `${gap.missing} more ${req.role}${req.start ? ` (${formatTimeRange(req.start, req.end)})` : ''}`;
+  return `还缺 ${gap.missing} 名${req.role}${req.start ? `（${formatTimeRange(req.start, req.end)}）` : ''}`;
 }
 
 function weekLabel(weekStart) {
@@ -67,13 +67,11 @@ function weekLabel(weekStart) {
   const end = parseISO(addDays(weekStart, 6));
   const sameMonth = start.getMonth() === end.getMonth();
   const sameYear = start.getFullYear() === end.getFullYear();
-  const left = `${monthShort(start.getMonth())} ${start.getDate()}${
-    sameYear ? '' : `, ${start.getFullYear()}`
-  }`;
+  const left = `${sameYear ? '' : `${start.getFullYear()}年`}${monthShort(start.getMonth())}${start.getDate()}日`;
   const right = sameMonth
-    ? `${end.getDate()}`
-    : `${monthShort(end.getMonth())} ${end.getDate()}`;
-  return `${left} – ${right}, ${end.getFullYear()}`;
+    ? `${end.getDate()}日`
+    : `${monthShort(end.getMonth())}${end.getDate()}日`;
+  return `${end.getFullYear()}年 ${left} – ${right}`;
 }
 
 /**
@@ -192,10 +190,10 @@ function autoScrollWhileDragging(scroller) {
 function shiftChip(ctx, shift, employee, conflicted, { movable = false } = {}) {
   const timeOff = shiftTimeOff(ctx.store.state, shift, employee);
   const tooltip = [
-    timeOff ? `Scheduled during time off${timeOff.note ? ` (${timeOff.note})` : ''}` : null,
-    shift.breakMinutes > 0 ? `${shift.breakMinutes} min unpaid break` : null,
+    timeOff ? `休假期间被排班${timeOff.note ? `（${timeOff.note}）` : ''}` : null,
+    shift.breakMinutes > 0 ? `无薪休息 ${shift.breakMinutes} 分钟` : null,
     shift.note || null,
-    movable ? 'Drag to another day or person (hold Alt to copy), or press M' : null,
+    movable ? '可拖动到其他日期或人员（按住 Alt 复制），或按 M 键移动' : null,
   ]
     .filter(Boolean)
     .join('\n');
@@ -209,19 +207,19 @@ function shiftChip(ctx, shift, employee, conflicted, { movable = false } = {}) {
   // unsaid because its explanation lives in a mouse-only tooltip. Spell
   // the whole thing out, the way the Add button in the same cell does.
   const label = [
-    employee ? employee.name : shift.assigneeId ? 'Former employee' : 'Open shift',
+    employee ? employee.name : shift.assigneeId ? '已离职员工' : '空缺班次',
     formatDate(shift.date),
-    `${formatTime(shift.start)} to ${formatTime(shift.end)}${
-      isOvernight(shift.start, shift.end) ? ' the next day' : ''
+    `${formatTime(shift.start)} 至 ${formatTime(shift.end)}${
+      isOvernight(shift.start, shift.end) ? '（次日）' : ''
     }`,
-    shift.role || 'No role',
-    shift.breakMinutes > 0 ? `${shift.breakMinutes} min unpaid break` : null,
-    conflicted ? 'overlaps another shift' : null,
-    timeOff ? 'scheduled during time off' : null,
+    shift.role || '无岗位',
+    shift.breakMinutes > 0 ? `无薪休息 ${shift.breakMinutes} 分钟` : null,
+    conflicted ? '与其他班次重叠' : null,
+    timeOff ? '休假期间被排班' : null,
     // Dragging is a pointer gesture, so the same reach has to be spoken
     // to anyone who cannot make it. M opens the move dialog, which does
     // both halves of a drag as plain fields.
-    movable ? 'press M to move it' : null,
+    movable ? '按 M 键移动' : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -278,16 +276,16 @@ function shiftChip(ctx, shift, employee, conflicted, { movable = false } = {}) {
       el(
         'span',
         {},
-        `${formatTime(shift.end)}${isOvernight(shift.start, shift.end) ? ' +1' : ''}`
+        `${formatTime(shift.end)}${isOvernight(shift.start, shift.end) ? ' +1天' : ''}`
       )
     ),
     el(
       'span',
       { class: 'r' },
       [
-        shift.role || 'No role',
-        isOpen ? 'unassigned' : null,
-        shift.breakMinutes > 0 ? `${shift.breakMinutes}m break` : null,
+        shift.role || '无岗位',
+        isOpen ? '未分配' : null,
+        shift.breakMinutes > 0 ? `休息 ${shift.breakMinutes} 分钟` : null,
       ]
         .filter(Boolean)
         .join(' · ')
@@ -325,14 +323,14 @@ function weekGrid(ctx, weekStart, employees, today) {
 
   /** Role plus the weekly total, colored when outside the employee's limits. */
   function empSub(emp) {
-    if (!emp) return el('div', { class: 'emp-sub' }, 'Needs assignment');
+    if (!emp) return el('div', { class: 'emp-sub' }, '待分配');
     const minutes = weeklyMinutes(shiftsFor(emp.id), emp.id, weekStart);
     const status = hoursStatus(minutes, emp);
     const title =
       status === 'over'
-        ? `Over their ${emp.maxHours}h weekly max`
+        ? `超出每周 ${emp.maxHours} 小时上限`
         : status === 'under'
-          ? `Below their ${emp.targetHours}h weekly target`
+          ? `低于每周 ${emp.targetHours} 小时目标`
           : null;
     // A rest gap or a fortnight without a day off is invisible in a grid
     // of cells, so the row itself carries the flag. Their own shifts are
@@ -343,7 +341,7 @@ function weekGrid(ctx, weekStart, employees, today) {
     return el(
       'div',
       { class: 'emp-sub' },
-      `${emp.role || 'No role'} · `,
+      `${emp.role || '无岗位'} · `,
       el('span', { class: status !== 'ok' ? `hours-${status}` : null, title }, formatHours(minutes)),
       broken.length > 0
         ? el(
@@ -395,8 +393,8 @@ function weekGrid(ctx, weekStart, employees, today) {
                   // role=img so the count is read as what it means rather
                   // than tacked onto the date as a bare digit ("Wed 19 1").
                   role: 'img',
-                  'aria-label': `Understaffed: ${gaps.map(describeGap).join(', ')}`,
-                  title: `Understaffed: ${gaps.map(describeGap).join(', ')}`,
+                  'aria-label': `人手不足：${gaps.map(describeGap).join('、')}`,
+                  title: `人手不足：${gaps.map(describeGap).join('、')}`,
                 },
                 String(gaps.reduce((sum, g) => sum + g.missing, 0))
               )
@@ -419,7 +417,7 @@ function weekGrid(ctx, weekStart, employees, today) {
   );
 
   const rows = [
-    { key: 'open', label: 'Open shifts', employee: null, matches: (s) => !s.assigneeId, canAdd: true },
+    { key: 'open', label: '空缺班次', employee: null, matches: (s) => !s.assigneeId, canAdd: true },
     ...employees.map((e) => ({
       key: e.id,
       label: e.name,
@@ -438,7 +436,7 @@ function weekGrid(ctx, weekStart, employees, today) {
       ? [
           {
             key: 'former',
-            label: 'Former employees',
+            label: '已离职员工',
             employee: null,
             former: true,
             matches: (s) => s.assigneeId && !knownIds.has(s.assigneeId),
@@ -459,17 +457,17 @@ function weekGrid(ctx, weekStart, employees, today) {
       { class: 'card' },
       emptyState({
         iconName: 'filter',
-        title: days.length === 0 ? 'No understaffed days this week' : 'Nothing matches the filter',
+        title: days.length === 0 ? '本周没有人手不足的日期' : '没有符合筛选条件的内容',
         message:
           days.length === 0
-            ? 'Every day this week meets its coverage requirements.'
-            : 'No shifts in this week match what the filter is showing.',
+            ? '本周每天都满足人手要求。'
+            : '本周没有符合当前筛选条件的班次。',
         actions: [
           el(
             'button',
             { class: 'btn btn-primary', onClick: () => clearScheduleFilter(ctx) },
             icon('x', 15),
-            'Clear the filter'
+            '清除筛选'
           ),
         ],
       })
@@ -482,12 +480,12 @@ function weekGrid(ctx, weekStart, employees, today) {
   for (const row of rows) {
     const emp = row.employee;
     const sub = row.former
-      ? el('div', { class: 'emp-sub' }, 'No longer on the team')
+      ? el('div', { class: 'emp-sub' }, '已不在团队中')
       : row.archived
         ? el(
             'div',
             { class: 'emp-sub' },
-            `Archived · ${formatHours(weeklyMinutes(shiftsFor(emp.id), emp.id, weekStart))}`
+            `已归档 · ${formatHours(weeklyMinutes(shiftsFor(emp.id), emp.id, weekStart))}`
           )
         : empSub(emp);
     grid.appendChild(
@@ -537,11 +535,11 @@ function weekGrid(ctx, weekStart, employees, today) {
               // nothing about whose day it is or which day.
               role: 'img',
               'aria-label': `${emp.name}, ${formatDate(day)}, ${
-                timeOff ? `time off${timeOff.note ? ` (${timeOff.note})` : ''}` : 'not available'
+                timeOff ? `休假${timeOff.note ? `（${timeOff.note}）` : ''}` : '不可上班'
               }`,
               title: timeOff?.note || null,
             },
-            timeOff ? 'Time off' : 'Off'
+            timeOff ? '休假' : '休息'
           )
         );
       } else if (row.canAdd) {
@@ -550,12 +548,12 @@ function weekGrid(ctx, weekStart, employees, today) {
             'button',
             {
               class: 'sg-add',
-              'aria-label': `Add shift on ${formatDate(day)}${emp ? ` for ${emp.name}` : ''}`,
+              'aria-label': `在 ${formatDate(day)} 添加班次${emp ? `（${emp.name}）` : ''}`,
               onClick: () =>
                 openShiftEditor(ctx, { defaults: { date: day, assigneeId: emp?.id ?? '' } }),
             },
             icon('plus', 13),
-            'Add'
+            '添加'
           )
         );
       }
@@ -676,8 +674,8 @@ function monthGrid(ctx, monthStart, today) {
         'button',
         {
           class: 'mg-week',
-          title: `Open the week of ${formatDate(week)}`,
-          'aria-label': `Open the week of ${formatDate(week)}`,
+          title: `打开 ${formatDate(week)} 所在周`,
+          'aria-label': `打开 ${formatDate(week)} 所在周`,
           onClick: () => jumpTo(week),
         },
         icon('chevron-right', 14)
@@ -698,27 +696,27 @@ function monthGrid(ctx, monthStart, today) {
             class: `mg-cell${outside ? ' is-out' : ''}${day === today ? ' is-today' : ''}${
               muted ? ' is-muted' : ''
             }`,
-            'aria-label': `${formatDate(day)}: ${count} shift${count === 1 ? '' : 's'}${
-              open ? `, ${open} open` : ''
-            }${gaps ? ', understaffed' : ''}${away ? `, ${away} away` : ''}`,
+            'aria-label': `${formatDate(day)}：${count} 个班次${
+              open ? `，${open} 个空缺` : ''
+            }${gaps ? '，人手不足' : ''}${away ? `，${away} 人休假` : ''}`,
             onClick: () => jumpTo(day),
           },
           el('span', { class: 'num' }, String(parseISO(day).getDate())),
           el(
             'span',
             { class: 'mg-badges' },
-            count > 0 ? el('span', { class: 'mg-count', title: `${count} shift${count === 1 ? '' : 's'}` }, String(count)) : null,
-            open > 0 ? el('span', { class: 'mg-open', title: `${open} open shift${open === 1 ? '' : 's'}` }, `${open} open`) : null,
+            count > 0 ? el('span', { class: 'mg-count', title: `${count} 个班次` }, String(count)) : null,
+            open > 0 ? el('span', { class: 'mg-open', title: `${open} 个空缺班次` }, `${open} 个空缺`) : null,
             gaps
               ? el('span', {
                   class: 'mg-gap',
-                  title: `Understaffed: ${gaps.map(describeGap).join(', ')}`,
+                  title: `人手不足：${gaps.map(describeGap).join('、')}`,
                 })
               : null,
             away > 0
               ? el(
                   'span',
-                  { class: 'mg-away', title: `${away} ${away === 1 ? 'person' : 'people'} away` },
+                  { class: 'mg-away', title: `${away} 人休假` },
                   icon('plane', 10),
                   String(away)
                 )
@@ -758,14 +756,14 @@ function dayView(ctx, weekStart, today) {
       { class: 'card' },
       emptyState({
         iconName: 'filter',
-        title: 'No understaffed days this week',
-        message: 'Every day this week meets its coverage requirements.',
+        title: '本周没有人手不足的日期',
+        message: '本周每天都满足人手要求。',
         actions: [
           el(
             'button',
             { class: 'btn btn-primary', onClick: () => clearScheduleFilter(ctx) },
             icon('x', 15),
-            'Clear the filter'
+            '清除筛选'
           ),
         ],
       })
@@ -793,8 +791,8 @@ function dayView(ctx, weekStart, today) {
           {
             class: `day-pill${day === selected ? ' is-selected' : ''}${day === today ? ' is-today' : ''}`,
             'aria-pressed': String(day === selected),
-            'aria-label': `${formatDate(day)}${gaps ? ', understaffed' : ''}`,
-            title: gaps ? `Understaffed: ${gaps.map(describeGap).join(', ')}` : null,
+            'aria-label': `${formatDate(day)}${gaps ? '，人手不足' : ''}`,
+            title: gaps ? `人手不足：${gaps.map(describeGap).join('、')}` : null,
             // Picking a day re-renders the view; keep focus on the pill.
             dataset: { focusKey: `sched:day:${day}` },
             onClick: () => {
@@ -817,7 +815,7 @@ function dayView(ctx, weekStart, today) {
           'div',
           { class: 'form-note', style: { marginBottom: '10px' } },
           icon('warning', 15),
-          `Understaffed: ${dayGaps.map(describeGap).join(', ')}`
+          `人手不足：${dayGaps.map(describeGap).join(', ')}`
         )
       : null;
 
@@ -831,26 +829,26 @@ function dayView(ctx, weekStart, today) {
           filtered
             ? emptyState({
                 iconName: 'filter',
-                title: 'Nothing matches the filter',
-                message: 'No shifts on this day match what the filter is showing.',
+                title: '没有符合筛选条件的内容',
+                message: '当天没有符合当前筛选条件的班次。',
                 actions: [
                   el(
                     'button',
                     { class: 'btn btn-primary', onClick: () => clearScheduleFilter(ctx) },
                     icon('x', 15),
-                    'Clear the filter'
+                    '清除筛选'
                   ),
                 ],
               })
             : emptyState({
                 iconName: 'calendar',
-                title: 'No shifts this day',
+                title: '当天没有班次',
                 actions: [
                   el(
                     'button',
                     { class: 'btn btn-primary', onClick: () => openShiftEditor(ctx, { defaults: { date: selected } }) },
                     icon('plus', 16),
-                    'Add shift'
+                    '添加班次'
                   ),
                 ],
               })
@@ -879,23 +877,23 @@ function dayView(ctx, weekStart, today) {
                 el(
                   'div',
                   { class: 'item-title' },
-                  emp ? emp.name : shift.assigneeId ? 'Former employee' : 'Open shift'
+                  emp ? emp.name : shift.assigneeId ? '已离职员工' : '空缺班次'
                 ),
                 el(
                   'div',
                   { class: 'item-sub tnum' },
-                  `${formatTimeRange(shift.start, shift.end)} · ${shift.role || 'No role'}`
+                  `${formatTimeRange(shift.start, shift.end)} · ${shift.role || '无岗位'}`
                 )
               ),
               el(
                 'div',
                 { class: 'item-actions' },
-                conflicted ? el('span', { class: 'badge badge-warning' }, 'Conflict') : null,
+                conflicted ? el('span', { class: 'badge badge-warning' }, '冲突') : null,
                 timeOff
-                  ? el('span', { class: 'badge badge-warning', title: timeOff.note || null }, 'Time off')
+                  ? el('span', { class: 'badge badge-warning', title: timeOff.note || null }, '休假')
                   : null,
-                emp && !emp.active ? el('span', { class: 'badge' }, 'Archived') : null,
-                !shift.assigneeId ? el('span', { class: 'badge badge-accent' }, 'Open') : null
+                emp && !emp.active ? el('span', { class: 'badge' }, '已归档') : null,
+                !shift.assigneeId ? el('span', { class: 'badge badge-accent' }, '空缺') : null
               )
             );
           })
@@ -965,10 +963,10 @@ export function renderSchedule(ctx) {
     const targetHasShifts = state.shifts.some((s) => visibleDays.includes(s.date));
     if (targetHasShifts) {
       const ok = await confirmDialog({
-        title: 'Merge into this week?',
+        title: '合并到本周？',
         message:
-          'Last week’s shifts are added to this week. Existing shifts stay, and exact duplicates are skipped.',
-        confirmLabel: 'Copy shifts',
+          '上周的班次将添加到本周。已有班次会保留，完全重复的班次将被跳过。',
+        confirmLabel: '复制班次',
       });
       if (!ok) return;
     }
@@ -994,12 +992,12 @@ export function renderSchedule(ctx) {
             (rulesOn && ruleViolations(s, s.assigneeId, state.shifts, rules).length > 0))
       ).length;
       const parts = [];
-      if (copied > 0) parts.push(`${copied} shift${copied === 1 ? '' : 's'} copied`);
-      if (skipped > 0) parts.push(`${skipped} duplicate${skipped === 1 ? '' : 's'} skipped`);
+      if (copied > 0) parts.push(`已复制 ${copied} 个班次`);
+      if (skipped > 0) parts.push(`跳过 ${skipped} 个重复班次`);
       if (copied === 0) {
-        toast(parts.length ? `Nothing new to copy: ${parts.join(', ')}.` : 'Nothing to copy.');
+        toast(parts.length ? `没有可复制的新内容：${parts.join('，')}。` : '没有可复制的班次。');
       } else {
-        toast(`${parts.join(', ')}${flagged ? `. ${flagged} may need attention.` : '.'}`);
+        toast(`${parts.join('，')}${flagged ? `。其中 ${flagged} 个可能需要留意。` : '。'}`);
       }
     } catch (err) {
       toast(err.message, 'error');
@@ -1025,12 +1023,12 @@ export function renderSchedule(ctx) {
             class: 'print-hidden',
             title:
               monthCost.ratedCount < monthCost.employeeCount
-                ? `Only ${monthCost.ratedCount} of ${monthCost.employeeCount} scheduled people have an hourly rate; the total covers just those.`
-                : 'Estimated from net scheduled hours times each hourly rate.',
+                ? `已排班的 ${monthCost.employeeCount} 人中只有 ${monthCost.ratedCount} 人设置了时薪，合计仅包含这些人。`
+                : '按已扣除休息的排班工时乘以各自时薪估算。',
           },
-          ` · ${formatMoney(monthCost.cost, state.settings.currency)} est. labor${
+          ` · 预估人工成本 ${formatMoney(monthCost.cost, state.settings.currency)}${
             monthCost.ratedCount < monthCost.employeeCount
-              ? ` (${monthCost.ratedCount} of ${monthCost.employeeCount} have rates)`
+              ? `（${monthCost.employeeCount} 人中有 ${monthCost.ratedCount} 人设置了时薪）`
               : ''
           }`
         );
@@ -1042,10 +1040,10 @@ export function renderSchedule(ctx) {
           { class: 'card' },
           emptyState({
             iconName: 'users',
-            title: 'No employees yet',
-            message: 'Add employees before building the schedule.',
+            title: '还没有员工',
+            message: '请先添加员工，再开始排班。',
             actions: [
-              el('button', { class: 'btn btn-primary', onClick: () => ctx.navigate('team') }, 'Go to Team'),
+              el('button', { class: 'btn btn-primary', onClick: () => ctx.navigate('team') }, '前往团队'),
             ],
           })
         )
@@ -1083,7 +1081,7 @@ export function renderSchedule(ctx) {
       el(
         'div',
         {},
-        el('h1', {}, 'Schedule'),
+        el('h1', {}, '排班'),
         view === 'month'
           ? el('p', { class: 'subtitle tnum' }, formatMonth(monthStart), costNote, filterFlag(ctx))
           : el('p', { class: 'subtitle tnum' }, weekLabel(weekStart), filterFlag(ctx))
@@ -1098,8 +1096,8 @@ export function renderSchedule(ctx) {
         // render() in app.js).
         segmented(
           [
-            { value: 'week', label: 'Week' },
-            { value: 'month', label: 'Month' },
+            { value: 'week', label: '周' },
+            { value: 'month', label: '月' },
           ],
           view,
           setView,
@@ -1112,7 +1110,7 @@ export function renderSchedule(ctx) {
             'button',
             {
               class: 'btn btn-icon',
-              'aria-label': view === 'month' ? 'Previous month' : 'Previous week',
+              'aria-label': view === 'month' ? '上个月' : '上一周',
               dataset: { focusKey: 'sched:prev' },
               onClick: () => (view === 'month' ? shiftMonth(-1) : shiftWeek(-1)),
             },
@@ -1125,13 +1123,13 @@ export function renderSchedule(ctx) {
               dataset: { focusKey: 'sched:today' },
               onClick: () => (view === 'month' ? shiftMonth(0) : shiftWeek(0)),
             },
-            'Today'
+            '今天'
           ),
           el(
             'button',
             {
               class: 'btn btn-icon',
-              'aria-label': view === 'month' ? 'Next month' : 'Next week',
+              'aria-label': view === 'month' ? '下个月' : '下一周',
               dataset: { focusKey: 'sched:next' },
               onClick: () => (view === 'month' ? shiftMonth(1) : shiftWeek(1)),
             },
@@ -1143,12 +1141,12 @@ export function renderSchedule(ctx) {
               'button',
               {
                 class: 'btn',
-                title: 'Copy last week’s shifts into this week',
+                title: '将上周班次复制到本周',
                 dataset: { focusKey: 'sched:copy' },
                 onClick: copyPreviousWeek,
               },
               icon('copy', 15),
-              'Copy last week'
+              '复制上周'
             )
           : null,
         // Offered only where there is something to fill, with the reason
@@ -1162,28 +1160,26 @@ export function renderSchedule(ctx) {
                 disabled: openThisWeek === 0 || employees.length === 0,
                 title:
                   employees.length === 0
-                    ? 'Add employees before staffing shifts'
+                    ? '请先添加员工再安排班次'
                     : openThisWeek === 0
-                      ? 'Every shift this week already has someone on it'
-                      : `Propose someone for each of the ${openThisWeek} open shift${
-                          openThisWeek === 1 ? '' : 's'
-                        } this week`,
+                      ? '本周每个班次都已有人员'
+                      : `为本周的 ${openThisWeek} 个空缺班次推荐合适人选`,
                 dataset: { focusKey: 'sched:fill' },
                 onClick: () => openFillDialog(ctx, weekStart),
               },
               icon('user-plus', 15),
-              'Fill open shifts'
+              '填补空缺班次'
             )
           : null,
         el(
           'button',
           {
             class: `btn btn-icon${filterOn ? ' is-active' : ''}`,
-            'aria-label': 'Filter and search',
+            'aria-label': '筛选与搜索',
             'aria-expanded': String(Boolean(ui.scheduleFilterOpen)),
             title: filterOn
-              ? `Filter and search · ${describeFilter(filter, state) || 'searching'}`
-              : 'Filter and search',
+              ? `筛选与搜索 · ${describeFilter(filter, state) || '搜索中'}`
+              : '筛选与搜索',
             dataset: { focusKey: 'sched:filter' },
             onClick: () => {
               ui.scheduleFilterOpen = !ui.scheduleFilterOpen;
@@ -1196,8 +1192,8 @@ export function renderSchedule(ctx) {
           'button',
           {
             class: 'btn btn-icon',
-            'aria-label': 'Coverage and working-time limits',
-            title: 'Coverage and working-time limits',
+            'aria-label': '人手要求与工时限制',
+            title: '人手要求与工时限制',
             onClick: () => openCoverageEditor(ctx),
           },
           icon('users', 16)
@@ -1207,8 +1203,8 @@ export function renderSchedule(ctx) {
               'button',
               {
                 class: 'btn btn-icon print-hidden',
-                'aria-label': 'Print schedule',
-                title: 'Print schedule',
+                'aria-label': '打印排班表',
+                title: '打印排班表',
                 onClick: () => window.print(),
               },
               icon('printer', 16)
@@ -1219,8 +1215,8 @@ export function renderSchedule(ctx) {
               'button',
               {
                 class: 'btn btn-icon',
-                'aria-label': 'Share schedule',
-                title: 'Share schedule',
+                'aria-label': '分享排班表',
+                title: '分享排班表',
                 onClick: () => openShareDialog(ctx, weekStart),
               },
               icon('share', 16)
@@ -1230,8 +1226,8 @@ export function renderSchedule(ctx) {
           'button',
           {
             class: 'btn btn-icon',
-            'aria-label': 'Export to calendar (.ics)',
-            title: 'Export to calendar (.ics)',
+            'aria-label': '导出到日历（.ics）',
+            title: '导出到日历（.ics）',
             onClick: () => openCalendarExportDialog(ctx),
           },
           icon('calendar-check', 16)
@@ -1243,7 +1239,7 @@ export function renderSchedule(ctx) {
             onClick: () => openShiftEditor(ctx, { defaults: { date: newShiftDate } }),
           },
           icon('plus', 16),
-          'New shift'
+          '新建班次'
         )
       )
     ),

@@ -14,11 +14,11 @@ const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 function availabilitySummary(availability) {
   const days = availability?.days;
-  if (!days) return 'Availability not set';
+  if (!days) return '未设置可上班时间';
   const on = DAY_ORDER.filter((i) => days[i] && !days[i].off);
-  if (on.length === 7) return 'Available every day';
-  if (on.length === 0) return 'Unavailable all week';
-  return `Available ${on.map((i) => dayShort(i)).join(', ')}`;
+  if (on.length === 7) return '每天可上班';
+  if (on.length === 0) return '整周不可上班';
+  return `可上班：${on.map((i) => dayShort(i)).join('、')}`;
 }
 
 export function renderEmployees(ctx) {
@@ -35,7 +35,7 @@ export function renderEmployees(ctx) {
   async function archive(employee) {
     try {
       const undo = await store.archiveEmployee(employee.id);
-      undoToast(`${employee.name} archived`, undo);
+      undoToast(`已归档 ${employee.name}`, undo);
     } catch (err) {
       toast(err.message, 'error');
     }
@@ -44,7 +44,7 @@ export function renderEmployees(ctx) {
   async function restore(employee) {
     try {
       await store.unarchiveEmployee(employee.id);
-      toast(`${employee.name} is back on the team`);
+      toast(`${employee.name} 已回到团队`);
     } catch (err) {
       toast(err.message, 'error');
     }
@@ -57,16 +57,16 @@ export function renderEmployees(ctx) {
    */
   async function remove(employee) {
     const ok = await confirmDialog({
-      title: `Delete ${employee.name} permanently?`,
+      title: `永久删除 ${employee.name}？`,
       message:
-        'Their availability and time off are deleted and upcoming shifts become open. Past shifts stay on reports, but under “Former employee” instead of their name. Leaving them archived keeps all of it.',
-      confirmLabel: 'Delete permanently',
+        '其可上班时间和休假记录将被删除，未来班次将变为空缺。过往班次仍保留在报表中，但会显示为“已离职员工”而不是其姓名。若仅归档则会保留全部数据。',
+      confirmLabel: '永久删除',
       danger: true,
     });
     if (!ok) return;
     try {
       const undo = await store.deleteEmployee(employee.id);
-      undoToast(`${employee.name} deleted`, undo);
+      undoToast(`已删除 ${employee.name}`, undo);
     } catch (err) {
       toast(err.message, 'error');
     }
@@ -91,7 +91,7 @@ export function renderEmployees(ctx) {
           el(
             'div',
             { class: 'item-sub' },
-            `${employee.role || 'No role'} · ${formatHours(weeklyMinutes(state.shifts, employee.id, week))} this week · ${availabilitySummary(state.availability[employee.id])}`
+            `${employee.role || '无岗位'} · 本周 ${formatHours(weeklyMinutes(state.shifts, employee.id, week))} · ${availabilitySummary(state.availability[employee.id])}`
           )
         )
       ),
@@ -102,8 +102,8 @@ export function renderEmployees(ctx) {
           'button',
           {
             class: 'btn btn-ghost btn-sm btn-icon',
-            'aria-label': `Edit ${employee.name}`,
-            title: 'Edit',
+            'aria-label': `编辑 ${employee.name}`,
+            title: '编辑',
             onClick: () => openEmployeeEditor(ctx, { employee }),
           },
           icon('pencil', 15)
@@ -115,19 +115,19 @@ export function renderEmployees(ctx) {
           'button',
           {
             class: `btn btn-ghost btn-sm${isMobile ? ' btn-icon' : ''}`,
-            'aria-label': isMobile ? `Availability for ${employee.name}` : null,
-            title: isMobile ? 'Availability' : null,
+            'aria-label': isMobile ? `${employee.name} 的可上班时间` : null,
+            title: isMobile ? '可上班时间' : null,
             onClick: () => ctx.navigate(`availability/${employee.id}`),
           },
           icon('clock', 15),
-          isMobile ? null : 'Availability'
+          isMobile ? null : '可上班时间'
         ),
         el(
           'button',
           {
             class: 'btn btn-ghost btn-sm btn-icon',
-            'aria-label': `Archive ${employee.name}`,
-            title: 'Archive',
+            'aria-label': `归档 ${employee.name}`,
+            title: '归档',
             onClick: () => archive(employee),
           },
           icon('archive', 15)
@@ -148,7 +148,7 @@ export function renderEmployees(ctx) {
           'div',
           { class: 'item-main' },
           el('div', { class: 'item-title' }, employee.name),
-          el('div', { class: 'item-sub' }, `${employee.role || 'No role'} · History and availability kept`)
+          el('div', { class: 'item-sub' }, `${employee.role || '无岗位'} · 保留历史记录和可上班时间`)
         )
       ),
       el(
@@ -158,14 +158,14 @@ export function renderEmployees(ctx) {
           'button',
           { class: 'btn btn-ghost btn-sm', onClick: () => restore(employee) },
           icon('archive-restore', 15),
-          'Restore'
+          '恢复'
         ),
         el(
           'button',
           {
             class: 'btn btn-ghost btn-sm btn-icon',
-            'aria-label': `Delete ${employee.name} permanently`,
-            title: 'Delete permanently',
+            'aria-label': `永久删除 ${employee.name}`,
+            title: '永久删除',
             onClick: () => remove(employee),
           },
           icon('trash', 15)
@@ -174,8 +174,8 @@ export function renderEmployees(ctx) {
     );
   }
 
-  const subtitleParts = [`${active.length} ${active.length === 1 ? 'person' : 'people'}`];
-  if (archived.length > 0) subtitleParts.push(`${archived.length} archived`);
+  const subtitleParts = [`${active.length} 人`];
+  if (archived.length > 0) subtitleParts.push(`${archived.length} 人已归档`);
 
   const activeList =
     state.employees.length === 0
@@ -184,14 +184,14 @@ export function renderEmployees(ctx) {
           { class: 'card' },
           emptyState({
             iconName: 'users',
-            title: 'No employees yet',
-            message: 'Add the people you schedule. Each gets a weekly availability you can edit any time.',
+            title: '还没有员工',
+            message: '添加需要排班的人员。每个人都有可随时编辑的每周可上班时间。',
             actions: [
               el(
                 'button',
                 { class: 'btn btn-primary', onClick: () => openEmployeeEditor(ctx) },
                 icon('user-plus', 16),
-                'Add employee'
+                '添加员工'
               ),
             ],
           })
@@ -202,8 +202,8 @@ export function renderEmployees(ctx) {
             { class: 'card' },
             emptyState({
               iconName: 'users',
-              title: 'No active employees',
-              message: 'Everyone is archived. Restore someone below or add a new employee.',
+              title: '没有在职员工',
+              message: '所有人都已归档。请在下方恢复某人，或添加新员工。',
             })
           )
         : el('div', { class: 'card row-list' }, active.map(activeRow));
@@ -227,7 +227,7 @@ export function renderEmployees(ctx) {
               },
             },
             icon('chevron-right', 15),
-            `Archived (${archived.length})`
+            `已归档（${archived.length}）`
           ),
           ui.teamArchivedOpen ? el('div', { class: 'card row-list' }, archived.map(archivedRow)) : null
         )
@@ -242,7 +242,7 @@ export function renderEmployees(ctx) {
       el(
         'div',
         {},
-        el('h1', {}, 'Team'),
+        el('h1', {}, '团队'),
         el('p', { class: 'subtitle' }, subtitleParts.join(' · '))
       ),
       el(
@@ -250,15 +250,15 @@ export function renderEmployees(ctx) {
         { class: 'view-actions' },
         el(
           'button',
-          { class: 'btn', title: 'Manage roles', onClick: () => openRolesEditor(ctx) },
+          { class: 'btn', title: '管理岗位', onClick: () => openRolesEditor(ctx) },
           icon('tags', 15),
-          'Roles'
+          '岗位'
         ),
         el(
           'button',
           { class: 'btn btn-primary', onClick: () => openEmployeeEditor(ctx) },
           icon('user-plus', 16),
-          'Add employee'
+          '添加员工'
         )
       )
     ),

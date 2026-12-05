@@ -32,31 +32,32 @@ export function buildBackup(state, { exportedAt = new Date().toISOString() } = {
  */
 export function validateBackup(data) {
   if (!isPlainObject(data) || data.app !== 'shifts') {
-    return ['This file is not a Shifts backup.'];
+    return ['此文件不是排班管理的备份文件。'];
   }
   if (!Number.isInteger(data.schemaVersion) || data.schemaVersion < 1) {
-    return ['The backup is missing a valid version number.'];
+    return ['备份文件缺少有效的版本号。'];
   }
   if (data.schemaVersion > BACKUP_SCHEMA_VERSION) {
-    return ['This backup comes from a newer version of Shifts. Update the app and try again.'];
+    return ['此备份来自更新版本的排班管理，请更新应用后再试。'];
   }
 
   const errors = [];
+  const keyLabels = { employees: '员工', shifts: '班次', swaps: '换班', availability: '可用时间', attendance: '考勤' };
   for (const key of ['employees', 'shifts', 'swaps']) {
-    if (!Array.isArray(data[key])) errors.push(`The “${key}” collection is missing or invalid.`);
+    if (!Array.isArray(data[key])) errors.push(`“${keyLabels[key]}”数据缺失或格式无效。`);
   }
   for (const key of ['availability', 'attendance']) {
-    if (!isPlainObject(data[key])) errors.push(`The “${key}” collection is missing or invalid.`);
+    if (!isPlainObject(data[key])) errors.push(`“${keyLabels[key]}”数据缺失或格式无效。`);
   }
   if (data.settings !== undefined && !isPlainObject(data.settings)) {
-    errors.push('The settings block is invalid.');
+    errors.push('设置数据格式无效。');
   }
   if (errors.length > 0) return errors;
 
   // Spot-check record shape so a truncated or hand-edited file fails here
   // instead of leaving the app with half-usable data.
   if (data.employees.some((e) => !isPlainObject(e) || typeof e.id !== 'string' || typeof e.name !== 'string')) {
-    errors.push('An employee record is malformed.');
+    errors.push('员工记录格式有误。');
   }
   if (
     data.shifts.some(
@@ -68,10 +69,10 @@ export function validateBackup(data) {
         typeof s.end !== 'string'
     )
   ) {
-    errors.push('A shift record is malformed.');
+    errors.push('班次记录格式有误。');
   }
   if (data.swaps.some((s) => !isPlainObject(s) || typeof s.id !== 'string')) {
-    errors.push('A swap record is malformed.');
+    errors.push('换班记录格式有误。');
   }
   return errors;
 }
@@ -96,12 +97,11 @@ export function backupCounts(data) {
  * reading the file back.
  */
 export function describeCounts(c) {
-  const plural = (n, word, words = `${word}s`) => `${n} ${n === 1 ? word : words}`;
-  const parts = [plural(c.employees ?? 0, 'employee'), plural(c.shifts ?? 0, 'shift')];
-  if (c.attendance > 0) parts.push(plural(c.attendance, 'attendance record'));
-  if (c.swaps > 0) parts.push(plural(c.swaps, 'swap request'));
-  if (c.timeOff > 0) parts.push(plural(c.timeOff, 'time-off entry', 'time-off entries'));
-  return parts.join(', ');
+  const parts = [`${c.employees ?? 0} 名员工`, `${c.shifts ?? 0} 个班次`];
+  if (c.attendance > 0) parts.push(`${c.attendance} 条考勤记录`);
+  if (c.swaps > 0) parts.push(`${c.swaps} 条换班申请`);
+  if (c.timeOff > 0) parts.push(`${c.timeOff} 条请假记录`);
+  return parts.join('、');
 }
 
 /** The same line for a whole backup document. */

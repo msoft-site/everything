@@ -43,8 +43,8 @@ const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 const AVAIL_LABEL = {
   [AVAILABILITY.AVAILABLE]: '',
-  [AVAILABILITY.PARTIAL]: ' · partially available',
-  [AVAILABILITY.UNAVAILABLE]: ' · unavailable',
+  [AVAILABILITY.PARTIAL]: ' · 部分可用',
+  [AVAILABILITY.UNAVAILABLE]: ' · 不可用',
 };
 
 function activeEmployees(state) {
@@ -54,7 +54,7 @@ function activeEmployees(state) {
 function describeShift(state, shift) {
   const emp = state.employees.find((e) => e.id === shift.assigneeId);
   return `${formatDate(shift.date)} · ${formatTimeRange(shift.start, shift.end)} · ${
-    shift.role || 'No role'
+    shift.role || '无岗位'
   }${emp ? ` · ${emp.name}` : ''}`;
 }
 
@@ -86,15 +86,10 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
     min: '0',
     step: '5',
     value: values.breakMinutes,
-    placeholder: 'None',
+    placeholder: '无',
   });
   const roleControl = roleField(store, values.role);
 
-  // Archived employees are not offered, but a shift already assigned to
-  // one keeps its assignee listed; otherwise opening and saving the
-  // editor would silently unassign them. Only a shift on record earns
-  // that. A default naming an archived person would pre-select somebody
-  // the store refuses to schedule, so it falls back to an open shift.
   const assignable = activeEmployees(state);
   const currentAssignee = state.employees.find((e) => e.id === values.assigneeId);
   if (editing && currentAssignee && !currentAssignee.active) assignable.push(currentAssignee);
@@ -107,23 +102,19 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
           state.availability[emp.id]
         )
       ]
-    }${emp.active ? '' : ' · archived'}`;
+    }${emp.active ? '' : ' · 已归档'}`;
 
   const assigneeSelect = employeeSelect(assignable, values.assigneeId, {
-    emptyLabel: 'Open shift (unassigned)',
+    emptyLabel: '空缺班次（未分配）',
     describe: describeAssignee,
   });
-  // A shift can belong to someone who was deleted (their worked shifts
-  // keep the assignment for timesheets). Without an option carrying that
-  // id, the select would fall back to "unassigned" and saving would
-  // silently strip the record from every report.
   if (values.assigneeId && !currentAssignee) {
     assigneeSelect.appendChild(
-      el('option', { value: values.assigneeId, selected: true }, 'Former employee')
+      el('option', { value: values.assigneeId, selected: true }, '已离职员工')
     );
   }
 
-  const noteInput = el('textarea', { class: 'textarea', value: values.note, placeholder: 'Optional note' });
+  const noteInput = el('textarea', { class: 'textarea', value: values.note, placeholder: '备注（选填）' });
   const warningsBox = el('div', { style: { display: 'contents' } });
   const suggestionsBox = el('div', { style: { display: 'contents' } });
 
@@ -143,7 +134,7 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
       el(
         'div',
         { class: 'suggest-block' },
-        el('label', {}, 'Suggestions'),
+        el('label', {}, '推荐人选'),
         suggestionList(suggestions, (s) => {
           assigneeSelect.value = s.employee.id;
           refreshAssigneeLabels();
@@ -169,7 +160,7 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
   const repeatSummary = el('p', { class: 'export-preview', style: { margin: '0' } });
   const dayToggles = el(
     'div',
-    { class: 'day-toggles', role: 'group', 'aria-label': 'Repeat on' },
+    { class: 'day-toggles', role: 'group', 'aria-label': '重复星期' },
     DAY_ORDER.map((d) =>
       el(
         'button',
@@ -193,8 +184,8 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
   const repeatBody = el(
     'div',
     { class: 'repeat-body', style: { display: 'none' } },
-    el('div', { class: 'field' }, el('label', {}, 'Repeat on'), dayToggles),
-    field('Until (inclusive)', untilInput),
+    el('div', { class: 'field' }, el('label', {}, '重复星期'), dayToggles),
+    field('结束日期（含当天）', untilInput),
     repeatSummary
   );
 
@@ -221,24 +212,22 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
   function refreshRepeatSummary() {
     if (!repeatOn) return;
     if (repeatDays.size === 0) {
-      repeatSummary.textContent = 'Pick at least one weekday.';
+      repeatSummary.textContent = '请至少选择一个星期。';
       return;
     }
-    // The date inputs report '' when cleared; formatting that would
-    // render garbage, so ask for the missing piece instead.
     if (!dateInput.value) {
-      repeatSummary.textContent = 'Pick a shift date first.';
+      repeatSummary.textContent = '请先选择班次日期。';
       return;
     }
     if (!untilInput.value) {
-      repeatSummary.textContent = 'Pick an end date.';
+      repeatSummary.textContent = '请选择结束日期。';
       return;
     }
     let count = 0;
     for (let day = dateInput.value; day <= untilInput.value; day = addDays(day, 1)) {
       if (repeatDays.has(dayOfWeek(day))) count += 1;
     }
-    repeatSummary.textContent = `Creates ${count} shift${count === 1 ? '' : 's'} through ${formatDate(untilInput.value)}. Each one is edited or deleted on its own afterwards.`;
+    repeatSummary.textContent = `截至 ${formatDate(untilInput.value)} 共创建 ${count} 个班次，创建后可单独编辑或删除。`;
   }
 
   const repeatSection = editing
@@ -249,7 +238,7 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
         el(
           'div',
           { class: 'repeat-head' },
-          el('label', {}, 'Repeat weekly'),
+          el('label', {}, '按周重复'),
           switchControl(
             false,
             (checked) => {
@@ -261,7 +250,7 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
                 refreshRepeatSummary();
               }
             },
-            'Repeat weekly'
+            '按周重复'
           )
         ),
         repeatBody
@@ -296,24 +285,24 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
     const probe = currentShift();
     if (isOvernight(probe.start, probe.end)) {
       warningsBox.appendChild(
-        el('div', { class: 'form-note is-info' }, icon('info', 15), 'This shift ends the next day.')
+        el('div', { class: 'form-note is-info' }, icon('info', 15), '该班次将在次日结束（跨夜班）。')
       );
     }
     const notes = [];
     if (probe.assigneeId) {
       if (findConflicts(probe, state.shifts).length > 0) {
-        notes.push('This employee already has an overlapping shift that day.');
+        notes.push('该员工当天已有时间重叠的班次。');
       }
       const record = state.availability[probe.assigneeId];
       const timeOff =
         timeOffOn(record, probe.date) ??
         (isOvernight(probe.start, probe.end) ? timeOffOn(record, addDays(probe.date, 1)) : null);
       if (timeOff) {
-        notes.push(`This employee has time off then${timeOff.note ? ` (${timeOff.note})` : ''}.`);
+        notes.push(`该员工在该日期正在请假${timeOff.note ? `（${timeOff.note}）` : ''}。`);
       } else {
         const avail = availabilityStatus(probe, record);
-        if (avail === AVAILABILITY.UNAVAILABLE) notes.push('This employee is marked unavailable at this time.');
-        if (avail === AVAILABILITY.PARTIAL) notes.push('This shift only partially fits their availability.');
+        if (avail === AVAILABILITY.UNAVAILABLE) notes.push('该员工在该时段标记为不可用。');
+        if (avail === AVAILABILITY.PARTIAL) notes.push('该班次仅部分符合其可用时间。');
       }
       const emp = state.employees.find((e) => e.id === probe.assigneeId);
       if (emp?.maxHours != null) {
@@ -321,23 +310,15 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
         const projected =
           weeklyMinutes(others, emp.id, startOfWeek(probe.date)) + shiftNetMinutes(probe);
         if (projected > emp.maxHours * 60) {
-          notes.push(`This puts ${emp.name} at ${formatHours(projected)} this week, over their ${emp.maxHours}h max.`);
+          notes.push(`排班后 ${emp.name} 本周工时将达 ${formatHours(projected)}，超过每周 ${emp.maxHours} 小时上限。`);
         }
       }
-      // Rest, daily hours, and consecutive days: warnings like the ones
-      // above, never blockers (see core/rules.js).
       for (const violation of ruleViolations(probe, probe.assigneeId, state.shifts, state.settings.rules, {
-        name: emp?.name ?? 'This employee',
+        name: emp?.name ?? '该员工',
       })) {
         notes.push(violation.message);
       }
     }
-    // Attendance is keyed by shift, so it goes wherever this dialog sends
-    // the shift: onto whoever it is reassigned to, whose timesheet then
-    // pays out somebody else's clock times and carries their lateness,
-    // or off every timesheet when the shift is left open. Dragging a chip
-    // and reviewing a swap both say so before it happens; this is the
-    // same warning for the same hazard on the path most edits take.
     if (editing && state.attendance[shift.id]) {
       const from = shift.assigneeId || null;
       const to = probe.assigneeId || null;
@@ -345,10 +326,10 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
         const emp = to ? state.employees.find((e) => e.id === to) : null;
         notes.push(
           to === from
-            ? 'Attendance was already recorded for this shift.'
+            ? '该班次已有考勤记录。'
             : to
-              ? `The attendance already recorded for this shift becomes ${emp?.name ?? 'the new assignee'}’s.`
-              : 'Unassigning takes the attendance already recorded for this shift off the timesheet.'
+              ? `该班次已有的考勤记录将归属给 ${emp?.name ?? '新分配的员工'}。`
+              : '取消分配后，该班次已有的考勤记录将从工时表中移除。'
         );
       }
     }
@@ -388,23 +369,16 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
     try {
       if (editing) {
         await store.updateShift(shift.id, data);
-        message = 'Shift updated';
+        message = '班次已更新';
       } else if (repeatOn) {
         delete data.id;
-        // Which records the repeat adds, so the count below is of those
-        // and not of every shift this person already held across the
-        // span: "Created 12 shifts. 4 may need attention" reads as four
-        // of those twelve.
         const before = new Set(state.shifts.map((s) => s.id));
         const { created, skipped } = await store.addRepeatingShifts(data, {
           weekdays: [...repeatDays],
           until: untilInput.value,
         });
-        const parts = [`Created ${created} shift${created === 1 ? '' : 's'}`];
-        if (skipped > 0) parts.push(`skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}`);
-        // A run of shifts is exactly how a rest gap or a fortnight
-        // without a day off gets built, and the warnings above only ever
-        // described the first one. Count the whole run.
+        const parts = [`已创建 ${created} 个班次`];
+        if (skipped > 0) parts.push(`已跳过 ${skipped} 个重复班次`);
         let flagged = 0;
         if (data.assigneeId && hasRules(state.settings.rules)) {
           for (const shift of state.shifts) {
@@ -414,22 +388,19 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
             }
           }
         }
-        message = `${parts.join(', ')}.${
-          flagged > 0 ? ` ${flagged} may need attention.` : ''
+        message = `${parts.join('，')}。${
+          flagged > 0 ? ` 其中 ${flagged} 个班次需要注意工时限制。` : ''
         }`;
       } else {
         delete data.id;
         await store.addShift(data);
-        message = 'Shift added';
+        message = '班次已添加';
       }
     } catch (err) {
       button.disabled = false;
       showFormError(errorBox, err.message);
       return;
     }
-    // The shift is saved: close before the bookkeeping below, so a failure
-    // there can't leave the dialog open over a saved shift and invite a
-    // second submit. The label already lives on the record either way.
     modal.close();
     toast(message);
     store.ensureRole(data.role).catch((err) => console.error(err));
@@ -439,32 +410,26 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
     try {
       const undo = await store.deleteShift(shift.id);
       modal.close();
-      undoToast('Shift deleted', undo);
+      undoToast('班次已删除', undo);
     } catch (err) {
       showFormError(errorBox, err.message);
     }
   }
 
   const modal = openModal({
-    title: editing ? 'Edit shift' : 'New shift',
+    title: editing ? '编辑班次' : '新建班次',
     content: [
       el(
         'div',
         { class: 'form-grid' },
-        el('div', { class: 'span-2' }, field('Date', dateInput)),
-        field('Starts', startInput),
-        field('Ends', endInput),
-        el('div', { class: 'field' }, el('label', { for: roleControl.id }, 'Role / label'), roleControl.element),
-        field('Unpaid break (min)', breakInput),
-        el('div', { class: 'span-2' }, field('Assigned to', assigneeSelect)),
-        el('div', { class: 'span-2' }, field('Note', noteInput))
+        el('div', { class: 'span-2' }, field('日期', dateInput)),
+        field('开始时间', startInput),
+        field('结束时间', endInput),
+        el('div', { class: 'field' }, el('label', { for: roleControl.id }, '岗位 / 标签'), roleControl.element),
+        field('无薪休息（分钟）', breakInput),
+        el('div', { class: 'span-2' }, field('分配给', assigneeSelect)),
+        el('div', { class: 'span-2' }, field('备注', noteInput))
       ),
-      // On a laptop a shift is moved by dragging its chip across the
-      // week grid. A phone shows a day list instead of that grid, and a
-      // drag is not a gesture every pointer can make, so the same one
-      // action lives here too: day and person, checked and undoable the
-      // same way. It closes this dialog, so anything typed above and not
-      // saved is dropped exactly as Cancel would drop it.
       editing
         ? el(
             'button',
@@ -476,7 +441,7 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
               },
             },
             icon('move', 15),
-            'Move to another day or person'
+            '移动或复制至其他日期/员工'
           )
         : null,
       suggestionsBox,
@@ -490,16 +455,16 @@ export function openShiftEditor(ctx, { shift = null, defaults = {} } = {}) {
             'button',
             {
               class: 'btn btn-danger btn-icon',
-              'aria-label': 'Delete shift',
-              title: 'Delete shift',
+              'aria-label': '删除班次',
+              title: '删除班次',
               onClick: remove,
             },
             icon('trash', 16)
           )
         : null,
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
-      el('button', { class: 'btn btn-primary', onClick: save }, editing ? 'Save changes' : 'Add shift'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
+      el('button', { class: 'btn btn-primary', onClick: save }, editing ? '保存更改' : '添加班次'),
     ],
   });
 }
@@ -516,7 +481,7 @@ export function openEmployeeEditor(ctx, { employee = null } = {}) {
     class: 'input',
     type: 'text',
     value: employee?.name ?? '',
-    placeholder: 'Full name',
+    placeholder: '员工姓名',
   });
   const roleControl = roleField(store, employee?.role ?? '', { allowEmpty: true });
   const targetInput = el('input', {
@@ -526,7 +491,7 @@ export function openEmployeeEditor(ctx, { employee = null } = {}) {
     max: '168',
     step: '0.5',
     value: employee?.targetHours ?? '',
-    placeholder: 'Optional',
+    placeholder: '选填',
   });
   const maxInput = el('input', {
     class: 'input',
@@ -535,7 +500,7 @@ export function openEmployeeEditor(ctx, { employee = null } = {}) {
     max: '168',
     step: '0.5',
     value: employee?.maxHours ?? '',
-    placeholder: 'Optional',
+    placeholder: '选填',
   });
   const rateInput = el('input', {
     class: 'input',
@@ -543,24 +508,21 @@ export function openEmployeeEditor(ctx, { employee = null } = {}) {
     min: '0',
     step: '0.5',
     value: employee?.hourlyRate ?? '',
-    placeholder: 'Optional',
+    placeholder: '选填',
   });
-  // Contact details exist so a phone can act on them: the profile view
-  // turns these into mailto:, tel:, and sms: links. Both optional, and
-  // records saved before they existed simply have none.
   const emailInput = el('input', {
     class: 'input',
     type: 'email',
     autocomplete: 'off',
     value: employee?.email ?? '',
-    placeholder: 'Optional',
+    placeholder: '选填',
   });
   const phoneInput = el('input', {
     class: 'input',
     type: 'tel',
     autocomplete: 'off',
     value: employee?.phone ?? '',
-    placeholder: 'Optional',
+    placeholder: '选填',
   });
 
   /** "USD" -> "$", falling back to the code itself. */
@@ -576,7 +538,7 @@ export function openEmployeeEditor(ctx, { employee = null } = {}) {
   const savedCurrency = store.state.settings.currency ?? 'USD';
   const currencySelect = el(
     'select',
-    { class: 'select', 'aria-label': 'Currency for all rates' },
+    { class: 'select', 'aria-label': '所有时薪的结算货币' },
     CURRENCIES.map((code) =>
       el(
         'option',
@@ -587,7 +549,7 @@ export function openEmployeeEditor(ctx, { employee = null } = {}) {
   );
 
   let color = employee?.color ?? EMPLOYEE_COLORS[store.state.employees.length % EMPLOYEE_COLORS.length];
-  const swatches = colorSwatches(EMPLOYEE_COLORS, color, (c) => (color = c), { ariaLabel: 'Color' });
+  const swatches = colorSwatches(EMPLOYEE_COLORS, color, (c) => (color = c), { ariaLabel: '颜色' });
 
   const errorBox = el('div', { style: { display: 'contents' } });
 
@@ -613,10 +575,8 @@ export function openEmployeeEditor(ctx, { employee = null } = {}) {
       showFormError(errorBox, err.message);
       return;
     }
-    // Saved: close first, so a failure in the follow-up writes can't leave
-    // the dialog open over a saved employee and invite a duplicate.
     modal.close();
-    toast(editing ? 'Employee updated' : 'Employee added');
+    toast(editing ? '员工信息已更新' : '员工已添加');
     Promise.all([
       store.ensureRole(data.role),
       currencySelect.value !== savedCurrency
@@ -624,7 +584,7 @@ export function openEmployeeEditor(ctx, { employee = null } = {}) {
         : null,
     ]).catch((err) => {
       console.error(err);
-      toast('Saved, but the role list and currency couldn’t be updated.', 'error');
+      toast('已保存，但岗位列表与货币设置未能更新。', 'error');
     });
   }
 
@@ -632,7 +592,7 @@ export function openEmployeeEditor(ctx, { employee = null } = {}) {
     try {
       const undo = await store.archiveEmployee(employee.id);
       modal.close();
-      undoToast(`${employee.name} archived`, undo);
+      undoToast(`已归档 ${employee.name}`, undo);
     } catch (err) {
       showFormError(errorBox, err.message);
     }
@@ -642,31 +602,31 @@ export function openEmployeeEditor(ctx, { employee = null } = {}) {
     try {
       await store.unarchiveEmployee(employee.id);
       modal.close();
-      toast(`${employee.name} is back on the team`);
+      toast(`${employee.name} 已恢复在职`);
     } catch (err) {
       showFormError(errorBox, err.message);
     }
   }
 
   const modal = openModal({
-    title: editing ? 'Edit employee' : 'Add employee',
+    title: editing ? '编辑员工' : '添加员工',
     content: [
-      field('Name', nameInput),
-      el('div', { class: 'field' }, el('label', { for: roleControl.id }, 'Role'), roleControl.element),
+      field('姓名', nameInput),
+      el('div', { class: 'field' }, el('label', { for: roleControl.id }, '岗位'), roleControl.element),
       el(
         'div',
         { class: 'form-grid keep-2col' },
-        field('Target hours / week', targetInput),
-        field('Max hours / week', maxInput)
+        field('每周目标工时', targetInput),
+        field('每周工时上限', maxInput)
       ),
       el(
         'div',
         { class: 'form-grid keep-2col' },
-        field('Hourly rate', rateInput),
-        field('Currency (all rates)', currencySelect)
+        field('时薪', rateInput),
+        field('结算货币（全局）', currencySelect)
       ),
-      el('div', { class: 'form-grid' }, field('Email', emailInput), field('Phone', phoneInput)),
-      el('div', { class: 'field' }, el('label', {}, 'Color'), swatches),
+      el('div', { class: 'form-grid' }, field('邮箱', emailInput), field('电话', phoneInput)),
+      el('div', { class: 'field' }, el('label', {}, '颜色'), swatches),
       errorBox,
     ],
     footer: [
@@ -676,22 +636,22 @@ export function openEmployeeEditor(ctx, { employee = null } = {}) {
               'button',
               {
                 class: 'btn btn-icon',
-                'aria-label': `Archive ${employee.name}`,
-                title: 'Archive: keeps history, frees upcoming shifts',
+                'aria-label': `归档 ${employee.name}`,
+                title: '归档：保留历史记录，并释放未来班次',
                 onClick: archive,
               },
               icon('archive', 16)
             )
           : el(
               'button',
-              { class: 'btn', title: 'Bring them back into scheduling', onClick: restore },
+              { class: 'btn', title: '恢复为可排班状态', onClick: restore },
               icon('archive-restore', 15),
-              'Restore'
+              '恢复在职'
             )
         : null,
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
-      el('button', { class: 'btn btn-primary', onClick: save }, editing ? 'Save changes' : 'Add employee'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
+      el('button', { class: 'btn btn-primary', onClick: save }, editing ? '保存更改' : '添加员工'),
     ],
   });
 }
@@ -715,11 +675,11 @@ export function openSwapEditor(ctx, { shift = null } = {}) {
   // Same order the Swaps view reports these in, so the two never
   // disagree about which piece is actually missing.
   if (activeEmployees(state).length < 2) {
-    toast('Swaps need at least two employees. Add another person first.', 'error');
+    toast('换班至少需要两名在职员工，请先添加其他成员。', 'error');
     return;
   }
   if (candidates.length === 0) {
-    toast('No upcoming assigned shifts are eligible for a swap.', 'error');
+    toast('暂无可申请换班的未来已分配班次。', 'error');
     return;
   }
 
@@ -732,7 +692,7 @@ export function openSwapEditor(ctx, { shift = null } = {}) {
   );
 
   const toSelect = el('select', { class: 'select' });
-  const reasonInput = el('textarea', { class: 'textarea', placeholder: 'Why is this swap needed? (optional)' });
+  const reasonInput = el('textarea', { class: 'textarea', placeholder: '换班原因（选填）' });
   const warningsBox = el('div', { style: { display: 'contents' } });
 
   function selectedShift() {
@@ -766,7 +726,7 @@ export function openSwapEditor(ctx, { shift = null } = {}) {
     });
     if (ok) {
       warningsBox.appendChild(
-        el('div', { class: 'form-note is-ok' }, icon('circle-check', 15), 'No conflicts. This swap looks clean.')
+        el('div', { class: 'form-note is-ok' }, icon('circle-check', 15), '无时间冲突，可以顺畅换班。')
       );
     } else {
       for (const warning of warnings) {
@@ -795,7 +755,7 @@ export function openSwapEditor(ctx, { shift = null } = {}) {
         toEmployeeId: toSelect.value,
         reason: reasonInput.value,
       });
-      toast('Swap request created');
+      toast('换班申请已创建');
       modal.close();
     } catch (err) {
       button.disabled = false;
@@ -804,18 +764,18 @@ export function openSwapEditor(ctx, { shift = null } = {}) {
   }
 
   const modal = openModal({
-    title: 'New swap request',
+    title: '发起换班申请',
     content: [
-      field('Shift', shiftSelect),
-      field('Give the shift to', toSelect),
-      field('Reason', reasonInput),
+      field('选择班次', shiftSelect),
+      field('接班员工', toSelect),
+      field('换班原因', reasonInput),
       warningsBox,
       errorBox,
     ],
     footer: [
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
-      el('button', { class: 'btn btn-primary', onClick: save }, 'Create request'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
+      el('button', { class: 'btn btn-primary', onClick: save }, '提交申请'),
     ],
   });
 }

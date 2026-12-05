@@ -19,23 +19,23 @@ const normalizeHeader = (value) =>
     .trim();
 
 export const EMPLOYEE_FIELDS = [
-  { key: 'name', label: 'Name', required: true, aliases: ['name', 'employee', 'employee name', 'full name', 'person', 'staff'] },
-  { key: 'role', label: 'Role', aliases: ['role', 'position', 'job', 'job title', 'title', 'department'] },
-  { key: 'email', label: 'Email', aliases: ['email', 'e mail', 'email address', 'mail'] },
-  { key: 'phone', label: 'Phone', aliases: ['phone', 'phone number', 'mobile', 'cell', 'telephone', 'tel'] },
-  { key: 'targetHours', label: 'Target hours / week', aliases: ['target hours', 'target', 'weekly target', 'contracted hours', 'target hours week'] },
-  { key: 'maxHours', label: 'Max hours / week', aliases: ['max hours', 'maximum hours', 'max', 'weekly max', 'max hours week'] },
-  { key: 'hourlyRate', label: 'Hourly rate', aliases: ['hourly rate', 'rate', 'pay rate', 'wage', 'hourly', 'pay'] },
+  { key: 'name', label: '姓名', required: true, aliases: ['name', 'employee', 'employee name', 'full name', 'person', 'staff', '姓名', '员工姓名', '名字'] },
+  { key: 'role', label: '岗位', aliases: ['role', 'position', 'job', 'job title', 'title', 'department', '岗位', '职位', '角色', '部门'] },
+  { key: 'email', label: '邮箱', aliases: ['email', 'e mail', 'email address', 'mail', '邮箱', '电子邮箱', '邮件'] },
+  { key: 'phone', label: '电话', aliases: ['phone', 'phone number', 'mobile', 'cell', 'telephone', 'tel', '电话', '手机', '手机号'] },
+  { key: 'targetHours', label: '每周目标工时', aliases: ['target hours', 'target', 'weekly target', 'contracted hours', 'target hours week', '目标工时', '每周目标工时'] },
+  { key: 'maxHours', label: '每周工时上限', aliases: ['max hours', 'maximum hours', 'max', 'weekly max', 'max hours week', '工时上限', '最大工时', '每周工时上限'] },
+  { key: 'hourlyRate', label: '时薪', aliases: ['hourly rate', 'rate', 'pay rate', 'wage', 'hourly', 'pay', '时薪', '小时工资'] },
 ];
 
 export const SHIFT_FIELDS = [
-  { key: 'date', label: 'Date', required: true, aliases: ['date', 'day', 'shift date', 'start date'] },
-  { key: 'start', label: 'Start time', required: true, aliases: ['start', 'start time', 'from', 'begins', 'scheduled start', 'in', 'clock in'] },
-  { key: 'end', label: 'End time', required: true, aliases: ['end', 'end time', 'to', 'finish', 'ends', 'scheduled end', 'out', 'clock out'] },
-  { key: 'role', label: 'Role / label', aliases: ['role', 'position', 'job', 'label', 'task', 'area', 'shift'] },
-  { key: 'assignee', label: 'Assigned to', aliases: ['employee', 'assignee', 'name', 'staff', 'person', 'assigned to', 'who'] },
-  { key: 'breakMinutes', label: 'Unpaid break (min)', aliases: ['break', 'break minutes', 'unpaid break', 'break min', 'break mins'] },
-  { key: 'note', label: 'Note', aliases: ['note', 'notes', 'comment', 'comments'] },
+  { key: 'date', label: '日期', required: true, aliases: ['date', 'day', 'shift date', 'start date', '日期', '班次日期'] },
+  { key: 'start', label: '开始时间', required: true, aliases: ['start', 'start time', 'from', 'begins', 'scheduled start', 'in', 'clock in', '开始时间', '上班时间'] },
+  { key: 'end', label: '结束时间', required: true, aliases: ['end', 'end time', 'to', 'finish', 'ends', 'scheduled end', 'out', 'clock out', '结束时间', '下班时间'] },
+  { key: 'role', label: '岗位 / 标签', aliases: ['role', 'position', 'job', 'label', 'task', 'area', 'shift', '岗位', '标签', '班次'] },
+  { key: 'assignee', label: '分配员工', aliases: ['employee', 'assignee', 'name', 'staff', 'person', 'assigned to', 'who', '员工', '分配给', '值班人', '姓名'] },
+  { key: 'breakMinutes', label: '无薪休息（分钟）', aliases: ['break', 'break minutes', 'unpaid break', 'break min', 'break mins', '休息时间', '无薪休息', '休息分钟'] },
+  { key: 'note', label: '备注', aliases: ['note', 'notes', 'comment', 'comments', '备注', '说明'] },
 ];
 
 /**
@@ -191,18 +191,18 @@ export function planEmployeeImport({ rows, lineNumbers }, mapping, state) {
   rows.forEach((row, index) => {
     const name = cellAt(row, mapping.name);
     const problems = [];
-    if (!name) problems.push('No name in this row.');
+    if (!name) problems.push('此行缺少姓名。');
 
     const numbers = {};
     for (const [key, label, max] of [
-      ['targetHours', 'Target hours', 168],
-      ['maxHours', 'Max hours', 168],
-      ['hourlyRate', 'Hourly rate', Infinity],
+      ['targetHours', '目标工时', 168],
+      ['maxHours', '工时上限', 168],
+      ['hourlyRate', '时薪', Infinity],
     ]) {
       const raw = cellAt(row, mapping[key]);
       const value = raw === '' ? null : parseNumber(raw);
       if (value !== null && (Number.isNaN(value) || value < 0 || value > max)) {
-        problems.push(`${label} “${raw}” is not a number this can use.`);
+        problems.push(`${label}“${raw}”不是有效的数字。`);
         numbers[key] = null;
       } else {
         numbers[key] = value;
@@ -213,16 +213,16 @@ export function planEmployeeImport({ rows, lineNumbers }, mapping, state) {
       numbers.maxHours != null &&
       numbers.maxHours < numbers.targetHours
     ) {
-      problems.push('Max hours is below target hours.');
+      problems.push('工时上限不能低于目标工时。');
     }
 
     const email = cellAt(row, mapping.email);
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      problems.push(`“${email}” does not look like an email address.`);
+      problems.push(`“${email}”不是有效的电子邮箱地址。`);
     }
     const phone = cellAt(row, mapping.phone);
     if (phone && !/^\+?[\d\s().-]+$/.test(phone)) {
-      problems.push(`“${phone}” does not look like a phone number.`);
+      problems.push(`“${phone}”不是有效的电话号码。`);
     }
 
     const key = name.toLowerCase();
@@ -308,14 +308,14 @@ export function planShiftImport(
     const date = parseImportDate(rawDate, dateOrder);
     const start = parseImportTime(rawStart);
     const end = parseImportTime(rawEnd);
-    if (!date) problems.push(rawDate ? `“${rawDate}” is not a date this can read.` : 'No date in this row.');
-    if (!start) problems.push(rawStart ? `“${rawStart}” is not a time this can read.` : 'No start time.');
-    if (!end) problems.push(rawEnd ? `“${rawEnd}” is not a time this can read.` : 'No end time.');
+    if (!date) problems.push(rawDate ? `“${rawDate}”不是有效的日期格式。` : '此行缺少日期。');
+    if (!start) problems.push(rawStart ? `“${rawStart}”不是有效的时间格式。` : '缺少开始时间。');
+    if (!end) problems.push(rawEnd ? `“${rawEnd}”不是有效的时间格式。` : '缺少结束时间。');
 
     const rawBreak = cellAt(row, mapping.breakMinutes);
     let breakMinutes = rawBreak === '' ? 0 : parseNumber(rawBreak);
     if (breakMinutes === null || Number.isNaN(breakMinutes) || breakMinutes < 0) {
-      if (rawBreak !== '') problems.push(`Break “${rawBreak}” is not a number of minutes.`);
+      if (rawBreak !== '') problems.push(`休息时间“${rawBreak}”不是有效的分钟数。`);
       breakMinutes = 0;
     }
 
@@ -368,11 +368,11 @@ export function planShiftImport(
   };
 }
 
-/** "12 shifts, 3 rows skipped" for a preview line. */
+/** "12 个班次，已跳过 3 行" for a preview line. */
 export function describeImport(plan, noun) {
   const good = plan.usable.length;
   const skipped = plan.entries.length - good;
-  const parts = [`${good} ${good === 1 ? noun : `${noun}s`}`];
-  if (skipped > 0) parts.push(`${skipped} row${skipped === 1 ? '' : 's'} skipped`);
-  return parts.join(', ');
+  const parts = [`${good} ${noun}`];
+  if (skipped > 0) parts.push(`已跳过 ${skipped} 行`);
+  return parts.join('，');
 }

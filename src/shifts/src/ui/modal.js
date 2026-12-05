@@ -79,7 +79,7 @@ export function openModal({ title, content, footer, onClose }) {
       'div',
       { class: 'modal-header' },
       el('h2', {}, title),
-      el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': 'Close', onClick: close }, icon('x', 17))
+      el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': '关闭', onClick: close }, icon('x', 17))
     ),
     body,
     footer ? el('div', { class: 'modal-footer' }, footer) : null
@@ -100,14 +100,14 @@ export function openModal({ title, content, footer, onClose }) {
   document.addEventListener('keydown', onKeydown, true);
   document.body.appendChild(overlay);
 
-  const firstInput = dialog.querySelector('input, select, textarea, button:not([aria-label="Close"])');
+  const firstInput = dialog.querySelector('input, select, textarea, button:not([aria-label="关闭"])');
   firstInput?.focus();
 
   return { close, body };
 }
 
 /** Promise-based confirm dialog. Resolves true when confirmed. */
-export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger = false }) {
+export function confirmDialog({ title, message, confirmLabel = '确认', danger = false }) {
   return new Promise((resolve) => {
     let settled = false;
     const settle = (value, close) => {
@@ -123,7 +123,7 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger
       content: el('p', { style: { color: 'var(--text-2)', fontSize: '13.5px' } }, message),
       footer: [
         el('span', { class: 'grow' }),
-        el('button', { class: 'btn', onClick: () => settle(false, modal.close) }, 'Cancel'),
+        el('button', { class: 'btn', onClick: () => settle(false, modal.close) }, '取消'),
         el(
           'button',
           { class: `btn ${danger ? 'btn-danger' : 'btn-primary'}`, onClick: () => settle(true, modal.close) },

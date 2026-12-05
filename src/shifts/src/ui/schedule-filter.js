@@ -47,13 +47,13 @@ export function filterFlag(ctx) {
     'span',
     { class: 'filter-flag' },
     icon('filter', 12),
-    el('span', {}, `Filtered: ${describeFilter(filter, store.state)}`),
+    el('span', {}, `已筛选：${describeFilter(filter, store.state)}`),
     el(
       'button',
       {
         class: 'filter-flag-clear print-hidden',
-        title: 'Clear the filter',
-        'aria-label': 'Clear the filter',
+        title: '清除筛选',
+        'aria-label': '清除筛选',
         onClick: () => clearScheduleFilter(ctx),
       },
       icon('x', 12)
@@ -113,8 +113,8 @@ export function filterBar(ctx) {
     class: 'input',
     type: 'search',
     value: scheduleSearch(ui),
-    placeholder: 'Find someone',
-    'aria-label': 'Find someone on the schedule',
+    placeholder: '查找员工',
+    'aria-label': '在排班表中查找员工',
     dataset: { focusKey: 'sched:search' },
     // Input rather than change: the row is highlighted and scrolled to
     // as the name is typed, which is the whole point of the box.
@@ -140,8 +140,8 @@ export function filterBar(ctx) {
             'button',
             {
               class: 'btn btn-ghost btn-sm btn-icon',
-              'aria-label': 'Clear the search',
-              title: 'Clear the search',
+              'aria-label': '清除搜索',
+              title: '清除搜索',
               onClick: () => {
                 ui.scheduleSearch = '';
                 ctx.refresh();
@@ -153,10 +153,10 @@ export function filterBar(ctx) {
     ),
     roles.length > 0
       ? group(
-          'Roles',
+          '岗位',
           el(
             'div',
-            { class: 'filter-chips', role: 'group', 'aria-label': 'Filter by role' },
+            { class: 'filter-chips', role: 'group', 'aria-label': '按岗位筛选' },
             roles.map((role) =>
               toggleChip({
                 label: role.name,
@@ -174,10 +174,10 @@ export function filterBar(ctx) {
       : null,
     employees.length > 0
       ? group(
-          'People',
+          '员工',
           el(
             'div',
-            { class: 'filter-chips', role: 'group', 'aria-label': 'Filter by person' },
+            { class: 'filter-chips', role: 'group', 'aria-label': '按员工筛选' },
             employees.map((employee) =>
               el(
                 'button',
@@ -199,12 +199,12 @@ export function filterBar(ctx) {
         )
       : null,
     group(
-      'Show',
+      '显示',
       el(
         'div',
-        { class: 'filter-chips', role: 'group', 'aria-label': 'Narrow what is shown' },
+        { class: 'filter-chips', role: 'group', 'aria-label': '缩小显示范围' },
         toggleChip({
-          label: 'Open shifts only',
+          label: '仅空缺班次',
           iconName: 'user',
           pressed: filter.openOnly,
           focusKey: 'sched:filter:open',
@@ -214,7 +214,7 @@ export function filterBar(ctx) {
           },
         }),
         toggleChip({
-          label: 'Understaffed days only',
+          label: '仅人手不足日期',
           iconName: 'warning',
           pressed: filter.understaffedOnly,
           focusKey: 'sched:filter:gaps',
@@ -232,7 +232,7 @@ export function filterBar(ctx) {
                 onClick: () => clearScheduleFilter(ctx),
               },
               icon('x', 14),
-              'Clear all'
+              '全部清除'
             )
           : null
       )

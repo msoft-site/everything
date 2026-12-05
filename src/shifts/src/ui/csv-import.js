@@ -23,27 +23,27 @@ import { undoToast } from './toast.js';
 
 const KINDS = {
   employees: {
-    title: 'Import employees',
+    title: '导入员工',
     fields: EMPLOYEE_FIELDS,
-    noun: 'employee',
+    noun: '名员工',
     blurb:
-      'One row per person. Everything except the name is optional, and nothing already in Shifts is touched.',
+      '每行对应一位员工。除姓名外其余均为选填，不会影响或覆盖现有数据。',
   },
   shifts: {
-    title: 'Import shifts',
+    title: '导入班次',
     fields: SHIFT_FIELDS,
-    noun: 'shift',
+    noun: '个班次',
     blurb:
-      'One row per shift. Rows that cannot be read are listed and skipped; the rest still come in.',
+      '每行对应一个班次。无法解析的行将被列出并跳过，其余有效行仍会正常导入。',
   },
 };
 
-/** "Line 4: no date in this row." */
+/** "第 4 行：缺少日期。" */
 function problemRow(entry) {
   return el(
     'div',
     { class: 'import-problem' },
-    el('span', { class: 'import-line' }, `Line ${entry.line}`),
+    el('span', { class: 'import-line' }, `第 ${entry.line} 行`),
     el('span', {}, entry.problems.join(' '))
   );
 }
@@ -51,10 +51,10 @@ function problemRow(entry) {
 function previewRow(kind, entry) {
   if (kind === 'employees') {
     const bits = [
-      entry.data.role || 'No role',
+      entry.data.role || '无岗位',
       entry.data.email || null,
       entry.data.phone || null,
-      entry.data.hourlyRate != null ? `${entry.data.hourlyRate}/h` : null,
+      entry.data.hourlyRate != null ? `${entry.data.hourlyRate}/小时` : null,
     ].filter(Boolean);
     return el(
       'div',
@@ -65,14 +65,14 @@ function previewRow(kind, entry) {
   }
   const who =
     entry.assignee === null
-      ? 'Open shift'
+      ? '空缺班次'
       : entry.assignee.kind === 'existing'
         ? entry.assignee.name
         : entry.assignee.kind === 'new'
-          ? `${entry.assignee.name} (new)`
+          ? `${entry.assignee.name}（新增）`
           : entry.assignee.kind === 'archived'
-            ? `Open shift (${entry.assignee.name} is archived)`
-            : `Open shift (${entry.assignee.name} is not on the team)`;
+            ? `空缺班次（${entry.assignee.name} 已归档）`
+            : `空缺班次（${entry.assignee.name} 不在团队中）`;
   return el(
     'div',
     { class: 'import-row' },
@@ -84,18 +84,13 @@ function previewRow(kind, entry) {
     el(
       'span',
       { class: 'import-row-sub' },
-      [entry.data.role || 'No role', who, entry.data.breakMinutes ? `${entry.data.breakMinutes}m break` : null]
+      [entry.data.role || '无岗位', who, entry.data.breakMinutes ? `休息 ${entry.data.breakMinutes} 分钟` : null]
         .filter(Boolean)
         .join(' · ')
     )
   );
 }
 
-/**
- * The mapping and preview step. No two spreadsheets have the same
- * headers, so the columns are guessed and then shown, and the preview
- * below re-derives itself from whatever the selects say.
- */
 export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
   const { store } = ctx;
   const spec = KINDS[kind];
@@ -108,11 +103,11 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
         'div',
         { class: 'form-error' },
         icon('circle-alert', 15),
-        'That file has no rows in it. A CSV needs a header row and at least one row of data.'
+        '该文件没有数据行。CSV 文件需要包含表头行和至少一行数据。'
       ),
       footer: [
         el('span', { class: 'grow' }),
-        el('button', { class: 'btn btn-primary', onClick: () => empty.close() }, 'Close'),
+        el('button', { class: 'btn btn-primary', onClick: () => empty.close() }, '关闭'),
       ],
     });
     return empty;
@@ -125,7 +120,7 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
   const previewBox = el('div', { style: { display: 'contents' } });
   const summaryLine = el('p', { class: 'export-preview' });
   const errorBox = el('div', { style: { display: 'contents' } });
-  const submit = el('button', { class: 'btn btn-primary' }, icon('upload', 15), 'Import');
+  const submit = el('button', { class: 'btn btn-primary' }, icon('upload', 15), '导入');
   let plan = null;
 
   const columnSelect = (fieldSpec) => {
@@ -138,12 +133,12 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
           refresh();
         },
       },
-      el('option', { value: '', selected: mapping[fieldSpec.key] === null }, 'Not in this file'),
+      el('option', { value: '', selected: mapping[fieldSpec.key] === null }, '文件中无此列'),
       table.headers.map((header, index) =>
         el(
           'option',
           { value: String(index), selected: mapping[fieldSpec.key] === index },
-          header || `Column ${index + 1}`
+          header || `第 ${index + 1} 列`
         )
       )
     );
@@ -166,28 +161,28 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
         'div',
         { class: 'import-preview' },
         good.length === 0
-          ? el('p', { class: 'coverage-empty' }, 'No row in this file can be read with these columns.')
+          ? el('p', { class: 'coverage-empty' }, '按当前列映射，文件中没有可读取的数据行。')
           : el(
               'div',
               {},
-              el('h4', {}, `Will be added (${good.length})`),
+              el('h4', {}, `将新增（${good.length}）`),
               el('div', { class: 'import-list' }, good.slice(0, 8).map((entry) => previewRow(kind, entry))),
               good.length > 8
-                ? el('p', { class: 'coverage-empty' }, `…and ${good.length - 8} more.`)
+                ? el('p', { class: 'coverage-empty' }, `…以及另外 ${good.length - 8} 条。`)
                 : null
             ),
         duplicates.length > 0
           ? el(
               'div',
               {},
-              el('h4', {}, `Already on the team (${duplicates.length})`),
+              el('h4', {}, `团队中已存在（${duplicates.length}）`),
               el(
                 'p',
                 { class: 'coverage-empty' },
-                `Skipped so nobody is duplicated: ${duplicates
+                `已自动跳过以避免重复：${duplicates
                   .slice(0, 6)
                   .map((e) => e.data.name)
-                  .join(', ')}${duplicates.length > 6 ? ', …' : ''}`
+                  .join('、')}${duplicates.length > 6 ? '、…' : ''}`
               )
             )
           : null,
@@ -195,10 +190,10 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
           ? el(
               'div',
               {},
-              el('h4', {}, `Skipped (${problems.length})`),
+              el('h4', {}, `已跳过（${problems.length}）`),
               el('div', { class: 'import-list' }, problems.slice(0, 8).map(problemRow)),
               problems.length > 8
-                ? el('p', { class: 'coverage-empty' }, `…and ${problems.length - 8} more.`)
+                ? el('p', { class: 'coverage-empty' }, `…以及另外 ${problems.length - 8} 条。`)
                 : null
             )
           : null,
@@ -206,7 +201,7 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
           ? el(
               'p',
               { class: 'coverage-empty' },
-              `New roles this adds: ${plan.roles.join(', ')}.`
+              `将自动新增以下岗位：${plan.roles.join('、')}。`
             )
           : null
       )
@@ -216,21 +211,19 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
     if (kind === 'shifts' && plan.unknownNames.length > 0) {
       parts.push(
         createMissing
-          ? `${plan.unknownNames.length} new ${plan.unknownNames.length === 1 ? 'person' : 'people'}`
-          : `${plan.unknownNames.length} unknown ${
-              plan.unknownNames.length === 1 ? 'name' : 'names'
-            } left open`
+          ? `将新增 ${plan.unknownNames.length} 名员工`
+          : `${plan.unknownNames.length} 个未知姓名将保持空缺`
       );
     }
     const archived = kind === 'shifts' ? good.filter((e) => e.assignee?.kind === 'archived').length : 0;
     if (archived > 0) {
-      parts.push(`${archived} for archived people left open`);
+      parts.push(`${archived} 个已归档员工的班次将保持空缺`);
     }
-    summaryLine.textContent = `${parts.join(' · ')}. Nothing is written until you press Import.`;
+    summaryLine.textContent = `${parts.join(' · ')}。点击下方“导入”按钮后才会保存数据。`;
     submit.disabled = good.length === 0;
     submit.replaceChildren(
       icon('upload', 15),
-      good.length === 0 ? 'Nothing to import' : `Import ${good.length} ${good.length === 1 ? spec.noun : `${spec.noun}s`}`
+      good.length === 0 ? '无可导入数据' : `导入 ${good.length} ${spec.noun}`
     );
   }
 
@@ -276,10 +269,10 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
   refresh();
 
   const modal = openModal({
-    title: `${spec.title}${fileName ? `: ${fileName}` : ''}`,
+    title: `${spec.title}${fileName ? `：${fileName}` : ''}`,
     content: [
       el('p', { class: 'share-copy' }, spec.blurb),
-      el('h3', { class: 'coverage-add-title' }, 'Which column is which'),
+      el('h3', { class: 'coverage-add-title' }, '列映射设置'),
       el('div', { class: 'form-grid' }, spec.fields.map(columnSelect)),
       kind === 'shifts'
         ? el(
@@ -288,11 +281,11 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
             el(
               'div',
               { class: 'repeat-head' },
-              el('label', {}, 'Dates like 03/04 mean'),
+              el('label', {}, '类似 03/04 的日期格式表示'),
               segmented(
                 [
-                  { value: 'mdy', label: 'March 4' },
-                  { value: 'dmy', label: '3 April' },
+                  { value: 'mdy', label: '3月4日 (月/日)' },
+                  { value: 'dmy', label: '4月3日 (日/月)' },
                 ],
                 dateOrder,
                 (value) => {
@@ -304,14 +297,14 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
             el(
               'div',
               { class: 'repeat-head' },
-              el('label', {}, 'Add people this file names but Shifts does not know'),
+              el('label', {}, '自动创建文件中出现但团队尚无的员工'),
               switchControl(
                 false,
                 (checked) => {
                   createMissing = checked;
                   refresh();
                 },
-                'Create employees for unknown names'
+                '为未知姓名创建员工档案'
               )
             )
           )
@@ -322,7 +315,7 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
     ],
     footer: [
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
       submit,
     ],
   });
@@ -330,43 +323,39 @@ export function openCSVImportDialog(ctx, { kind, text, fileName = null }) {
   return modal;
 }
 
-/** "8 employees and 34 shifts added" */
+/** "已添加 8 名员工和 34 个班次" */
 export function describeResult(result) {
   const parts = [];
   if (result.employeesAdded > 0) {
-    parts.push(`${result.employeesAdded} ${result.employeesAdded === 1 ? 'person' : 'people'}`);
+    parts.push(`${result.employeesAdded} 名员工`);
   }
   if (result.shiftsAdded > 0) {
-    parts.push(`${result.shiftsAdded} shift${result.shiftsAdded === 1 ? '' : 's'}`);
+    parts.push(`${result.shiftsAdded} 个班次`);
   }
-  const lead = parts.length > 0 ? `${parts.join(' and ')} added` : 'Nothing added';
+  const lead = parts.length > 0 ? `已添加 ${parts.join('和 ')}` : '未添加任何数据';
   const extra = [];
   if (result.rolesAdded > 0) {
-    extra.push(`${result.rolesAdded} new role${result.rolesAdded === 1 ? '' : 's'}`);
+    extra.push(`新增 ${result.rolesAdded} 个岗位`);
   }
   if (result.openedShifts > 0) {
     extra.push(
-      `${result.openedShifts} left open (name not recognised)`
+      `${result.openedShifts} 个班次保持空缺（未匹配到姓名）`
     );
   }
   return extra.length > 0 ? `${lead} · ${extra.join(' · ')}` : lead;
 }
 
-/**
- * The fast way in: a pasted column of names. Everyone starts somewhere,
- * and for most teams that somewhere is a list of names in a message.
- */
 export function openNameListDialog(ctx) {
   const { store } = ctx;
   const input = el('textarea', {
     class: 'textarea',
     rows: '8',
-    'aria-label': 'Names to add, one per line',
-    placeholder: 'Ava Chen\nLiam Torres\nNoor Haddad',
+    'aria-label': '要添加的员工姓名，每行一个',
+    placeholder: '陈雅晴\n林子轩\n许诺',
   });
   const preview = el('p', { class: 'export-preview' });
   const errorBox = el('div', { style: { display: 'contents' } });
-  const submit = el('button', { class: 'btn btn-primary' }, icon('user-plus', 15), 'Add people');
+  const submit = el('button', { class: 'btn btn-primary' }, icon('user-plus', 15), '添加员工');
 
   function refresh() {
     const names = parseNameList(input.value);
@@ -375,8 +364,8 @@ export function openNameListDialog(ctx) {
     const skipped = names.length - fresh.length;
     preview.textContent =
       names.length === 0
-        ? 'One name per line.'
-        : `${fresh.length} to add${skipped > 0 ? `, ${skipped} already on the team` : ''}.`;
+        ? '每行输入一个姓名。'
+        : `将添加 ${fresh.length} 人${skipped > 0 ? `，${skipped} 人已在团队中` : ''}。`;
     submit.disabled = fresh.length === 0;
     return fresh;
   }
@@ -399,12 +388,12 @@ export function openNameListDialog(ctx) {
   });
 
   const modal = openModal({
-    title: 'Paste a list of names',
+    title: '批量粘贴姓名',
     content: [
       el(
         'p',
         { class: 'share-copy' },
-        'One name per line. Everything else about them, role, hours, rate, contact details, can be filled in afterwards, and anything after a comma or tab on a line is ignored.'
+        '每行一个姓名。岗位、工时、时薪、联系方式等信息可在添加后补充；每行逗号或制表符后的内容将被忽略。'
       ),
       input,
       preview,
@@ -412,7 +401,7 @@ export function openNameListDialog(ctx) {
     ],
     footer: [
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
       submit,
     ],
   });

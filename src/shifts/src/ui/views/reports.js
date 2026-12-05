@@ -32,13 +32,13 @@ function presets(today) {
     return isoDate(new Date(d.getFullYear(), d.getMonth() + 1, 0));
   })();
   return [
-    { label: 'This week', from: week, to: addDays(week, 6) },
-    { label: 'Last week', from: addDays(week, -7), to: addDays(week, -1) },
-    { label: '1st to 15th', from: monthStart, to: `${monthStart.slice(0, 8)}15` },
-    { label: '16th to month end', from: `${monthStart.slice(0, 8)}16`, to: monthEnd },
-    { label: 'This month', from: monthStart, to: monthEnd },
-    { label: 'Last month', from: lastMonthStart, to: endOfLastMonth },
-    { label: 'Last 90 days', from: addDays(today, -89), to: today },
+    { label: '本周', from: week, to: addDays(week, 6) },
+    { label: '上周', from: addDays(week, -7), to: addDays(week, -1) },
+    { label: '1日至15日', from: monthStart, to: `${monthStart.slice(0, 8)}15` },
+    { label: '16日至月底', from: `${monthStart.slice(0, 8)}16`, to: monthEnd },
+    { label: '本月', from: monthStart, to: monthEnd },
+    { label: '上月', from: lastMonthStart, to: endOfLastMonth },
+    { label: '近 90 天', from: addDays(today, -89), to: today },
   ];
 }
 
@@ -49,10 +49,10 @@ function presets(today) {
  */
 function delta(current, previous, format, { goodWhenDown = false, empty = false } = {}) {
   if (previous === null || previous === undefined) return null;
-  if (empty) return el('span', { class: 'report-delta' }, 'nothing in the period before');
+  if (empty) return el('span', { class: 'report-delta' }, '上一周期无数据');
   const difference = current - previous;
   if (Math.abs(difference) < 0.005) {
-    return el('span', { class: 'report-delta' }, 'same as before');
+    return el('span', { class: 'report-delta' }, '与上一周期持平');
   }
   const up = difference > 0;
   const good = goodWhenDown ? !up : up;
@@ -60,7 +60,7 @@ function delta(current, previous, format, { goodWhenDown = false, empty = false 
     'span',
     { class: `report-delta ${good ? 'is-up' : 'is-down'}` },
     up ? '▲' : '▼',
-    ` ${format(Math.abs(difference))} vs before`
+    ` ${format(Math.abs(difference))}，较上一周期`
   );
 }
 
@@ -114,8 +114,8 @@ function section(title, node, { onExport = null, note = null } = {}) {
             'button',
             {
               class: 'btn btn-sm print-hidden',
-              'aria-label': `Export ${title.toLowerCase()} as CSV`,
-              title: 'Export this table as CSV',
+              'aria-label': `将「${title}」导出为 CSV`,
+              title: '将此表导出为 CSV',
               onClick: onExport,
             },
             icon('download', 14),
@@ -153,7 +153,7 @@ export function renderReports(ctx) {
     class: 'input',
     type: 'date',
     value: range.from,
-    'aria-label': 'From',
+    'aria-label': '开始',
     dataset: { focusKey: 'reports:from' },
     onChange: (e) => setRange(e.target.value, range.to),
   });
@@ -161,7 +161,7 @@ export function renderReports(ctx) {
     class: 'input',
     type: 'date',
     value: range.to,
-    'aria-label': 'Until',
+    'aria-label': '结束',
     dataset: { focusKey: 'reports:to' },
     onChange: (e) => setRange(range.from, e.target.value),
   });
@@ -184,7 +184,7 @@ export function renderReports(ctx) {
         )
       )
     ),
-    el('div', { class: 'form-grid keep-2col' }, field('From', fromInput), field('Until', toInput))
+    el('div', { class: 'form-grid keep-2col' }, field('开始', fromInput), field('结束', toInput))
   );
 
   if (!valid) {
@@ -194,10 +194,10 @@ export function renderReports(ctx) {
       el(
         'div',
         { class: 'view-header' },
-        el('div', {}, el('h1', {}, 'Reports'), el('p', { class: 'subtitle' }, 'Pick a valid range'))
+        el('div', {}, el('h1', {}, '报表'), el('p', { class: 'subtitle' }, '请选择有效的日期范围'))
       ),
       rangePicker,
-      el('div', { class: 'card' }, emptyState({ iconName: 'chart', title: 'That range runs backwards', message: 'The end date has to fall on or after the start date.' }))
+      el('div', { class: 'card' }, emptyState({ iconName: 'chart', title: '日期范围颠倒了', message: '结束日期不能早于开始日期。' }))
     );
   }
 
@@ -207,7 +207,7 @@ export function renderReports(ctx) {
       reportCSV(report, section),
       'text/csv'
     );
-    toast('Table downloaded');
+    toast('表格已下载');
   };
 
   const hoursRows = report.people.map((p) => [
@@ -227,7 +227,7 @@ export function renderReports(ctx) {
           { class: p.workedHours > p.scheduledHours ? 'hours-over' : null },
           `${p.workedHours >= p.scheduledHours ? '+' : ''}${
             Math.round((p.workedHours - p.scheduledHours) * 10) / 10
-          }h`
+          } 小时`
         ),
   ]);
 
@@ -256,7 +256,7 @@ export function renderReports(ctx) {
       String(p.absent),
       String(p.notRecorded),
       p.showUpRate === null ? '–' : `${Math.round(p.showUpRate * 100)}%`,
-      p.lateMinutes > 0 ? `${p.lateMinutes} min` : '–',
+      p.lateMinutes > 0 ? `${p.lateMinutes} 分钟` : '–',
     ]);
 
   const coverageRows = report.coverage.byRole.map((g) => [
@@ -265,7 +265,7 @@ export function renderReports(ctx) {
     String(g.missing),
   ]);
 
-  const rangeLabel = `${formatDate(report.from)} – ${formatDate(report.to)} · ${report.days} days`;
+  const rangeLabel = `${formatDate(report.from)} – ${formatDate(report.to)} · ${report.days} 天`;
   const nothingBefore = previous.totals.shifts === 0 && previous.open.count === 0;
 
   return el(
@@ -277,7 +277,7 @@ export function renderReports(ctx) {
       el(
         'div',
         {},
-        el('h1', {}, 'Reports'),
+        el('h1', {}, '报表'),
         el(
           'p',
           { class: 'subtitle tnum' },
@@ -285,7 +285,7 @@ export function renderReports(ctx) {
           el(
             'span',
             { class: 'report-note' },
-            ` · compared with ${formatDate(before.from)} – ${formatDate(before.to)}`
+            ` · 对比 ${formatDate(before.from)} – ${formatDate(before.to)}`
           )
         )
       ),
@@ -296,8 +296,8 @@ export function renderReports(ctx) {
           'button',
           {
             class: 'btn btn-icon',
-            'aria-label': 'Print this report',
-            title: 'Print this report',
+            'aria-label': '打印此报表',
+            title: '打印此报表',
             onClick: () => window.print(),
           },
           icon('printer', 16)
@@ -309,30 +309,30 @@ export function renderReports(ctx) {
       'div',
       { class: 'stat-grid' },
       statCard({
-        label: 'Scheduled hours',
+        label: '排班工时',
         value: formatHours(report.totals.scheduledMinutes),
         sub: delta(
           report.totals.scheduledMinutes / 60,
           previous.totals.scheduledMinutes / 60,
-          (n) => `${Math.round(n * 10) / 10}h`,
+          (n) => `${Math.round(n * 10) / 10} 小时`,
           { empty: nothingBefore }
         ),
         iconName: 'clock',
       }),
       statCard({
-        label: 'Worked hours',
+        label: '实际工时',
         value: report.totals.workedMinutes === 0 ? '–' : formatHours(report.totals.workedMinutes),
         sub: delta(
           report.totals.workedMinutes / 60,
           previous.totals.workedMinutes / 60,
-          (n) => `${Math.round(n * 10) / 10}h`,
+          (n) => `${Math.round(n * 10) / 10} 小时`,
           { empty: nothingBefore }
         ),
         iconName: 'clipboard',
       }),
       report.totals.ratedCount > 0
         ? statCard({
-            label: 'Pay',
+            label: '薪酬',
             value: formatMoney(report.totals.pay, currency),
             sub: delta(report.totals.pay, previous.totals.pay, (n) => formatMoney(n, currency), {
               empty: nothingBefore,
@@ -341,20 +341,20 @@ export function renderReports(ctx) {
           })
         : null,
       statCard({
-        label: 'Show-up rate',
+        label: '出勤率',
         value: report.attendance.rate === null ? '–' : `${Math.round(report.attendance.rate * 100)}%`,
         sub:
           report.attendance.rate === null
-            ? 'Nothing recorded'
+            ? '暂无记录'
             : delta(
                 report.attendance.rate * 100,
                 previous.attendance.rate === null ? null : previous.attendance.rate * 100,
-                (n) => `${Math.round(n)} points`
+                (n) => `${Math.round(n)} 个百分点`
               ),
         iconName: 'users',
       }),
       statCard({
-        label: 'Open shifts left',
+        label: '剩余空缺班次',
         value: String(report.open.count),
         sub: delta(report.open.count, previous.open.count, (n) => `${Math.round(n)}`, {
           goodWhenDown: true,
@@ -369,86 +369,86 @@ export function renderReports(ctx) {
           { class: 'card' },
           emptyState({
             iconName: 'chart',
-            title: 'Nothing happened in this range',
-            message: 'No shifts fall between these dates. Try a different range.',
+            title: '此范围内没有数据',
+            message: '这段日期内没有班次，请尝试其他范围。',
           })
         )
       : el(
           'div',
           {},
           section(
-            'Hours per employee',
+            '员工工时',
             hoursRows.length === 0
-              ? el('p', { class: 'coverage-empty' }, 'No assigned shifts in this range.')
+              ? el('p', { class: 'coverage-empty' }, '此范围内没有已分配的班次。')
               : table(
-                  ['Employee', 'Shifts', 'Scheduled', 'Worked', 'Difference'],
+                  ['员工', '班次', '排班', '实际', '差异'],
                   hoursRows,
                   { align: [null, 'right', 'right', 'right', 'right'] }
                 ),
-            { onExport: download('hours', 'hours'), note: 'Scheduled against what attendance recorded' }
+            { onExport: download('hours', 'hours'), note: '排班工时与考勤记录对比' }
           ),
           section(
-            'Pay per employee',
+            '员工薪酬',
             costRows.length === 0
-              ? el('p', { class: 'coverage-empty' }, 'Nobody with an hourly rate worked in this range.')
-              : table(['Employee', 'Scheduled', 'Worked', 'Pay'], costRows, {
+              ? el('p', { class: 'coverage-empty' }, '此范围内没有设置时薪的员工上班。')
+              : table(['员工', '排班', '实际', '薪酬'], costRows, {
                   align: [null, 'right', 'right', 'right'],
                 }),
             {
               onExport: download('pay', 'cost'),
-              note: 'Worked time where it was recorded, scheduled time otherwise; absences pay nothing',
+              note: '有考勤记录的按实际工时计算，否则按排班工时；缺勤不计薪',
             }
           ),
           section(
-            'Cost per role',
+            '岗位成本',
             roleRows.length === 0
-              ? el('p', { class: 'coverage-empty' }, 'No assigned shifts in this range.')
-              : table(['Role', 'Shifts', 'Hours', 'Projected cost'], roleRows, {
+              ? el('p', { class: 'coverage-empty' }, '此范围内没有已分配的班次。')
+              : table(['岗位', '班次', '工时', '预计成本'], roleRows, {
                   align: [null, 'right', 'right', 'right'],
                 }),
             {
               onExport: download('cost-by-role', 'roles'),
               note:
                 report.totals.overtimeMinutes > 0
-                  ? `Projected from the schedule, including ${formatMoney(
+                  ? `按排班预估，其中含加班费用 ${formatMoney(
                       report.totals.overtimeCost,
                       currency
-                    )} of overtime`
-                  : 'Projected from the schedule, net of unpaid breaks',
+                    )}`
+                  : '按排班预估，已扣除无薪休息',
             }
           ),
           section(
-            'Attendance',
+            '考勤',
             attendanceRows.length === 0
-              ? el('p', { class: 'coverage-empty' }, 'No attendance recorded in this range.')
+              ? el('p', { class: 'coverage-empty' }, '此范围内没有考勤记录。')
               : table(
-                  ['Employee', 'Recorded', 'Late', 'Absent', 'Not recorded', 'Show-up', 'Late by'],
+                  ['员工', '已记录', '迟到', '缺勤', '未记录', '出勤率', '迟到时长'],
                   attendanceRows,
                   { align: [null, 'right', 'right', 'right', 'right', 'right', 'right'] }
                 ),
             { onExport: download('attendance', 'attendance') }
           ),
           section(
-            'Coverage gaps',
+            '人手缺口',
             coverageRows.length === 0
               ? el(
                   'p',
                   { class: 'coverage-empty' },
                   (state.settings.coverage ?? []).length === 0
-                    ? 'No coverage requirements are set, so nothing was measured.'
-                    : 'Every day in this range met its requirements.'
+                    ? '尚未设置人手要求，因此没有统计。'
+                    : '此范围内每天都满足人手要求。'
                 )
-              : table(['Role', 'Days short', 'People short'], coverageRows, {
+              : table(['岗位', '缺口天数', '缺口人数'], coverageRows, {
                   align: [null, 'right', 'right'],
                 }),
             {
               onExport: coverageRows.length > 0 ? download('coverage-gaps', 'coverage') : null,
               note:
                 report.open.count > 0
-                  ? `${report.open.count} open shift${report.open.count === 1 ? '' : 's'} (${formatHours(
+                  ? `${report.open.count} 个空缺班次（${formatHours(
                       report.open.minutes
-                    )}) were never staffed`
-                  : 'Every shift in this range was staffed',
+                    )}）始终无人填补`
+                  : '此范围内所有班次均已有人员',
             }
           )
         )

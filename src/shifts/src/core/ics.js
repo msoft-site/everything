@@ -86,15 +86,15 @@ export function buildScheduleICS(
     'PRODID:-//Shifts//Schedule//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:Shifts schedule',
+    'X-WR-CALNAME:排班表',
   ];
 
   for (const shift of shifts) {
     const employee = byId.get(shift.assigneeId);
-    const name = employee?.name ?? 'Former employee';
+    const name = employee?.name ?? '已离职员工';
     const endDate = isOvernight(shift.start, shift.end) ? addDays(shift.date, 1) : shift.date;
     const description = [
-      shift.breakMinutes > 0 ? `${shift.breakMinutes} min unpaid break` : null,
+      shift.breakMinutes > 0 ? `含 ${shift.breakMinutes} 分钟无薪休息` : null,
       shift.note || null,
     ]
       .filter(Boolean)

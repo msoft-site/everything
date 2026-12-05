@@ -5,12 +5,12 @@
  * as 'HH:MM' 24-hour strings. Shifts are same-day: start must be before end.
  */
 
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const DAY_SHORT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const MONTH_SHORT = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  '1月', '2月', '3月', '4月', '5月', '6月',
+  '7月', '8月', '9月', '10月', '11月', '12月',
 ];
 
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -121,47 +121,45 @@ export function addMonths(iso, n) {
 /** '2026-08-04' -> 'August 2026' */
 export function formatMonth(iso) {
   const d = parseISO(iso);
-  return `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+  return `${d.getFullYear()}年${MONTH_NAMES[d.getMonth()]}`;
 }
 
 export function isoToday(now = new Date()) {
   return isoDate(now);
 }
 
-/** '09:30' -> '9:30 AM' */
+/** '09:30' -> '09:30' */
 export function formatTime(hhmm) {
   const mins = toMinutes(hhmm);
   if (mins === null) return hhmm;
   const h24 = Math.floor(mins / 60);
   const m = mins % 60;
-  const period = h24 < 12 ? 'AM' : 'PM';
-  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
-  return m === 0 ? `${h12} ${period}` : `${h12}:${String(m).padStart(2, '0')} ${period}`;
+  return `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-/** Formats a time range; overnight ranges are marked with "+1" (next day). */
+/** Formats a time range; overnight ranges are marked with "+1天" (next day). */
 export function formatTimeRange(start, end) {
-  return `${formatTime(start)} – ${formatTime(end)}${isOvernight(start, end) ? ' +1' : ''}`;
+  return `${formatTime(start)} – ${formatTime(end)}${isOvernight(start, end) ? ' (次日)' : ''}`;
 }
 
-/** '2026-08-04' -> 'Tue, Aug 4' */
+/** '2026-08-04' -> '8月4日 周二' */
 export function formatDate(iso) {
   const d = parseISO(iso);
-  return `${DAY_SHORT[d.getDay()]}, ${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`;
+  return `${MONTH_SHORT[d.getMonth()]}${d.getDate()}日 ${DAY_SHORT[d.getDay()]}`;
 }
 
-/** '2026-08-04' -> 'August 4, 2026' style short: 'Aug 4, 2026' */
+/** '2026-08-04' -> '2026年8月4日 周二' */
 export function formatDateLong(iso) {
   const d = parseISO(iso);
-  return `${DAY_NAMES[d.getDay()]}, ${MONTH_SHORT[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  return `${d.getFullYear()}年${MONTH_SHORT[d.getMonth()]}${d.getDate()}日 ${DAY_NAMES[d.getDay()]}`;
 }
 
-/** 'Today' / 'Tomorrow' / 'Yesterday' / 'Tue, Aug 4' */
+/** '今天' / '明天' / '昨天' / '8月4日 周二' */
 export function relativeDayLabel(iso, todayISO) {
   const today = todayISO ?? isoToday();
-  if (iso === today) return 'Today';
-  if (iso === addDays(today, 1)) return 'Tomorrow';
-  if (iso === addDays(today, -1)) return 'Yesterday';
+  if (iso === today) return '今天';
+  if (iso === addDays(today, 1)) return '明天';
+  if (iso === addDays(today, -1)) return '昨天';
   return formatDate(iso);
 }
 
@@ -189,16 +187,16 @@ export function nowTime(now = new Date()) {
  */
 export function formatElapsed(minutes) {
   const total = Math.max(0, Math.round(minutes));
-  if (total === 0) return 'just now';
+  if (total === 0) return '刚刚';
   const h = Math.floor(total / 60);
   const m = total % 60;
-  if (h === 0) return `${m}m`;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+  if (h === 0) return `${m}分钟`;
+  return m === 0 ? `${h}小时` : `${h}小时${m}分钟`;
 }
 
-/** 90 -> '1.5h', 480 -> '8h' */
+/** 90 -> '1.5小时', 480 -> '8小时' */
 export function formatHours(minutes) {
   const h = minutes / 60;
   const rounded = Math.round(h * 10) / 10;
-  return `${rounded % 1 === 0 ? rounded.toFixed(0) : rounded}h`;
+  return `${rounded % 1 === 0 ? rounded.toFixed(0) : rounded}小时`;
 }

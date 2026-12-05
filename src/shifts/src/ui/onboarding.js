@@ -33,7 +33,7 @@ export function openOnboarding(store) {
     el(
       'button',
       { class: 'btn btn-ghost btn-block', onClick: () => modal.close() },
-      'Skip for now'
+      '暂不设置'
     );
 
   /* Step 0: welcome */
@@ -43,19 +43,19 @@ export function openOnboarding(store) {
         'div',
         { class: 'onboard-hero' },
         el('img', { class: 'onboard-hero-icon', src: './icons/icon-192.png', width: 58, height: 58, alt: '' }),
-        el('h3', {}, 'Your team, your cloud'),
+        el('h3', {}, '您的团队，专属云端空间'),
         el(
           'p',
           {},
-          'Plan schedules, approve swaps, and track attendance. Everything is stored locally, never sold or shared.'
+          '轻松安排排班、审批换班并记录考勤。所有数据均存储在您的本地空间，安全私密。'
         )
       ),
-      el('button', { class: 'btn btn-primary btn-block', onClick: renderFirstEmployee }, 'Set up my team'),
+      el('button', { class: 'btn btn-primary btn-block', onClick: renderFirstEmployee }, '开始组建团队'),
       el(
         'button',
         { class: 'btn btn-block btn-dashed', onClick: useSampleData },
         icon('sparkles', 15),
-        'Explore with sample data'
+        '加载示例数据体验'
       ),
       skipButton()
     );
@@ -68,29 +68,29 @@ export function openOnboarding(store) {
       await store.loadSampleData(buildSeedData());
     } catch (err) {
       console.error(err);
-      toast('Couldn’t load the sample data. Check your connection.', 'error');
+      toast('无法加载示例数据，请检查网络连接。', 'error');
       button.disabled = false;
       return;
     }
     modal.close();
-    toast('Sample data loaded. Wipe it anytime from the banner.');
+    toast('示例数据已加载，您可随时从顶部横幅清空。');
   }
 
   /* Step 1: first employee, then the app takes over */
   function renderFirstEmployee() {
-    const nameInput = el('input', { class: 'input', type: 'text', placeholder: 'Full name' });
-    const roleInput = el('input', { class: 'input', type: 'text', placeholder: 'e.g. Barista, Server (optional)' });
+    const nameInput = el('input', { class: 'input', type: 'text', placeholder: '员工姓名' });
+    const roleInput = el('input', { class: 'input', type: 'text', placeholder: '例如：咖啡师、前厅服务员（选填）' });
     const errorBox = el('div', { style: { display: 'contents' } });
 
     body.replaceChildren(
       el(
         'div',
         { class: 'onboard-hero' },
-        el('h3', {}, 'Add your first employee'),
-        el('p', {}, 'Start with one person. The rest of the team, availability, and shifts can be added any time.')
+        el('h3', {}, '添加第一位员工'),
+        el('p', {}, '先从一位员工开始，其余团队成员、可用时间和班次可随时添加。')
       ),
-      field('Name', nameInput),
-      field('Role', roleInput),
+      field('姓名', nameInput),
+      field('岗位', roleInput),
       errorBox,
       el(
         'button',
@@ -103,14 +103,14 @@ export function openOnboarding(store) {
             try {
               const employee = await store.addEmployee({ name: nameInput.value, role: roleInput.value });
               modal.close();
-              toast(`${employee.name} added to your team`);
+              toast(`已将 ${employee.name} 添加到团队`);
             } catch (err) {
               button.disabled = false;
               showFormError(errorBox, err.message);
             }
           },
         },
-        'Start scheduling'
+        '开始排班'
       ),
       skipButton()
     );
@@ -121,5 +121,5 @@ export function openOnboarding(store) {
   // control it finds inside the dialog, and an empty one leaves focus on
   // <body>, outside the dialog a keyboard user was just handed.
   renderWelcome();
-  modal = openModal({ title: 'Welcome', content: body, onClose: markDone });
+  modal = openModal({ title: '欢迎使用', content: body, onClose: markDone });
 }

@@ -45,7 +45,7 @@ export function openCostSettings(ctx) {
     min: '0',
     step: '10',
     value: settings.laborBudget ?? '',
-    placeholder: 'No budget',
+    placeholder: '不设预算',
   });
   const thresholdInput = el('input', {
     class: 'input',
@@ -54,7 +54,7 @@ export function openCostSettings(ctx) {
     max: '168',
     step: '1',
     value: settings.overtimeThresholdHours ?? '',
-    placeholder: 'Off',
+    placeholder: '关闭',
   });
   const multiplierInput = el('input', {
     class: 'input',
@@ -63,11 +63,11 @@ export function openCostSettings(ctx) {
     max: '5',
     step: '0.25',
     value: settings.overtimeMultiplier ?? '',
-    placeholder: 'Off',
+    placeholder: '关闭',
   });
   const currencySelect = el(
     'select',
-    { class: 'select', 'aria-label': 'Currency for all rates' },
+    { class: 'select', 'aria-label': '所有时薪的结算货币' },
     CURRENCIES.map((code) =>
       el(
         'option',
@@ -79,36 +79,36 @@ export function openCostSettings(ctx) {
   const errorBox = el('div', { style: { display: 'contents' } });
 
   const modal = openModal({
-    title: 'Labor cost',
+    title: '人力成本设置',
     content: [
       el(
         'p',
         { class: 'share-copy' },
-        'All optional. The budget is per week and is only ever compared against the projection; nothing here changes what anyone is paid or blocks a shift.'
+        '均为可选项。每周预算仅用于与预计成本对比参考，不会影响员工实际薪资或阻止排班。'
       ),
       el(
         'div',
         { class: 'form-grid keep-2col' },
-        field('Weekly budget', budgetInput),
-        field('Currency (all rates)', currencySelect)
+        field('每周预算', budgetInput),
+        field('结算货币（全局）', currencySelect)
       ),
-      el('h3', { class: 'coverage-add-title' }, 'Overtime'),
+      el('h3', { class: 'coverage-add-title' }, '加班规则'),
       el(
         'p',
         { class: 'coverage-empty' },
-        'Hours past the threshold in a week are projected at the multiplier, in the order the shifts are worked, so the cost of the fifth long shift shows up before it is worked. Both numbers are needed for the rule to apply.'
+        '每周超出阈值的工时将按工作顺序乘以倍率计算预计成本，便于提前预估长班次的额外支出。需同时填写阈值和倍率才会生效。'
       ),
       el(
         'div',
         { class: 'form-grid keep-2col' },
-        field('After (hours / week)', thresholdInput),
-        field('Rate multiplier', multiplierInput)
+        field('加班阈值（小时/周）', thresholdInput),
+        field('加班倍率', multiplierInput)
       ),
       errorBox,
     ],
     footer: [
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
       el(
         'button',
         {
@@ -132,10 +132,10 @@ export function openCostSettings(ctx) {
               return;
             }
             modal.close();
-            toast('Labor cost settings saved');
+            toast('人力成本设置已保存');
           },
         },
-        'Save'
+        '保存'
       ),
     ],
   });
@@ -180,8 +180,8 @@ export function costPanel(ctx, dates) {
     'button',
     {
       class: 'btn btn-sm btn-icon',
-      'aria-label': 'Labor cost settings',
-      title: 'Budget, overtime, and currency',
+      'aria-label': '人力成本设置',
+      title: '预算、加班规则与货币',
       onClick: () => openCostSettings(ctx),
     },
     icon('sliders', 15)
@@ -189,15 +189,15 @@ export function costPanel(ctx, dates) {
 
   const partial =
     cost.ratedCount < cost.employeeCount
-      ? `${cost.ratedCount} of ${cost.employeeCount} scheduled people have rates`
+      ? `已排班的 ${cost.employeeCount} 人中，有 ${cost.ratedCount} 人设置了时薪`
       : null;
 
   const notes = [
     partial,
     cost.overtimeMinutes > 0
-      ? `includes ${formatMoney(cost.overtimeCost, currency)} for ${formatHours(
+      ? `含加班费 ${formatMoney(cost.overtimeCost, currency)}（超出 ${state.settings.overtimeThresholdHours} 小时部分共 ${formatHours(
           cost.overtimeMinutes
-        )} over ${state.settings.overtimeThresholdHours}h at ${state.settings.overtimeMultiplier}x`
+        )}，按 ${state.settings.overtimeMultiplier} 倍计薪）`
       : null,
   ].filter(Boolean);
 
@@ -209,11 +209,11 @@ export function costPanel(ctx, dates) {
       { class: 'cost-figures' },
       el('span', { class: 'cost-total tnum' }, formatMoney(cost.cost, currency)),
       budget.budget === null
-        ? el('span', { class: 'cost-of' }, 'projected labor this week')
+        ? el('span', { class: 'cost-of' }, '本周预计人力成本')
         : el(
             'span',
             { class: 'cost-of tnum' },
-            `of ${formatMoney(budget.budget, currency)} budget`
+            `/ 预算 ${formatMoney(budget.budget, currency)}`
           ),
       budget.budget === null
         ? null
@@ -222,13 +222,13 @@ export function costPanel(ctx, dates) {
             { class: `cost-flag${budget.over ? ' is-over' : ''}` },
             budget.over ? icon('warning', 13) : null,
             budget.over
-              ? `${formatMoney(budget.difference, currency)} over`
-              : `${formatMoney(-budget.difference, currency)} left`
+              ? `超出 ${formatMoney(budget.difference, currency)}`
+              : `剩余 ${formatMoney(-budget.difference, currency)}`
           )
     ),
     el('span', { class: 'grow' }),
     budget.budget === null
-      ? el('button', { class: 'btn btn-sm', onClick: () => openCostSettings(ctx) }, 'Set a budget')
+      ? el('button', { class: 'btn btn-sm', onClick: () => openCostSettings(ctx) }, '设置预算')
       : null,
     el(
       'button',
@@ -242,7 +242,7 @@ export function costPanel(ctx, dates) {
         },
       },
       icon(ui.costBreakdownOpen ? 'chevron-down' : 'chevron-right', 15),
-      'Breakdown'
+      '明细'
     ),
     settingsButton
   );
@@ -255,14 +255,12 @@ export function costPanel(ctx, dates) {
           {
             class: `cost-bar${budget.over ? ' is-over' : ''}`,
             role: 'img',
-            'aria-label': `${Math.round(budget.ratio * 100)}% of the weekly budget used`,
+            'aria-label': `已使用本周预算的 ${Math.round(budget.ratio * 100)}%`,
           },
           el('span', {
             class: 'cost-bar-fill',
             style: { width: `${Math.min(100, Math.round(budget.ratio * 100))}%` },
           }),
-          // Where the projection is past the budget, the overshoot gets
-          // its own segment rather than a bar that just sits full.
           budget.over
             ? el('span', {
                 class: 'cost-bar-over',
@@ -280,9 +278,9 @@ export function costPanel(ctx, dates) {
         el(
           'div',
           {},
-          el('h4', {}, 'By day'),
+          el('h4', {}, '按日期'),
           cost.byDay.length === 0
-            ? el('p', { class: 'coverage-empty' }, 'Nothing scheduled.')
+            ? el('p', { class: 'coverage-empty' }, '暂无排班。')
             : cost.byDay.map((entry) =>
                 breakdownRow(formatDate(entry.key), entry, currency, maxDay ? entry.cost / maxDay : 0)
               )
@@ -290,9 +288,9 @@ export function costPanel(ctx, dates) {
         el(
           'div',
           {},
-          el('h4', {}, 'By role'),
+          el('h4', {}, '按岗位'),
           cost.byRole.length === 0
-            ? el('p', { class: 'coverage-empty' }, 'Nothing scheduled.')
+            ? el('p', { class: 'coverage-empty' }, '暂无排班。')
             : cost.byRole.map((entry) =>
                 breakdownRow(entry.key, entry, currency, maxRole ? entry.cost / maxRole : 0)
               )

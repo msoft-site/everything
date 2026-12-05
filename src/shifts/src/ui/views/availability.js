@@ -14,7 +14,7 @@ function openTimeOffEditor(ctx, employee) {
   const today = isoToday();
   const fromInput = el('input', { class: 'input', type: 'date', value: today });
   const toInput = el('input', { class: 'input', type: 'date', value: today });
-  const noteInput = el('input', { class: 'input', type: 'text', placeholder: 'e.g. Vacation, appointment' });
+  const noteInput = el('input', { class: 'input', type: 'text', placeholder: '例如：年假、预约就医' });
   const errorBox = el('div', { style: { display: 'contents' } });
 
   // Keep the range valid as dates change: moving "from" past "to" drags "to" along.
@@ -23,15 +23,15 @@ function openTimeOffEditor(ctx, employee) {
   });
 
   const modal = openModal({
-    title: `Time off for ${employee.name}`,
+    title: `为 ${employee.name} 添加请假`,
     content: [
-      el('div', { class: 'form-grid keep-2col' }, field('First day', fromInput), field('Last day', toInput)),
-      field('Note', noteInput),
+      el('div', { class: 'form-grid keep-2col' }, field('开始日期', fromInput), field('结束日期', toInput)),
+      field('备注', noteInput),
       errorBox,
     ],
     footer: [
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
       el(
         'button',
         {
@@ -46,7 +46,7 @@ function openTimeOffEditor(ctx, employee) {
                 to: toInput.value,
                 note: noteInput.value,
               });
-              toast('Time off added');
+              toast('请假记录已添加');
               modal.close();
             } catch (err) {
               button.disabled = false;
@@ -54,7 +54,7 @@ function openTimeOffEditor(ctx, employee) {
             }
           },
         },
-        'Add time off'
+        '添加请假'
       ),
     ],
   });
@@ -79,15 +79,15 @@ export function renderAvailability(ctx) {
     return el(
       'div',
       {},
-      el('div', { class: 'view-header' }, el('div', {}, el('h1', {}, 'Availability'))),
+      el('div', { class: 'view-header' }, el('div', {}, el('h1', {}, '可用时间'))),
       el(
         'div',
         { class: 'card' },
         emptyState({
           iconName: 'clock',
-          title: 'No employees yet',
-          message: 'Add employees to manage their weekly availability.',
-          actions: [el('button', { class: 'btn btn-primary', onClick: () => ctx.navigate('team') }, 'Go to Team')],
+          title: '暂无员工',
+          message: '请先添加员工，再设置其每周可用时间。',
+          actions: [el('button', { class: 'btn btn-primary', onClick: () => ctx.navigate('team') }, '前往团队')],
         })
       )
     );
@@ -107,18 +107,18 @@ export function renderAvailability(ctx) {
     // A cleared time input reports '', which would otherwise slip past the
     // order check below and persist a window the checks can't interpret.
     if (!day.off && (!isValidTime(day.start) || !isValidTime(day.end))) {
-      toast('Enter both a start and an end time.', 'error');
+      toast('请填写完整的开始和结束时间。', 'error');
       ctx.refresh();
       return;
     }
     if (!day.off && day.start >= day.end) {
-      toast('End time must be after start time.', 'error');
+      toast('结束时间必须晚于开始时间。', 'error');
       ctx.refresh();
       return;
     }
     try {
       await store.setAvailability(selectedId, days);
-      toast(`${selected.name}’s availability updated`);
+      toast(`已更新 ${selected.name} 的可用时间`);
     } catch (err) {
       toast(err.message, 'error');
       ctx.refresh();
@@ -127,7 +127,7 @@ export function renderAvailability(ctx) {
 
   const picker = el(
     'div',
-    { class: 'emp-picker', role: 'group', 'aria-label': 'Employee' },
+    { class: 'emp-picker', role: 'group', 'aria-label': '选择员工' },
     employees.map((emp) =>
       el(
         'button',
@@ -135,27 +135,21 @@ export function renderAvailability(ctx) {
           class: 'emp-pill',
           'aria-pressed': String(emp.id === selectedId),
           dataset: { focusKey: `avail:emp:${emp.id}` },
-          // Navigate rather than set ui state: the router re-applies the
-          // #/availability/<id> hash param on every render, which would
-          // immediately override a plain ui.availabilityEmp change.
           onClick: () => ctx.navigate(`availability/${emp.id}`),
         },
         avatar(emp, 'avatar-sm'),
-        emp.active ? emp.name : `${emp.name} · archived`
+        emp.active ? emp.name : `${emp.name} · 已归档`
       )
     )
   );
 
-  // An archived person is only ever on screen here because their own
-  // page sent the manager, so say why the rota has no room for them
-  // rather than showing a week that looks live.
   const archivedNote = selected.active
     ? null
     : el(
         'div',
         { class: 'form-note is-info', style: { marginBottom: '10px' } },
         icon('info', 15),
-        `${selected.name} is archived, so nothing is scheduled for them. This pattern is kept for the day they come back.`
+        `${selected.name} 已归档，当前不会参与排班。此可用时间设置将保留至其恢复在职。`
       );
 
   const days = availability.days ?? defaultAvailability().days;
@@ -168,16 +162,14 @@ export function renderAvailability(ctx) {
         'div',
         { class: 'avail-row' },
         el('span', { class: 'day' }, dayName(dayIndex)),
-        // Every edit here saves and re-renders the view, so each control
-        // is tagged to get focus handed back (see render() in app.js).
         switchControl(
           !day.off,
           (checked) => saveDay(dayIndex, { off: !checked }),
-          `Available on ${dayName(dayIndex)}`,
+          `${dayName(dayIndex)}可用`,
           { focusKey: `avail:${dayIndex}:on` }
         ),
         day.off
-          ? el('span', { class: 'off-note' }, 'Unavailable')
+          ? el('span', { class: 'off-note' }, '不可用')
           : el(
               'div',
               { class: 'times' },
@@ -185,16 +177,16 @@ export function renderAvailability(ctx) {
                 class: 'input',
                 type: 'time',
                 value: day.start,
-                'aria-label': `${dayName(dayIndex)} from`,
+                'aria-label': `${dayName(dayIndex)}开始时间`,
                 dataset: { focusKey: `avail:${dayIndex}:start` },
                 onChange: (e) => saveDay(dayIndex, { start: e.target.value }),
               }),
-              el('span', { class: 'sep' }, 'to'),
+              el('span', { class: 'sep' }, '至'),
               el('input', {
                 class: 'input',
                 type: 'time',
                 value: day.end,
-                'aria-label': `${dayName(dayIndex)} until`,
+                'aria-label': `${dayName(dayIndex)}结束时间`,
                 dataset: { focusKey: `avail:${dayIndex}:end` },
                 onChange: (e) => saveDay(dayIndex, { end: e.target.value }),
               })
@@ -210,12 +202,12 @@ export function renderAvailability(ctx) {
     el(
       'div',
       { class: 'section-bar' },
-      el('h2', { class: 'section-title' }, 'Time off'),
+      el('h2', { class: 'section-title' }, '请假记录'),
       el(
         'button',
         { class: 'btn btn-sm', onClick: () => openTimeOffEditor(ctx, selected) },
         icon('plus', 14),
-        'Add time off'
+        '添加请假'
       )
     ),
     entries.length === 0
@@ -224,8 +216,8 @@ export function renderAvailability(ctx) {
           { class: 'card' },
           emptyState({
             iconName: 'calendar',
-            title: 'No time off planned',
-            message: `Vacations and other days away override ${selected.name}’s weekly availability.`,
+            title: '暂无请假安排',
+            message: `休假或外出安排将优先覆盖 ${selected.name} 的每周常规可用时间。`,
           })
         )
       : el(
@@ -243,22 +235,22 @@ export function renderAvailability(ctx) {
                   { class: 'item-title tnum' },
                   entry.from === entry.to ? formatDate(entry.from) : `${formatDate(entry.from)} – ${formatDate(entry.to)}`
                 ),
-                el('div', { class: 'item-sub' }, entry.note || 'Time off')
+                el('div', { class: 'item-sub' }, entry.note || '请假')
               ),
               el(
                 'div',
                 { class: 'item-actions' },
-                entry.to < today ? el('span', { class: 'badge' }, 'Past') : null,
+                entry.to < today ? el('span', { class: 'badge' }, '已过期') : null,
                 el(
                   'button',
                   {
                     class: 'btn btn-ghost btn-sm btn-icon',
-                    'aria-label': 'Remove time off',
-                    title: 'Remove time off',
+                    'aria-label': '删除请假记录',
+                    title: '删除请假记录',
                     onClick: async () => {
                       try {
                         const undo = await store.removeTimeOff(selectedId, entry.id);
-                        undoToast('Time off removed', undo);
+                        undoToast('请假记录已删除', undo);
                       } catch (err) {
                         toast(err.message, 'error');
                       }
@@ -281,8 +273,8 @@ export function renderAvailability(ctx) {
       el(
         'div',
         {},
-        el('h1', {}, 'Availability'),
-        el('p', { class: 'subtitle' }, 'Weekly windows when each person can be scheduled. Changes save automatically.')
+        el('h1', {}, '可用时间'),
+        el('p', { class: 'subtitle' }, '设置每位员工每周可排班的时段，修改将自动保存。')
       )
     ),
     picker,

@@ -55,7 +55,7 @@ export function hasRules(rules) {
  * broken. Never a blocker: overlaps are the only hard rule, and
  * findConflicts owns those.
  */
-export function ruleViolations(shift, employeeId, shifts, rules, { name = 'This employee' } = {}) {
+export function ruleViolations(shift, employeeId, shifts, rules, { name = '该员工' } = {}) {
   const { minRestHours, maxDailyHours, maxConsecutiveDays } = normalizeRules(rules);
   if (!employeeId || (minRestHours === null && maxDailyHours === null && maxConsecutiveDays === null)) {
     return [];
@@ -86,11 +86,11 @@ export function ruleViolations(shift, employeeId, shifts, rules, { name = 'This 
     if (worst) {
       violations.push({
         rule: 'rest',
-        short: 'Short rest',
+        short: '休息不足',
         message:
           worst.gap === 0
-            ? `${name} would work this back to back with their ${formatDate(worst.other.date)} shift, with ${minRestHours}h rest set.`
-            : `${name} would get ${formatHours(worst.gap)} rest around their ${formatDate(worst.other.date)} shift, under the ${minRestHours}h minimum.`,
+            ? `${name} 将与 ${formatDate(worst.other.date)} 的班次连续衔接工作，低于设定的 ${minRestHours} 小时休息要求。`
+            : `${name} 在 ${formatDate(worst.other.date)} 班次前后的休息时间仅 ${formatHours(worst.gap)}，低于最低 ${minRestHours} 小时要求。`,
       });
     }
   }
@@ -101,8 +101,8 @@ export function ruleViolations(shift, employeeId, shifts, rules, { name = 'This 
     if (total > maxDailyHours * 60) {
       violations.push({
         rule: 'daily',
-        short: 'Long day',
-        message: `${name} would work ${formatHours(total)} on ${formatDate(shift.date)}, over the ${maxDailyHours}h daily limit.`,
+        short: '单日超时',
+        message: `${name} 在 ${formatDate(shift.date)} 的工作时长将达 ${formatHours(total)}，超过单日 ${maxDailyHours} 小时上限。`,
       });
     }
   }
@@ -120,8 +120,8 @@ export function ruleViolations(shift, employeeId, shifts, rules, { name = 'This 
     if (run > maxConsecutiveDays) {
       violations.push({
         rule: 'consecutive',
-        short: `${run} days in a row`,
-        message: `${name} would be working ${run} days in a row, over the ${maxConsecutiveDays}-day limit.`,
+        short: `连续工作 ${run} 天`,
+        message: `${name} 将连续工作 ${run} 天，超过最多连续 ${maxConsecutiveDays} 天的限制。`,
       });
     }
   }

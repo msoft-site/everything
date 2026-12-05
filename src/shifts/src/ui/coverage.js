@@ -17,10 +17,10 @@ import { roleField } from './roles.js';
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 function describeDays(days) {
-  if (days.length === 7) return 'Every day';
+  if (days.length === 7) return '每天';
   return DAY_ORDER.filter((d) => days.includes(d))
     .map((d) => dayShort(d))
-    .join(', ');
+    .join('、');
 }
 
 export function openCoverageEditor(ctx) {
@@ -37,7 +37,7 @@ export function openCoverageEditor(ctx) {
     const selectedDays = new Set([1, 2, 3, 4, 5]);
     const dayPicker = el(
       'div',
-      { class: 'day-toggles', role: 'group', 'aria-label': 'Days' },
+      { class: 'day-toggles', role: 'group', 'aria-label': '适用星期' },
       DAY_ORDER.map((d) =>
         el(
           'button',
@@ -59,7 +59,7 @@ export function openCoverageEditor(ctx) {
 
     body.replaceChildren(
       coverage.length === 0
-        ? el('p', { class: 'coverage-empty' }, 'No requirements yet. The schedule flags days where a requirement is not met.')
+        ? el('p', { class: 'coverage-empty' }, '暂未设置人手需求。设置后，排班表将自动标记人手不足的日期。')
         : el(
             'div',
             { class: 'card row-list' },
@@ -70,19 +70,19 @@ export function openCoverageEditor(ctx) {
                 el(
                   'div',
                   { class: 'item-main' },
-                  el('div', { class: 'item-title' }, `${req.count} × ${req.role}`),
+                  el('div', { class: 'item-title' }, `${req.role} · 需 ${req.count} 人`),
                   el(
                     'div',
                     { class: 'item-sub' },
-                    `${describeDays(req.days)}${req.start ? ` · ${formatTimeRange(req.start, req.end)}` : ' · All day'}`
+                    `${describeDays(req.days)}${req.start ? ` · ${formatTimeRange(req.start, req.end)}` : ' · 全天'}`
                   )
                 ),
                 el(
                   'button',
                   {
                     class: 'btn btn-ghost btn-sm btn-icon',
-                    'aria-label': `Remove ${req.role} requirement`,
-                    title: 'Remove requirement',
+                    'aria-label': `删除 ${req.role} 人手需求`,
+                    title: '删除需求',
                     onClick: async () => {
                       try {
                         await store.removeCoverage(req.id);
@@ -97,19 +97,19 @@ export function openCoverageEditor(ctx) {
               )
             )
           ),
-      el('h3', { class: 'coverage-add-title' }, 'Add requirement'),
+      el('h3', { class: 'coverage-add-title' }, '添加人手需求'),
       el(
         'div',
         { class: 'form-grid keep-2col' },
-        el('div', { class: 'field' }, el('label', { for: roleControl.id }, 'Role / label'), roleControl.element),
-        field('People needed', countInput)
+        el('div', { class: 'field' }, el('label', { for: roleControl.id }, '岗位 / 标签'), roleControl.element),
+        field('所需人数', countInput)
       ),
-      el('div', { class: 'field' }, el('label', {}, 'Days'), dayPicker),
+      el('div', { class: 'field' }, el('label', {}, '适用星期'), dayPicker),
       el(
         'div',
         { class: 'form-grid keep-2col' },
-        field('Window from (optional)', startInput),
-        field('Window until', endInput)
+        field('开始时段（选填）', startInput),
+        field('结束时段', endInput)
       ),
       errorBox,
       el(
@@ -134,15 +134,12 @@ export function openCoverageEditor(ctx) {
               showFormError(errorBox, err.message);
               return;
             }
-            // Added: reset the form before the bookkeeping below, so a
-            // failure there can't hold the filled form open and invite a
-            // duplicate requirement.
-            toast('Requirement added');
+            toast('已添加人手需求');
             render();
             store.ensureRole(role).catch((err) => console.error(err));
           },
         },
-        'Add requirement'
+        '添加需求'
       )
     );
   }
@@ -164,7 +161,7 @@ export function openCoverageEditor(ctx) {
         max: String(max),
         step: key === 'maxConsecutiveDays' ? '1' : '0.5',
         value: rules[key] ?? '',
-        placeholder: 'Off',
+        placeholder: '关闭',
         onChange: async (e) => {
           errorBox.replaceChildren();
           const value = e.target.value;
@@ -176,33 +173,33 @@ export function openCoverageEditor(ctx) {
           }
         },
       });
-      return field(`${label} (${unit})`, input);
+      return field(`${label}（${unit}）`, input);
     };
 
     return el(
       'div',
       {},
-      el('h3', { class: 'coverage-add-title' }, 'Working-time limits'),
+      el('h3', { class: 'coverage-add-title' }, '工时限制规则'),
       el(
         'p',
         { class: 'coverage-empty' },
-        'All optional and off by default. They never block a save: the schedule, swap review, and staffing suggestions warn, and the week grid flags the person’s row.'
+        '均为可选项且默认关闭，不会阻止保存排班：触发限制时，排班表、换班审批和智能推荐会发出提醒，并在周排班表中标记对应员工。'
       ),
       el(
         'div',
         { class: 'form-grid keep-2col' },
-        numberField('minRestHours', 'Rest between shifts', { max: 24, unit: 'hours' }),
-        numberField('maxDailyHours', 'Most in a day', { max: 24, unit: 'hours' })
+        numberField('minRestHours', '班次间最短休息', { max: 24, unit: '小时' }),
+        numberField('maxDailyHours', '单日工时上限', { max: 24, unit: '小时' })
       ),
       el(
         'div',
         { class: 'form-grid keep-2col' },
-        numberField('maxConsecutiveDays', 'Days in a row', { max: 60, unit: 'days' })
+        numberField('maxConsecutiveDays', '最多连续工作', { max: 60, unit: '天' })
       ),
       errorBox
     );
   }
 
   render();
-  openModal({ title: 'Coverage & limits', content: [body, limitsSection()] });
+  openModal({ title: '人手配置与工时限制', content: [body, limitsSection()] });
 }
