@@ -2039,7 +2039,7 @@
     }
 
     // B: 侧边栏导航 (Sidebar / Side) - 所有左右栏结构统一在左栏最底部放置等大纯图标横栏（设置 + 返回应用中心）
-    const sidebar = document.querySelector('aside.home-nav, nav.home-nav, aside.home-side, .home-side, aside.sidebar, nav.sidebar, .sidebar, .sidebar-nav, .side-nav, nav.rail, [class*="sidebar"]:not(.view-sidebar):not(.ed-sidebar), [class*="side-nav"]');
+    const sidebar = document.querySelector('aside.home-nav, nav.home-nav, aside.home-side, .home-side, aside.sidebar, nav.sidebar, .sidebar, .sidebar-nav, .side-nav, nav.rail, aside.rail, [class*="sidebar"]:not(.view-sidebar):not(.ed-sidebar), [class*="side-nav"]');
     if (sidebar) {
       mountSidebarBottomDock(sidebar);
       return;
