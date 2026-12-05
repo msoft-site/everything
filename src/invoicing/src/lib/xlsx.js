@@ -350,24 +350,24 @@ export async function readTabularFile(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   // A Numbers document is a ZIP too, so its name is the only early tell.
   if (/\.numbers$/i.test(name)) {
-    return { problem: 'That is a Numbers document. In Numbers, use File → Export To → Excel or CSV, then pick that file' };
+    return { problem: '该文件是 Apple Numbers 文档。请在 Numbers 中选择“文件 → 导出到 → Excel 或 CSV”，然后选择导出的文件' };
   }
   if (isZip(bytes) || /\.xlsx$/i.test(name)) {
     try {
       return await parseXlsx(bytes);
     } catch {
-      return { problem: 'That workbook could not be read. Export the sheet as CSV and pick that file instead' };
+      return { problem: '无法读取该工作簿。请将表格导出为 CSV 后再选择该文件' };
     }
   }
   // Legacy binary Office (.xls and friends) opens with D0 CF 11 E0.
   if (bytes[0] === 0xd0 && bytes[1] === 0xcf) {
-    return { problem: 'That is an old-format Excel (.xls) file. Save it as .xlsx or CSV first' };
+    return { problem: '该文件是旧版 Excel（.xls）格式。请先将其另存为 .xlsx 或 CSV 格式' };
   }
   const lenient = new TextDecoder().decode(bytes);
   // A replacement character in the first position is binary data, not a
   // damaged CSV: refuse it as a format rather than mapping garbled columns.
   if (lenient.charCodeAt(0) === 0xfffd) {
-    return { problem: 'That file is not a spreadsheet this app can read. Export it as CSV first' };
+    return { problem: '该文件不是本应用可读取的电子表格格式。请先将其导出为 CSV 文件' };
   }
   let text = lenient;
   if (lenient.includes('\ufffd')) {

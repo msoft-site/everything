@@ -63,7 +63,7 @@ export function lateFeeAmount(policy, doc, asOf = null) {
 
 /** The line-item name a fee lands under; the paper is its own disclosure. */
 export function lateFeeItemName(policy) {
-  return policy?.type === 'percent' ? `Late fee (${policy.value}%)` : 'Late fee';
+  return policy?.type === 'percent' ? `逾期滞纳金 (${policy.value}%)` : '逾期滞纳金';
 }
 
 /**
@@ -73,7 +73,7 @@ export function lateFeeItemName(policy) {
  * delta can be smaller than the fee itself — anything quoting the post-fee
  * balance must quote this number, not its own arithmetic.
  */
-export function balanceWithLateFee(doc, fee, name = 'Late fee') {
+export function balanceWithLateFee(doc, fee, name = '逾期滞纳金') {
   return docTotals({
     ...doc,
     items: [...(doc?.items || []), { name, qty: 1, rate: fee, taxes: [] }],

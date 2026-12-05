@@ -49,7 +49,7 @@ export function paymentRows(docs, clients, { category = 'Freelance', baseCurrenc
         amount,
         currency: doc.currency,
         category,
-        note: `${amount < 0 ? 'Refund · ' : ''}${doc.number}`
+        note: `${amount < 0 ? '退款 · ' : ''}${doc.number}`
           + `${who ? ` · ${who}` : ''}${p.method ? ` · ${p.method}` : ''}`,
         baseAmount: rate === null ? null : inBase(amount, rate),
         baseCurrency: rate === null ? '' : baseCurrency,

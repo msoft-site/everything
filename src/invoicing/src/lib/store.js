@@ -244,7 +244,7 @@ class Store extends EventTarget {
 
   #assertWritable() {
     if (this.readOnly) {
-      throw new Error('This device is showing a saved copy. Reconnect to make changes.');
+      throw new Error('当前设备处于离线只读模式，请联网后再进行修改。');
     }
   }
 
@@ -1197,11 +1197,11 @@ class Store extends EventTarget {
     if (!doc) return null;
     const list = doc.attachments || [];
     if (list.length >= MAX_ATTACHMENTS) {
-      throw new Error(`A document can carry ${MAX_ATTACHMENTS} files; this one already has ${list.length}.`);
+      throw new Error(`每张单据最多可上传 ${MAX_ATTACHMENTS} 个附件，当前已有 ${list.length} 个。`);
     }
     const size = Number(file?.size) || 0;
     if (size > MAX_ATTACHMENT_BYTES) {
-      throw new Error(`That file is larger than ${Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MB.`);
+      throw new Error(`附件大小不能超过 ${Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MB。`);
     }
     const id = uid();
     const name = safeFileName(file?.name);
@@ -1210,7 +1210,7 @@ class Store extends EventTarget {
     const entry = { id, name, size, type: String(file?.type || ''), path, addedAt: Date.now() };
     try {
       const fresh = this.doc(docId);
-      if (!fresh) throw new Error('That document is no longer here.');
+      if (!fresh) throw new Error('该单据已不存在。');
       await this.saveDoc({ ...fresh, attachments: [...(fresh.attachments || []), entry] });
     } catch (err) {
       // Only when the record is really gone. A later save of this document

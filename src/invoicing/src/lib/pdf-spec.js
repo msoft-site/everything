@@ -96,7 +96,7 @@ function clientBlock(client, label, tr) {
   if (!client) return { label, name: tr('noClient'), lines: [] };
   // The company only joins the detail lines when it is not already the
   // displayed name — a company-only client borrows it for the name above.
-  const name = client.name || client.company || 'Client';
+  const name = client.name || client.company || '客户';
   return {
     label,
     name,
@@ -294,7 +294,7 @@ export function statementSpec(client, docs, settings, { today = null } = {}) {
     issuedThrough: ANY_ISSUE_DATE,
   }) : { currencies: [], totals: {} };
   const ageRows = statementAgingRows(aged, tr, { multi });
-  const name = client?.company || client?.name || 'Client';
+  const name = client?.company || client?.name || '客户';
 
   return {
     ...shell(settings, tr),

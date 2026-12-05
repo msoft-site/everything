@@ -27,7 +27,7 @@ export function openReceiptModal(payment, doc) {
   });
 
   const modal = openModal({
-    title: `${isRefund(payment) ? 'Refund receipt' : 'Receipt'} ${payment.number}`,
+    title: `${isRefund(payment) ? '退款收据' : '收款收据'} ${payment.number}`,
     wide: true,
     content: el('div', {},
       paper,
@@ -42,12 +42,12 @@ export function openReceiptModal(payment, doc) {
             window.print();
             setTimeout(done, 1000);
           },
-        }, ' Print'),
+        }, ' 打印'),
         el('button.btn', {
           html: icon('download', 15, 1.6),
           onclick: () => savePdf((mods) => mods.receiptSpec(payment, doc, client, store.settings)),
-        }, ' Download PDF'),
-        el('a.btn.btn-ghost', { href: `#/doc/${doc.id}`, onclick: () => modal.close() }, `View ${doc.number}`),
+        }, ' 下载 PDF'),
+        el('a.btn.btn-ghost', { href: `#/doc/${doc.id}`, onclick: () => modal.close() }, `查看 ${doc.number}`),
         // Printing and saving a receipt work offline; deleting the payment
         // behind it does not, so it is left out rather than refused.
         !store.readOnly && el('button.btn.btn-danger', {
@@ -55,41 +55,39 @@ export function openReceiptModal(payment, doc) {
           onclick: async () => {
             const back = isRefund(payment);
             const ok = await confirmDialog({
-              title: back ? 'Delete this refund?' : 'Delete this payment?',
-              message: `${fmtMoney(Math.abs(payment.amount), doc.currency)} ${back ? 'refunded' : 'received'} `
-                + `${fmtDate(payment.date)} comes off ${doc.number} and its receipt with it. `
-                + `Recoverable from the trash for ${TRASH_DAYS} days.`,
+              title: back ? '删除这笔退款记录？' : '删除这笔收款记录？',
+              message: `${fmtDate(payment.date)} ${back ? '退款' : '收款'} ${fmtMoney(Math.abs(payment.amount), doc.currency)} 将从 ${doc.number} 中移除，对应收据也将一并删除。可在回收站中保留 ${TRASH_DAYS} 天。`,
             });
             if (!ok) return;
             try {
               await store.deletePayment(doc.id, payment.id);
               modal.close();
-              toast(isRefund(payment) ? 'Refund moved to the trash' : 'Payment moved to the trash', {
+              toast(isRefund(payment) ? '已将退款记录移入回收站' : '已将收款记录移入回收站', {
                 icon: 'trash',
                 action: {
-                  label: 'Undo',
+                  label: '撤销',
                   onClick: async () => {
                     try {
                       await store.restorePayment(doc.id, payment.id);
-                      toast(isRefund(payment) ? 'Refund restored' : 'Payment restored', { icon: 'undo' });
+                      toast(isRefund(payment) ? '已恢复退款记录' : '已恢复收款记录', { icon: 'undo' });
                       republishIfShared(store, doc.id)
-                        .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
+                        .catch(() => toast('无法刷新在线分享页', { icon: 'wifiOff' }));
                     } catch (err) {
                       console.error(err);
-                      toast('Could not restore. Check your connection', { icon: 'wifiOff' });
+                      toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
                     }
                   },
                 },
               });
               // A shared page must reflect the restored balance.
               republishIfShared(store, doc.id)
-                .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
+                .catch(() => toast('无法刷新在线分享页', { icon: 'wifiOff' }));
             } catch (err) {
               console.error(err);
-              toast('Could not delete. Check your connection', { icon: 'wifiOff' });
+              toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
             }
           },
-        }, isRefund(payment) ? ' Delete refund' : ' Delete payment'))),
+        }, isRefund(payment) ? ' 删除退款' : ' 删除收款'))),
   });
 }
 
@@ -106,14 +104,14 @@ export function receiptsView() {
 
     root.append(el('div.page-head', {},
       el('div', {},
-        el('h1.page-title', {}, 'Receipts'),
+        el('h1.page-title', {}, '收款收据'),
         el('p.page-sub', {}, anyRefunds
-          ? 'Every payment received, and every refund sent back'
-          : 'Every payment received')),
+          ? '所有已收款与已退款记录'
+          : '所有已收款记录')),
       receipts.length ? el('div.page-actions', {},
         el('button.btn', {
           html: icon('download', 16, 1.6),
-          title: 'CSV shaped for the Personal Finance import wizard',
+          title: '导出适用于个人财务应用的 CSV 文件',
           onclick: () => {
             // The export leaves out void invoices' payments, so a ledger
             // with rows in it can still produce an empty file; say so
@@ -124,18 +122,18 @@ export function receiptsView() {
             const opts = { baseCurrency: acctBaseCurrency() };
             const rows = paymentRows(store.docs(), store.clients, opts);
             if (!rows.length) {
-              toast('Nothing to export: every payment is on a void invoice', { icon: 'alert' });
+              toast('暂无可导出记录：所有收款均属于已作废发票', { icon: 'alert' });
               return;
             }
             download('income-for-personal-finance.csv',
               paymentsCsv(store.docs(), store.clients, opts), 'text/csv');
-            toast(`${rows.length} payment${rows.length === 1 ? '' : 's'} ready. Import them in Personal Finance`, { icon: 'download' });
+            toast(`已导出 ${rows.length} 笔收款记录，可导入个人财务应用`, { icon: 'download' });
           },
-        }, ' Export for Personal Finance')) : null));
+        }, ' 导出财务 CSV')) : null));
 
     if (!receipts.length) {
-      root.append(emptyState('receipt', 'No receipts yet',
-        'Record a payment on an invoice and its receipt appears here.'));
+      root.append(emptyState('receipt', '暂无收款收据',
+        '在发票中记录收款后，对应的收据将自动生成并显示在此处。'));
       restoreFocus();
       return;
     }
@@ -155,8 +153,8 @@ export function receiptsView() {
             // 'No client', as every other list says it: falling back to the
             // invoice number printed it twice, once here and again in the
             // line below, and still never said who the money came from.
-            el('span.doc-row-client', {}, client ? (client.company || client.name || 'Client') : 'No client')),
-          el('span.doc-row-sub', {}, `${back ? 'Refund · ' : ''}${fmtDate(payment.date)} · ${doc.number}${payment.method ? ` · ${payment.method}` : ''}`)),
+            el('span.doc-row-client', {}, client ? (client.company || client.name || '客户') : '未关联客户')),
+          el('span.doc-row-sub', {}, `${back ? '退款 · ' : ''}${fmtDate(payment.date)} · ${doc.number}${payment.method ? ` · ${payment.method}` : ''}`)),
         el('span.doc-row-end', {},
           el(`span.doc-row-amount${back ? '.refunded' : ''}`, {}, fmtMoney(payment.amount, doc.currency))));
     })));

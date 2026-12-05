@@ -68,7 +68,7 @@ export function publishDoc(store, doc, payLink) {
 /** publishDoc's body, for callers already holding the document's turn. */
 async function publishNow(store, docId, payLink) {
   const live = store.doc(docId);
-  if (!live) throw new Error('That document is no longer here.');
+  if (!live) throw new Error('该单据已不存在。');
   const token = isToken(live.shareToken) ? live.shareToken : randomToken();
   const minted = live.shareToken !== token;
   const client = store.client(live.clientId);
@@ -153,10 +153,10 @@ async function recordShare(store, doc, token) {
     // A blank index shields the site root: without one, a host could fall
     // back to listing the directory, exposing every share token.
     await puter.fs.write(`${SHARE_DIR}/index.html`,
-      '<!doctype html><html lang="en"><head><meta charset="utf-8">'
-      + '<meta name="robots" content="noindex, nofollow"><title>Nothing here</title></head>'
+      '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+      + '<meta name="robots" content="noindex, nofollow"><title>暂无内容</title></head>'
       + '<body style="font-family:system-ui;color:#5b5e66;display:grid;place-items:center;min-height:100vh;margin:0">'
-      + '<p>Nothing to see here.</p></body></html>',
+      + '<p>此处暂无内容。</p></body></html>',
       { createMissingParents: true }).catch(() => {});
     let subdomain = `inv-${randomToken(10)}`;
     try {
@@ -178,7 +178,7 @@ async function recordShare(store, doc, token) {
     // trash with a public page nothing had recorded. Failing here instead
     // lets publishNow take the freshly written page back down.
     const fresh = store.doc(doc.id);
-    if (!fresh) throw new Error('That document is no longer here.');
+    if (!fresh) throw new Error('该单据已不存在。');
     await store.saveDoc({ ...fresh, shareToken: token });
   }
 }

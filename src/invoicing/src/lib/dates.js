@@ -91,7 +91,7 @@ export function fmtDate(iso) {
   if (!iso) return '';
   try {
     if (!dateFmt) {
-      dateFmt = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+      dateFmt = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' });
     }
     return dateFmt.format(parseISO(iso));
   } catch {
@@ -121,10 +121,10 @@ export function fmtDateLocale(iso, locale = '') {
 }
 
 export const FREQUENCIES = [
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'quarterly', label: 'Every 3 months' },
-  { value: 'yearly', label: 'Yearly' },
+  { value: 'weekly', label: '每周' },
+  { value: 'monthly', label: '每月' },
+  { value: 'quarterly', label: '每季度' },
+  { value: 'yearly', label: '每年' },
 ];
 
 export function freqLabel(freq) {

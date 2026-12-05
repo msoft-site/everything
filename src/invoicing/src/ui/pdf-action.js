@@ -26,17 +26,17 @@ async function load() {
  * it, and save it. Reports failure rather than leaving a dead button.
  */
 export async function savePdf(build) {
-  const pending = toast('Building the PDF…', { icon: 'download', duration: 15000 });
+  const pending = toast('正在生成 PDF…', { icon: 'download', duration: 15000 });
   try {
     const mods = await load();
     const name = await mods.downloadPdf(build(mods));
     pending.dismiss();
-    toast(`${name} saved`, { icon: 'circleCheck' });
+    toast(`已保存 ${name}`, { icon: 'circleCheck' });
     return name;
   } catch (err) {
     pending.dismiss();
     console.error(err);
-    toast('Could not build the PDF. Print to PDF instead', { icon: 'alert' });
+    toast('生成 PDF 失败，请改用打印功能另存为 PDF', { icon: 'alert' });
     return null;
   }
 }

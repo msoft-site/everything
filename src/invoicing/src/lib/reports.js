@@ -24,16 +24,16 @@ import { csvEscape } from './acct-csv.js';
 import { aging, agingCsvRows } from './aging.js';
 
 export const PERIOD_KINDS = [
-  { value: 'year', label: 'Year' },
-  { value: 'quarter', label: 'Quarter' },
-  { value: 'month', label: 'Month' },
+  { value: 'year', label: '按年' },
+  { value: 'quarter', label: '按季度' },
+  { value: 'month', label: '按月' },
 ];
 
 const monthName = (year, month1, style = 'long') => {
   try {
-    return new Intl.DateTimeFormat(undefined, { month: style }).format(new Date(year, month1 - 1, 1));
+    return new Intl.DateTimeFormat('zh-CN', { month: style }).format(new Date(year, month1 - 1, 1));
   } catch {
-    return `Month ${month1}`;
+    return `${month1}月`;
   }
 };
 
@@ -56,9 +56,9 @@ export function periodRange({ kind, year, index = 1 } = {}) {
 }
 
 export function periodLabel({ kind, year, index = 1 } = {}) {
-  if (kind === 'month') return `${monthName(year, Number(index) || 1)} ${year}`;
-  if (kind === 'quarter') return `Q${Number(index) || 1} ${year}`;
-  return String(year);
+  if (kind === 'month') return `${year}年${monthName(year, Number(index) || 1)}`;
+  if (kind === 'quarter') return `${year}年 第${Number(index) || 1}季度`;
+  return `${year}年`;
 }
 
 /**
@@ -173,7 +173,7 @@ export function reportFor(docs, clients, period, { baseCurrency = '' } = {}) {
       row = {
         id,
         currency,
-        name: clientName.get(id) || 'No client',
+        name: clientName.get(id) || '未关联客户',
         invoiced: 0,
         collected: 0,
         open: 0,
@@ -342,20 +342,20 @@ export function reportCsv(report, aged = null) {
   const line = (...cells) => rows.push(cells.map(csvEscape).join(','));
   const money = (n) => (Number(n) || 0).toFixed(2);
 
-  line('Invoicing report', report.label);
-  line('From', report.start, 'to', report.end);
+  line('开票汇总报表', report.label);
+  line('起止日期', report.start, '至', report.end);
   rows.push('');
 
   // Written off is a period total, not a monthly series: like the two counts
   // beside it, it is written on the total row and left blank on the months.
-  line('Period', 'Currency', 'Invoices issued', 'Invoiced', 'Payments', 'Collected',
-    'Tax collected', 'Written off');
+  line('期间', '币种', '开票数', '开票金额', '收款笔数', '实收金额',
+    '已收税额', '已核销');
   for (const currency of report.currencies) {
     for (const row of report.series[currency] || []) {
       line(row.label, currency, '', money(row.invoiced), '', money(row.collected), money(row.taxCollected), '');
     }
     const t = report.totals[currency];
-    line(`Total ${report.label}`, currency, t.invoiceCount, money(t.invoiced),
+    line(`合计 (${report.label})`, currency, t.invoiceCount, money(t.invoiced),
       t.paymentCount, money(t.collected), money(t.taxCollected), money(t.writtenOff));
   }
   rows.push('');
@@ -367,12 +367,12 @@ export function reportCsv(report, aged = null) {
       .filter(([, v]) => Math.abs(v) > 0.005)
       .map(([label, v]) => [label, currency, money(v)]));
   if (taxRows.length) {
-    line('Tax collected by rate', 'Currency', 'Collected');
+    line('按税率统计已收税额', '币种', '已收税额');
     for (const row of taxRows) line(...row);
     rows.push('');
   }
 
-  line('Client', 'Currency', 'Invoiced', 'Collected', 'Open balance');
+  line('客户', '币种', '开票金额', '实收金额', '待收余额');
   for (const currency of report.currencies) {
     for (const row of report.clients[currency] || []) {
       line(row.name, currency, money(row.invoiced), money(row.collected), money(row.open));
@@ -385,14 +385,14 @@ export function reportCsv(report, aged = null) {
   if (report.base?.foreign) {
     const b = report.base;
     rows.push('');
-    line(`In ${b.currency} (converted at the rate stored on each document)`, 'Amount');
-    line('Invoiced', money(b.invoiced));
-    line('Collected', money(b.collected));
-    line('Tax collected', money(b.taxCollected));
-    line('Still open', money(b.open));
+    line(`折合本位币 ${b.currency}（按各单据记录汇率折算）`, '金额');
+    line('开票金额', money(b.invoiced));
+    line('实收金额', money(b.collected));
+    line('已收税额', money(b.taxCollected));
+    line('待收余额', money(b.open));
     if (b.missing) {
-      line('Excluded (no exchange rate)',
-        `${b.missingInvoiced} invoiced, ${b.missingCollected} payments, ${b.missingOpen} open`);
+      line('未计入（缺少汇率）',
+        `${b.missingInvoiced} 张开票，${b.missingCollected} 笔收款，${b.missingOpen} 笔待收`);
     }
   }
 

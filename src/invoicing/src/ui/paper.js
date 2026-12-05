@@ -56,7 +56,7 @@ function bizBlock(settings, t) {
   return `
     <div class="paper-biz">
       ${logo ? `<img class="paper-logo" src="${esc(logo)}" alt="">` : ''}
-      <div class="paper-biz-name">${esc(b.name || 'Your business')}</div>
+      <div class="paper-biz-name">${esc(b.name || '您的企业')}</div>
       ${meta ? `<div class="paper-sub">${meta}</div>` : ''}
     </div>`;
 }
@@ -70,7 +70,7 @@ function bizBlock(settings, t) {
  */
 function clientBlock(client, t) {
   if (!client) return `<div class="paper-sub">${esc(t('noClient'))}</div>`;
-  const name = client.name || client.company || 'Client';
+  const name = client.name || client.company || '客户';
   const meta = [client.company !== name ? client.company : '', client.address, client.email,
     client.taxId ? `${t('taxId')}: ${client.taxId}` : '']
     .filter(Boolean).map(multiline).join('<br>');
@@ -123,7 +123,7 @@ export function paperHTML(doc, client, settings, { payLink = null, today = null 
 
   // One row per named tax; a legacy single-rate document reads as one
   // unnamed tax, which borrows the settings label exactly as before.
-  const taxRow = (x) => `${esc(String(x.label || settings.taxLabel || 'Tax'))} (${esc(String(x.rate))}%)`;
+  const taxRow = (x) => `${esc(String(x.label || settings.taxLabel || '税费'))} (${esc(String(x.rate))}%)`;
   // Sign-blind, like the Paid row below: a credit line taxed on its own nets
   // a negative row, and dropping it left Subtotal and Total not adding up.
   const taxRows = t.taxes.filter((x) => Math.abs(x.amount) > 0.005);

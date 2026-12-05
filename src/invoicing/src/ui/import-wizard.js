@@ -26,15 +26,15 @@ import { billingDefaults } from '../lib/doc.js';
 import { fmtMoney } from '../lib/money.js';
 
 const KINDS = {
-  clients: { label: 'Clients', fields: CLIENT_FIELDS },
-  invoices: { label: 'Open invoices', fields: INVOICE_FIELDS },
+  clients: { label: '客户', fields: CLIENT_FIELDS },
+  invoices: { label: '未结发票', fields: INVOICE_FIELDS },
 };
 
 /** openImportWizard('clients' | 'invoices') */
 export function openImportWizard(kind = 'clients') {
   const fields = KINDS[kind].fields;
   const body = el('div.import-body');
-  const modal = openModal({ title: `Import ${KINDS[kind].label.toLowerCase()} from a spreadsheet`, content: body });
+  const modal = openModal({ title: `从表格导入${KINDS[kind].label}`, content: body });
 
   let parsed = null;      // { header, rows, delimiter }
   let mapping = {};
@@ -81,7 +81,7 @@ export function openImportWizard(kind = 'clients') {
           return;
         }
         if (!result.rows.length) {
-          toast('That file has a header but no rows', { icon: 'alert' });
+          toast('该文件只有表头，没有数据行', { icon: 'alert' });
           return;
         }
         parsed = result;
@@ -89,7 +89,7 @@ export function openImportWizard(kind = 'clients') {
         stepMap();
       } catch (err) {
         console.error(err);
-        toast('That file could not be read', { icon: 'alert' });
+        toast('无法读取该文件', { icon: 'alert' });
       }
     },
   });
@@ -97,16 +97,16 @@ export function openImportWizard(kind = 'clients') {
   function stepFile() {
     show(
       el('p.compose-intro', {}, kind === 'clients'
-        ? 'One row per client, with a header row naming the columns. Everything is mapped by hand in the next step, and nothing is written until you have seen exactly what will happen.'
-        : 'One row per unpaid invoice, with a header row naming the columns. Each becomes a single-line invoice marked as sent, so Outstanding, aging, and statements are right from day one.'),
+        ? '每行一位客户，首行为列名表头。下一步可手动匹配各列字段，预览确认无误后才会写入数据。'
+        : '每行一张未结发票，首行为列名表头。导入后将自动生成单行“已发送”发票，便于立即统计应收款与账龄。'),
       el('div.side-actions', {},
         el('button.btn.btn-primary', {
           html: icon('upload', 15, 1.6),
           onclick: () => fileInput.click(),
-        }, ' Choose a spreadsheet'),
+        }, ' 选择表格文件'),
         fileInput),
       kind === 'invoices'
-        ? el('p.card-sub', {}, 'Import your clients first if you have them in a file too: invoices match a client by email, then by name, and create one for any name they cannot find.')
+        ? el('p.card-sub', {}, '如果您也有客户名单文件，建议先导入客户：导入发票时会优先按邮箱匹配客户，其次按名称匹配，未找到时将自动创建。')
         : null);
   }
 
@@ -118,7 +118,7 @@ export function openImportWizard(kind = 'clients') {
       const hintFor = () => {
         const col = mapping[f.key];
         const sample = col === undefined ? '' : String(parsed.rows[0]?.[col] ?? '').slice(0, 40);
-        return sample ? `e.g. ${sample}` : (f.required ? '(required)' : '(optional)');
+        return sample ? `示例：${sample}` : (f.required ? '（必填）' : '（选填）');
       };
       const select = el('select.select', {
         onchange: (e) => {
@@ -128,7 +128,7 @@ export function openImportWizard(kind = 'clients') {
           picker.querySelector('.field-hint').textContent = ` ${hintFor()}`;
         },
       },
-        el('option', { value: '', selected: mapping[f.key] === undefined }, f.required ? 'Not mapped — required' : 'Not imported'),
+        el('option', { value: '', selected: mapping[f.key] === undefined }, f.required ? '未匹配 — 必填' : '不导入'),
         parsed.header.map((h, i) => el('option', { value: String(i), selected: mapping[f.key] === i }, h)));
       pickerFor[f.key] = select;
       const picker = field(f.label, selectWrap(select), { hint: hintFor() });
@@ -142,16 +142,16 @@ export function openImportWizard(kind = 'clients') {
 
     show(
       el('p.compose-intro', {},
-        `${parsed.rows.length} row${parsed.rows.length === 1 ? '' : 's'} read. Match each column to a field — the guesses below come from your header row.`),
+        `已读取 ${parsed.rows.length} 行数据。请核对或调整每列的字段映射（下方已根据表头自动匹配）。`),
       el('div.field-grid', {}, pickers),
       kind === 'invoices'
         ? el('div.field', {}, el('label.check-row', {}, dayFirstBox,
-          el('span', {}, 'Dates are day/month/year',
-            el('span.field-hint', {}, ' (03/04/2026 means 3 April)'))))
+          el('span', {}, '日期格式为 日/月/年',
+            el('span.field-hint', {}, '（例如 03/04/2026 表示 4 月 3 日）'))))
         : null,
       el('div.side-actions', {},
-        el('button.btn.btn-ghost', { onclick: stepFile }, 'Back'),
-        el('button.btn.btn-primary', { onclick: stepPreview }, 'Preview the import')));
+        el('button.btn.btn-ghost', { onclick: stepFile }, '上一步'),
+        el('button.btn.btn-primary', { onclick: stepPreview }, '预览导入结果')));
   }
 
   /* ----- Step 3: the dry run ----- */
@@ -172,7 +172,7 @@ export function openImportWizard(kind = 'clients') {
   function stepPreview() {
     const missing = fields.filter((f) => f.required && mapping[f.key] === undefined);
     if (missing.length) {
-      toast(`${missing.map((f) => f.label).join(' and ')} must be mapped`, { icon: 'alert' });
+      toast(`请先匹配必填字段：${missing.map((f) => f.label).join('、')}`, { icon: 'alert' });
       // On the picker that has the problem, as every other refusal in the
       // app lands on its field, rather than left on the Preview button.
       pickerFor[missing[0].key]?.focus();
@@ -191,14 +191,14 @@ export function openImportWizard(kind = 'clients') {
         el('div.rep-client', {},
           el('span.rep-client-main', {},
             el('span.rep-client-name', {}, data.company || data.name),
-            el('span.rep-client-sub', {}, [data.email, data.phone].filter(Boolean).join(' · ') || 'No contact details'))))
+            el('span.rep-client-sub', {}, [data.email, data.phone].filter(Boolean).join(' · ') || '暂无联系方式'))))
       : result.create.slice(0, 5).map(({ doc, paid }) =>
         el('div.rep-client', {},
           el('span.rep-client-main', {},
             el('span.rep-client-name', {}, doc.number),
             el('span.rep-client-sub', {},
               `${doc.issueDate} · ${fmtMoney(doc.items[0].rate, doc.currency)}`
-              + (paid ? ` · ${fmtMoney(paid, doc.currency)} already paid` : ''))),
+              + (paid ? ` · 已付 ${fmtMoney(paid, doc.currency)}` : ''))),
           el('span.rep-client-amount', {}, fmtMoney(doc.items[0].rate - paid, doc.currency))));
 
     const advanceBox = el('input', {
@@ -211,14 +211,14 @@ export function openImportWizard(kind = 'clients') {
       result.create.length
         ? el('div.rep-rows', {}, rows,
           result.create.length > rows.length
-            ? el('p.card-sub', {}, `…and ${result.create.length - rows.length} more.`)
+            ? el('p.card-sub', {}, `…另有 ${result.create.length - rows.length} 条记录。`)
             : null)
-        : el('p.card-sub', {}, 'Nothing in this file can be imported with the current mapping. Go back and check the columns.'),
+        : el('p.card-sub', {}, '按当前字段映射没有可导入的数据，请返回检查列匹配。'),
       result.errors.length
         ? el('div', {},
-          el('p.card-sub', {}, 'Skipped rows:'),
-          el('ul.import-errors', {}, errorList.map((e) => el('li', {}, `Row ${e.row}: ${e.why}`)),
-            rest > 0 ? el('li', {}, `…and ${rest} more.`) : null))
+          el('p.card-sub', {}, '已跳过以下行：'),
+          el('ul.import-errors', {}, errorList.map((e) => el('li', {}, `第 ${e.row} 行：${e.why}`)),
+            rest > 0 ? el('li', {}, `…另有 ${rest} 行。`) : null))
         : null,
       // The one thing here that is not refused and not undoable: a number
       // this account (or the file itself) already carries. The summary
@@ -226,21 +226,21 @@ export function openImportWizard(kind = 'clients') {
       // other problem on this step is named row by row.
       clashList.length
         ? el('div', {},
-          el('p.card-sub', {}, 'Numbers you already have. These rows still import, and two documents end up sharing each of them:'),
+          el('p.card-sub', {}, '以下编号在账户中已存在，导入后将出现重复编号：'),
           el('ul.import-errors', {}, clashList.map((n) => el('li', {}, n)),
-            moreClashes > 0 ? el('li', {}, `…and ${moreClashes} more.`) : null))
+            moreClashes > 0 ? el('li', {}, `…另有 ${moreClashes} 个。`) : null))
         : null,
       kind === 'invoices' && result.create.length
         ? el('div.field', {}, el('label.check-row', {}, advanceBox,
-          el('span', {}, 'Continue my numbering after these',
-            el('span.field-hint', {}, ' (otherwise your next invoice keeps the number it would have had)'))))
+          el('span', {}, '导入后顺延后续发票编号',
+            el('span.field-hint', {}, '（否则下一张发票将沿用原有起始编号）'))))
         : null,
       el('div.side-actions', {},
-        el('button.btn.btn-ghost', { onclick: stepMap }, 'Back'),
+        el('button.btn.btn-ghost', { onclick: stepMap }, '上一步'),
         result.create.length
           ? el('button.btn.btn-primary', {
             onclick: (e) => runImport(result, e.currentTarget),
-          }, `Import ${result.create.length} ${kind === 'clients' ? 'client' : 'invoice'}${result.create.length === 1 ? '' : 's'}`)
+          }, `确认导入 ${result.create.length} ${kind === 'clients' ? '位客户' : '张发票'}`)
           : null));
   }
 
@@ -251,8 +251,8 @@ export function openImportWizard(kind = 'clients') {
     // scrim) used to hide the progress while the writes went on, with the
     // page underneath live again — and a second import of the same file
     // could start beside the first and double every number.
-    modal.lock('Still importing — the rows are being written');
-    show(el('p.compose-intro', {}, 'Importing…'));
+    modal.lock('正在导入数据，请稍候…');
+    show(el('p.compose-intro', {}, '正在导入…'));
     let written = 0;
     const failed = [];
     try {
@@ -315,7 +315,7 @@ export function openImportWizard(kind = 'clients') {
                 date: doc.issueDate,
                 amount: entry.paid,
                 method: '',
-                note: 'Imported',
+                note: '表格导入',
               });
             }
             const digits = String(doc.number).match(/(\d+)\s*$/);
@@ -360,9 +360,9 @@ export function openImportWizard(kind = 'clients') {
       modal.lock(null);
       modal.close();
     }
-    const noun = kind === 'clients' ? 'client' : 'invoice';
-    toast(`${written} ${noun}${written === 1 ? '' : 's'} imported`
-      + (failed.length ? `, ${failed.length} could not be written` : ''),
+    const noun = kind === 'clients' ? '位客户' : '张发票';
+    toast(`已成功导入 ${written} ${noun}`
+      + (failed.length ? `，另有 ${failed.length} 条写入失败` : ''),
     { icon: failed.length ? 'alert' : 'circleCheck' });
   }
 

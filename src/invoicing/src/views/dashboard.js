@@ -68,48 +68,48 @@ export function dashboardView({ navigate }) {
     append(root, [
       el('div.page-head', {},
         el('div', {},
-          el('h1.page-title', {}, 'Home'),
-          el('p.page-sub', {}, 'Your billing at a glance')),
+          el('h1.page-title', {}, '概览主页'),
+          el('p.page-sub', {}, '一览您的账务与开票概况')),
         // Offline these lead to an editor that can only say so; every other
         // create button in the app is already disabled there.
         el('div.page-actions', {},
           el('button.btn', {
             disabled: store.readOnly,
-            title: store.readOnly ? 'Reconnect to create documents' : null,
+            title: store.readOnly ? '请重新连接网络后再创建单据' : null,
             onclick: () => navigate('#/new/quote'),
-          }, 'New estimate'),
+          }, '新建报价单'),
           el('button.btn.btn-primary', {
             html: icon('plus', 16, 1.8),
             disabled: store.readOnly,
-            title: store.readOnly ? 'Reconnect to create documents' : null,
+            title: store.readOnly ? '请重新连接网络后再创建单据' : null,
             onclick: () => navigate('#/new/invoice'),
-          }, ' New invoice'))),
+          }, ' 新建发票'))),
 
       el('div.stat-grid', {},
-        statTile('Outstanding', moneyLines(sumBy(open, (d) => docTotals(d).balance), zero),
-          `${open.length} open invoice${open.length === 1 ? '' : 's'}`, '#/invoices?f=sent'),
+        statTile('待收总额', moneyLines(sumBy(open, (d) => docTotals(d).balance), zero),
+          `${open.length} 张未结发票`, '#/invoices?f=sent'),
         // The money that is actually late: on a payment plan the installment
         // whose date has passed, not the whole balance — the Reports table
         // and the client's statement count it the same way.
-        statTile('Overdue', moneyLines(sumBy(overdue, (d) => overdueAmount(d, today)), zero),
-          overdue.length ? `${overdue.length} need${overdue.length === 1 ? 's' : ''} a nudge` : 'Nothing late',
+        statTile('已逾期', moneyLines(sumBy(overdue, (d) => overdueAmount(d, today)), zero),
+          overdue.length ? `${overdue.length} 张需要催款` : '暂无逾期款项',
           '#/invoices?f=overdue', overdue.length ? 'bad' : null),
-        statTile('Collected, last 30 days', moneyLines(paid30Sum, zero),
+        statTile('近 30 天实收', moneyLines(paid30Sum, zero),
           collectedCaption(paid30), '#/receipts'),
-        statTile('Awaiting answer', moneyLines(sumBy(openQuotes, (d) => docTotals(d).total), zero),
-          `${openQuotes.length} estimate${openQuotes.length === 1 ? '' : 's'} out`, '#/quotes?f=sent')),
+        statTile('待确认报价', moneyLines(sumBy(openQuotes, (d) => docTotals(d).total), zero),
+          `${openQuotes.length} 份报价单待回复`, '#/quotes?f=sent')),
 
       attentionCard(today, docs),
 
       el('section.card.list-card', {},
         el('div.card-head', {},
-          el('h2.card-title', {}, 'Recent'),
+          el('h2.card-title', {}, '近期单据'),
           // Recent mixes invoices and estimates, which live on two different
           // pages, so "View all" promised a page that leaves half these rows
           // out. Name the destination instead — the same reason the card
           // above says "6 of 12 shown" rather than offering one way to see
           // three kinds of thing.
-          el('a.card-link', { href: '#/invoices' }, 'All invoices')),
+          el('a.card-link', { href: '#/invoices' }, '全部发票')),
         el('div.doc-list', {}, docs.slice(0, 6).map((d) => docRow(d)))),
     ]);
     restoreFocus();
@@ -140,15 +140,15 @@ export function dashboardView({ navigate }) {
         const { balance } = docTotals(d);
         const late = overdueAmount(d, today);
         const owed = late < balance - 0.005
-          ? `${fmtMoney(late, d.currency)} of ${fmtMoney(balance, d.currency)} due`
-          : `${fmtMoney(balance, d.currency)} due`;
+          ? `已逾期 ${fmtMoney(late, d.currency)}（共待付 ${fmtMoney(balance, d.currency)}）`
+          : `待付 ${fmtMoney(balance, d.currency)}`;
         rows.push(attnRow(d, 'alert', 'bad',
-          `${days} day${days === 1 ? '' : 's'} overdue · ${owed} · ${reminderNote(d, today)}`));
+          `已逾期 ${days} 天 · ${owed} · ${reminderNote(d, today)}`));
       } else if (d.kind === 'quote' && s === 'sent' && d.validUntil
         && daysBetween(today, d.validUntil) <= 7) {
         const days = daysBetween(today, d.validUntil);
         rows.push(attnRow(d, 'hourglass', 'warn',
-          days === 0 ? 'Expires today' : `Expires in ${days} day${days === 1 ? '' : 's'}`));
+          days === 0 ? '今日到期' : `${days} 天后过期`));
       }
     }
     for (const r of store.recurring) {
@@ -160,10 +160,10 @@ export function dashboardView({ navigate }) {
         rows.push(el('a.attn-row', { href: '#/recurring' },
           el('span.attn-ic.tone-info', { html: icon('repeat', 17, 1.6) }),
           el('span.attn-main', {},
-            el('span.attn-title', {}, r.name || 'Recurring invoice'),
+            el('span.attn-title', {}, r.name || '定期发票'),
             el('span.attn-sub', {},
-              `${freqLabel(r.freq)} · next on ${fmtDate(r.nextDue)}`
-              + (left !== null ? ` · ${left} left` : ''))),
+              `${freqLabel(r.freq)} · 下次开票：${fmtDate(r.nextDue)}`
+              + (left !== null ? ` · 剩余 ${left} 期` : ''))),
           el('span', { html: icon('chevR', 17), style: { color: 'var(--ink-3)' } })));
       }
     }
@@ -177,9 +177,9 @@ export function dashboardView({ navigate }) {
     const SHOWN = 6;
     return el('section.card.list-card', {},
       el('div.card-head', {},
-        el('h2.card-title', {}, 'Needs attention'),
+        el('h2.card-title', {}, '待办提醒'),
         rows.length > SHOWN
-          ? el('span.side-note', {}, `${SHOWN} of ${rows.length} shown`)
+          ? el('span.side-note', {}, `显示 ${SHOWN} / 共 ${rows.length} 项`)
           : null),
       el('div.doc-list', {}, rows.slice(0, SHOWN)));
   }
@@ -189,8 +189,8 @@ export function dashboardView({ navigate }) {
   function collectedCaption(paid30) {
     const payments = paid30.filter((p) => p.amount > 0).length;
     const refunds = paid30.length - payments;
-    const words = [`${payments} payment${payments === 1 ? '' : 's'}`];
-    if (refunds) words.push(`${refunds} refund${refunds === 1 ? '' : 's'}`);
+    const words = [`${payments} 笔收款`];
+    if (refunds) words.push(`${refunds} 笔退款`);
     return words.join(' · ');
   }
 
@@ -199,7 +199,7 @@ export function dashboardView({ navigate }) {
     return el('a.attn-row', { href: `#/doc/${d.id}` },
       el(`span.attn-ic.tone-${tone}`, { html: icon(ic, 17, 1.6) }),
       el('span.attn-main', {},
-        el('span.attn-title', {}, `${d.number} · ${client ? (client.company || client.name || 'Client') : 'No client'}`),
+        el('span.attn-title', {}, `${d.number} · ${client ? (client.company || client.name || '客户') : '无客户'}`),
         el('span.attn-sub', {}, subText)),
       el('span', { html: icon('chevR', 17), style: { color: 'var(--ink-3)' } }));
   }

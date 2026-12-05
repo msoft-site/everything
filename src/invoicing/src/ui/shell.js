@@ -27,12 +27,12 @@ const ROUTES = [
   { hash: '#/', label: '首页', icon: 'home', view: dashboardView },
   { hash: '#/invoices', label: '发票', icon: 'invoice', view: invoicesView },
   { hash: '#/quotes', label: '报价单', icon: 'quote', view: quotesView },
-  { hash: '#/clients', label: 'Clients', icon: 'clients', view: clientsView },
-  { hash: '#/recurring', label: 'Recurring', icon: 'repeat', view: recurringView, tab: false },
+  { hash: '#/clients', label: '客户', icon: 'clients', view: clientsView },
+  { hash: '#/recurring', label: '定期发票', icon: 'repeat', view: recurringView, tab: false },
   { hash: '#/receipts', label: '收款收据', icon: 'receipt', view: receiptsView, tab: false },
   { hash: '#/reports', label: '报表', icon: 'chart', view: reportsView, tab: false },
-  { hash: '#/items', label: 'Saved items', icon: 'tag', view: itemsView, tab: false },
-  { hash: '#/trash', label: 'Trash', icon: 'trash', view: trashView, tab: false },
+  { hash: '#/items', label: '常用项目', icon: 'tag', view: itemsView, tab: false },
+  { hash: '#/trash', label: '回收站', icon: 'trash', view: trashView, tab: false },
   { hash: '#/settings', label: '设置', icon: 'gear', view: settingsView, tab: false, foot: true },
 ];
 
@@ -42,17 +42,17 @@ const ROUTES = [
    a shell's own preferences belong. */
 const NAV_GROUPS = [
   { label: '账单与收费', hashes: ['#/', '#/invoices', '#/quotes', '#/recurring'] },
-  { label: 'Records', hashes: ['#/clients', '#/receipts', '#/items'] },
-  { label: 'Tools', hashes: ['#/reports', '#/trash'] },
+  { label: '往来记录', hashes: ['#/clients', '#/receipts', '#/items'] },
+  { label: '统计与管理', hashes: ['#/reports', '#/trash'] },
 ];
 
 const MORE_SUBS = {
-  '#/recurring': 'Invoices that write themselves on schedule',
-  '#/receipts': 'Every payment received, ready to print',
-  '#/reports': 'Income, tax collected, and top clients',
-  '#/items': 'The rates and units the editor fills in',
-  '#/trash': 'Deleted things, and the way back',
-  '#/settings': 'Business profile, defaults, and integrations',
+  '#/recurring': '按计划自动生成定期发票',
+  '#/receipts': '所有已收款记录，支持随时打印',
+  '#/reports': '营收统计、税额汇总与主要客户',
+  '#/items': '编辑单据时可快速填入的单价与单位',
+  '#/trash': '已删除的单据，支持 30 天内恢复',
+  '#/settings': '企业资料、单据默认项与集成设置',
 };
 
 /**
@@ -107,15 +107,15 @@ export function mountShell(appRoot) {
   const newInvoiceBtn = el('button.btn.btn-primary.btn-block', {
     html: icon('plus', 15, 1.9),
     onclick: () => navigate('#/new/invoice'),
-  }, ' New invoice');
+  }, ' 新建发票');
   const newQuoteBtn = el('button.btn.btn-quiet.btn-block', {
     html: icon('quote', 15, 1.6),
     onclick: () => navigate('#/new/quote'),
-  }, ' New estimate');
+  }, ' 新建报价单');
   const syncCreateButtons = () => {
     for (const b of [newInvoiceBtn, newQuoteBtn]) {
       b.disabled = !!store.readOnly;
-      if (store.readOnly) b.title = 'Reconnect to create documents';
+      if (store.readOnly) b.title = '请重新连接网络后再创建单据';
       else b.removeAttribute('title');
     }
   };
@@ -133,8 +133,7 @@ export function mountShell(appRoot) {
     if (!store.readOnly) return;
     offlineBanner.append(el('div.sample-banner.offline-banner', { role: 'status' },
       el('span.sample-banner-ic', { html: icon('wifiOff', 14, 1.8) }),
-      el('span.grow', {}, 'Offline: this is the copy saved on this device. '
-        + 'You can read, print, and download PDFs; changes need a connection.')));
+      el('span.grow', {}, '离线模式：当前显示的是本设备保存的只读副本。您可以查看、打印和下载 PDF，修改操作需要联网。')));
   }
   store.addEventListener('change', renderOfflineBanner);
   renderOfflineBanner();
@@ -157,12 +156,12 @@ export function mountShell(appRoot) {
     if (!sample) return;
     sampleBanner.append(el('div.sample-banner', {},
       el('span.sample-banner-ic', { html: icon('sparkle', 14, 1.8) }),
-      el('span.grow', {}, 'Sample data: explore freely, nothing here is yours'),
+      el('span.grow', {}, '当前为示例数据：可自由体验，不会影响您的真实业务数据'),
       sample === 'read' ? null : el('button', {
         onclick: async () => {
           const ok = await confirmDialog({
             title: '重新开始？',
-            message: 'All sample data is removed and you set up your own business from scratch.',
+            message: '将清除所有示例数据，您可以从零开始设置自己的企业信息。',
             confirmLabel: '清除示例数据',
           });
           if (!ok) return;
@@ -170,7 +169,7 @@ export function mountShell(appRoot) {
             await wipeSampleData(store);
           } catch (err) {
             console.error(err);
-            toast('Could not wipe. Check your connection', { icon: 'wifiOff' });
+            toast('清除失败，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           // Navigation closes open dialogs, so onboarding may only open
@@ -221,7 +220,7 @@ export function mountShell(appRoot) {
 
   function navBadge(route, count) {
     if (route.hash !== '#/invoices' || !count) return null;
-    const label = `${count} overdue`;
+    const label = `${count} 张已逾期`;
     return el('span.nav-badge', { role: 'img', 'aria-label': label, title: label },
       count > 9 ? '9+' : String(count));
   }
@@ -247,7 +246,7 @@ export function mountShell(appRoot) {
    */
   let drawnUser = null;
   function renderUser() {
-    const user = store.user?.username || 'Local user';
+    const user = store.user?.username || '本地用户';
     const business = (store.settings.business?.name || '').trim();
     const key = `${business}|${user}`;
     if (key === drawnUser) return;
@@ -255,7 +254,7 @@ export function mountShell(appRoot) {
     avatar.textContent = (business || user).charAt(0).toUpperCase();
     acctName.textContent = business || user;
     acctName.title = business || user;
-    acctSub.textContent = business ? user : 'Account';
+    acctSub.textContent = business ? user : '账户';
     acctSub.title = acctSub.textContent;
   }
   renderUser();
@@ -280,7 +279,7 @@ export function mountShell(appRoot) {
     const dark = isDark();
     if (dark === drawnDark) return;
     drawnDark = dark;
-    const label = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    const label = dark ? '切换为浅色主题' : '切换为深色主题';
     themeBtn.innerHTML = icon(dark ? 'sun' : 'moon', 16, 1.7);
     themeBtn.setAttribute('aria-label', label);
     themeBtn.title = label;
@@ -299,10 +298,10 @@ export function mountShell(appRoot) {
   document.addEventListener('themechange', renderThemeBtn);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderThemeBtn);
 
-  const sidebar = el('nav.sidebar', { 'aria-label': 'Main navigation' },
+  const sidebar = el('nav.sidebar', { 'aria-label': '主导航' },
     el('div.brand', {},
       el('img.brand-mark', { src: './icon-192.png', alt: '', 'aria-hidden': 'true' }),
-      el('span.brand-name', {}, 'Invoicing'),
+      el('span.brand-name', {}, '发票管理'),
       themeBtn
     ),
     el('div.side-account', {},
@@ -315,7 +314,7 @@ export function mountShell(appRoot) {
   );
 
   /* Tab bar (mobile) */
-  const tabbar = el('nav.tabbar', { 'aria-label': 'Main navigation' });
+  const tabbar = el('nav.tabbar', { 'aria-label': '主导航' });
 
   function openMoreSheet() {
     const modal = openModal({
@@ -451,13 +450,13 @@ export function mountShell(appRoot) {
     // is where the toasts land: a validation message covered the very buttons
     // it was about. The stylesheet lifts them clear while this route is on.
     document.body.classList.toggle('route-editor', route.view === editorView);
-    fab.setAttribute('aria-label', fabOnQuotes() ? 'New estimate' : 'New invoice');
+    fab.setAttribute('aria-label', fabOnQuotes() ? '新建报价单' : '新建发票');
   }
 
   const fabOnQuotes = () => (location.hash || '').startsWith('#/quotes');
   const fab = el('button.fab', {
     html: icon('plus', 22, 1.8),
-    'aria-label': 'New invoice',
+    'aria-label': '新建发票',
     onclick: () => navigate(fabOnQuotes() ? '#/new/quote' : '#/new/invoice'),
   });
 

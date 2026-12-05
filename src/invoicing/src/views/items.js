@@ -21,8 +21,8 @@ import { settingsTaxes } from '../lib/doc.js';
 /** How a saved item's stored tax treatment reads in one short phrase. */
 function taxSummary(item) {
   if (!Array.isArray(item.taxes)) return '';
-  if (!item.taxes.length) return 'No tax';
-  return item.taxes.map((t) => `${t.label || 'Tax'} (${t.rate}%)`).join(' + ');
+  if (!item.taxes.length) return '免税';
+  return item.taxes.map((t) => `${t.label || '税费'} (${t.rate}%)`).join(' + ');
 }
 
 /** Add or edit one saved item. onSaved(item) fires after it is stored. */
@@ -41,7 +41,7 @@ export function openItemForm(item = null, onSaved = null) {
     },
   });
   const unit = el('input.input', {
-    value: item?.unit || '', placeholder: 'hours, days, each…',
+    value: item?.unit || '', placeholder: '小时、天、次…',
     list: 'saved-unit-suggestions', maxlength: '24',
   });
   const unitList = el('datalist', { id: 'saved-unit-suggestions' },
@@ -54,18 +54,18 @@ export function openItemForm(item = null, onSaved = null) {
     && String(item.taxes[0].label || '') === c.label && Number(item.taxes[0].rate) === c.rate;
   const custom = Array.isArray(item?.taxes) && item.taxes.length > 0 && !choices.some(matches);
   const tax = el('select.select', {},
-    el('option', { value: '', selected: !Array.isArray(item?.taxes) }, 'Whatever the document charges'),
-    el('option', { value: 'none', selected: Array.isArray(item?.taxes) && !item.taxes.length }, 'No tax'),
+    el('option', { value: '', selected: !Array.isArray(item?.taxes) }, '跟随单据税率'),
+    el('option', { value: 'none', selected: Array.isArray(item?.taxes) && !item.taxes.length }, '免税'),
     choices.map((c, ci) => el('option', { value: String(ci), selected: matches(c) },
-      `${c.label || 'Tax'} (${c.rate}%) only`)),
+      `仅计 ${c.label || '税费'} (${c.rate}%)`)),
     // A treatment Settings no longer offers still has to read as what it is.
     custom ? el('option', { value: 'custom', selected: true, disabled: true },
-      item.taxes.map((t) => `${t.label || 'Tax'} (${t.rate}%)`).join(' + ')) : null);
+      item.taxes.map((t) => `${t.label || '税费'} (${t.rate}%)`).join(' + ')) : null);
 
   const saveBtn = el('button.btn.btn-primary.btn-block', {
     onclick: async () => {
       if (!name.value.trim()) {
-        toast('A description is required', { icon: 'alert' });
+        toast('请填写项目名称', { icon: 'alert' });
         name.focus();
         return;
       }
@@ -76,9 +76,9 @@ export function openItemForm(item = null, onSaved = null) {
         // sharing one would make the rate it fills a coin toss. Saving
         // replaces the other entry, which is worth saying out loud first.
         const ok = await confirmDialog({
-          title: `Replace “${clash.name}”?`,
-          message: 'Another saved item already has that description. Saving keeps this one and removes the other.',
-          confirmLabel: 'Replace it',
+          title: `替换“${clash.name}”？`,
+          message: '常用项目中已存在同名条目。保存后将保留当前条目并覆盖原条目。',
+          confirmLabel: '确认替换',
           danger: false,
         });
         if (!ok) {
@@ -101,26 +101,26 @@ export function openItemForm(item = null, onSaved = null) {
       try {
         const saved = await store.saveItem(data);
         modal.close();
-        toast(item ? 'Saved item updated' : `“${saved.name}” saved`);
+        toast(item ? '常用项目已更新' : `已保存“${saved.name}”`);
         onSaved?.(saved);
       } catch (err) {
         console.error(err);
-        toast('Could not save. Check your connection', { icon: 'wifiOff' });
+        toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
         saveBtn.disabled = false;
         refocus(saveBtn);
       }
     },
-  }, item ? 'Save changes' : 'Add item');
+  }, item ? '保存修改' : '添加项目');
 
   const modal = openModal({
-    title: item ? 'Edit saved item' : 'New saved item',
+    title: item ? '编辑常用项目' : '新建常用项目',
     content: el('div', {},
-      field('Description', name),
+      field('项目名称', name),
       el('div.field-grid', {},
-        field(`Rate (${store.settings.currency})`, rate),
-        field('Unit', unit, { hint: '(optional)' })),
+        field(`单价 (${store.settings.currency})`, rate),
+        field('单位', unit, { hint: '（选填）' })),
       unitList,
-      field('Tax treatment', selectWrap(tax), { hint: 'when a line starts from this item' }),
+      field('税务处理', selectWrap(tax), { hint: '选用此项目时的默认计税方式' }),
       saveBtn),
   });
 }
@@ -133,8 +133,8 @@ export function itemsView() {
   const search = debounceInput((value) => { query = value; renderList(); });
   const searchInput = el('input.input.search-input', {
     type: 'search',
-    placeholder: 'Search saved items…',
-    'aria-label': 'Search saved items',
+    placeholder: '搜索常用项目…',
+    'aria-label': '搜索常用项目',
     oninput: (e) => search(e.target.value.trim().toLowerCase()),
   });
   const toolbar = el('div.toolbar', {},
@@ -156,22 +156,22 @@ export function itemsView() {
       : items;
 
     if (!items.length) {
-      listWrap.append(emptyState('tag', 'No saved items yet',
-        'Every line you save on a document is remembered here with its latest rate, so the next one fills itself in. You can also add one by hand — a service, a product, or a timekeeper: a person’s name with their hourly rate.',
-        store.readOnly ? null : el('button.btn.btn-primary', { onclick: () => openItemForm() }, 'Add an item')));
+      listWrap.append(emptyState('tag', '暂无常用项目',
+        '您在单据中保存的每条明细都会自动记录在此（含最新单价），下次输入时可自动联想填入。您也可以手动添加常用服务、商品或人员工时单价。',
+        store.readOnly ? null : el('button.btn.btn-primary', { onclick: () => openItemForm() }, '添加项目')));
       restoreFocus();
       return;
     }
     if (!shown.length) {
-      listWrap.append(emptyState('search', 'No matches', 'Try a different search.'));
+      listWrap.append(emptyState('search', '未找到匹配项目', '请尝试更换搜索关键词。'));
       restoreFocus();
       return;
     }
 
     listWrap.append(el('div.doc-list.card-list', {}, shown.map((it) => {
-      const label = it.name || 'Saved item';
+      const label = it.name || '常用项目';
       const sub = [
-        it.unit ? `per ${unitForm(it.unit, 1)}` : '',
+        it.unit ? `每${unitForm(it.unit, 1)}` : '',
         taxSummary(it),
       ].filter(Boolean).join(' · ');
       return el('div.doc-row.rule-row', {},
@@ -185,23 +185,23 @@ export function itemsView() {
           // the row reads rather than offering an edit that would be refused.
           !store.readOnly && el('span.rule-actions', {},
             el('button.icon-btn', {
-              html: icon('pencil', 16, 1.6), 'aria-label': `Edit ${label}`, title: 'Edit',
+              html: icon('pencil', 16, 1.6), 'aria-label': `编辑 ${label}`, title: '编辑',
               onclick: () => openItemForm(it),
             }),
             el('button.icon-btn', {
-              html: icon('trash', 16, 1.6), 'aria-label': `Delete ${label}`, title: 'Delete',
+              html: icon('trash', 16, 1.6), 'aria-label': `删除 ${label}`, title: '删除',
               onclick: async () => {
                 const ok = await confirmDialog({
-                  title: `Delete “${label}”?`,
-                  message: 'It stops being suggested in the editor. Documents that already use it are untouched — and billing it again teaches it back.',
+                  title: `删除“${label}”？`,
+                  message: '删除后编辑器将不再自动建议此项目。已使用该项目的单据不受影响，若后续再次开票仍会重新记录。',
                 });
                 if (!ok) return;
                 try {
                   await store.deleteItem(it.id);
-                  toast('Saved item deleted', { icon: 'trash' });
+                  toast('已删除常用项目', { icon: 'trash' });
                 } catch (err) {
                   console.error(err);
-                  toast('Could not delete. Check your connection', { icon: 'wifiOff' });
+                  toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
                 }
               },
             }))));
@@ -212,15 +212,15 @@ export function itemsView() {
   root.append(
     el('div.page-head', {},
       el('div', {},
-        el('h1.page-title', {}, 'Saved items'),
-        el('p.page-sub', {}, 'Tasks and timekeepers with their rates and units, filled in for you by the editor')),
+        el('h1.page-title', {}, '常用项目'),
+        el('p.page-sub', {}, '保存常用的服务、商品及单价单位，开票时一键自动填入')),
       el('div.page-actions', {},
         el('button.btn.btn-primary', {
           html: icon('plus', 16, 1.8),
           disabled: store.readOnly,
-          title: store.readOnly ? 'Reconnect to add a saved item' : null,
+          title: store.readOnly ? '请重新连接网络后再添加常用项目' : null,
           onclick: () => openItemForm(),
-        }, ' New item'))),
+        }, ' 新建项目'))),
     toolbar,
     listWrap);
 

@@ -13,29 +13,29 @@ import { CURRENCIES } from './money.js';
 
 /** The client columns this app can fill, and the headers that hint at them. */
 export const CLIENT_FIELDS = [
-  { key: 'name', label: 'Name', required: true, hints: ['name', 'client', 'customer', 'contact', 'full name', 'client name', 'customer name'] },
-  { key: 'company', label: 'Company', hints: ['company', 'organisation', 'organization', 'business', 'company name'] },
-  { key: 'email', label: 'Email', hints: ['email', 'e-mail', 'mail', 'email address'] },
-  { key: 'phone', label: 'Phone', hints: ['phone', 'telephone', 'tel', 'mobile', 'phone number'] },
-  { key: 'address', label: 'Address', hints: ['address', 'billing address', 'street', 'address line 1'] },
-  { key: 'taxId', label: 'Tax ID', hints: ['tax id', 'taxid', 'vat', 'vat number', 'gst', 'abn', 'tax number'] },
-  { key: 'currency', label: 'Currency', hints: ['currency', 'currency code'] },
-  { key: 'paymentTermsDays', label: 'Payment terms (days)', hints: ['terms', 'payment terms', 'net', 'days'] },
-  { key: 'taxRate', label: 'Tax rate (%)', hints: ['tax rate', 'rate', 'vat rate', 'tax %'] },
-  { key: 'notes', label: 'Notes', hints: ['notes', 'note', 'memo', 'comments'] },
+  { key: 'name', label: '姓名 / 联系人', required: true, hints: ['name', 'client', 'customer', 'contact', 'full name', 'client name', 'customer name', '姓名', '联系人', '客户名称'] },
+  { key: 'company', label: '公司名称', hints: ['company', 'organisation', 'organization', 'business', 'company name', '公司', '企业名称'] },
+  { key: 'email', label: '电子邮箱', hints: ['email', 'e-mail', 'mail', 'email address', '邮箱', '电子邮箱'] },
+  { key: 'phone', label: '联系电话', hints: ['phone', 'telephone', 'tel', 'mobile', 'phone number', '电话', '手机'] },
+  { key: 'address', label: '地址', hints: ['address', 'billing address', 'street', 'address line 1', '地址'] },
+  { key: 'taxId', label: '纳税人识别号', hints: ['tax id', 'taxid', 'vat', 'vat number', 'gst', 'abn', 'tax number', '税号', '纳税人识别号'] },
+  { key: 'currency', label: '币种', hints: ['currency', 'currency code', '币种'] },
+  { key: 'paymentTermsDays', label: '账期（天）', hints: ['terms', 'payment terms', 'net', 'days', '账期'] },
+  { key: 'taxRate', label: '税率 (%)', hints: ['tax rate', 'rate', 'vat rate', 'tax %', '税率'] },
+  { key: 'notes', label: '备注', hints: ['notes', 'note', 'memo', 'comments', '备注'] },
 ];
 
 /** The invoice columns, for the opening-balances pass. */
 export const INVOICE_FIELDS = [
-  { key: 'number', label: 'Invoice number', required: true, hints: ['number', 'invoice number', 'invoice #', 'invoice no', 'ref', 'reference', 'invoice'] },
-  { key: 'client', label: 'Client', required: true, hints: ['client', 'customer', 'name', 'company', 'bill to', 'client name'] },
-  { key: 'email', label: 'Client email', hints: ['email', 'client email', 'customer email', 'e-mail'] },
-  { key: 'issueDate', label: 'Issue date', required: true, hints: ['date', 'issue date', 'invoice date', 'issued'] },
-  { key: 'dueDate', label: 'Due date', hints: ['due', 'due date', 'payment due'] },
-  { key: 'currency', label: 'Currency', hints: ['currency', 'currency code'] },
-  { key: 'total', label: 'Total', required: true, hints: ['total', 'amount', 'invoice total', 'gross', 'grand total'] },
-  { key: 'paid', label: 'Amount paid', hints: ['paid', 'amount paid', 'payments', 'received'] },
-  { key: 'description', label: 'Description', hints: ['description', 'item', 'details', 'memo', 'notes'] },
+  { key: 'number', label: '发票编号', required: true, hints: ['number', 'invoice number', 'invoice #', 'invoice no', 'ref', 'reference', 'invoice', '发票号', '编号'] },
+  { key: 'client', label: '客户', required: true, hints: ['client', 'customer', 'name', 'company', 'bill to', 'client name', '客户'] },
+  { key: 'email', label: '客户邮箱', hints: ['email', 'client email', 'customer email', 'e-mail', '客户邮箱', '邮箱'] },
+  { key: 'issueDate', label: '开票日期', required: true, hints: ['date', 'issue date', 'invoice date', 'issued', '开票日期', '日期'] },
+  { key: 'dueDate', label: '付款截止日', hints: ['due', 'due date', 'payment due', '到期日', '付款截止日'] },
+  { key: 'currency', label: '币种', hints: ['currency', 'currency code', '币种'] },
+  { key: 'total', label: '总金额', required: true, hints: ['total', 'amount', 'invoice total', 'gross', 'grand total', '总金额', '金额'] },
+  { key: 'paid', label: '已付金额', hints: ['paid', 'amount paid', 'payments', 'received', '已付', '已收金额'] },
+  { key: 'description', label: '项目描述', hints: ['description', 'item', 'details', 'memo', 'notes', '描述', '摘要'] },
 ];
 
 /**
@@ -48,11 +48,11 @@ export const INVOICE_FIELDS = [
  * `unit` so "Price per unit" and "Rate per hour" are prices, not units.
  */
 export const LINE_ITEM_FIELDS = [
-  { key: 'name', label: 'Line description', required: true, hints: ['description', 'item', 'task', 'timekeeper', 'person', 'staff', 'employee', 'resource', 'service', 'activity', 'name', 'line item'] },
-  { key: 'details', label: 'Work description', hints: ['details', 'work description', 'narrative', 'description', 'work', 'memo', 'notes', 'comment', 'comments'] },
-  { key: 'qty', label: 'Quantity', hints: ['qty', 'quantity', 'hours', 'units', 'time', 'days', 'count'] },
-  { key: 'rate', label: 'Rate', hints: ['rate', 'price', 'unit price', 'unit cost', 'hourly rate', 'cost', 'amount'] },
-  { key: 'unit', label: 'Unit', hints: ['unit', 'uom'] },
+  { key: 'name', label: '项目名称', required: true, hints: ['description', 'item', 'task', 'timekeeper', 'person', 'staff', 'employee', 'resource', 'service', 'activity', 'name', 'line item', '项目', '名称'] },
+  { key: 'details', label: '详细说明', hints: ['details', 'work description', 'narrative', 'description', 'work', 'memo', 'notes', 'comment', 'comments', '说明', '详情', '备注'] },
+  { key: 'qty', label: '数量', hints: ['qty', 'quantity', 'hours', 'units', 'time', 'days', 'count', '数量', '工时'] },
+  { key: 'rate', label: '单价', hints: ['rate', 'price', 'unit price', 'unit cost', 'hourly rate', 'cost', 'amount', '单价', '价格'] },
+  { key: 'unit', label: '单位', hints: ['unit', 'uom', '单位'] },
 ];
 
 const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
@@ -223,18 +223,18 @@ export function prepareClients(rows, mapping, existing = []) {
     const company = cell(row, mapping, 'company');
     if (!name && !company) {
       // A wholly empty row is a trailing newline, not a mistake worth naming.
-      if (row.some((v) => String(v ?? '').trim())) errors.push({ row: at, why: 'no name or company' });
+      if (row.some((v) => String(v ?? '').trim())) errors.push({ row: at, why: '缺少姓名或公司名称' });
       return;
     }
     const email = cell(row, mapping, 'email');
     const terms = cell(row, mapping, 'paymentTermsDays');
     const taxRate = cell(row, mapping, 'taxRate');
     if (terms && parseNumber(terms) === null) {
-      errors.push({ row: at, why: `payment terms “${terms}” is not a number` });
+      errors.push({ row: at, why: `账期 “${terms}” 不是有效数字` });
       return;
     }
     if (taxRate && parseNumber(taxRate) === null) {
-      errors.push({ row: at, why: `tax rate “${taxRate}” is not a number` });
+      errors.push({ row: at, why: `税率 “${taxRate}” 不是有效数字` });
       return;
     }
     const data = {
@@ -307,29 +307,29 @@ export function prepareInvoices(rows, mapping, {
     const totalRaw = cell(row, mapping, 'total');
     const issueRaw = cell(row, mapping, 'issueDate');
     if (!number && !who && !totalRaw && !issueRaw) {
-      if (row.some((v) => String(v ?? '').trim())) errors.push({ row: at, why: 'nothing to import in this row' });
+      if (row.some((v) => String(v ?? '').trim())) errors.push({ row: at, why: '该行没有可导入的数据' });
       return;
     }
-    if (!number) { errors.push({ row: at, why: 'no invoice number' }); return; }
+    if (!number) { errors.push({ row: at, why: '缺少发票编号' }); return; }
     const total = parseNumber(totalRaw);
-    if (total === null) { errors.push({ row: at, why: `total “${totalRaw}” is not a number` }); return; }
+    if (total === null) { errors.push({ row: at, why: `总金额 “${totalRaw}” 不是有效数字` }); return; }
     // A credit note reads as a negative total, and a zero is a column mapped
     // to the wrong place: neither is an invoice this app can bill, and both
     // used to come back as the puzzling "paid 0 is more than the total -120".
-    if (!(total > 0)) { errors.push({ row: at, why: `total “${totalRaw}” is not an amount to bill` }); return; }
+    if (!(total > 0)) { errors.push({ row: at, why: `总金额 “${totalRaw}” 必须大于 0` }); return; }
     const issueDate = parseDate(issueRaw, { dayFirst });
-    if (!issueDate) { errors.push({ row: at, why: `issue date “${issueRaw}” is not a date` }); return; }
+    if (!issueDate) { errors.push({ row: at, why: `开票日期 “${issueRaw}” 不是有效日期` }); return; }
     const dueRaw = cell(row, mapping, 'dueDate');
     const dueDate = dueRaw ? parseDate(dueRaw, { dayFirst }) : '';
-    if (dueRaw && !dueDate) { errors.push({ row: at, why: `due date “${dueRaw}” is not a date` }); return; }
+    if (dueRaw && !dueDate) { errors.push({ row: at, why: `付款截止日 “${dueRaw}” 不是有效日期` }); return; }
     const paidRaw = cell(row, mapping, 'paid');
     const paid = paidRaw ? parseNumber(paidRaw) : 0;
-    if (paidRaw && paid === null) { errors.push({ row: at, why: `amount paid “${paidRaw}” is not a number` }); return; }
+    if (paidRaw && paid === null) { errors.push({ row: at, why: `已付金额 “${paidRaw}” 不是有效数字` }); return; }
     // A negative amount paid is a refund column mapped onto this one; it was
     // quietly floored to zero, importing the row as if nothing had been paid.
-    if (paid < 0) { errors.push({ row: at, why: `amount paid “${paidRaw}” is less than nothing` }); return; }
+    if (paid < 0) { errors.push({ row: at, why: `已付金额 “${paidRaw}” 不能为负数` }); return; }
     if (paid > total + 0.005) {
-      errors.push({ row: at, why: `paid ${paid} is more than the total ${total}` });
+      errors.push({ row: at, why: `已付金额 ${paid} 大于总金额 ${total}` });
       return;
     }
     const key = email.toLowerCase();
@@ -346,7 +346,7 @@ export function prepareInvoices(rows, mapping, {
     // enough, because that is who the invoice is for — and so is one that
     // finds the client an earlier row of this same file creates.
     if (!match && !pending && !who) {
-      errors.push({ row: at, why: 'no client' });
+      errors.push({ row: at, why: '缺少客户信息' });
       return;
     }
     if (!match && !pending && who) {
@@ -371,7 +371,7 @@ export function prepareInvoices(rows, mapping, {
         dueDate: dueDate || '',
         currency: parseCurrency(cell(row, mapping, 'currency')) || fallbackCurrency,
         items: [{
-          name: cell(row, mapping, 'description') || `Opening balance ${number}`,
+          name: cell(row, mapping, 'description') || `期初余额 ${number}`,
           qty: 1,
           rate: total,
         }],
@@ -406,16 +406,16 @@ export function prepareLineItems(rows, mapping) {
     const at = i + 2;   // the file's own row number, header included
     const name = cell(row, mapping, 'name');
     if (!name) {
-      if (row.some((v) => String(v ?? '').trim())) errors.push({ row: at, why: 'no description' });
+      if (row.some((v) => String(v ?? '').trim())) errors.push({ row: at, why: '缺少项目名称' });
       return;
     }
     const qtyRaw = cell(row, mapping, 'qty');
     const qty = qtyRaw === '' ? 1 : parseNumber(qtyRaw);
-    if (qty === null) { errors.push({ row: at, why: `quantity “${qtyRaw}” is not a number` }); return; }
+    if (qty === null) { errors.push({ row: at, why: `数量 “${qtyRaw}” 不是有效数字` }); return; }
     const rateRaw = cell(row, mapping, 'rate');
     const rate = rateRaw === '' ? '' : parseNumber(rateRaw);
-    if (rate === null) { errors.push({ row: at, why: `rate “${rateRaw}” is not a number` }); return; }
-    if (rate !== '' && rate < 0) { errors.push({ row: at, why: `rate “${rateRaw}” is less than nothing` }); return; }
+    if (rate === null) { errors.push({ row: at, why: `单价 “${rateRaw}” 不是有效数字` }); return; }
+    if (rate !== '' && rate < 0) { errors.push({ row: at, why: `单价 “${rateRaw}” 不能为负数` }); return; }
     // Bounded like the editor's own unit box; display only, never interpreted.
     const unit = cell(row, mapping, 'unit').slice(0, 24);
     const details = cell(row, mapping, 'details');
@@ -437,13 +437,13 @@ export function prepareLineItems(rows, mapping) {
 export function importSummary(plan, kind) {
   const parts = [];
   if (kind === 'clients') {
-    parts.push(`${plan.create.length} client${plan.create.length === 1 ? '' : 's'} to add`);
-    if (plan.duplicates.length) parts.push(`${plan.duplicates.length} already here`);
+    parts.push(`将新增 ${plan.create.length} 位客户`);
+    if (plan.duplicates.length) parts.push(`${plan.duplicates.length} 位已存在`);
   } else {
-    parts.push(`${plan.create.length} invoice${plan.create.length === 1 ? '' : 's'} to add`);
-    if (plan.newClients.length) parts.push(`${plan.newClients.length} new client${plan.newClients.length === 1 ? '' : 's'}`);
-    if (plan.clashes.length) parts.push(`${plan.clashes.length} number${plan.clashes.length === 1 ? '' : 's'} already used`);
+    parts.push(`将导入 ${plan.create.length} 张发票`);
+    if (plan.newClients.length) parts.push(`新增 ${plan.newClients.length} 位客户`);
+    if (plan.clashes.length) parts.push(`${plan.clashes.length} 个编号已存在`);
   }
-  if (plan.errors.length) parts.push(`${plan.errors.length} row${plan.errors.length === 1 ? '' : 's'} skipped`);
+  if (plan.errors.length) parts.push(`跳过 ${plan.errors.length} 行`);
   return parts.join(' · ');
 }

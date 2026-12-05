@@ -26,22 +26,22 @@ export const TAX_NOTE_PRESETS = [
   {
     id: 'preset:reverseCharge',
     trKey: 'taxNoteReverseCharge',
-    label: 'Reverse charge (EU business customer)',
+    label: '反向征税（跨境企业客户适用）',
   },
   {
     id: 'preset:zeroRated',
     trKey: 'taxNoteZeroRated',
-    label: 'Zero-rated export',
+    label: '出口零税率',
   },
   {
     id: 'preset:exempt',
     trKey: 'taxNoteExempt',
-    label: 'Exempt / resale certificate',
+    label: '免税 / 持免税或转售证明',
   },
   {
     id: 'preset:smallBusiness',
     trKey: 'taxNoteSmallBusiness',
-    label: 'Small-business exemption',
+    label: '小规模纳税人/小微企业免税',
   },
 ];
 

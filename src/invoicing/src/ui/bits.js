@@ -19,7 +19,7 @@ export function statusChip(status, { small = false } = {}) {
 /** What a document is for, in one line: its line items, briefly. */
 function itemsSummary(doc) {
   const names = (doc.items || []).map((i) => i.name).filter(Boolean);
-  if (!names.length) return 'No line items';
+  if (!names.length) return '暂无明细项目';
   return names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0];
 }
 
@@ -56,15 +56,15 @@ export function docRow(doc, { showClient = true } = {}) {
         el('span.doc-row-number', {}, doc.number),
         ' ',
         el('span.doc-row-client', {}, showClient
-          ? (client ? (client.company || client.name || 'Client') : 'No client')
+          ? (client ? (client.company || client.name || '客户') : '未关联客户')
           : itemsSummary(doc))),
       el('span.doc-row-sub', {}, fmtDate(doc.issueDate))),
     el('span.doc-row-end', {},
       el('span.doc-row-amount', {},
         fmtMoney(t.total, doc.currency),
         showBalance && el('span.doc-row-due', {}, partLate
-          ? `${fmtMoney(late, doc.currency)} of ${fmtMoney(t.balance, doc.currency)} due`
-          : `${fmtMoney(t.balance, doc.currency)} due`)),
+          ? `已逾期 ${fmtMoney(late, doc.currency)}（共待付 ${fmtMoney(t.balance, doc.currency)}）`
+          : `待付 ${fmtMoney(t.balance, doc.currency)}`)),
       statusChip(status, { small: true }))
   );
 }
@@ -212,13 +212,13 @@ export function download(filename, text, type = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-export async function copyText(text, message = 'Copied to clipboard') {
+export async function copyText(text, message = '已复制到剪贴板') {
   try {
     await navigator.clipboard.writeText(text);
     toast(message, { icon: 'copy' });
     return true;
   } catch {
-    toast('Could not copy. Long-press or select the text instead', { icon: 'alert' });
+    toast('复制失败，请长按或手动选中文本复制', { icon: 'alert' });
     return false;
   }
 }
@@ -248,21 +248,21 @@ export function taxNoteControl(stored, { inheritLabel = null } = {}) {
   const isCustom = !!value && value !== 'none' && !isTaxNotePreset(value);
   const custom = el('input.input.tax-note-custom', {
     value: isCustom ? value : '',
-    placeholder: 'e.g. Reverse charge: VAT to be accounted for by the recipient.',
+    placeholder: '例如：小规模纳税人免征增值税。',
     maxlength: '200',
-    'aria-label': 'Tax note wording',
+    'aria-label': '税务声明文案',
   });
   const select = el('select.select', {
-    'aria-label': 'Tax note',
+    'aria-label': '税务声明',
     onchange: () => sync(),
   },
     inheritLabel ? el('option', { value: '', selected: !value }, inheritLabel) : null,
     el('option', {
       value: 'none',
       selected: inheritLabel ? value === 'none' : (!value || value === 'none'),
-    }, 'No note'),
+    }, '不显示备注'),
     TAX_NOTE_PRESETS.map((p) => el('option', { value: p.id, selected: value === p.id }, p.label)),
-    el('option', { value: 'custom', selected: isCustom }, 'Custom wording…'));
+    el('option', { value: 'custom', selected: isCustom }, '自定义文案…'));
 
   function sync() {
     custom.hidden = select.value !== 'custom';
@@ -284,7 +284,7 @@ export function taxNoteControl(stored, { inheritLabel = null } = {}) {
         return { value: !inheritLabel && select.value === 'none' ? '' : select.value };
       }
       const text = custom.value.trim();
-      if (!text) return { error: 'Enter the wording to print, or choose a preset', focus: custom };
+      if (!text) return { error: '请输入要打印的税务声明文案，或选择一个预设项', focus: custom };
       return { value: text };
     },
   };

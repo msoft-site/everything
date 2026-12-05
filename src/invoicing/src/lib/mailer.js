@@ -125,7 +125,7 @@ export async function sendDocument({
   attachments = [],
   force = false,
 } = {}, { getPuter = puterOf, workerUrl = EMAIL_WORKER_URL, timeoutMs = SEND_TIMEOUT_MS } = {}) {
-  if (!mailerAvailable(getPuter)) throw new Error('Sending needs the Puter SDK. Use your mail app instead.');
+  if (!mailerAvailable(getPuter)) throw new Error('发送邮件需要 Puter SDK，请改用您的本地邮件客户端。');
 
   const list = [];
   const seen = new Set();
@@ -140,7 +140,7 @@ export async function sendDocument({
     });
     if (list.length >= MAX_RECIPIENTS) break;
   }
-  if (!list.length) throw new Error('There is nobody to send this to.');
+  if (!list.length) throw new Error('没有可发送的收件人。');
 
   const request = {
     method: 'POST',
@@ -183,10 +183,10 @@ export async function sendDocument({
     ]);
   } catch (err) {
     if (err instanceof SendTimeout) {
-      throw new Error('The email service did not answer in time. It may still go out: if you send it again and they already have it, you will be told so.');
+      throw new Error('邮件服务响应超时。邮件仍可能已发出：若再次发送时系统提示对方已收到，则无需重复发送。');
     }
     console.error(err);
-    throw new Error('Could not reach the email service. Check your connection, or use your mail app instead.');
+    throw new Error('无法连接邮件服务。请检查网络连接，或改用本地邮件客户端发送。');
   } finally {
     clearTimeout(timer);
   }
@@ -216,25 +216,25 @@ export function recipientOutcome(out, email) {
 
 /** What to say about an address that was not reached while another was. */
 export function describeUnreached(email, outcome, { copySent = false } = {}) {
-  let why = `Could not deliver to ${email}.`;
-  if (outcome.status === 'suppressed') why = `${email} has opted out of these emails.`;
-  else if (outcome.status === 'skipped' && outcome.reason === 'daily_limit') why = `${email} was held back by today's email limit.`;
-  return copySent ? `${why} Your copy was sent.` : why;
+  let why = `无法投递至 ${email}。`;
+  if (outcome.status === 'suppressed') why = `${email} 已退订此类邮件。`;
+  else if (outcome.status === 'skipped' && outcome.reason === 'daily_limit') why = `${email} 因今日发信限额暂未发送。`;
+  return copySent ? `${why} 您的抄送副本已发送。` : why;
 }
 
 /** Why a send did not happen, in words the user can act on. */
 export function failureMessage(status, data) {
   const code = (data && data.error) || '';
-  if (status === 401 || code === 'sign_in_required') return 'Sign in again to send email.';
-  if (status === 429 || code === 'daily_limit') return "You've reached today's email limit. Try again tomorrow.";
+  if (status === 401 || code === 'sign_in_required') return '请重新登录后再发送邮件。';
+  if (status === 429 || code === 'daily_limit') return '已达到今日发信上限，请明天再试。';
   // The worker could not read its own books (the daily counter), so it sent
   // nothing rather than guess. Transient, and nothing to change on this end.
-  if (status === 503 || code === 'temporarily_unavailable') return 'The email service is busy right now. Try again in a moment, or use your mail app instead.';
+  if (status === 503 || code === 'temporarily_unavailable') return '邮件服务当前繁忙，请稍后重试，或改用本地邮件客户端。';
   // Too many, too large, or unreadable — the sheet holds itself to the first
   // two, so reaching this means something the app could not see coming.
-  if (code === 'attachments_invalid') return 'Those files could not be emailed. Send fewer, or share them on the linked page instead.';
-  if (status === 404) return 'The email service is unavailable right now. Use your mail app instead.';
-  return 'Could not send the email. Please try again.';
+  if (code === 'attachments_invalid') return '部分附件无法通过邮件发送，请减少附件数量，或改为分享在线链接。';
+  if (status === 404) return '邮件服务当前不可用，请改用本地邮件客户端。';
+  return '发送邮件失败，请重试。';
 }
 
 /**
@@ -260,7 +260,7 @@ export function describeSendResult(out, { recipients = [] } = {}) {
   if (failed) {
     return {
       icon: 'alert',
-      message: sent ? `Sent to ${sent}, but ${failed} could not be delivered.` : 'That email could not be delivered.',
+      message: sent ? `已发送 ${sent} 封，另有 ${failed} 封投递失败。` : '邮件投递失败。',
       resend: false,
     };
   }
@@ -270,8 +270,8 @@ export function describeSendResult(out, { recipients = [] } = {}) {
     return {
       icon: 'ban',
       message: sent
-        ? `Sent to ${sent}. ${optedOut} address${optedOut === 1 ? ' has' : 'es have'} opted out of these emails.`
-        : `${optedOut === 1 ? 'That address has' : 'Those addresses have'} opted out of these emails.`,
+        ? `已发送 ${sent} 封。另有 ${optedOut} 个邮箱已退订此类邮件。`
+        : `该收件邮箱已退订此类邮件。`,
       resend: false,
     };
   }
@@ -279,17 +279,17 @@ export function describeSendResult(out, { recipients = [] } = {}) {
     // Some went, some did not. Saying only "emailed" would leave the user
     // believing an address was reached that the worker never spent a send on.
     const rest = [
-      already ? `${already === 1 ? 'One address' : `${already} addresses`} already had it.` : '',
-      capped ? `${capped === 1 ? 'One was' : `${capped} were`} held back by today's email limit.` : '',
+      already ? `${already} 个邮箱此前已收到过相同邮件。` : '',
+      capped ? `${capped} 个邮箱因今日发信限额暂未发送。` : '',
     ].filter(Boolean).join(' ');
-    const named = sent === 1 && to ? `Emailed to ${to}` : `Emailed to ${sent} recipients`;
-    return { icon: 'send', message: rest ? `${named}. ${rest}` : named, resend: false };
+    const named = sent === 1 && to ? `已发送至 ${to}` : `已发送至 ${sent} 位收件人`;
+    return { icon: 'send', message: rest ? `${named}。${rest}` : named, resend: false };
   }
   // Nothing went out, nothing failed, nobody opted out: the worker recognised
   // this exact message as one it had already delivered. A reply with no
   // per-recipient results can only be that case too.
   if (!results.length || already) {
-    return { icon: 'check', message: 'They already have this exact email.', resend: true };
+    return { icon: 'check', message: '对方已收到过这封完全相同的邮件。', resend: true };
   }
-  return { icon: 'alert', message: 'Nothing was sent. Please try again.', resend: false };
+  return { icon: 'alert', message: '未发送任何邮件，请重试。', resend: false };
 }

@@ -28,8 +28,8 @@ function deletedNote(deletedAt) {
   const at = Date.parse(deletedAt);
   const age = Number.isFinite(at) ? Math.max(0, Math.floor((Date.now() - at) / DAY_MS)) : 0;
   const left = Math.max(0, TRASH_DAYS - age);
-  const ago = age === 0 ? 'today' : age === 1 ? 'yesterday' : `${age} days ago`;
-  return `Deleted ${ago} · ${left === 0 ? 'goes today' : `${left} day${left === 1 ? '' : 's'} left`}`;
+  const ago = age === 0 ? '今天' : age === 1 ? '昨天' : `${age} 天前`;
+  return `删除于${ago} · ${left === 0 ? '今日将自动清理' : `剩余 ${left} 天`}`;
 }
 
 export function trashView({ navigate }) {
@@ -44,8 +44,8 @@ export function trashView({ navigate }) {
 
     root.append(el('div.page-head', {},
       el('div', {},
-        el('h1.page-title', {}, 'Trash'),
-        el('p.page-sub', {}, `Deleted items are recoverable for ${TRASH_DAYS} days`)),
+        el('h1.page-title', {}, '回收站'),
+        el('p.page-sub', {}, `已删除的项目可在 ${TRASH_DAYS} 天内恢复`)),
       // Emptying the trash is a write: offline this page reads what is in
       // there and what is left of its thirty days, and nothing more.
       count && !store.readOnly ? el('div.page-actions', {},
@@ -53,24 +53,24 @@ export function trashView({ navigate }) {
           html: icon('trash', 15, 1.6),
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Empty the trash?',
-              message: `All ${count} item${count === 1 ? '' : 's'} in here are deleted for good. This cannot be undone.`,
-              confirmLabel: 'Delete everything',
+              title: '清空回收站？',
+              message: `回收站内的全部 ${count} 项内容将被永久删除，此操作无法撤销。`,
+              confirmLabel: '全部永久删除',
             });
             if (!ok) return;
             try {
               await store.emptyTrash();
-              toast('Trash emptied', { icon: 'trash' });
+              toast('已清空回收站', { icon: 'trash' });
             } catch (err) {
               console.error(err);
-              toast('Could not empty the trash. Check your connection', { icon: 'wifiOff' });
+              toast('清空失败，请检查网络连接', { icon: 'wifiOff' });
             }
           },
-        }, ' Empty trash')) : null));
+        }, ' 清空回收站')) : null));
 
     if (!count) {
-      root.append(emptyState('trash', 'Nothing in the trash',
-        `Anything you delete waits here for ${TRASH_DAYS} days, so a mis-tap is never the end of an invoice.`));
+      root.append(emptyState('trash', '回收站为空',
+        `您删除的所有单据、收款记录、客户与定期计划都会在此保留 ${TRASH_DAYS} 天，避免误删造成损失。`));
       restoreFocus();
       return;
     }
@@ -88,31 +88,31 @@ export function trashView({ navigate }) {
         el('span.doc-row-end.rule-end', {},
           !store.readOnly && el('span.rule-actions', {},
             el('button.icon-btn', {
-              html: icon('undo', 16, 1.6), 'aria-label': `Restore ${title}`, title: 'Restore',
+              html: icon('undo', 16, 1.6), 'aria-label': `恢复 ${title}`, title: '恢复',
               onclick: async () => {
                 try {
                   await restore();
-                  toast(`${title} restored`, { icon: 'undo' });
+                  toast(`已恢复 ${title}`, { icon: 'undo' });
                 } catch (err) {
                   console.error(err);
-                  toast('Could not restore. Check your connection', { icon: 'wifiOff' });
+                  toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
                 }
               },
             }),
             el('button.icon-btn', {
-              html: icon('trash', 16, 1.6), 'aria-label': `Delete ${title} permanently`, title: 'Delete permanently',
+              html: icon('trash', 16, 1.6), 'aria-label': `永久删除 ${title}`, title: '永久删除',
               onclick: async () => {
                 const ok = await confirmDialog({
-                  title: `Delete ${title} for good?`,
-                  message: purgeMessage || 'This cannot be undone.',
+                  title: `永久删除 ${title}？`,
+                  message: purgeMessage || '此操作无法撤销。',
                 });
                 if (!ok) return;
                 try {
                   await purge();
-                  toast(`${title} deleted for good`, { icon: 'trash' });
+                  toast(`已永久删除 ${title}`, { icon: 'trash' });
                 } catch (err) {
                   console.error(err);
-                  toast('Could not delete. Check your connection', { icon: 'wifiOff' });
+                  toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
                 }
               },
             }))));
@@ -124,24 +124,24 @@ export function trashView({ navigate }) {
       : null);
 
     const sections = [
-      section('Documents', trash.docs.map((d) => {
+      section('单据', trash.docs.map((d) => {
         const client = store.clients.find((c) => c.id === d.clientId);
         const t = docTotals(d);
         return row(d.kind === 'quote' ? 'quote' : 'invoice', d.number,
-          `${fmtMoney(t.total, d.currency)}${client ? ` · ${client.company || client.name || 'Client'}` : ''}`
+          `${fmtMoney(t.total, d.currency)}${client ? ` · ${client.company || client.name || '客户'}` : ''}`
           + ` · ${fmtDate(d.issueDate)}`,
           d.deletedAt, {
             restore: () => store.restoreDoc(d.id),
             purge: () => store.purgeDoc(d.id),
             purgeMessage: (d.payments || []).length
-              ? 'Its recorded payments and receipts go with it. This cannot be undone.'
-              : 'This cannot be undone.',
+              ? '该单据名下的收款记录与收据也将一并永久删除，此操作无法撤销。'
+              : '此操作无法撤销。',
           });
       })),
-      section('Payments', trash.payments.map(({ doc, payment }) => row(
+      section('收款记录', trash.payments.map(({ doc, payment }) => row(
         isRefund(payment) ? 'undo' : 'receipt',
-        payment.number || 'Payment',
-        `${fmtMoney(Math.abs(payment.amount), doc.currency)} ${isRefund(payment) ? 'refunded' : 'received'}`
+        payment.number || '收款记录',
+        `${fmtDate(payment.date)} ${isRefund(payment) ? '退款' : '收款'} ${fmtMoney(Math.abs(payment.amount), doc.currency)}`
         + ` · ${doc.number}`,
         payment.deletedAt, {
           restore: async () => {
@@ -151,31 +151,31 @@ export function trashView({ navigate }) {
             // there — exactly as deleting it did from the receipt; the Undo
             // on that toast refreshes the page, and this way back has to too.
             republishIfShared(store, doc.id)
-              .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
+              .catch(() => toast('无法刷新在线分享页', { icon: 'wifiOff' }));
           },
           purge: () => store.purgePayment(doc.id, payment.id),
-          purgeMessage: `The receipt for this ${isRefund(payment) ? 'refund' : 'payment'} is gone for good.`,
+          purgeMessage: `该笔${isRefund(payment) ? '退款' : '收款'}的收据也将被永久删除。`,
         }))),
-      section('Clients', trash.clients.map((c) => {
-        const name = c.company || c.name || 'Client';
+      section('客户', trash.clients.map((c) => {
+        const name = c.company || c.name || '客户';
         const docs = store.docs().filter((d) => d.clientId === c.id).length;
         return row('clients', name,
-          docs ? `${docs} document${docs === 1 ? '' : 's'} waiting to be re-attached` : 'No documents',
+          docs ? `${docs} 份关联单据等待恢复绑定` : '暂无关联单据',
           c.deletedAt, {
             restore: () => store.restoreClient(c.id),
             purge: () => store.purgeClient(c.id),
             purgeMessage: docs
-              ? `Their ${docs} document${docs === 1 ? ' stays' : 's stay'} in your records without a client attached, for good.`
-              : 'This cannot be undone.',
+              ? `该客户名下的 ${docs} 份单据将继续保留（永久保持未关联客户状态），此操作无法撤销。`
+              : '此操作无法撤销。',
           });
       })),
-      section('Recurring schedules', trash.recurring.map((r) => row('repeat',
-        r.name || 'Recurring invoice',
-        'Drafts nothing while it is in here',
+      section('定期计划', trash.recurring.map((r) => row('repeat',
+        r.name || '定期发票',
+        '在回收站期间不会自动生成草稿',
         r.deletedAt, {
           restore: () => store.restoreRecurring(r.id),
           purge: () => store.purgeRecurring(r.id),
-          purgeMessage: 'Invoices it already created stay. This cannot be undone.',
+          purgeMessage: '已生成的发票将继续保留，此操作无法撤销。',
         }))),
     ].filter(Boolean);
 

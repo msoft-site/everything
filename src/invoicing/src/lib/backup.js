@@ -20,7 +20,7 @@ export function parseBackup(text) {
   try {
     raw = JSON.parse(String(text ?? ''));
   } catch {
-    return fail('That file is not valid JSON');
+    return fail('该文件不是有效的 JSON 格式');
   }
   return validateBackup(raw);
 }
@@ -35,17 +35,18 @@ export function parseBackup(text) {
  * a newer minor build should round-trip, not get quietly trimmed.
  */
 export function validateBackup(raw) {
-  if (!isPlainObject(raw)) return fail('That file does not look like a backup');
+  if (!isPlainObject(raw)) return fail('该文件不是有效的备份文件');
   if (raw.app !== 'invoicing') {
-    return fail('That file is not an Invoicing backup');
+    return fail('该文件不是发票管理的备份文件');
   }
   const version = Number(raw.version);
-  if (!Number.isFinite(version) || version < 1) return fail('That backup is missing its version');
-  if (version > BACKUP_VERSION) return fail('That backup was made by a newer version of this app');
-  if (!isPlainObject(raw.settings)) return fail('That backup has no settings in it');
-  if (raw.docs !== undefined && !isPlainObject(raw.docs)) return fail('That backup’s documents are unreadable');
+  if (!Number.isFinite(version) || version < 1) return fail('该备份文件缺少版本信息');
+  if (version > BACKUP_VERSION) return fail('该备份文件由更新版本的应用创建，当前版本无法读取');
+  if (!isPlainObject(raw.settings)) return fail('该备份文件中缺少设置数据');
+  if (raw.docs !== undefined && !isPlainObject(raw.docs)) return fail('该备份文件中的单据数据无法读取');
+  const listLabels = { clients: '客户', items: '常用项目', recurring: '定期发票' };
   for (const key of ['clients', 'items', 'recurring']) {
-    if (raw[key] !== undefined && !Array.isArray(raw[key])) return fail(`That backup’s ${key} are unreadable`);
+    if (raw[key] !== undefined && !Array.isArray(raw[key])) return fail(`该备份文件中的${listLabels[key]}数据无法读取`);
   }
 
   // Missing new fields (a logo, a tint) fall back to today's defaults, the
@@ -87,8 +88,8 @@ export function validateBackup(raw) {
   let docCount = 0;
   let attachmentCount = 0;
   for (const [year, list] of Object.entries(raw.docs || {})) {
-    if (!/^\d{4}$/.test(year)) return fail(`That backup has an unexpected year in it: ${year}`);
-    if (!Array.isArray(list)) return fail(`That backup’s ${year} documents are unreadable`);
+    if (!/^\d{4}$/.test(year)) return fail(`该备份文件包含无效的年份：${year}`);
+    if (!Array.isArray(list)) return fail(`该备份文件中 ${year} 年的单据数据无法读取`);
     const clean = [];
     for (const d of list) {
       if (!isPlainObject(d) || !d.id) continue;
@@ -97,7 +98,7 @@ export function validateBackup(raw) {
       // with no usable date would later be saved into a year file named
       // "unde" — and exports carrying that key can never be restored.
       if (!/^\d{4}-/.test(String(d.issueDate || ''))) {
-        return fail(`A document in that backup has no usable issue date: ${d.number || d.id}`);
+        return fail(`备份中有单据缺少有效的开票日期：${d.number || d.id}`);
       }
       // Element checks belong with the container checks: a null or a string
       // inside payments/items/taxes/reminders would crash totals, status, or
@@ -176,13 +177,12 @@ export function validateBackup(raw) {
 
 /** One line for the confirm dialog: what this file will put back. */
 export function restoreSummary(counts) {
-  const n = (v, one, many = `${one}s`) => `${v} ${v === 1 ? one : many}`;
-  const parts = [n(counts.docs, 'document'), n(counts.clients, 'client')];
-  if (counts.recurring) parts.push(n(counts.recurring, 'schedule'));
+  const parts = [`${counts.docs} 份单据`, `${counts.clients} 位客户`];
+  if (counts.recurring) parts.push(`${counts.recurring} 条定期计划`);
   // A backup carries what a document says it has, not the files themselves.
-  if (counts.attachments) parts.push(n(counts.attachments, 'attached file'));
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
-  return `${list}${counts.years ? ` from ${counts.years}` : ''}`;
+  if (counts.attachments) parts.push(`${counts.attachments} 个附件`);
+  const list = parts.join('、');
+  return `${list}${counts.years ? `（${counts.years}）` : ''}`;
 }
 
 /**

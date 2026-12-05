@@ -23,6 +23,8 @@ import { savePdf } from '../ui/pdf-action.js';
 import { openReceiptModal } from './receipts.js';
 
 const PAY_METHODS = ['Bank transfer', 'Card', 'Cash', 'PayPal', 'Check', 'Other'];
+const PAY_LABEL = { 'Bank transfer': '银行转账', Card: '银行卡', Cash: '现金', PayPal: 'PayPal', Check: '支票', Other: '其他' };
+const payLabel = (m) => PAY_LABEL[m] || m;
 
 export function detailView({ navigate, params }) {
   const root = el('div.view');
@@ -47,11 +49,11 @@ export function detailView({ navigate, params }) {
    */
   const pinDate = (e) => {
     if (!e.target.value || isISODate(e.target.value)) return;
-    toast('Enter a year between 1000 and 9999', { icon: 'alert' });
+    toast('请输入 1000 至 9999 之间的年份', { icon: 'alert' });
     e.target.value = todayISO();
   };
 
-  const act = async (fn, failMsg = 'Could not save. Check your connection') => {
+  const act = async (fn, failMsg = '保存失败，请检查网络连接') => {
     try {
       await fn();
     } catch (err) {
@@ -75,10 +77,10 @@ export function detailView({ navigate, params }) {
       root.append(
         el('div.page-head', {}, el('div', {},
           el('div.back-row', {},
-            el('a.back-link', { href: '#/invoices', html: icon('back', 16, 1.8) }, ' Invoices')),
-          el('h1.page-title', {}, 'Document not found'))),
-        emptyState('invoice', 'This document no longer exists',
-          'It may have been deleted. Nothing else in your records changed.')
+            el('a.back-link', { href: '#/invoices', html: icon('back', 16, 1.8) }, ' 发票')),
+          el('h1.page-title', {}, '未找到该单据'))),
+        emptyState('invoice', '该单据已不存在',
+          '它可能已被删除，您的其他记录不受影响。')
       );
       restoreFocus();
       return;
@@ -104,7 +106,7 @@ export function detailView({ navigate, params }) {
     // What still works with no connection: reading, printing, and writing a
     // PDF, because the writer is local. Everything else needs the cloud, and
     // is left out rather than offered and then refused.
-    const OFFLINE_ACTIONS = new Set(['Download PDF', 'Print']);
+    const OFFLINE_ACTIONS = new Set(['下载 PDF', '打印']);
     const add = (label, ic, handler, { primary = false, danger = false, secondary = false } = {}) => {
       if (store.readOnly && !OFFLINE_ACTIONS.has(label)) return;
       const run = async (e) => {
@@ -149,7 +151,7 @@ export function detailView({ navigate, params }) {
       // creates a document), so each opening runs at most one action.
       let acted = false;
       const modal = openModal({
-        title: 'More actions',
+        title: '更多操作',
         content: el('div.settings-list', {}, extras.map((item) => el('button.settings-row', {
           type: 'button',
           className: `settings-row${item.danger ? ' danger' : ''}`,
@@ -168,34 +170,34 @@ export function detailView({ navigate, params }) {
     // Emailing is the natural next step for a document nobody has seen yet,
     // and stays available afterwards for a resend.
     if (status !== 'void') {
-      add('Send by email', 'mail', () => emailDoc(doc), { primary: status === 'draft' });
+      add('发送邮件', 'mail', () => emailDoc(doc), { primary: status === 'draft' });
     }
     if (status === 'draft') {
-      add('Mark as sent', 'send',
+      add('标记为已发送', 'send',
         () => act(() => store.setDocStatus(doc.id, 'sent')));
     }
     if (isInvoice && ['sent', 'partial', 'overdue'].includes(status)) {
-      add('Record payment', 'handCoins', () => openPaymentModal(doc), { primary: status !== 'draft' });
-      add('Send reminder', 'clock', () => remindNow(doc));
+      add('登记收款', 'handCoins', () => openPaymentModal(doc), { primary: status !== 'draft' });
+      add('发送催款提醒', 'clock', () => remindNow(doc));
     }
     // Money can still turn up on an invoice that was given up on, and
     // recording it is what makes the write-off shrink to what was really
     // lost. Chasing it, though, is over: no reminder, no late fee.
     if (isInvoice && status === 'writtenOff') {
-      add('Record payment', 'handCoins', () => openPaymentModal(doc));
-      add('Reopen', 'undo', () => act(async () => {
+      add('登记收款', 'handCoins', () => openPaymentModal(doc));
+      add('重新打开', 'undo', () => act(async () => {
         await store.clearWriteOff(doc.id);
-        toast(`${doc.number} is owed again`, { icon: 'undo' });
+        toast(`${doc.number} 已恢复为待收款`, { icon: 'undo' });
       }), { primary: true });
     }
     // Money can flow back out of any invoice that took some in.
     if (isInvoice && status !== 'void' && refundableTotal(doc) > 0.005) {
-      add('Record refund', 'undo', () => openPaymentModal(doc, { refund: true }), { secondary: true });
+      add('登记退款', 'undo', () => openPaymentModal(doc, { refund: true }), { secondary: true });
     }
     // Applying the disclosed late-fee policy is deliberate, exactly like
     // sending a reminder is — and only an overdue invoice has earned one.
     if (isInvoice && status === 'overdue' && lateFeePolicy(store.settings, client)) {
-      add('Add late fee', 'hourglass', () => addLateFee(doc), { secondary: true });
+      add('添加滞纳金', 'hourglass', () => addLateFee(doc), { secondary: true });
     }
     // A status the paper stamps — accepted, declined, and back to neither —
     // has to reach the page a client may already be holding the link to,
@@ -203,23 +205,23 @@ export function detailView({ navigate, params }) {
     const setStatusAndRepublish = (next) => act(async () => {
       await store.setDocStatus(doc.id, next);
       republishIfShared(store, doc.id)
-        .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
+        .catch(() => toast('无法刷新分享页', { icon: 'wifiOff' }));
     });
     if (!isInvoice && ['sent', 'expired'].includes(status)) {
-      add('Accepted', 'circleCheck', () => setStatusAndRepublish('accepted'), { primary: true });
-      add('Declined', 'circleX', () => setStatusAndRepublish('declined'));
+      add('已接受', 'circleCheck', () => setStatusAndRepublish('accepted'), { primary: true });
+      add('已拒绝', 'circleX', () => setStatusAndRepublish('declined'));
     }
     if (!isInvoice && status === 'accepted') {
-      add('Convert to invoice', 'arrowR', () => act(async () => {
+      add('转为发票', 'arrowR', () => act(async () => {
         const inv = await store.convertQuote(doc.id);
         if (inv) {
-          toast(`${inv.number} created from ${doc.number}`);
+          toast(`已由 ${doc.number} 生成 ${inv.number}`);
           // Converting is a status the paper reflects: an accepted estimate
           // loses its Accepted stamp once it has become an invoice, and a
           // client holding the link saw the stamp stay — republished like
           // the other status changes above.
           republishIfShared(store, doc.id)
-            .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
+            .catch(() => toast('无法刷新分享页', { icon: 'wifiOff' }));
           // Only steer a user who is still here: a slow conversion must not
           // yank them off whatever view they moved on to (the editor's
           // save learned this in 973ee67).
@@ -228,51 +230,51 @@ export function detailView({ navigate, params }) {
       }), { primary: true });
     }
     if (!isInvoice && ['accepted', 'declined'].includes(status)) {
-      add('Reopen', 'send', () => setStatusAndRepublish('sent'));
+      add('重新打开', 'send', () => setStatusAndRepublish('sent'));
     }
-    add('Download PDF', 'download', () => savePdf((mods) =>
+    add('下载 PDF', 'download', () => savePdf((mods) =>
       mods.docSpec(doc, client, store.settings, { today, payLink })));
-    if (status !== 'void') add('Edit', 'pencil', () => navigate(`#/edit/${doc.id}`));
-    add('Print', 'printer', () => window.print(), { secondary: true });
+    if (status !== 'void') add('编辑', 'pencil', () => navigate(`#/edit/${doc.id}`));
+    add('打印', 'printer', () => window.print(), { secondary: true });
     if (payLink && isInvoice && status !== 'void' && status !== 'draft') {
-      add('Copy payment link', 'link', () => copyText(payLink, 'Payment link copied'), { secondary: true });
+      add('复制付款链接', 'link', () => copyText(payLink, '付款链接已复制'), { secondary: true });
     }
     if (status !== 'void' && status !== 'draft') {
-      add(doc.shareToken ? 'Update share page' : 'Share online', 'share', () => shareNow(doc), { secondary: true });
+      add(doc.shareToken ? '更新分享页' : '在线分享', 'share', () => shareNow(doc), { secondary: true });
     }
-    add('Duplicate', 'copy', () => act(async () => {
+    add('复制一份', 'copy', () => act(async () => {
       const copy = await store.duplicateDoc(doc.id);
       if (copy) {
-        toast(`${copy.number} created`);
+        toast(`已创建 ${copy.number}`);
         if (root.isConnected) navigate(`#/doc/${copy.id}`);
       }
     }), { secondary: true });
     // Distinct from Void, and offered wherever money is still expected: the
     // work was done and billed, and this says it will never be paid for.
     if (isInvoice && ['sent', 'partial', 'overdue'].includes(status)) {
-      add('Write off', 'ban', () => openWriteOffModal(doc), { secondary: true });
+      add('核销坏账', 'ban', () => openWriteOffModal(doc), { secondary: true });
     }
     if (isInvoice && ['sent', 'overdue'].includes(status) && t.paid <= 0.005) {
-      add('Void', 'ban', async () => {
+      add('作废', 'ban', async () => {
         const ok = await confirmDialog({
-          title: `Void ${doc.number}?`,
-          message: 'A void invoice stays in your records but no longer counts as money owed.',
-          confirmLabel: 'Void invoice',
+          title: `作废 ${doc.number}？`,
+          message: '作废的发票仍保留在记录中，但不再计入应收款。',
+          confirmLabel: '作废发票',
         });
         if (!ok) return;
         await act(async () => {
           await store.setDocStatus(doc.id, 'void');
           // A shared page must stop asking to be paid.
           republishIfShared(store, doc.id)
-            .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
+            .catch(() => toast('无法刷新分享页', { icon: 'wifiOff' }));
         });
       }, { secondary: true });
     }
-    add('Delete', 'trash', async () => {
+    add('删除', 'trash', async () => {
       const ok = await confirmDialog({
-        title: `Delete ${doc.number}?`,
-        message: `It moves to the trash, with its payments and receipts, and is recoverable for ${TRASH_DAYS} days.`
-          + (doc.shareToken ? ' Its public page is taken offline now, and stays offline if you restore it.' : ''),
+        title: `删除 ${doc.number}？`,
+        message: `将连同收款和收据一并移入回收站，${TRASH_DAYS} 天内可恢复。`
+          + (doc.shareToken ? ' 其公开页面会立即下线，恢复后也不会重新上线。' : ''),
       });
       if (!ok) return;
       await act(async () => {
@@ -293,17 +295,17 @@ export function detailView({ navigate, params }) {
         const done = store.deleteDoc(doc.id);
         if (root.isConnected) navigate(backHash);
         await done;
-        toast(`${doc.number} moved to the trash`, {
+        toast(`${doc.number} 已移入回收站`, {
           icon: 'trash',
           action: {
-            label: 'Undo',
+            label: '撤销',
             onClick: () => act(async () => {
               await store.restoreDoc(doc.id);
-              toast(`${doc.number} restored`, { icon: 'undo' });
+              toast(`${doc.number} 已恢复`, { icon: 'undo' });
             }),
           },
         });
-      }, 'Could not delete. Check your connection');
+      }, '删除失败，请检查网络连接');
     }, { danger: true, secondary: true });
 
     /**
@@ -318,16 +320,16 @@ export function detailView({ navigate, params }) {
           if (!fresh || docStatus(fresh, todayISO()) !== 'draft') return;
           try {
             await store.setDocStatus(fresh.id, 'sent');
-            toast(`${fresh.number} marked as sent`, {
+            toast(`${fresh.number} 已标记为已发送`, {
               icon: 'send',
               action: {
-                label: 'Undo',
+                label: '撤销',
                 onClick: () => act(() => store.setDocStatus(fresh.id, 'draft')),
               },
             });
           } catch (err) {
             console.error(err);
-            toast('Emailed, but could not mark it as sent', { icon: 'wifiOff' });
+            toast('邮件已发出，但无法标记为已发送', { icon: 'wifiOff' });
           }
         },
       });
@@ -350,22 +352,22 @@ export function detailView({ navigate, params }) {
       const { balance } = docTotals(doc);
       const lateAmount = overdueAmount(doc, today);
       const stillDue = late > 0 && lateAmount < balance - 0.005
-        ? `${fmtMoney(lateAmount, doc.currency)} of ${fmtMoney(balance, doc.currency)} still due`
-        : `${fmtMoney(balance, doc.currency)} still due`;
+        ? `仍欠款 ${fmtMoney(balance, doc.currency)}（其中逾期 ${fmtMoney(lateAmount, doc.currency)}）`
+        : `仍欠款 ${fmtMoney(balance, doc.currency)}`;
       await openCompose(doc, {
         templateKey: stage,
-        title: `Reminder · ${doc.number}`,
+        title: `催款提醒 · ${doc.number}`,
         intro: late > 0
-          ? `${dayCount(late)} overdue · ${stillDue}. Edit anything before it goes out.`
-          : `Due ${dueOn ? fmtDate(dueOn) : 'on receipt'} · ${stillDue}. Edit anything before it goes out.`,
+          ? `已逾期 ${dayCount(late)} · ${stillDue}。发送前可随意修改内容。`
+          : `到期日 ${dueOn ? fmtDate(dueOn) : '见票即付'} · ${stillDue}。发送前可随意修改内容。`,
         extra: reminderValues(doc, today),
         onSend: async (how) => {
           try {
             await store.recordReminder(doc.id, { stage, how });
-            toast('Reminder noted on this invoice', { icon: 'clock' });
+            toast('已在该发票上记录提醒', { icon: 'clock' });
           } catch (err) {
             console.error(err);
-            toast('Sent, but could not save the reminder note', { icon: 'wifiOff' });
+            toast('已发送，但无法保存提醒记录', { icon: 'wifiOff' });
           }
         },
       });
@@ -386,11 +388,11 @@ export function detailView({ navigate, params }) {
       if (!fee) return;
       const name = lateFeeItemName(policy);
       const ok = await confirmDialog({
-        title: `Add a late fee to ${doc.number}?`,
-        message: `Adds a "${name}" line of ${fmtMoney(fee, doc.currency)}, bringing the balance to `
-          + `${fmtMoney(balanceWithLateFee(doc, fee, name), doc.currency)}. Your policy is disclosed on the invoice; `
-          + 'the fee itself is only ever added by you.',
-        confirmLabel: 'Add late fee',
+        title: `为 ${doc.number} 添加滞纳金？`,
+        message: `将添加一行“${name}”，金额 ${fmtMoney(fee, doc.currency)}，余额变为 `
+          + `${fmtMoney(balanceWithLateFee(doc, fee, name), doc.currency)}。您的滞纳金政策已在发票上披露；`
+          + '滞纳金只会由您手动添加。',
+        confirmLabel: '添加滞纳金',
         danger: false,
       });
       if (!ok) return;
@@ -400,25 +402,25 @@ export function detailView({ navigate, params }) {
         // upload is the one writer the modal does not block) would be
         // written over by that copy and left orphaned in the cloud.
         const fresh = store.doc(doc.id);
-        if (!fresh) throw new Error('That document is no longer here.');
+        if (!fresh) throw new Error('该单据已不存在。');
         await store.saveDoc({
           ...fresh,
           items: [...(fresh.items || []), { id: uid(), name, qty: 1, rate: fee, taxes: [] }],
         });
-        toast(`${fmtMoney(fee, doc.currency)} late fee added to ${doc.number}`, { icon: 'hourglass' });
+        toast(`已向 ${doc.number} 添加滞纳金 ${fmtMoney(fee, doc.currency)}`, { icon: 'hourglass' });
         // A shared page must show the new balance it asks to be paid.
         republishIfShared(store, doc.id)
-          .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
+          .catch(() => toast('无法刷新分享页', { icon: 'wifiOff' }));
       });
     }
 
     async function shareNow(doc) {
       try {
         const url = await publishDoc(store, doc, currentPayLink(doc));
-        await copyText(url, 'Public link copied');
+        await copyText(url, '公开链接已复制');
       } catch (err) {
         console.error(err);
-        toast('Could not publish. Check your connection', { icon: 'wifiOff' });
+        toast('发布失败，请检查网络连接', { icon: 'wifiOff' });
       }
     }
 
@@ -435,12 +437,12 @@ export function detailView({ navigate, params }) {
           : (b.createdAt || 0) - (a.createdAt || 0)));
       side.push(el('section.card.side-card', {},
         el('div.card-head', {},
-          el('h2.card-title', {}, 'Payments'),
+          el('h2.card-title', {}, '收款记录'),
           // Nothing is "due" on an invoice nobody is collecting: a void one,
           // or one that has been written off. The write-off card below says
           // what that balance actually is now.
           t.balance > 0.005 && !['draft', 'void', 'writtenOff'].includes(status)
-            ? el('span.side-due', {}, `${fmtMoney(t.balance, doc.currency)} due`)
+            ? el('span.side-due', {}, `待收 ${fmtMoney(t.balance, doc.currency)}`)
             : null),
         payments.length
           ? el('div.pay-list', {}, payments.map((p) => {
@@ -448,19 +450,19 @@ export function detailView({ navigate, params }) {
             return el('button.pay-row', {
               type: 'button',
               onclick: () => openReceiptModal(p, doc),
-              'aria-label': `${back ? 'Refund receipt' : 'Receipt'} ${p.number}, ${fmtMoney(Math.abs(p.amount), doc.currency)} on ${fmtDate(p.date)}`,
+              'aria-label': `${back ? '退款收据' : '收据'} ${p.number}，${fmtMoney(Math.abs(p.amount), doc.currency)}，日期 ${fmtDate(p.date)}`,
             },
               el(`span.pay-ic${back ? '.refund' : ''}`, { html: icon(back ? 'undo' : 'receipt', 15, 1.6) }),
               el('span.pay-main', {},
                 el('span.pay-title', {},
                   fmtMoney(p.amount, doc.currency),
-                  back ? el('span.status-chip.small.tone-warn.pay-tag', {}, 'Refund') : null),
-                el('span.pay-sub', {}, `${fmtDate(p.date)}${p.method ? ` · ${p.method}` : ''} · ${p.number}`)),
+                  back ? el('span.status-chip.small.tone-warn.pay-tag', {}, '退款') : null),
+                el('span.pay-sub', {}, `${fmtDate(p.date)}${p.method ? ` · ${payLabel(p.method)}` : ''} · ${p.number}`)),
               el('span', { html: icon('chevR', 16), style: { color: 'var(--ink-3)' } }));
           }))
           : el('p.side-note', {}, status === 'draft'
-            ? 'Payments can be recorded once the invoice is sent.'
-            : 'No payments yet.')));
+            ? '发票发送后即可登记收款。'
+            : '暂无收款记录。')));
     }
 
     /* ----- Attachments ----- */
@@ -482,13 +484,13 @@ export function detailView({ navigate, params }) {
             added++;
           } catch (err) {
             console.error(err);
-            toast(err?.message || 'That file could not be attached', { icon: 'alert' });
+            toast(err?.message || '无法添加该文件', { icon: 'alert' });
             break;
           }
         }
         busy.on = false;
         if (added) {
-          toast(`${added} file${added === 1 ? '' : 's'} attached`, { icon: 'check' });
+          toast(`已附加 ${added} 个文件`, { icon: 'check' });
           // A shared page carrying the files must carry the new one too.
           // Decided from the document as it stands now, not from the copy this
           // page rendered from: an upload takes seconds, and the box offering
@@ -504,7 +506,7 @@ export function detailView({ navigate, params }) {
           // a document that is not shared.
           if (store.doc(doc.id)?.shareAttachments) {
             republishIfShared(store, doc.id)
-              .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
+              .catch(() => toast('无法刷新分享页', { icon: 'wifiOff' }));
           }
         }
       };
@@ -537,10 +539,10 @@ export function detailView({ navigate, params }) {
           html: icon('upload', 15, 1.6),
           disabled: files.length >= MAX_ATTACHMENTS,
           onclick: () => picker.click(),
-        }, files.length >= MAX_ATTACHMENTS ? ' Attachment limit reached' : ' Add a file'),
+        }, files.length >= MAX_ATTACHMENTS ? ' 已达附件数量上限' : ' 添加文件'),
         el('p.side-note', {},
-          `Drag files here. Up to ${Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MB each, `
-          + `${MAX_ATTACHMENTS} per document. They stay in your own cloud.`),
+          `将文件拖到此处。每个最大 ${Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MB，`
+          + `每份单据最多 ${MAX_ATTACHMENTS} 个，文件保存在您自己的云端。`),
         picker);
 
       const shareBox = el('input', {
@@ -552,7 +554,7 @@ export function detailView({ navigate, params }) {
           } catch (err) {
             console.error(err);
             e.target.checked = !on;
-            toast('Could not save. Check your connection', { icon: 'wifiOff' });
+            toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           // Two writes, two answers. The choice is saved by now — the save's
@@ -563,20 +565,20 @@ export function detailView({ navigate, params }) {
           // air has recorded no token yet, and the refresh decides inside
           // the document's queue, behind it.
           republishIfShared(store, doc.id)
-            .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
+            .catch(() => toast('无法刷新分享页', { icon: 'wifiOff' }));
         },
       });
 
       side.push(el('section.card.side-card', {},
         el('div.card-head', {},
-          el('h2.card-title', {}, 'Attachments'),
+          el('h2.card-title', {}, '附件'),
           files.length ? el('span.side-note', {}, `${files.length} file${files.length === 1 ? '' : 's'}`) : null),
         files.length
           ? el('div.attach-list', {}, files.map((f) => el('div.attach-row', {},
             el('span.attach-ic', { html: icon('paperclip', 16, 1.6) }),
             el('button.attach-main', {
               type: 'button',
-              title: `Download ${f.name}`,
+              title: `下载 ${f.name}`,
               onclick: (e) => downloadAttachment(f, e.currentTarget),
             },
               el('span.attach-name', {}, f.name),
@@ -584,35 +586,35 @@ export function detailView({ navigate, params }) {
             !store.readOnly && el('button.icon-btn', {
               type: 'button',
               html: icon('x', 16, 1.6),
-              'aria-label': `Remove ${f.name}`,
-              title: 'Remove',
+              'aria-label': `移除 ${f.name}`,
+              title: '移除',
               onclick: async () => {
                 const ok = await confirmDialog({
-                  title: `Remove ${f.name}?`,
-                  message: 'The file is deleted from your cloud. This cannot be undone.',
+                  title: `移除 ${f.name}？`,
+                  message: '该文件将从您的云端删除，且无法撤销。',
                 });
                 if (!ok) return;
                 await act(async () => {
                   await store.removeAttachment(doc.id, f.id);
-                  toast('File removed', { icon: 'trash' });
+                  toast('文件已移除', { icon: 'trash' });
                   // From the document as it stands after the confirmation
                   // and the write above, like the upload path — and, like it,
                   // without asking for the token here.
                   if (store.doc(doc.id)?.shareAttachments) {
                     republishIfShared(store, doc.id)
-                      .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
+                      .catch(() => toast('无法刷新分享页', { icon: 'wifiOff' }));
                   }
-                }, 'Could not remove that file. Check your connection');
+                }, '无法移除该文件，请检查网络连接');
               },
             }))))
-          : el('p.side-note', {}, 'Nothing attached yet.'),
+          : el('p.side-note', {}, '暂无附件。'),
         drop,
         // Publishing copies these files to a public URL, which is not what
         // everyone wants from a timesheet: off unless it is asked for.
         files.length && !store.readOnly
           ? el('label.check-row.attach-share', {}, shareBox,
-            el('span', {}, 'Offer these on the public page',
-              el('span.field-hint', {}, ' (copies them beside the shared page while it is shared)')))
+            el('span', {}, '在公开页面提供这些文件',
+              el('span.field-hint', {}, '（分享期间会将文件复制到分享页旁）')))
           : null));
     }
 
@@ -623,14 +625,14 @@ export function detailView({ navigate, params }) {
     if (isInvoice && isWrittenOff(doc)) {
       side.push(el('section.card.side-card', {},
         el('div.card-head', {},
-          el('h2.card-title', {}, 'Written off'),
+          el('h2.card-title', {}, '已核销'),
           el('span.side-note', {}, fmtDate(doc.writeOff.date))),
         el('p.side-note', {}, doc.writeOff.reason
           ? doc.writeOff.reason
-          : 'No reason recorded.'),
+          : '未记录原因。'),
         el('p.side-note', {},
-          `${fmtMoney(t.balance, doc.currency)} of ${fmtMoney(t.total, doc.currency)} was given up on. `
-          + 'It still counts as invoiced in your reports, and no longer counts as owed.')));
+          `${fmtMoney(t.total, doc.currency)} 中的 ${fmtMoney(t.balance, doc.currency)} 已放弃追收。`
+          + '它在报表中仍计为已开票，但不再计为应收。')));
     }
 
     // Reminder history: the user's own record of chasing, newest first, and
@@ -639,7 +641,7 @@ export function detailView({ navigate, params }) {
     if (isInvoice && remindersList.length) {
       side.push(el('section.card.side-card', {},
         el('div.card-head', {},
-          el('h2.card-title', {}, 'Reminders'),
+          el('h2.card-title', {}, '催款记录'),
           el('span.side-note', {}, reminderNote(doc, today))),
         el('div.rem-list', {}, [...remindersList].reverse().map((r) => {
           const meta = REMINDER_STAGES[r.stage];
@@ -672,8 +674,8 @@ export function detailView({ navigate, params }) {
     if (emailLog.length) {
       side.push(el('section.card.side-card', {},
         el('div.card-head', {},
-          el('h2.card-title', {}, 'Delivered'),
-          el('span.side-note', {}, emailLog.length > 1 ? `${emailLog.length} emails` : '1 email')),
+          el('h2.card-title', {}, '已送达'),
+          el('span.side-note', {}, emailLog.length > 1 ? `${emailLog.length} 封邮件` : '1 封邮件')),
         // A line each: an email address is longer than this column is wide,
         // and sharing a row with the date left it broken mid-domain. The
         // subject is what separates the invoice from the reminder that chased
@@ -689,18 +691,18 @@ export function detailView({ navigate, params }) {
             el('span.sent-to', {}, addressesOf(e).join(', ')));
         })),
         emailLog.length > 6
-          ? el('p.side-note', {}, `Showing the last 6 of ${emailLog.length}.`)
+          ? el('p.side-note', {}, `仅显示最近 6 封，共 ${emailLog.length} 封。`)
           : null));
     }
 
     if (doc.shareToken && store.settings.share?.subdomain) {
       const url = shareUrl(store.settings, doc);
       side.push(el('section.card.side-card', {},
-        el('h2.card-title', {}, 'Public link'),
+        el('h2.card-title', {}, '公开链接'),
         el('p.side-note.break', {}, url),
         el('div.side-actions', {},
-          el('button.btn.btn-ghost', { html: icon('copy', 15, 1.6), onclick: () => copyText(url, 'Public link copied') }, ' Copy'),
-          el('a.btn.btn-ghost', { href: url, target: '_blank', rel: 'noopener', html: icon('external', 15, 1.6) }, ' Open'),
+          el('button.btn.btn-ghost', { html: icon('copy', 15, 1.6), onclick: () => copyText(url, '公开链接已复制') }, ' 复制'),
+          el('a.btn.btn-ghost', { href: url, target: '_blank', rel: 'noopener', html: icon('external', 15, 1.6) }, ' 打开'),
           // Taking the page down is a write to the cloud that holds it, so
           // offline it is left out rather than offered and then refused —
           // the same allowlist the action row above keeps. The link itself
@@ -709,9 +711,9 @@ export function detailView({ navigate, params }) {
             html: icon('circleX', 15, 1.6),
             onclick: () => act(async () => {
               await unpublishDoc(store, doc);
-              toast('No longer shared');
+              toast('已停止分享');
             }),
-          }, ' Stop sharing'))));
+          }, ' 停止分享'))));
     }
 
     const links = [];
@@ -720,7 +722,7 @@ export function detailView({ navigate, params }) {
       links.push(el('a.attn-row', { href: `#/doc/${q.id}` },
         el('span.attn-ic.tone-info', { html: icon('quote', 16, 1.6) }),
         el('span.attn-main', {},
-          el('span.attn-title', {}, `From estimate ${q.number}`),
+          el('span.attn-title', {}, `来自报价单 ${q.number}`),
           el('span.attn-sub', {}, fmtDate(q.issueDate))),
         el('span', { html: icon('chevR', 16), style: { color: 'var(--ink-3)' } })));
     }
@@ -729,7 +731,7 @@ export function detailView({ navigate, params }) {
       links.push(el('a.attn-row', { href: `#/doc/${inv.id}` },
         el('span.attn-ic.tone-info', { html: icon('invoice', 16, 1.6) }),
         el('span.attn-main', {},
-          el('span.attn-title', {}, `Invoiced as ${inv.number}`),
+          el('span.attn-title', {}, `已开具发票 ${inv.number}`),
           el('span.attn-sub', {}, fmtDate(inv.issueDate))),
         el('span', { html: icon('chevR', 16), style: { color: 'var(--ink-3)' } })));
     }
@@ -742,13 +744,13 @@ export function detailView({ navigate, params }) {
       links.push(el('a.attn-row', { href: `#/edit-recurring/${rule.id}` },
         el('span.attn-ic.tone-info', { html: icon('repeat', 16, 1.6) }),
         el('span.attn-main', {},
-          el('span.attn-title', {}, 'Recurring schedule'),
+          el('span.attn-title', {}, '循环计划'),
           el('span.attn-sub', {}, rule.name || freqLabel(rule.freq))),
         el('span', { html: icon('chevR', 16), style: { color: 'var(--ink-3)' } })));
     }
     if (links.length) {
       side.push(el('section.card.side-card', {},
-        el('h2.card-title', {}, 'Linked'),
+        el('h2.card-title', {}, '关联单据'),
         el('div.doc-list', {}, links)));
     }
 
@@ -760,7 +762,7 @@ export function detailView({ navigate, params }) {
         el('div', {},
           el('div.back-row', {},
             el('a.back-link', { href: backHash, html: icon('back', 16, 1.8) },
-              ` ${isInvoice ? 'Invoices' : 'Estimates'}`)),
+              ` ${isInvoice ? '发票' : '报价单'}`)),
           el('div.detail-title-row', {},
             el('h1.page-title', {}, doc.number),
             statusChip(status)),
@@ -768,14 +770,14 @@ export function detailView({ navigate, params }) {
             // The 'Client' fallback matters most here: without it a client
             // restored with no name renders a focusable link with no text
             // and no accessible name.
-            ? el('a.sub-link', { href: `#/client/${client.id}` }, client.company || client.name || 'Client')
-            : 'No client'))),
+            ? el('a.sub-link', { href: `#/client/${client.id}` }, client.company || client.name || '客户')
+            : '无客户'))),
       el('div.detail-actions', {}, actions, extras.length ? el('button.btn', {
         type: 'button',
         html: icon('more', 16, 1.6),
         'aria-haspopup': 'dialog',
         onclick: openMore,
-      }, ' More') : null),
+      }, ' 更多') : null),
       el('div.detail-grid', {},
         el('div.detail-paper-col', {}, paper),
         side.length ? el('div.detail-side', {}, side) : null)
@@ -805,8 +807,8 @@ export function detailView({ navigate, params }) {
       // document, its PDF, and its receipts all come from the copy on this
       // device, but an attachment lives in the cloud.
       toast(store.readOnly
-        ? `${entry.name} is in your cloud. Reconnect to download it`
-        : `${entry.name} is no longer in your cloud`, { icon: store.readOnly ? 'wifiOff' : 'alert' });
+        ? `${entry.name} 保存在云端，请重新联网后下载`
+        : `${entry.name} 已不在您的云端`, { icon: store.readOnly ? 'wifiOff' : 'alert' });
     } finally {
       if (button.isConnected) button.removeAttribute('aria-disabled');
     }
@@ -822,13 +824,13 @@ export function detailView({ navigate, params }) {
     const t = docTotals(doc);
     const date = el('input.input', { type: 'date', value: todayISO(), min: MIN_DATE, max: MAX_DATE, onchange: pinDate });
     const reason = el('input.input', {
-      placeholder: 'Client dissolved, dispute settled, too small to chase…',
+      placeholder: '客户已注销、纠纷已了结、金额太小不值得追收……',
       maxlength: '400',
     });
     const saveBtn = el('button.btn.btn-primary.btn-block', {
       onclick: async () => {
         if (!isISODate(date.value)) {
-          toast(date.value ? 'Enter a year between 1000 and 9999' : 'Pick the date you gave up on it', { icon: 'alert' });
+          toast(date.value ? '请输入 1000 至 9999 之间的年份' : '请选择放弃追收的日期', { icon: 'alert' });
           date.focus();
           return;
         }
@@ -836,30 +838,30 @@ export function detailView({ navigate, params }) {
         try {
           await store.setWriteOff(doc.id, { date: date.value, reason: reason.value });
           modal.close();
-          toast(`${doc.number} written off`, {
+          toast(`${doc.number} 已核销`, {
             icon: 'ban',
-            action: { label: 'Undo', onClick: () => act(() => store.clearWriteOff(doc.id)) },
+            action: { label: '撤销', onClick: () => act(() => store.clearWriteOff(doc.id)) },
           });
         } catch (err) {
           console.error(err);
-          toast('Could not save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           saveBtn.disabled = false;
           refocus(saveBtn);
         }
       },
-    }, 'Write it off');
+    }, '确认核销');
 
     const modal = openModal({
-      title: `Write off ${doc.number}?`,
+      title: `核销 ${doc.number}？`,
       content: el('div', {},
         el('p.compose-intro', {},
-          `${fmtMoney(t.balance, doc.currency)} stops counting as owed: it leaves Outstanding, Overdue, `
-          + 'and the client\u2019s statement. Unlike voiding, the invoice stays billed — your reports still '
-          + 'show what you invoiced, with this as the part that never arrived. Nothing is printed on the '
-          + 'document, and you can reopen it at any time.'),
+          `${fmtMoney(t.balance, doc.currency)} 不再计为应收：它将从“未结清”“已逾期”`
+          + '以及客户对账单中移除。与作废不同，发票仍视为已开票——报表中仍会显示 '
+          + '您的开票金额，并将这部分记为未收到的款项。单据上不会打印任何内容，'
+          + '您也可以随时重新打开。'),
         el('div.field-grid', {},
-          field('Date', date),
-          field('Reason', reason, { hint: '(optional, for you only)' })),
+          field('日期', date),
+          field('原因', reason, { hint: '（可选，仅自己可见）' })),
         saveBtn),
     });
   }
@@ -900,9 +902,9 @@ export function detailView({ navigate, params }) {
     });
     const date = el('input.input', { type: 'date', value: todayISO(), min: MIN_DATE, max: MAX_DATE, onchange: pinDate });
     const method = el('select.select', {},
-      PAY_METHODS.map((m) => el('option', { value: m }, m)));
+      PAY_METHODS.map((m) => el('option', { value: m }, payLabel(m))));
     const note = el('input.input', {
-      placeholder: refund ? 'Reason, reference…' : 'Reference, check number…',
+      placeholder: refund ? '原因、参考编号……' : '参考编号、支票号码……',
     });
     // An invoice billed in someone else's money converts at the rate that
     // applied the day the money actually moved, which is rarely the day the
@@ -923,7 +925,7 @@ export function detailView({ navigate, params }) {
       const amt = Number(amount.value);
       fxHint.textContent = Number.isFinite(rate) && rate > 0 && Number.isFinite(amt) && amt > 0
         ? `${fmtMoney(amt, doc.currency)} = ${fmtMoney(inBase(amt, rate), base)}`
-        : 'Left empty, this payment is not counted in the consolidated totals in Reports.';
+        : '留空时，该笔收款不会计入报表中的合并汇总。';
     };
     if (foreign) {
       amount.addEventListener('input', renderFxHint);
@@ -937,19 +939,19 @@ export function detailView({ navigate, params }) {
         // user reaches for — on a keyboard it was several tabs back up the
         // sheet.
         if (!Number.isFinite(amt) || amt <= 0) {
-          toast('Enter an amount above zero', { icon: 'alert' });
+          toast('请输入大于零的金额', { icon: 'alert' });
           amount.focus();
           return;
         }
         if (refund && amt > max + 0.005) {
-          toast(`A refund cannot be more than the ${fmtMoney(max, doc.currency)} received`, { icon: 'alert' });
+          toast(`退款金额不能超过已收的 ${fmtMoney(max, doc.currency)}`, { icon: 'alert' });
           amount.focus();
           return;
         }
         // The receipt is numbered into this date's year and the payment is
         // reported in it; a five-digit year would land in neither.
         if (date.value && !isISODate(date.value)) {
-          toast('Enter a year between 1000 and 9999', { icon: 'alert' });
+          toast('请输入 1000 至 9999 之间的年份', { icon: 'alert' });
           date.focus();
           return;
         }
@@ -964,7 +966,7 @@ export function detailView({ navigate, params }) {
             fxRate: foreign ? fx.value : null,
           });
           if (!p) {
-            toast('That amount could not be recorded', { icon: 'alert' });
+            toast('无法记录该金额', { icon: 'alert' });
             saveBtn.disabled = false;
             refocus(saveBtn);
             return;
@@ -972,42 +974,42 @@ export function detailView({ navigate, params }) {
           modal.close();
           const t2 = docTotals(store.doc(doc.id));
           toast(refund
-            ? `Refund recorded. Receipt ${p.number} ready`
+            ? `退款已登记，收据 ${p.number} 已生成`
             : t2.balance <= 0.005
-              ? `Paid in full. Receipt ${p.number} ready`
-              : `Payment recorded. Receipt ${p.number} ready`, { icon: 'circleCheck' });
+              ? `已全额付清，收据 ${p.number} 已生成`
+              : `收款已登记，收据 ${p.number} 已生成`, { icon: 'circleCheck' });
           // A shared page must reflect the new balance and pay link.
           republishIfShared(store, doc.id)
-            .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
+            .catch(() => toast('无法刷新分享页', { icon: 'wifiOff' }));
         } catch (err) {
           console.error(err);
-          toast('Could not save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           saveBtn.disabled = false;
           refocus(saveBtn);
         }
       },
-    }, refund ? 'Record refund' : 'Record payment');
+    }, refund ? '登记退款' : '登记收款');
 
     const modal = openModal({
-      title: `${refund ? 'Record refund' : 'Record payment'} · ${doc.number}`,
+      title: `${refund ? '登记退款' : '登记收款'} · ${doc.number}`,
       content: el('div', {},
         refund ? el('p.compose-intro', {},
-          `Sends money back to the client and reopens the balance. At most ${fmtMoney(max, doc.currency)} can be refunded.`) : null,
-        field('Amount', amount, {
+          `将款项退还给客户并重新打开余额。最多可退款 ${fmtMoney(max, doc.currency)}。`) : null,
+        field('金额', amount, {
           hint: refund
-            ? `${fmtMoney(max, doc.currency)} received so far`
+            ? `目前已收 ${fmtMoney(max, doc.currency)}`
             : expectDeposit
-              ? `${fmtMoney(t.deposit, doc.currency)} deposit requested · ${fmtMoney(t.balance, doc.currency)} outstanding`
+              ? `需付定金 ${fmtMoney(t.deposit, doc.currency)} · 未结 ${fmtMoney(t.balance, doc.currency)}`
               : nextPart
-                ? `${fmtMoney(nextPart.open, doc.currency)} ${nextPart.paid > 0.005 ? 'left on' : 'for'} the installment`
-                  + `${nextPart.dueDate ? ` due ${fmtDate(nextPart.dueDate)}` : ''} · ${fmtMoney(t.balance, doc.currency)} outstanding`
-                : `${fmtMoney(t.balance, doc.currency)} outstanding`,
+                ? `本期分期${nextPart.paid > 0.005 ? '尚欠' : '应付'} ${fmtMoney(nextPart.open, doc.currency)}`
+                  + `${nextPart.dueDate ? ` 到期 ${fmtDate(nextPart.dueDate)}` : ''} · 未结 ${fmtMoney(t.balance, doc.currency)}`
+                : `未结 ${fmtMoney(t.balance, doc.currency)}`,
         }),
         el('div.field-grid', {},
-          field('Date', date),
-          field('Method', selectWrap(method))),
-        field('Note', note, { hint: '(optional)' }),
-        foreign ? field(`Exchange rate (1 ${doc.currency} = ? ${base})`, fx, { hint: '(optional)' }) : null,
+          field('日期', date),
+          field('付款方式', selectWrap(method))),
+        field('备注', note, { hint: '（可选）' }),
+        foreign ? field(`汇率（1 ${doc.currency} = ? ${base}）`, fx, { hint: '（可选）' }) : null,
         foreign ? fxHint : null,
         saveBtn),
     });

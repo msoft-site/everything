@@ -48,7 +48,7 @@ function readAsDataUri(file) {
   return new Promise((resolve, reject) => {
     const fr = new FileReader();
     fr.onload = () => resolve(String(fr.result || ''));
-    fr.onerror = () => reject(new Error('That file could not be read'));
+    fr.onerror = () => reject(new Error('无法读取该文件'));
     fr.readAsDataURL(file);
   });
 }
@@ -57,7 +57,7 @@ function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('That image could not be read'));
+    img.onerror = () => reject(new Error('无法加载该图片'));
     img.src = src;
   });
 }
@@ -81,9 +81,9 @@ const PLAN = [
  * message is safe to show as-is.
  */
 export async function processLogoFile(file) {
-  if (!file) throw new Error('No image chosen');
-  if (!LOGO_MIME.test(file.type || '')) throw new Error('Use a PNG, JPEG, WebP, or SVG image');
-  if (file.size > LOGO_MAX_FILE) throw new Error('That image is larger than 8 MB');
+  if (!file) throw new Error('未选择图片');
+  if (!LOGO_MIME.test(file.type || '')) throw new Error('请使用 PNG、JPEG、WebP 或 SVG 格式的图片');
+  if (file.size > LOGO_MAX_FILE) throw new Error('图片大小不能超过 8 MB');
 
   const img = await loadImage(await readAsDataUri(file));
   // SVGs without intrinsic dimensions report 0; fall back to the size a
@@ -108,9 +108,9 @@ export async function processLogoFile(file) {
     try {
       url = canvas.toDataURL(type, quality);
     } catch {
-      throw new Error('That image could not be processed');
+      throw new Error('无法处理该图片');
     }
     if (isLogoDataUri(url) && url.length <= LOGO_MAX_CHARS) return url;
   }
-  throw new Error('That image is too detailed to embed. Try a simpler or smaller logo');
+  throw new Error('该图片细节过多，无法嵌入，请换用更简洁或更小的徽标图片');
 }

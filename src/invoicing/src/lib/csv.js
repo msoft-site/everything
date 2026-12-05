@@ -115,13 +115,13 @@ export function parseCsv(text, { delimiter = null } = {}) {
  * what is wrong with the file before anything is written.
  */
 export function headerProblem(header) {
-  if (!header.length || header.every((h) => !h)) return 'That file has no header row';
+  if (!header.length || header.every((h) => !h)) return '该文件没有表头行';
   const blanks = header.filter((h) => !h).length;
-  if (blanks) return `That file’s header row has ${blanks} empty column name${blanks === 1 ? '' : 's'}`;
+  if (blanks) return `该文件的表头行有 ${blanks} 个空白列名`;
   const seen = new Set();
   for (const h of header) {
     const key = h.toLowerCase();
-    if (seen.has(key)) return `That file has two columns named “${h}”`;
+    if (seen.has(key)) return `该文件包含两个名为“${h}”的列`;
     seen.add(key);
   }
   return '';

@@ -16,7 +16,7 @@ function showError(title, message, onRetry) {
     el('div.empty-icon', { html: icon('wifiOff', 26) }),
     el('h1.auth-title', { style: { fontSize: '22px' } }, title),
     el('p.auth-sub', {}, message),
-    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, 'Try again')
+    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, '重试')
   ));
 }
 
@@ -53,15 +53,15 @@ function watchForNetwork() {
     // "changes need a connection" on a device that had one, for good. Only a
     // reload can load the SDK; say so, once per event, and offer it.
     if (typeof puter === 'undefined') {
-      toast('Back online. Reload to reconnect to your cloud', {
+      toast('网络已恢复，请重新加载以连接云端', {
         icon: 'wifi',
-        action: { label: 'Reload', onClick: () => location.reload() },
+        action: { label: '重新加载', onClick: () => location.reload() },
       });
       return;
     }
     try {
       await store.reconnect();
-      toast('Back online: showing your cloud again', { icon: 'circleCheck' });
+      toast('网络已恢复：正在显示云端数据', { icon: 'circleCheck' });
       keepSnapshot();
       store.processRecurringDue().catch(() => {});
     } catch {
@@ -90,7 +90,7 @@ function keepSnapshot() {
       // unpaid, and got chased. writeSnapshot has dropped that copy; the
       // setting goes with it, said once, here.
       setOfflineEnabled(false);
-      toast('The copy on this device was turned off: your account is now larger than this browser will hold', { icon: 'alert' });
+      toast('已关闭本地离线副本：您的账户数据已超出浏览器存储上限', { icon: 'alert' });
     }
     // The Settings page shows when the copy was last written and how big
     // it is; the write is debounced behind the store's own event, so a
@@ -119,7 +119,7 @@ function withTimeout(promise, ms) {
 async function start() {
   if (typeof puter === 'undefined') {
     if (bootOffline()) return;
-    showError('Could not reach storage service', 'Local storage engine failed to load. Please reload.', () => location.reload());
+    showError('无法连接存储服务', '本地存储引擎加载失败，请刷新页面重试。', () => location.reload());
     return;
   }
 
@@ -147,7 +147,7 @@ async function boot() {
   } catch (err) {
     console.error(err);
     if (bootOffline()) return;
-    showError('Could not load your data', 'Something went wrong talking to local storage.', () => location.reload());
+    showError('无法加载您的数据', '连接本地存储时发生错误，请重试。', () => location.reload());
     return;
   }
 
@@ -162,7 +162,7 @@ async function boot() {
   store.processRecurringDue()
     .then((n) => {
       if (n) {
-        toast(`${n} recurring invoice${n === 1 ? '' : 's'} drafted`, { icon: 'repeat' });
+        toast(`已自动生成 ${n} 张定期发票草稿`, { icon: 'repeat' });
       }
     })
     .catch(() => {});

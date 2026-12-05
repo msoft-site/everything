@@ -40,8 +40,8 @@ export function openClientForm(client = null, onSaved = null) {
   // The language their paperwork renders in: fixed labels and date format
   // only — everything typed on a document prints verbatim.
   const language = el('select.select', {},
-    el('option', { value: '', selected: !seed?.language }, 'English (default)'),
-    LANGS.filter((l) => l.code !== 'en').map((l) => el('option', {
+    el('option', { value: '', selected: !seed?.language }, '简体中文（默认）'),
+    LANGS.filter((l) => l.code !== 'zh').map((l) => el('option', {
       value: l.code, selected: seed?.language === l.code,
     }, l.label)));
 
@@ -50,7 +50,7 @@ export function openClientForm(client = null, onSaved = null) {
      keeps behaving exactly as before. */
   const s = store.settings;
   const currency = el('select.select', {},
-    el('option', { value: '' }, `Use my default (${s.currency})`),
+    el('option', { value: '' }, `使用默认币种 (${s.currency})`),
     CURRENCIES.map((c) => el('option', {
       value: c.code, selected: c.code === (seed?.currency || ''),
     }, `${c.code} · ${c.name}`)));
@@ -77,12 +77,12 @@ export function openClientForm(client = null, onSaved = null) {
   });
   const notes = el('textarea.textarea', {
     rows: 2,
-    placeholder: s.defaultNotes ? s.defaultNotes : 'Use my default notes',
+    placeholder: s.defaultNotes ? s.defaultNotes : '使用默认备注',
     value: seed?.notes || '',
   });
   const payInstructions = el('textarea.textarea', {
     rows: 2,
-    placeholder: s.paymentInstructions ? s.paymentInstructions : 'Use my default payment instructions',
+    placeholder: s.paymentInstructions ? s.paymentInstructions : '使用默认收款说明',
     value: seed?.paymentInstructions || '',
   });
 
@@ -103,16 +103,16 @@ export function openClientForm(client = null, onSaved = null) {
   const lateFeeValue = el('input.input', {
     type: 'number', min: '0', step: 'any', inputmode: 'decimal',
     value: clf && clf.type !== 'none' ? clf.value : '', placeholder: '2',
-    'aria-label': 'Late fee amount',
+    'aria-label': '滞纳金数值',
     onchange: pinLateFee,
   });
   const lateFeeKind = el('select.select', {
     onchange: () => { syncLateFee(); pinLateFee(); },
   },
-    el('option', { value: '', selected: !clf }, 'Use my default'),
-    el('option', { value: 'none', selected: clf?.type === 'none' }, 'No late fee'),
-    el('option', { value: 'percent', selected: clf?.type === 'percent' }, '% of balance / month'),
-    el('option', { value: 'fixed', selected: clf?.type === 'fixed' }, 'Fixed amount / month'));
+    el('option', { value: '', selected: !clf }, '使用默认设置'),
+    el('option', { value: 'none', selected: clf?.type === 'none' }, '不收取滞纳金'),
+    el('option', { value: 'percent', selected: clf?.type === 'percent' }, '按未付余额百分比 / 每月'),
+    el('option', { value: 'fixed', selected: clf?.type === 'fixed' }, '固定金额 / 每月'));
   const lateFeeRow = el('div.duo', {}, selectWrap(lateFeeKind), lateFeeValue);
   function syncLateFee() {
     lateFeeValue.hidden = lateFeeKind.value === '' || lateFeeKind.value === 'none';
@@ -123,13 +123,13 @@ export function openClientForm(client = null, onSaved = null) {
      marked as an EU business gets the reverse-charge sentence on every
      invoice without a thought. '' inherits the global wording. */
   const taxNote = taxNoteControl(seed?.taxNote, {
-    inheritLabel: `Use my default${s.taxNote ? '' : ' (none)'}`,
+    inheritLabel: `使用默认设置${s.taxNote ? '' : '（无）'}`,
   });
 
   const saveBtn = el('button.btn.btn-primary.btn-block', {
     onclick: async () => {
       if (!name.value.trim()) {
-        toast('A name is required', { icon: 'alert' });
+        toast('请填写客户姓名或联系人', { icon: 'alert' });
         name.focus();
         return;
       }
@@ -137,7 +137,7 @@ export function openClientForm(client = null, onSaved = null) {
       // save — the form would claim an override that was never stored.
       if ((lateFeeKind.value === 'percent' || lateFeeKind.value === 'fixed')
         && !(Number(lateFeeValue.value) > 0)) {
-        toast('Enter the late-fee amount, or choose "No late fee"', { icon: 'alert' });
+        toast('请输入滞纳金数值，或选择“不收取滞纳金”', { icon: 'alert' });
         lateFeeValue.focus();
         return;
       }
@@ -181,22 +181,22 @@ export function openClientForm(client = null, onSaved = null) {
         // now exists, to prefill the next form with it.
         sweptDrafts.delete(forId);
         modal.close();
-        toast(client ? 'Client updated' : `${saved.name} added`);
+        toast(client ? '客户信息已更新' : `已添加客户 ${saved.name}`);
         onSaved?.(saved);
       } catch (err) {
         console.error(err);
         // Swept mid-save, the draft was kept without a word (the write was
         // still going to decide); now that it has failed, say where it is.
         toast(swept
-          ? `Could not save — ${client ? 'Edit on this client' : '“New client”'} picks up where you left off`
-          : 'Could not save. Check your connection', { icon: 'wifiOff' });
+          ? `保存失败 — 重新点击${client ? '“编辑客户”' : '“新建客户”'}可恢复未保存的草稿`
+          : '保存失败，请检查网络连接', { icon: 'wifiOff' });
         saveBtn.disabled = false;
         refocus(saveBtn);
       } finally {
         saving = false;
       }
     },
-  }, client ? 'Save changes' : 'Add client');
+  }, client ? '保存修改' : '添加客户');
 
   /* What the form holds right now, shaped like the client it would save.
      Raw values, not trimmed: this is a draft, and the save path normalizes. */
@@ -226,7 +226,7 @@ export function openClientForm(client = null, onSaved = null) {
   let swept = false;    // navigation closed the dialog over the user's head
 
   const modal = openModal({
-    title: client ? 'Edit client' : 'New client',
+    title: client ? '编辑客户' : '新建客户',
     // Navigation sweeps every open dialog — and finding the details to paste
     // into this one is exactly why someone walks off mid-form. Keep what was
     // typed for the next opening, and say so; a deliberate close stays what
@@ -247,30 +247,30 @@ export function openClientForm(client = null, onSaved = null) {
       // moment before "Acme added" would be a contradiction.
       if (saving) return;
       toast(client
-        ? 'Not saved yet — Edit on this client picks up where you left off'
-        : 'Not saved yet — “New client” picks up where you left off',
+        ? '尚未保存 — 重新打开此客户的编辑弹窗可继续填写'
+        : '尚未保存 — 重新点击“新建客户”可继续填写',
       { icon: 'clients' });
     },
     content: el('div', {},
-      field('Name', name),
-      field('Company', company, { hint: '(optional)' }),
+      field('姓名 / 联系人', name),
+      field('公司名称', company, { hint: '（选填）' }),
       el('div.field-grid', {},
-        field('Email', email, { hint: '(optional)' }),
-        field('Phone', phone, { hint: '(optional)' })),
-      field('Address', address, { hint: '(optional)' }),
-      field('Tax ID', taxId, { hint: '(VAT / GST / ABN, shown on documents)' }),
-      field('Document language', selectWrap(language), { hint: '(their invoices and estimates)' }),
-      el('h3.form-section', {}, 'Billing defaults'),
-      el('p.card-sub', {}, 'How new documents for this client start out. Leave anything empty to use your own defaults.'),
-      field('Currency', selectWrap(currency)),
+        field('电子邮箱', email, { hint: '（选填）' }),
+        field('联系电话', phone, { hint: '（选填）' })),
+      field('地址', address, { hint: '（选填）' }),
+      field('纳税人识别号', taxId, { hint: '（统一社会信用代码/税号，将显示在单据上）' }),
+      field('单据语言', selectWrap(language), { hint: '（用于该客户的发票与报价单）' }),
+      el('h3.form-section', {}, '开票默认设置'),
+      el('p.card-sub', {}, '为该客户新建单据时的默认参数，留空则沿用全局默认设置。'),
+      field('币种', selectWrap(currency)),
       el('div.field-grid', {},
-        field('Payment terms', terms, { hint: 'days until due' }),
-        field('Tax rate', taxRate, { hint: '%' })),
-      field('Default notes', notes, { hint: '(optional)' }),
-      field('Payment instructions', payInstructions, { hint: '(printed while a balance is due)' }),
-      field('Late fee', lateFeeRow, { hint: '(disclosed on their invoices)' }),
-      field('Tax note', taxNote.node, {
-        hint: '(printed when their documents charge no tax)', group: true,
+        field('付款账期', terms, { hint: '天' }),
+        field('税率', taxRate, { hint: '%' })),
+      field('默认备注', notes, { hint: '（选填）' }),
+      field('收款说明', payInstructions, { hint: '（有待付余额时显示在单据上）' }),
+      field('逾期滞纳金', lateFeeRow, { hint: '（将公示在发票上）' }),
+      field('税务声明', taxNote.node, {
+        hint: '（当单据不计税时显示）', group: true,
       }),
       saveBtn),
   });
@@ -302,23 +302,23 @@ export function clientsView() {
 
     root.append(el('div.page-head', {},
       el('div', {},
-        el('h1.page-title', {}, 'Clients'),
-        el('p.page-sub', {}, 'Who you work with')),
+        el('h1.page-title', {}, '客户管理'),
+        el('p.page-sub', {}, '管理您的往来客户与开票偏好')),
       el('div.page-actions', {},
         el('button.btn.btn-primary', {
           html: icon('plus', 16, 1.8),
           disabled: store.readOnly,
-          title: store.readOnly ? 'Reconnect to add a client' : null,
+          title: store.readOnly ? '请重新连接网络后再添加客户' : null,
           onclick: () => openClientForm(),
-        }, ' New client'))));
+        }, ' 新建客户'))));
 
     if (!clients.length) {
-      root.append(emptyState('clients', 'No clients yet',
-        'Clients you add appear on your invoices and estimates.',
+      root.append(emptyState('clients', '暂无客户',
+        '添加客户后，即可在创建发票和报价单时快速选用。',
         // Same rule as the New client button above: nothing to add from a
         // device showing a saved copy.
         store.readOnly ? null
-          : el('button.btn.btn-primary', { onclick: () => openClientForm() }, 'Add your first client')));
+          : el('button.btn.btn-primary', { onclick: () => openClientForm() }, '添加第一位客户')));
       restoreFocus();
       return;
     }
@@ -331,9 +331,9 @@ export function clientsView() {
       const hasOpen = Object.keys(open).length > 0;
       return el('a.card.client-card', { href: `#/client/${c.id}` },
         el('div.client-card-head', {},
-          el('span.user-avatar', { 'aria-hidden': 'true' }, String(c.company || c.name || 'Client').charAt(0).toUpperCase()),
+          el('span.user-avatar', { 'aria-hidden': 'true' }, String(c.company || c.name || '客').charAt(0).toUpperCase()),
           el('div.grow', {},
-            el('h2.client-name', {}, c.company || c.name || 'Client'),
+            el('h2.client-name', {}, c.company || c.name || '未命名客户'),
             // The contact person, when the company holds the heading. A
             // client without a company needs no subtitle: their email and
             // phone already print in the meta rows below, and repeating the
@@ -347,8 +347,8 @@ export function clientsView() {
           c.phone && el('span.client-meta-row', { html: icon('phone', 14, 1.6) }, el('span', {}, c.phone))),
         el('div.client-stats', {},
           el('span.client-stat', {},
-            `${count} document${count === 1 ? '' : 's'}`),
-          hasOpen && el('span.client-stat.owed', {}, moneyLines(open), ' open')));
+            `${count} 份单据`),
+          hasOpen && el('span.client-stat.owed', {}, moneyLines(open), ' 待收')));
     })));
     restoreFocus();
   }

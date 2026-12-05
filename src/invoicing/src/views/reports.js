@@ -21,9 +21,9 @@ import { AGING_BUCKETS, AGING_KEYS, aging } from '../lib/aging.js';
 
 const MONTH_LABELS = Array.from({ length: 12 }, (_, i) => {
   try {
-    return new Intl.DateTimeFormat(undefined, { month: 'long' }).format(new Date(2026, i, 1));
+    return new Intl.DateTimeFormat('zh-CN', { month: 'long' }).format(new Date(2026, i, 1));
   } catch {
-    return `Month ${i + 1}`;
+    return `${i + 1}月`;
   }
 });
 
@@ -65,7 +65,7 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
 
   function renderControls(years) {
     clear(controls);
-    const kindSeg = el('div.segmented', { role: 'group', 'aria-label': 'Period type' },
+    const kindSeg = el('div.segmented', { role: 'group', 'aria-label': '统计周期类型' },
       PERIOD_KINDS.map(({ value, label }) => el('button', {
         type: 'button',
         className: period.kind === value ? 'active' : '',
@@ -93,15 +93,15 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
       }, label)));
 
     const yearSelect = el('select.select', {
-      'aria-label': 'Year',
+      'aria-label': '年份',
       onchange: (e) => { period.year = Number(e.target.value); render(); },
-    }, years.map((y) => el('option', { value: y, selected: Number(y) === period.year }, y)));
+    }, years.map((y) => el('option', { value: y, selected: Number(y) === period.year }, `${y}年`)));
 
     const parts = period.kind === 'quarter'
-      ? [1, 2, 3, 4].map((q) => [q, `Q${q}`])
+      ? [1, 2, 3, 4].map((q) => [q, `第 ${q} 季度`])
       : MONTH_LABELS.map((label, i) => [i + 1, label]);
     const partSelect = el('select.select', {
-      'aria-label': period.kind === 'quarter' ? 'Quarter' : 'Month',
+      'aria-label': period.kind === 'quarter' ? '季度' : '月份',
       onchange: (e) => { period.index = Number(e.target.value); render(); },
     }, parts.map(([value, label]) => el('option', { value, selected: value === period.index }, label)));
 
@@ -145,8 +145,8 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
     exportBtn.disabled = !report.currencies.length;
 
     if (!report.currencies.length) {
-      bodyWrap.append(emptyState('chart', `Nothing in ${report.label}`,
-        'No invoices were issued, no payments came in, and nothing was left open. Try another period.'));
+      bodyWrap.append(emptyState('chart', `${report.label} 暂无数据`,
+        '该周期内暂无开票、收款或未结余额记录，请尝试切换其他时间范围。'));
       restoreFocus();
       return;
     }
@@ -158,23 +158,23 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
     // append(): the currency chips and both cards may be null.
     append(bodyWrap, [
       el(`div.stat-grid${writtenOffAny(report) ? '.five' : ''}`, {},
-        tile('Invoiced', summaryLines(report, 'invoiced'),
-          `${invoiceCount} invoice${invoiceCount === 1 ? '' : 's'} issued in ${report.label}`, zero),
-        tile('Collected', summaryLines(report, 'collected'),
-          `${paymentCount} payment${paymentCount === 1 ? '' : 's'} received`, zero),
-        tile('Tax collected', summaryLines(report, 'taxCollected'), 'On the part actually paid', zero),
-        tile('Still open', summaryLines(report, 'open'), `Owed on documents up to ${fmtDate(report.end)}`, zero),
+        tile('开票总额', summaryLines(report, 'invoiced'),
+          `${report.label}共开具 ${invoiceCount} 张发票`, zero),
+        tile('实收总额', summaryLines(report, 'collected'),
+          `共收到 ${paymentCount} 笔付款`, zero),
+        tile('已收税额', summaryLines(report, 'taxCollected'), '按实际已收款比例折算', zero),
+        tile('待收余额', summaryLines(report, 'open'), `截至 ${fmtDate(report.end)} 仍欠款项`, zero),
         // Only when there is one: a figure that reads $0.00 for every account
         // that has never written anything off is a tile earning no space.
         writtenOffAny(report)
-          ? tile('Written off', summaryLines(report, 'writtenOff'),
-            `Invoiced in ${report.label} and given up on`, zero)
+          ? tile('已核销', summaryLines(report, 'writtenOff'),
+            `${report.label}内开具但已核销的坏账`, zero)
           : null),
       el('p.rep-note', {},
-        'Invoiced counts documents issued in the period; collected counts payments received in it. '
-        + 'Tax collected is each invoice’s tax prorated by how much of it has been paid.'
+        '开票总额统计选定周期内开具的发票；实收总额统计选定周期内实际收到的付款。'
+        + '已收税额按每张发票已收款项的比例分摊计算。'
         + (writtenOffAny(report)
-          ? ' Written off is the part of what you invoiced that you have decided will never arrive; it stays invoiced and no longer counts as open.'
+          ? ' 已核销指已开票但确认无法收回的款项，该金额仍计入开票总额，不再计入待收余额。'
           : '')),
       baseCard(report),
       report.currencies.length > 1 ? currencyChips(report) : null,
@@ -200,24 +200,23 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
       el('span.rep-client-main', {}, el('span.rep-client-name', {}, label)),
       el('span.rep-client-amount', {}, fmtMoney(value, b.currency)));
     const missing = [
-      b.missingInvoiced && `${b.missingInvoiced} invoice${b.missingInvoiced === 1 ? '' : 's'}`,
-      b.missingCollected && `${b.missingCollected} payment${b.missingCollected === 1 ? '' : 's'}`,
-      b.missingOpen && `${b.missingOpen} open balance${b.missingOpen === 1 ? '' : 's'}`,
-    ].filter(Boolean).join(', ');
+      b.missingInvoiced && `${b.missingInvoiced} 张开票`,
+      b.missingCollected && `${b.missingCollected} 笔收款`,
+      b.missingOpen && `${b.missingOpen} 笔待收`,
+    ].filter(Boolean).join('、');
     return el('section.card.list-card', {},
       el('div.card-head', {},
-        el('h2.card-title', {}, `All currencies in ${b.currency}`),
-        el('span.side-note', {}, 'Converted per document')),
+        el('h2.card-title', {}, `全币种折合（${b.currency}）`),
+        el('span.side-note', {}, '按各单据汇率折算')),
       el('div.rep-rows', {},
-        row('Invoiced', b.invoiced),
-        row('Collected', b.collected),
-        row('Tax collected', b.taxCollected),
-        row('Still open', b.open)),
+        row('开票总额', b.invoiced),
+        row('实收总额', b.collected),
+        row('已收税额', b.taxCollected),
+        row('待收余额', b.open)),
       el('p.rep-note.age-note', {},
-        'Converted at the exchange rate stored on each document, which you enter when you bill in '
-        + 'another currency — nothing is fetched from the internet.',
+        '按每张单据开具外币账单时录入的汇率进行折算，系统不会自动从互联网抓取汇率。',
         missing
-          ? el('strong', {}, ` ${missing} carry no rate and are left out of these four figures.`)
+          ? el('strong', {}, ` 另有 ${missing} 未设置汇率，未计入以上四项汇总。`)
           : null));
   }
 
@@ -234,13 +233,13 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
     // The totals row belongs to no one client, so it carries no name of its
     // own: its cells have to borrow the heading the row shows, or every link
     // on the bottom line announces itself as “… undefined”.
-    const ALL = 'All clients';
+    const ALL = '全部客户';
     const cell = (row, key, isTotal) => {
       const value = row[key];
       const label = AGING_BUCKETS.find((b) => b.key === key).label;
       if (Math.abs(value) <= 0.005) {
         return el('td.age-cell.age-zero', {}, el('span', {}, '—'),
-          el('span.sr-only', {}, `${label}: nothing`));
+          el('span.sr-only', {}, `${label}：无`));
       }
       const text = fmtMoney(value, currency);
       // Every figure is a way into the invoices it stands for, with the
@@ -270,22 +269,21 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
 
     return el('section.card.list-card', {},
       el('div.card-head', {},
-        el('h2.card-title', {}, `Outstanding by age · ${currency}`),
-        el('span.side-note', {}, `As of ${fmtDate(aged.asOf)}`)),
+        el('h2.card-title', {}, `应收账款账龄分析 · ${currency}`),
+        el('span.side-note', {}, `截至 ${fmtDate(aged.asOf)}`)),
       // Keyboard-scrollable in its own right: at 320px (or 400% zoom) the
       // last columns are out of view, and nothing inside is focusable.
-      el('div.age-scroll', { tabindex: '0', role: 'region', 'aria-label': `Outstanding by age, ${currency}` },
+      el('div.age-scroll', { tabindex: '0', role: 'region', 'aria-label': `应收账款账龄分析，${currency}` },
         el('table.age-table', {},
           el('thead', {}, el('tr', {},
-            el('th', { scope: 'col' }, 'Client'),
+            el('th', { scope: 'col' }, '客户'),
             ...AGING_BUCKETS.map((b) => el('th.age-cell', { scope: 'col' }, b.label)),
-            el('th.age-cell', { scope: 'col' }, 'Total'))),
+            el('th.age-cell', { scope: 'col' }, '合计'))),
           el('tbody', {},
             rows.map((r) => bodyRow(r, false)),
             rows.length > 1 ? bodyRow(totals, true) : null))),
       el('p.rep-note.age-note', {},
-        'Counted from each invoice’s due date — each installment’s own, on a payment plan — on what '
-        + 'is still unpaid. Drafts, void, written-off, and settled invoices are not here.'));
+        '按每张发票的付款截止日（分期付款计划则按各期自身到期日）统计未结余额。草稿、已作废、已核销及已结清的发票不计入此表。'));
   }
 
   /**
@@ -298,8 +296,8 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
     if (rows.length < 2) return null;
     return el('section.card.list-card', {},
       el('div.card-head', {},
-        el('h2.card-title', {}, `Tax collected by rate · ${currency}`),
-        el('span.side-note', {}, 'Prorated by what was paid')),
+        el('h2.card-title', {}, `按税率统计已收税额 · ${currency}`),
+        el('span.side-note', {}, '按实收比例分摊')),
       el('div.rep-rows', {}, rows.map(([label, v]) => el('div.rep-client', {},
         el('span.rep-client-main', {}, el('span.rep-client-name', {}, label)),
         el('span.rep-client-amount', {}, fmtMoney(v, currency))))));
@@ -317,7 +315,7 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
   }
 
   function currencyChips(report) {
-    const row = el('div.chip-row', { role: 'group', 'aria-label': 'Currency' });
+    const row = el('div.chip-row', { role: 'group', 'aria-label': '币种' });
     for (const code of report.currencies) {
       row.append(el('button.chip', {
         type: 'button',
@@ -341,10 +339,10 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
 
     return el('section.card.list-card', {},
       el('div.card-head', {},
-        el('h2.card-title', {}, `Month by month · ${currency}`),
+        el('h2.card-title', {}, `月度趋势 · ${currency}`),
         el('div.rep-legend', {},
-          el('span.rep-key', {}, el('span.rep-swatch.s1'), 'Invoiced'),
-          el('span.rep-key', {}, el('span.rep-swatch.s2'), 'Collected'))),
+          el('span.rep-key', {}, el('span.rep-swatch.s1'), '开票'),
+          el('span.rep-key', {}, el('span.rep-swatch.s2'), '实收'))),
       el('div.rep-rows', {}, rows.map((r) => el('div.rep-row', {},
         el('span.rep-month', {}, r.label),
         el('span.rep-bars', {},
@@ -354,10 +352,10 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
         // the bar beside it — nothing a screen reader or a finger can reach.
         // The words go in the cell, the way the aging table's empty cells say
         // "nothing" out loud.
-        el('span.rep-val', { title: `Invoiced in ${r.label}` },
-          el('span.sr-only', {}, 'Invoiced '), fmtMoney(r.invoiced, currency)),
-        el('span.rep-val.rep-val-2', { title: `Collected in ${r.label}` },
-          el('span.sr-only', {}, 'Collected '), fmtMoney(r.collected, currency))))));
+        el('span.rep-val', { title: `${r.label} 开票` },
+          el('span.sr-only', {}, '开票 '), fmtMoney(r.invoiced, currency)),
+        el('span.rep-val.rep-val-2', { title: `${r.label} 实收` },
+          el('span.sr-only', {}, '实收 '), fmtMoney(r.collected, currency))))));
   }
 
   function clientsCard(report) {
@@ -366,14 +364,14 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
     const peak = Math.max(...rows.map((r) => Math.abs(r.collected)), 0);
     return el('section.card.list-card', {},
       el('div.card-head', {},
-        el('h2.card-title', {}, `By client · ${currency}`),
-        el('span.side-note', {}, 'Ranked by what they paid')),
+        el('h2.card-title', {}, `按客户统计 · ${currency}`),
+        el('span.side-note', {}, '按实收金额排序')),
       el('div.rep-rows', {}, rows.map((r) => el('div.rep-client', {},
         el('span.rep-client-main', {},
           el('span.rep-client-name', {}, r.name),
           el('span.rep-client-sub', {},
-            `${fmtMoney(r.invoiced, currency)} invoiced`,
-            Math.abs(r.open) > 0.005 ? ` · ${fmtMoney(r.open, currency)} open` : ''),
+            `开票 ${fmtMoney(r.invoiced, currency)}`,
+            Math.abs(r.open) > 0.005 ? ` · 待收 ${fmtMoney(r.open, currency)}` : ''),
           el('span.rep-client-track', {},
             el('span.rep-bar.s2', {
               style: { width: peak > 0 ? `${Math.max(Math.abs(r.collected) / peak * 100, r.collected ? 1.5 : 0)}%` : '0%' },
@@ -387,7 +385,7 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
       const docs = store.docs();
       const report = reportFor(docs, store.clients, period, { baseCurrency: baseCurrency() });
       if (!report.currencies.length) {
-        toast('Nothing to export in this period', { icon: 'alert' });
+        toast('该周期内暂无可导出的数据', { icon: 'alert' });
         return;
       }
       const aged = aging(docs, store.clients, {
@@ -396,15 +394,15 @@ export function reportsView({ params = {}, replaceParams = () => {} } = {}) {
       });
       download(`invoicing-report-${periodLabel(period).replace(/\s+/g, '-')}.csv`,
         reportCsv(report, aged), 'text/csv');
-      toast('Report exported', { icon: 'download' });
+      toast('报表已导出', { icon: 'download' });
     },
-  }, ' Export CSV');
+  }, ' 导出 CSV');
 
   root.append(
     el('div.page-head', {},
       el('div', {},
-        el('h1.page-title', {}, 'Reports'),
-        el('p.page-sub', {}, 'Income, tax collected, and where it came from')),
+        el('h1.page-title', {}, '统计报表'),
+        el('p.page-sub', {}, '营收总额、已收税额与客户贡献分析')),
       el('div.page-actions', {}, exportBtn)),
     controls,
     bodyWrap);

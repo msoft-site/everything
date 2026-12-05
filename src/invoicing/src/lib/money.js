@@ -31,9 +31,9 @@ export function fmtMoney(amount, currency = 'CNY') {
   let fmt = fmtCache.get(currency);
   if (!fmt) {
     try {
-      fmt = new Intl.NumberFormat(undefined, { style: 'currency', currency });
+      fmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency });
     } catch {
-      fmt = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      fmt = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
     fmtCache.set(currency, fmt);
   }
@@ -65,8 +65,8 @@ export const UNIT_FORMS = [
 
 /** What the editor offers in its unit picker; anything else can be typed. */
 export const UNIT_SUGGESTIONS = [
-  'hours', 'days', 'weeks', 'months', 'each', 'items', 'words', 'pages',
-  'sessions', 'licences', 'users', 'km', 'kg',
+  '小时', '天', '周', '月', '次', '项', '件', '千字', '页',
+  '场', '套', '人', '公里', '公斤',
 ];
 
 /**

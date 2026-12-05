@@ -22,11 +22,11 @@ import { savePdf } from '../ui/pdf-action.js';
 import { openClientForm } from './clients.js';
 
 const FILTERS = [
-  { value: 'all', label: 'All' },
-  { value: 'open', label: 'Open' },
-  { value: 'paid', label: 'Paid' },
-  { value: 'draft', label: 'Drafts' },
-  { value: 'quote', label: 'Estimates' },
+  { value: 'all', label: '全部' },
+  { value: 'open', label: '待收款' },
+  { value: 'paid', label: '已结清' },
+  { value: 'draft', label: '草稿' },
+  { value: 'quote', label: '报价单' },
 ];
 
 export function clientView({ navigate, params, replaceParams = () => {} }) {
@@ -45,11 +45,11 @@ export function clientView({ navigate, params, replaceParams = () => {} }) {
   // the trimmed, lowercased query.
   const searchInput = el('input.input.search-input', {
     type: 'search',
-    placeholder: 'Search their documents…',
-    'aria-label': 'Search this client’s documents',
+    placeholder: '搜索该客户的单据…',
+    'aria-label': '搜索该客户的单据',
     oninput: (e) => search(e.target.value.trim().toLowerCase()),
   });
-  const chipRow = el('div.chip-row', { role: 'group', 'aria-label': 'Filter documents' });
+  const chipRow = el('div.chip-row', { role: 'group', 'aria-label': '筛选单据' });
 
   function renderChips() {
     clear(chipRow);
@@ -84,10 +84,10 @@ export function clientView({ navigate, params, replaceParams = () => {} }) {
       append(root, [
         el('div.page-head', {}, el('div', {},
           el('div.back-row', {},
-            el('a.back-link', { href: '#/clients', html: icon('back', 16, 1.8) }, ' Clients')),
-          el('h1.page-title', {}, 'Client not found'))),
-        emptyState('clients', 'This client no longer exists',
-          'They may have been deleted. Their documents are still in your records.'),
+            el('a.back-link', { href: '#/clients', html: icon('back', 16, 1.8) }, ' 客户列表')),
+          el('h1.page-title', {}, '未找到该客户'))),
+        emptyState('clients', '该客户已不存在',
+          '该客户可能已被删除，但其关联的历史单据仍保留在您的记录中。'),
       ]);
       // Deleting a client repaints this page into the stub above before the
       // navigation lands, and the row of actions that held focus went with
@@ -107,7 +107,7 @@ export function clientView({ navigate, params, replaceParams = () => {} }) {
       d.kind === 'invoice' && d.status !== 'draft' && d.status !== 'void').length;
     const zero = { zero: fmtMoney(0, store.settings.currency) };
     // Same fallback the paper uses: a restored client may have no name.
-    const title = client.company || client.name || 'Client';
+    const title = client.company || client.name || '未命名客户';
 
     /* ----- Header ----- */
     // Statement, print, and PDF all work from the copy saved on this device;
@@ -118,33 +118,33 @@ export function clientView({ navigate, params, replaceParams = () => {} }) {
       el('button.btn', {
         html: icon('receipt', 15, 1.6),
         onclick: () => openStatement(client, openInvoices, today),
-      }, ' Statement'),
+      }, ' 对账单'),
     ] : [
       el('button.btn.btn-primary', {
         html: icon('plus', 16, 1.8),
         onclick: () => navigate(`#/new/invoice?client=${client.id}`),
-      }, ' New invoice'),
+      }, ' 新建发票'),
       el('button.btn', {
         html: icon('quote', 15, 1.6),
         onclick: () => navigate(`#/new/quote?client=${client.id}`),
-      }, ' New estimate'),
+      }, ' 新建报价单'),
       el('button.btn', {
         html: icon('receipt', 15, 1.6),
         onclick: () => openStatement(client, openInvoices, today),
-      }, ' Statement'),
+      }, ' 对账单'),
       el('button.btn', {
         html: icon('pencil', 15, 1.6),
         onclick: () => openClientForm(client),
-      }, ' Edit'),
+      }, ' 编辑'),
       el('button.btn.btn-danger', {
         html: icon('trash', 15, 1.6),
         onclick: async () => {
           const ok = await confirmDialog({
-            title: `Delete ${title}?`,
+            title: `删除 ${title}？`,
             message: (docs.length
-              ? `Their ${docs.length} document${docs.length === 1 ? ' stays' : 's stay'} in your records without a client attached. `
+              ? `该客户名下的 ${docs.length} 份单据将继续保留（变为未关联客户）。`
               : '')
-              + `They move to the trash, recoverable for ${TRASH_DAYS} days — restoring re-attaches every document.`,
+              + `客户将被移入回收站，可在 ${TRASH_DAYS} 天内恢复；恢复后将自动重新关联所有单据。`,
           });
           if (!ok) return;
           try {
@@ -155,27 +155,27 @@ export function clientView({ navigate, params, replaceParams = () => {} }) {
             const done = store.deleteClient(client.id);
             if (root.isConnected) navigate('#/clients');
             await done;
-            toast(`${title} moved to the trash`, {
+            toast(`已将 ${title} 移入回收站`, {
               icon: 'trash',
               action: {
-                label: 'Undo',
+                label: '撤销',
                 onClick: async () => {
                   try {
                     await store.restoreClient(client.id);
-                    toast(`${title} restored`, { icon: 'undo' });
+                    toast(`已恢复 ${title}`, { icon: 'undo' });
                   } catch (err) {
                     console.error(err);
-                    toast('Could not restore. Check your connection', { icon: 'wifiOff' });
+                    toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
                   }
                 },
               },
             });
           } catch (err) {
             console.error(err);
-            toast('Could not delete. Check your connection', { icon: 'wifiOff' });
+            toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
           }
         },
-      }, ' Delete'),
+      }, ' 删除'),
     ];
 
     const contact = [
@@ -186,7 +186,7 @@ export function clientView({ navigate, params, replaceParams = () => {} }) {
       client.email && el('a.client-meta-row', { href: mailtoUrl({ to: client.email }), html: icon('mail', 14, 1.6) }, el('span', {}, client.email)),
       client.phone && el('a.client-meta-row', { href: `tel:${client.phone.replace(/[^\d+]/g, '')}`, html: icon('phone', 14, 1.6) }, el('span', {}, client.phone)),
       client.address && el('span.client-meta-row.multiline', { html: icon('building', 14, 1.6) }, el('span', {}, client.address)),
-      client.taxId && el('span.client-meta-row', { html: icon('receipt', 14, 1.6) }, el('span', {}, `Tax ID: ${client.taxId}`)),
+      client.taxId && el('span.client-meta-row', { html: icon('receipt', 14, 1.6) }, el('span', {}, `纳税人识别号：${client.taxId}`)),
     ].filter(Boolean);
 
     /* ----- Document list ----- */
@@ -201,19 +201,19 @@ export function clientView({ navigate, params, replaceParams = () => {} }) {
         return hay.includes(query);
       });
       if (!docs.length) {
-        listWrap.append(emptyState('invoice', 'Nothing billed yet',
-          `Invoices and estimates for ${title} will appear here.`,
+        listWrap.append(emptyState('invoice', '暂无往来单据',
+          `为 ${title} 创建的发票和报价单将显示在此处。`,
           store.readOnly ? null : el('div.empty-actions', {},
             el('button.btn.btn-primary', {
               onclick: () => navigate(`#/new/invoice?client=${client.id}`),
-            }, 'New invoice'),
+            }, '新建发票'),
             el('button.btn', {
               onclick: () => navigate(`#/new/quote?client=${client.id}`),
-            }, 'New estimate'))));
+            }, '新建报价单'))));
         return;
       }
       if (!shown.length) {
-        listWrap.append(emptyState('search', 'No matches', 'Try a different search or filter.'));
+        listWrap.append(emptyState('search', '未找到匹配单据', '请尝试更换搜索关键词或筛选条件。'));
         return;
       }
       listWrap.append(el('div.doc-list.card-list', {},
@@ -227,7 +227,7 @@ export function clientView({ navigate, params, replaceParams = () => {} }) {
       el('div.page-head', {},
         el('div', {},
           el('div.back-row', {},
-            el('a.back-link', { href: '#/clients', html: icon('back', 16, 1.8) }, ' Clients')),
+            el('a.back-link', { href: '#/clients', html: icon('back', 16, 1.8) }, ' 客户列表')),
           el('div.client-head', {},
             el('span.user-avatar.big', { 'aria-hidden': 'true' }, title.charAt(0).toUpperCase()),
             el('div', {},
@@ -243,11 +243,11 @@ export function clientView({ navigate, params, replaceParams = () => {} }) {
       el('div.detail-actions', {}, actions),
       contact.length ? el('div.client-contact', {}, contact) : null,
       el('div.stat-grid.stat-grid-3', {},
-        statTile('Billed', moneyLines(totals.billed, zero),
-          `${invoiceCount} invoice${invoiceCount === 1 ? '' : 's'}`),
-        statTile('Collected', moneyLines(totals.collected, zero), 'Payments received'),
-        statTile('Open', moneyLines(totals.open, zero),
-          openInvoices.length ? `${openInvoices.length} invoice${openInvoices.length === 1 ? '' : 's'} awaiting payment` : 'Nothing outstanding')),
+        statTile('累计开票', moneyLines(totals.billed, zero),
+          `共 ${invoiceCount} 张发票`),
+        statTile('累计实收', moneyLines(totals.collected, zero), '已收到付款'),
+        statTile('待收余额', moneyLines(totals.open, zero),
+          openInvoices.length ? `${openInvoices.length} 张发票待付款` : '暂无待收款项')),
       el('div.toolbar', {}, el('div.search-wrap', { html: icon('search', 17, 1.6) }, searchInput)),
       chipRow,
       listWrap,
@@ -290,11 +290,11 @@ export function openStatement(client, openInvoices, today) {
     html: statementHTML(client, openInvoices, store.settings, { today }),
   });
   const summary = openInvoices.length
-    ? `${openInvoices.length} open invoice${openInvoices.length === 1 ? '' : 's'}`
-    : 'Nothing outstanding';
+    ? `${openInvoices.length} 张未结发票`
+    : '无待结款项';
 
   const modal = openModal({
-    title: `Statement · ${client.company || client.name || 'Client'}`,
+    title: `对账单 · ${client.company || client.name || '客户'}`,
     wide: true,
     content: el('div', {},
       paper,
@@ -308,27 +308,27 @@ export function openStatement(client, openInvoices, today) {
             window.print();
             setTimeout(done, 1000);
           },
-        }, ' Print'),
+        }, ' 打印'),
         el('button.btn', {
           html: icon('download', 15, 1.6),
           onclick: () => savePdf((mods) => mods.statementSpec(client, openInvoices, store.settings, { today })),
-        }, ' Download PDF'),
+        }, ' 下载 PDF'),
         client.email ? el('a.btn', {
-          href: mailtoUrl({ to: client.email, subject: `Statement of account · ${summary}` }),
+          href: mailtoUrl({ to: client.email, subject: `客户对账单 · ${summary}` }),
           target: '_blank', rel: 'noopener',
           html: icon('mail', 15, 1.6),
-        }, ' Email client') : null,
+        }, ' 发送邮件') : null,
         el('button.btn.btn-ghost', {
           html: icon('copy', 15, 1.6),
-          onclick: () => copyText(statementText(client, openInvoices, today), 'Statement copied as text'),
-        }, ' Copy as text'))),
+          onclick: () => copyText(statementText(client, openInvoices, today), '已复制对账单文本'),
+        }, ' 复制文本'))),
   });
   return modal;
 }
 
 /** The same statement as plain text, for pasting into a message. */
 export function statementText(client, openInvoices, today) {
-  const lines = [`Statement of account · ${client.company || client.name || 'Client'}`, `As of ${fmtDate(today)}`, ''];
+  const lines = [`对账单 · ${client.company || client.name || '客户'}`, `截至 ${fmtDate(today)}`, ''];
   const due = {};
   const overdue = {};
   const add = (map, currency, amount) => {
@@ -350,16 +350,16 @@ export function statementText(client, openInvoices, today) {
     // whose date has passed, not the whole balance — is added up below.
     const late = overdueAmount(doc, today);
     if (late > 0.005) add(overdue, doc.currency, late);
-    lines.push(`${doc.number} · issued ${fmtDate(doc.issueDate)} · due ${on ? fmtDate(on) : 'on receipt'}`
-      + `${on && on < today ? ' · overdue' : ''} · ${fmtMoney(t.balance, doc.currency)} outstanding`);
+    lines.push(`${doc.number} · 开票 ${fmtDate(doc.issueDate)} · 到期 ${on ? fmtDate(on) : '见票即付'}`
+      + `${on && on < today ? ' · 已逾期' : ''} · 待付 ${fmtMoney(t.balance, doc.currency)}`);
   }
-  if (!openInvoices.length) lines.push('Nothing outstanding. Every invoice is settled.');
+  if (!openInvoices.length) lines.push('无待结款项，所有发票均已结清。');
   lines.push('');
   for (const [currency, amount] of Object.entries(due)) {
-    lines.push(`Total due: ${fmtMoney(amount, currency)}`);
+    lines.push(`总应付金额：${fmtMoney(amount, currency)}`);
   }
   for (const [currency, amount] of Object.entries(overdue)) {
-    lines.push(`Of which overdue: ${fmtMoney(amount, currency)}`);
+    lines.push(`其中已逾期：${fmtMoney(amount, currency)}`);
   }
   return lines.join('\n');
 }

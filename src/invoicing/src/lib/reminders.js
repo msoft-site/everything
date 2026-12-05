@@ -10,9 +10,9 @@ import { dueDateFor } from './doc.js';
 
 /** The three escalation stages, keyed by their template. */
 export const REMINDER_STAGES = {
-  reminderUpcoming: { label: 'Before due', tone: 'info' },
-  reminderDue: { label: 'Just overdue', tone: 'warn' },
-  reminderLate: { label: '30+ days late', tone: 'bad' },
+  reminderUpcoming: { label: '到期前提醒', tone: 'info' },
+  reminderDue: { label: '刚逾期', tone: 'warn' },
+  reminderLate: { label: '逾期 30 天以上', tone: 'bad' },
 };
 
 /**
@@ -37,7 +37,7 @@ export function reminderStage(doc, today) {
 /** "1 day" / "12 days" — reminders read as prose, not as arithmetic. */
 export function dayCount(n) {
   const days = Math.max(0, Math.round(Number(n) || 0));
-  return `${days} ${days === 1 ? 'day' : 'days'}`;
+  return `${days} 天`;
 }
 
 /** Placeholder values a reminder adds on top of the document's own. */
@@ -60,7 +60,7 @@ export function lastReminder(doc) {
   return list.reduce((a, b) => ((b.date || '') >= (a.date || '') ? b : a));
 }
 
-const whenAgo = (days) => (days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`);
+const whenAgo = (days) => (days <= 0 ? '今天' : days === 1 ? '昨天' : `${days} 天前`);
 
 /**
  * The answer to "did I already chase this?", short enough for a list row.
@@ -69,9 +69,9 @@ const whenAgo = (days) => (days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${d
 export function reminderNote(doc, today) {
   const list = reminders(doc);
   const last = lastReminder(doc);
-  if (!last) return 'Not reminded yet';
+  if (!last) return '尚未催款';
   const when = whenAgo(daysBetween(last.date, today));
   return list.length > 1
-    ? `Reminded ${list.length}×, last ${when}`
-    : `Reminded ${when}`;
+    ? `已催款 ${list.length} 次，最近一次：${when}`
+    : `已催款（${when}）`;
 }

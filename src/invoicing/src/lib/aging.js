@@ -27,11 +27,11 @@ import { csvEscape } from './acct-csv.js';
  * due that still lands here; the final bucket takes everything beyond.
  */
 export const AGING_BUCKETS = [
-  { key: 'current', label: 'Not yet due', trKey: 'agingCurrent', max: 0 },
-  { key: 'd30', label: '1–30 days', trKey: 'aging30', max: 30 },
-  { key: 'd60', label: '31–60 days', trKey: 'aging60', max: 60 },
-  { key: 'd90', label: '61–90 days', trKey: 'aging90', max: 90 },
-  { key: 'over90', label: 'Over 90 days', trKey: 'agingOver90', max: Infinity },
+  { key: 'current', label: '未到期', trKey: 'agingCurrent', max: 0 },
+  { key: 'd30', label: '1–30 天', trKey: 'aging30', max: 30 },
+  { key: 'd60', label: '31–60 天', trKey: 'aging60', max: 60 },
+  { key: 'd90', label: '61–90 天', trKey: 'aging90', max: 90 },
+  { key: 'over90', label: '90 天以上', trKey: 'agingOver90', max: Infinity },
 ];
 
 export const AGING_KEYS = AGING_BUCKETS.map((b) => b.key);
@@ -163,7 +163,7 @@ export function aging(docs, clients = [], { asOf = null, issuedThrough = null } 
     let client = byClient.get(key);
     if (!client) {
       byClient.set(key, client = {
-        id: cid, currency, name: clientName.get(cid) || 'No client', ...emptyRow(),
+        id: cid, currency, name: clientName.get(cid) || '未关联客户', ...emptyRow(),
       });
     }
     for (const { bucket, amount } of parts) {
@@ -205,14 +205,14 @@ export function agingCsvRows(report) {
   const line = (...cells) => rows.push(cells.map(csvEscape).join(','));
   const money = (n) => (Number(n) || 0).toFixed(2);
   if (!report.currencies.length) return rows;
-  line(`Outstanding by age (as of ${report.asOf})`, 'Currency',
-    ...AGING_BUCKETS.map((b) => b.label), 'Total');
+  line(`账龄分析 (截至 ${report.asOf})`, '币种',
+    ...AGING_BUCKETS.map((b) => b.label), '合计');
   for (const currency of report.currencies) {
     for (const row of report.clients[currency] || []) {
       line(row.name, currency, ...AGING_KEYS.map((k) => money(row[k])), money(row.total));
     }
     const t = report.totals[currency];
-    line('All clients', currency, ...AGING_KEYS.map((k) => money(t[k])), money(t.total));
+    line('全部客户', currency, ...AGING_KEYS.map((k) => money(t[k])), money(t.total));
   }
   return rows;
 }

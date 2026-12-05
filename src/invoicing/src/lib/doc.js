@@ -26,7 +26,7 @@ export function settingsTaxes(settings) {
       .filter((t) => t.rate > 0);
   }
   const rate = Number(settings?.taxRate) || 0;
-  return rate > 0 ? [{ label: settings?.taxLabel || 'Tax', rate }] : [];
+  return rate > 0 ? [{ label: settings?.taxLabel || '税费', rate }] : [];
 }
 
 /**
@@ -40,14 +40,14 @@ export function defaultTaxes(settings, client = null) {
   if (override !== '' && override !== null && override !== undefined
     && Number.isFinite(Number(override))) {
     const rate = Math.min(100, Math.max(0, Number(override)));
-    return rate > 0 ? [{ label: settings?.taxLabel || 'Tax', rate }] : [];
+    return rate > 0 ? [{ label: settings?.taxLabel || '税费', rate }] : [];
   }
   return settingsTaxes(settings);
 }
 
 export const KIND = {
-  invoice: { label: 'Invoice', plural: 'Invoices' },
-  quote: { label: 'Estimate', plural: 'Estimates' },
+  invoice: { label: '发票', plural: '发票' },
+  quote: { label: '报价单', plural: '报价单' },
 };
 
 /**
@@ -120,19 +120,19 @@ export function docStatus(doc, today = null) {
  * alone.
  */
 export const STATUS_META = {
-  draft: { label: 'Draft', tone: 'neutral' },
-  sent: { label: 'Sent', tone: 'info' },
-  partial: { label: 'Partly paid', tone: 'warn' },
-  paid: { label: 'Paid', tone: 'ok' },
-  overdue: { label: 'Overdue', tone: 'bad' },
-  void: { label: 'Void', tone: 'neutral' },
+  draft: { label: '草稿', tone: 'neutral' },
+  sent: { label: '已发送', tone: 'info' },
+  partial: { label: '部分收款', tone: 'warn' },
+  paid: { label: '已结清', tone: 'ok' },
+  overdue: { label: '已逾期', tone: 'bad' },
+  void: { label: '已作废', tone: 'neutral' },
   // Neutral, not bad: a write-off is a decision that has been taken, not a
   // problem still waiting on the user.
-  writtenOff: { label: 'Written off', tone: 'neutral' },
-  accepted: { label: 'Accepted', tone: 'ok' },
-  declined: { label: 'Declined', tone: 'bad' },
-  expired: { label: 'Expired', tone: 'warn' },
-  invoiced: { label: 'Invoiced', tone: 'ok' },
+  writtenOff: { label: '已核销', tone: 'neutral' },
+  accepted: { label: '已接受', tone: 'ok' },
+  declined: { label: '已拒绝', tone: 'bad' },
+  expired: { label: '已过期', tone: 'warn' },
+  invoiced: { label: '已转发票', tone: 'ok' },
 };
 
 /**

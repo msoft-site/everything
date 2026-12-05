@@ -12,22 +12,22 @@ import { isOpenInvoice } from '../lib/doc.js';
 
 const FILTERS = {
   invoice: [
-    { value: 'all', label: 'All' },
-    { value: 'draft', label: 'Draft' },
-    { value: 'sent', label: 'Open' },
-    { value: 'overdue', label: 'Overdue' },
-    { value: 'paid', label: 'Paid' },
-    { value: 'writtenOff', label: 'Written off' },
-    { value: 'void', label: 'Void' },
+    { value: 'all', label: '全部' },
+    { value: 'draft', label: '草稿' },
+    { value: 'sent', label: '待收款' },
+    { value: 'overdue', label: '已逾期' },
+    { value: 'paid', label: '已结清' },
+    { value: 'writtenOff', label: '已核销' },
+    { value: 'void', label: '已作废' },
   ],
   quote: [
-    { value: 'all', label: 'All' },
-    { value: 'draft', label: 'Draft' },
-    { value: 'sent', label: 'Awaiting' },
-    { value: 'accepted', label: 'Accepted' },
-    { value: 'invoiced', label: 'Invoiced' },
-    { value: 'declined', label: 'Declined' },
-    { value: 'expired', label: 'Expired' },
+    { value: 'all', label: '全部' },
+    { value: 'draft', label: '草稿' },
+    { value: 'sent', label: '待确认' },
+    { value: 'accepted', label: '已接受' },
+    { value: 'invoiced', label: '已转发票' },
+    { value: 'declined', label: '已拒绝' },
+    { value: 'expired', label: '已过期' },
   ],
 };
 
@@ -62,19 +62,19 @@ function documentsView(kind, { navigate, params, replaceParams = () => {} }) {
   // end shows up in a list opened from a cell that left it out.
   let ageThrough = age && /^\d{4}-\d{2}-\d{2}$/.test(String(params.through || '')) ? params.through : null;
   const isInvoice = kind === 'invoice';
-  const title = isInvoice ? 'Invoices' : 'Estimates';
+  const title = isInvoice ? '发票' : '报价单';
 
   const listWrap = el('div');
 
   const search = debounceInput((value) => { query = value; renderList(); });
   const searchInput = el('input.input.search-input', {
     type: 'search',
-    placeholder: `Search ${title.toLowerCase()}, clients…`,
-    'aria-label': `Search ${title.toLowerCase()}`,
+    placeholder: `搜索${title}编号、客户或项目…`,
+    'aria-label': `搜索${title}`,
     oninput: (e) => search(e.target.value.trim().toLowerCase()),
   });
 
-  const chipRow = el('div.chip-row', { role: 'group', 'aria-label': 'Filter by status' });
+  const chipRow = el('div.chip-row', { role: 'group', 'aria-label': '按状态筛选' });
   const ageWrap = el('div');
 
   function renderChips() {
@@ -108,16 +108,16 @@ function documentsView(kind, { navigate, params, replaceParams = () => {} }) {
     // The slice may be the invoices with no client at all, which the pill has
     // to say out loud — otherwise it reads as the whole age band.
     const who = client
-      ? ` · ${client.company || client.name || 'Client'}`
-      : (ageClient === '' ? ' · No client' : '');
+      ? ` · ${client.company || client.name || '客户'}`
+      : (ageClient === '' ? ' · 未关联客户' : '');
     ageWrap.append(el('div.age-filter', {},
       el('span.age-filter-text', {},
-        el('strong', {}, bucket.key === 'current' ? 'Not yet due' : `${bucket.label} overdue`),
+        el('strong', {}, bucket.key === 'current' ? '未到期' : `已逾期 ${bucket.label}`),
         who,
         // Aged as of a day other than today: say which, or a band that reads
         // "1–30 days overdue" beside an invoice sixty days late looks wrong.
-        ageAsOf ? ` · as of ${fmtDate(ageAsOf)}` : '',
-        ageThrough && ageThrough !== ageAsOf ? ` · issued by ${fmtDate(ageThrough)}` : ''),
+        ageAsOf ? ` · 截至 ${fmtDate(ageAsOf)}` : '',
+        ageThrough && ageThrough !== ageAsOf ? ` · 开票截至 ${fmtDate(ageThrough)}` : ''),
       el('button.btn.btn-ghost.age-filter-clear', {
         type: 'button',
         html: icon('x', 15, 1.8),
@@ -131,7 +131,7 @@ function documentsView(kind, { navigate, params, replaceParams = () => {} }) {
           // narrowing would come from.
           searchInput.focus();
         },
-      }, ' Clear')));
+      }, ' 清除')));
   }
 
   /** The slice, in the address: what Back (and a reload) come back to. */
@@ -190,15 +190,15 @@ function documentsView(kind, { navigate, params, replaceParams = () => {} }) {
 
     if (!docs.length) {
       listWrap.append(emptyState(isInvoice ? 'invoice' : 'quote',
-        isInvoice ? 'No invoices yet' : 'No estimates yet',
+        isInvoice ? '暂无发票' : '暂无报价单',
         isInvoice
-          ? 'Invoices you create appear here with their payment status.'
-          : 'Estimates are quotes your client can accept before any invoice exists.',
+          ? '您创建的发票及其收款状态将显示在此处。'
+          : '在正式开票前，您可以先向客户发送报价单以供确认。',
         // Nothing to create from a device showing a saved copy, exactly as the
         // button above the list and the FAB already know.
         store.readOnly ? null
           : el('button.btn.btn-primary', { onclick: () => navigate(`#/new/${kind}`) },
-            isInvoice ? 'New invoice' : 'New estimate')));
+            isInvoice ? '新建发票' : '新建报价单')));
       restoreFocus();
       return;
     }
@@ -206,10 +206,10 @@ function documentsView(kind, { navigate, params, replaceParams = () => {} }) {
       // A search that matches nothing inside an age band is the search's
       // doing, not the band's: blaming the band told the user to clear the
       // very slice they had opened from Reports.
-      listWrap.append(emptyState('search', 'No matches',
+      listWrap.append(emptyState('search', '未找到匹配单据',
         age && !query
-          ? 'Nothing is outstanding in that age band any more. Clear the age filter to see the rest.'
-          : 'Try a different search or status filter.'));
+          ? '该账龄区间内已无未结款项。清除账龄筛选即可查看其他单据。'
+          : '请尝试更换搜索关键词或筛选状态。'));
       restoreFocus();
       return;
     }
@@ -236,7 +236,7 @@ function documentsView(kind, { navigate, params, replaceParams = () => {} }) {
     listWrap.append(el('div.doc-list.card-list', {},
       shown.map((d) => docRow(d)),
       el('div.list-foot', {},
-        el('span', {}, `${shown.length} ${shown.length === 1 ? 'document' : 'documents'}`),
+        el('span', {}, `共 ${shown.length} 份单据`),
         el('span', {}, moneyLines(totals, { zero: fmtMoney(0, store.settings.currency) })))));
     restoreFocus();
   }
@@ -245,7 +245,7 @@ function documentsView(kind, { navigate, params, replaceParams = () => {} }) {
     el('div.page-head', {},
       el('div', {},
         el('h1.page-title', {}, title),
-        el('p.page-sub', {}, isInvoice ? 'Everything you have billed' : 'Quotes waiting to become work')),
+        el('p.page-sub', {}, isInvoice ? '管理所有已开具的发票' : '管理待客户确认的报价单')),
       el('div.page-actions', {},
         // The next invoice is usually last month's with new numbers: seed
         // the editor from the most recent one, everything editable, nothing
@@ -258,17 +258,17 @@ function documentsView(kind, { navigate, params, replaceParams = () => {} }) {
             html: icon('copy', 15, 1.6),
             disabled: store.readOnly,
             title: store.readOnly
-              ? 'Reconnect to create documents'
-              : `Start a new invoice from ${last.number}`,
+              ? '请重新连接网络后再创建单据'
+              : `基于 ${last.number} 复制新建发票`,
             onclick: () => navigate(`#/new/invoice?from=${last.id}`),
-          }, ' New from last');
+          }, ' 沿用上次开票');
         })(),
         el('button.btn.btn-primary', {
           html: icon('plus', 16, 1.8),
           disabled: store.readOnly,
-          title: store.readOnly ? 'Reconnect to create documents' : null,
+          title: store.readOnly ? '请重新连接网络后再创建单据' : null,
           onclick: () => navigate(`#/new/${kind}`),
-        }, isInvoice ? ' New invoice' : ' New estimate'))),
+        }, isInvoice ? ' 新建发票' : ' 新建报价单'))),
     el('div.toolbar', {},
       el('div.search-wrap', { html: icon('search', 17, 1.6) }, searchInput),
     ),

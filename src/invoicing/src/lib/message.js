@@ -15,80 +15,80 @@ import { fmtDate } from './dates.js';
 export const TEMPLATE_KEYS = ['invoice', 'quote', 'reminderUpcoming', 'reminderDue', 'reminderLate'];
 
 export const TEMPLATE_LABELS = {
-  invoice: 'Invoice email',
-  quote: 'Estimate email',
-  reminderUpcoming: 'Reminder · before the due date',
-  reminderDue: 'Reminder · just overdue',
-  reminderLate: 'Reminder · 30+ days late',
+  invoice: '发票邮件',
+  quote: '报价单邮件',
+  reminderUpcoming: '催款提醒 · 到期前',
+  reminderDue: '催款提醒 · 刚逾期',
+  reminderLate: '催款提醒 · 逾期 30 天以上',
 };
 
 export const DEFAULT_TEMPLATES = {
   invoice: {
-    subject: 'Invoice {number} from {business}',
-    body: 'Hi {client},\n\n'
-      + 'Invoice {number} for {total} is ready, due {dueDate}.\n\n'
-      + 'View or download it here: {link}\n'
-      + 'Pay online: {payLink}\n\n'
-      + 'Thank you,\n{business}',
+    subject: '来自 {business} 的发票 {number}',
+    body: '您好 {client}，\n\n'
+      + '发票 {number}（总金额 {total}）已开具，付款截止日为 {dueDate}。\n\n'
+      + '在线查看或下载 PDF：{link}\n'
+      + '在线支付：{payLink}\n\n'
+      + '感谢您的支持！\n{business}',
   },
   quote: {
-    subject: 'Estimate {number} from {business}',
-    body: 'Hi {client},\n\n'
-      + 'Here is estimate {number} for {total}.\n\n'
-      + 'View it here: {link}\n'
-      + 'This estimate is valid until {validUntil}.\n\n'
-      + 'Let me know if you have any questions.\n\n'
+    subject: '来自 {business} 的报价单 {number}',
+    body: '您好 {client}，\n\n'
+      + '请查收报价单 {number}（总金额 {total}）。\n\n'
+      + '在线查看详情：{link}\n'
+      + '本报价单有效期至 {validUntil}。\n\n'
+      + '如有任何疑问，欢迎随时联系。\n\n'
       + '{business}',
   },
   // Reminders escalate in tone, not in volume: the balance, the date, and a
   // way to pay are what actually gets an invoice settled.
   reminderUpcoming: {
-    subject: 'Invoice {number} is due {dueDate}',
-    body: 'Hi {client},\n\n'
-      + 'A friendly reminder that invoice {number} for {balance} is due {dueDate}.\n\n'
-      + 'View or download it here: {link}\n'
-      + 'Pay online: {payLink}\n\n'
-      + 'Thank you,\n{business}',
+    subject: '付款提醒：发票 {number} 将于 {dueDate} 到期',
+    body: '您好 {client}，\n\n'
+      + '温馨提醒您，发票 {number}（待付余额 {balance}）将于 {dueDate} 到期。\n\n'
+      + '在线查看或下载 PDF：{link}\n'
+      + '在线支付：{payLink}\n\n'
+      + '感谢配合！\n{business}',
   },
   reminderDue: {
-    subject: 'Reminder: invoice {number} is overdue',
-    body: 'Hi {client},\n\n'
-      + 'Invoice {number} for {balance} was due {dueDate}, so it is now {days} overdue. '
-      + 'If it is already on its way, please ignore this note.\n\n'
-      + 'View or download it here: {link}\n'
-      + 'Pay online: {payLink}\n\n'
-      + 'Thank you,\n{business}',
+    subject: '逾期提醒：发票 {number} 已逾期',
+    body: '您好 {client}，\n\n'
+      + '发票 {number}（待付余额 {balance}）的付款截止日为 {dueDate}，目前已逾期 {days}。'
+      + '如您已完成付款，请忽略此提醒。\n\n'
+      + '在线查看或下载 PDF：{link}\n'
+      + '在线支付：{payLink}\n\n'
+      + '感谢配合！\n{business}',
   },
   reminderLate: {
-    subject: 'Second reminder: invoice {number} is {days} overdue',
-    body: 'Hi {client},\n\n'
-      + 'Invoice {number} for {balance} is now {days} overdue and still unpaid.\n\n'
-      + 'Could you let me know when it will be settled, or tell me if something is holding it up?\n\n'
-      + 'View or download it here: {link}\n'
-      + 'Pay online: {payLink}\n\n'
-      + 'Thank you,\n{business}',
+    subject: '再次提醒：发票 {number} 已逾期 {days}',
+    body: '您好 {client}，\n\n'
+      + '发票 {number}（待付余额 {balance}）目前已逾期 {days}，尚未收到款项。\n\n'
+      + '烦请告知预计付款时间，或是否有其他问题需要沟通？\n\n'
+      + '在线查看或下载 PDF：{link}\n'
+      + '在线支付：{payLink}\n\n'
+      + '感谢配合！\n{business}',
   },
 };
 
 /** Placeholders offered for a template, as the Settings legend lists them. */
 export function placeholdersFor(key) {
   const common = [
-    ['number', 'document number'],
-    ['client', 'client name'],
-    ['business', 'your business name'],
-    ['total', 'document total'],
-    ['link', 'link to the online copy'],
+    ['number', '单据编号'],
+    ['client', '客户名称'],
+    ['business', '您的企业名称'],
+    ['total', '单据总金额'],
+    ['link', '在线查看链接'],
   ];
-  if (key === 'quote') return [...common, ['validUntil', 'valid-until date'], ['issueDate', 'issue date']];
+  if (key === 'quote') return [...common, ['validUntil', '有效期至'], ['issueDate', '开票日期']];
   const invoiceKeys = [
     ...common,
-    ['balance', 'amount still due'],
-    ['dueDate', 'due date'],
-    ['payLink', 'pay-online link'],
-    ['issueDate', 'issue date'],
+    ['balance', '待付余额'],
+    ['dueDate', '付款截止日'],
+    ['payLink', '在线支付链接'],
+    ['issueDate', '开票日期'],
   ];
-  if (key === 'reminderUpcoming') return [...invoiceKeys, ['daysUntil', 'time left, e.g. “3 days”']];
-  if (key.startsWith('reminder')) return [...invoiceKeys, ['days', 'how late it is, e.g. “12 days”']];
+  if (key === 'reminderUpcoming') return [...invoiceKeys, ['daysUntil', '剩余天数，如“3 天”']];
+  if (key.startsWith('reminder')) return [...invoiceKeys, ['days', '逾期天数，如“12 天”']];
   return invoiceKeys;
 }
 
@@ -144,7 +144,7 @@ export function fillSubject(text, values = {}) {
 
 /** What a client is called in a greeting. */
 export function clientGreeting(client) {
-  return (client?.name || client?.company || '').trim() || 'there';
+  return (client?.name || client?.company || '').trim() || '客户';
 }
 
 /**

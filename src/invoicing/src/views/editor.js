@@ -51,13 +51,13 @@ export function editorView({ navigate, params }) {
           el('a.back-link', {
             href: goneRule ? '#/recurring' : '#/invoices',
             html: icon('back', 16, 1.8),
-          }, goneRule ? ' Recurring' : ' Invoices')),
-        el('h1.page-title', {}, goneRule ? 'Schedule not found' : 'Document not found'))),
+          }, goneRule ? ' 循环计划' : ' 发票')),
+        el('h1.page-title', {}, goneRule ? '未找到该计划' : '未找到该单据'))),
       emptyState(goneRule ? 'repeat' : 'invoice',
-        goneRule ? 'This schedule no longer exists' : 'This document no longer exists',
+        goneRule ? '该计划已不存在' : '该单据已不存在',
         goneRule
-          ? 'It may have been deleted. Invoices it already drafted stay in your records.'
-          : 'It may have been deleted. Nothing else in your records changed.')
+          ? '它可能已被删除，已生成的发票仍保留在记录中。'
+          : '它可能已被删除，您的其他记录不受影响。')
     );
     return root;
   }
@@ -68,11 +68,11 @@ export function editorView({ navigate, params }) {
     root.append(
       el('div.page-head', {}, el('div', {},
         el('div.back-row', {},
-          el('a.back-link', { href: '#/invoices', html: icon('back', 16, 1.8) }, ' Invoices')),
-        el('h1.page-title', {}, 'Offline'))),
-      emptyState('wifiOff', 'This device is showing a saved copy',
-        'Documents can be read, printed, and downloaded as PDFs while you are offline. '
-        + 'Creating and editing need a connection to your cloud.')
+          el('a.back-link', { href: '#/invoices', html: icon('back', 16, 1.8) }, ' 发票')),
+        el('h1.page-title', {}, '离线'))),
+      emptyState('wifiOff', '当前设备显示的是已保存的副本',
+        '离线时仍可查看、打印单据并下载 PDF。'
+        + '创建和编辑需要连接到您的云端。')
     );
     return root;
   }
@@ -117,7 +117,7 @@ export function editorView({ navigate, params }) {
     // 150, and the pin only fires on a change event an untouched field
     // never gets — the preview would compute 150% while Save stored 100.
     taxes: docTaxes(source).map((t) => ({
-      label: t.label || s.taxLabel || 'Tax',
+      label: t.label || s.taxLabel || '税费',
       rate: clamp(Number(t.rate) || 0, 0, 100),
     })),
     // The discount gets the same load-time pin, against the range its own
@@ -147,7 +147,7 @@ export function editorView({ navigate, params }) {
     // labels falling back, rates pinned to what Save would store.
     taxes: (copyFrom
       ? docTaxes(copyFrom).map((t) => ({
-        label: t.label || s.taxLabel || 'Tax',
+        label: t.label || s.taxLabel || '税费',
         rate: clamp(Number(t.rate) || 0, 0, 100),
       }))
       : defaultTaxes(s, isNew ? store.client(params.client) : null).map((t) => ({ ...t }))),
@@ -201,10 +201,10 @@ export function editorView({ navigate, params }) {
     : isRule ? '#/recurring'
     : kind === 'quote' ? '#/quotes' : '#/invoices';
 
-  const title = mode === 'edit-doc' ? `Edit ${source.number}`
-    : mode === 'edit-rule' ? 'Edit recurring invoice'
-    : mode === 'new-rule' ? 'New recurring invoice'
-    : isInvoice ? 'New invoice' : 'New estimate';
+  const title = mode === 'edit-doc' ? `编辑 ${source.number}`
+    : mode === 'edit-rule' ? '编辑循环发票'
+    : mode === 'new-rule' ? '新建循环发票'
+    : isInvoice ? '新建发票' : '新建报价单';
 
   // The number preview follows the issue date: with a {YYYY} prefix or a
   // yearly counter, backdating a document into another year changes the
@@ -214,14 +214,14 @@ export function editorView({ navigate, params }) {
   const renderNumberPreview = () => {
     if (!numberPreview) return;
     numberPreview.textContent = mode === 'new-rule'
-      ? 'Each generated invoice gets the next invoice number'
-      : `Will be numbered ${store.peekNumber(kind, draft.issueDate)}`;
+      ? '每张生成的发票将自动使用下一个发票编号'
+      : `编号将为 ${store.peekNumber(kind, draft.issueDate)}`;
   };
   renderNumberPreview();
 
   /* ----- Client picker ----- */
   const clientSelect = el('select.select', {
-    'aria-label': 'Client',
+    'aria-label': '客户',
     onchange: (e) => {
       draft.clientId = e.target.value;
       applyClientDefaults();
@@ -229,7 +229,7 @@ export function editorView({ navigate, params }) {
   });
   function renderClientOptions() {
     clear(clientSelect);
-    clientSelect.append(el('option', { value: '' }, 'No client selected'));
+    clientSelect.append(el('option', { value: '' }, '未选择客户'));
     // A client restored from a backup may carry no name at all — the
     // validator only requires an id. Sorting on a missing name threw here
     // and left the whole editor blank; the label falls back the same way
@@ -240,7 +240,7 @@ export function editorView({ navigate, params }) {
       const name = (c.name || '').trim();
       clientSelect.append(el('option', {
         value: c.id, selected: c.id === draft.clientId,
-      }, c.company ? (name ? `${c.company} (${name})` : c.company) : (name || 'Client')));
+      }, c.company ? (name ? `${c.company} (${name})` : c.company) : (name || '客户')));
     }
   }
   renderClientOptions();
@@ -286,7 +286,7 @@ export function editorView({ navigate, params }) {
     // as something else.
     const custom = Array.isArray(it.taxes) && it.taxes.length > 0 && !choices.some(matches);
     return selectWrap(el('select.select.item-tax', {
-      'aria-label': `Line ${i + 1} tax`,
+      'aria-label': `第 ${i + 1} 行税费`,
       onchange: (e) => {
         const v = e.target.value;
         if (v === '') delete it.taxes;
@@ -295,12 +295,12 @@ export function editorView({ navigate, params }) {
         update();
       },
     },
-      el('option', { value: '', selected: !Array.isArray(it.taxes) }, 'Document taxes'),
-      el('option', { value: 'none', selected: Array.isArray(it.taxes) && !it.taxes.length }, 'No tax'),
+      el('option', { value: '', selected: !Array.isArray(it.taxes) }, '沿用单据税费'),
+      el('option', { value: 'none', selected: Array.isArray(it.taxes) && !it.taxes.length }, '不含税'),
       choices.map((c, ci) => el('option', { value: String(ci), selected: matches(c) },
-        `${c.label || 'Tax'} (${c.rate}%) only`)),
+        `${c.label || '税费'} (${c.rate}%) 仅此项`)),
       custom ? el('option', { value: 'custom', selected: true, disabled: true },
-        it.taxes.map((t) => `${t.label || 'Tax'} (${t.rate}%)`).join(' + ')) : null));
+        it.taxes.map((t) => `${t.label || '税费'} (${t.rate}%)`).join(' + ')) : null));
   }
 
   function renderItems() {
@@ -329,28 +329,28 @@ export function editorView({ navigate, params }) {
       // survives re-renders, and Save drops the blanks.
       const detailsBox = () => el('textarea.textarea.item-details', {
         rows: 2, value: it.details || '',
-        placeholder: 'What the work was — prints under the description',
-        'aria-label': `Line ${i + 1} work description`,
+        placeholder: '工作内容说明——将打印在描述下方',
+        'aria-label': `第 ${i + 1} 行工作说明`,
         oninput: (e) => { it.details = e.target.value; },
       });
       const detailsNode = () => {
         if (it.details !== undefined && it.details !== null) return detailsBox();
         return el('button.item-details-toggle', {
           type: 'button',
-          'aria-label': `Add a work description to line ${i + 1}`,
+          'aria-label': `为第 ${i + 1} 行添加工作说明`,
           onclick: (e) => {
             it.details = '';
             const box = detailsBox();
             e.currentTarget.replaceWith(box);
             box.focus();
           },
-        }, '+ Work description');
+        }, '+ 工作说明');
       };
       itemsWrap.append(el('div.item-row', {},
         append(nameCell, [
           el('input.input.item-name', {
-            value: it.name, placeholder: 'Description',
-            'aria-label': `Line ${i + 1} description`,
+            value: it.name, placeholder: '描述',
+            'aria-label': `第 ${i + 1} 行描述`,
             list: 'item-suggestions',
             oninput: (e) => {
               it.name = e.target.value;
@@ -384,29 +384,29 @@ export function editorView({ navigate, params }) {
         // Narrow screens stack the row and cannot show .item-head, which
         // left two bare number boxes under the description. The inputs
         // carry their own aria-labels, so these are for the eye only.
-        el('span.item-col-label.item-qty-label', { 'aria-hidden': 'true' }, 'Qty / unit'),
-        el('span.item-col-label.item-rate-label', { 'aria-hidden': 'true' }, 'Rate'),
+        el('span.item-col-label.item-qty-label', { 'aria-hidden': 'true' }, '数量 / 单位'),
+        el('span.item-col-label.item-rate-label', { 'aria-hidden': 'true' }, '单价'),
         el('div.item-qty-cell', {},
           el('input.input.item-qty', {
             type: 'number', min: '0', step: 'any', value: it.qty,
-            'aria-label': `Line ${i + 1} quantity`, inputmode: 'decimal',
+            'aria-label': `第 ${i + 1} 行数量`, inputmode: 'decimal',
             oninput: (e) => { it.qty = e.target.value; update(); },
           }),
           el('input.input.item-unit', {
-            value: it.unit || '', placeholder: 'unit',
-            'aria-label': `Line ${i + 1} unit`,
+            value: it.unit || '', placeholder: '单位',
+            'aria-label': `第 ${i + 1} 行单位`,
             list: 'unit-suggestions', maxlength: '24',
             oninput: (e) => { it.unit = e.target.value; update(); },
           })),
         el('input.input.item-rate', {
           type: 'number', min: '0', step: 'any', value: it.rate, placeholder: '0.00',
-          'aria-label': `Line ${i + 1} rate`, inputmode: 'decimal',
+          'aria-label': `第 ${i + 1} 行单价`, inputmode: 'decimal',
           oninput: (e) => { it.rate = e.target.value; update(); },
         }),
         amount,
         el('button.icon-btn.item-remove', {
           type: 'button', html: icon('x', 17, 1.6),
-          'aria-label': `Remove line ${i + 1}`,
+          'aria-label': `删除第 ${i + 1} 行`,
           disabled: draft.items.length === 1,
           onclick: () => {
             draft.items.splice(i, 1);
@@ -436,13 +436,13 @@ export function editorView({ navigate, params }) {
     // Sign-blind, like the Paid row: a credit line taxed on its own nets a
     // negative row, and dropping it left Subtotal and Total not adding up.
     const taxRows = t.taxes.filter((x) => Math.abs(x.amount) > 0.005);
-    totalsWrap.append(row('Subtotal', t.subtotal));
-    if (t.discount > 0) totalsWrap.append(row('Discount', -t.discount));
-    if (!draft.taxInclusive) for (const x of taxRows) totalsWrap.append(row(`${x.label || 'Tax'} (${x.rate}%)`, x.amount));
-    totalsWrap.append(row('Total', t.total, true));
-    if (draft.taxInclusive) for (const x of taxRows) totalsWrap.append(row(`Includes ${x.label || 'Tax'} (${x.rate}%)`, x.amount));
+    totalsWrap.append(row('小计', t.subtotal));
+    if (t.discount > 0) totalsWrap.append(row('折扣', -t.discount));
+    if (!draft.taxInclusive) for (const x of taxRows) totalsWrap.append(row(`${x.label || '税费'} (${x.rate}%)`, x.amount));
+    totalsWrap.append(row('合计', t.total, true));
+    if (draft.taxInclusive) for (const x of taxRows) totalsWrap.append(row(`含 ${x.label || '税费'} (${x.rate}%)`, x.amount));
     if (t.deposit > 0 && Math.abs(t.paid) <= 0.005) {
-      totalsWrap.append(row(`Deposit due${draft.deposit?.type === 'percent' ? ` (${draft.deposit.value}%)` : ''}`, t.deposit, true));
+      totalsWrap.append(row(`应付定金${draft.deposit?.type === 'percent' ? ` (${draft.deposit.value}%)` : ''}`, t.deposit, true));
     }
   }
 
@@ -462,13 +462,13 @@ export function editorView({ navigate, params }) {
   const discountValueInput = el('input.input', {
     type: 'number', min: '0', step: 'any',
     value: draft.discountValue || '',
-    'aria-label': 'Discount value',
+    'aria-label': '折扣数值',
     disabled: draft.discountType === 'none',
     oninput: (e) => { draft.discountValue = e.target.value; renderTotals(); },
     onchange: pinDiscount,
   });
   const discountSelect = el('select.select', {
-    'aria-label': 'Discount type',
+    'aria-label': '折扣类型',
     onchange: (e) => {
       draft.discountType = e.target.value;
       discountValueInput.disabled = draft.discountType === 'none';
@@ -479,9 +479,9 @@ export function editorView({ navigate, params }) {
       renderTotals();
     },
   },
-    el('option', { value: 'none', selected: draft.discountType === 'none' }, 'No discount'),
-    el('option', { value: 'percent', selected: draft.discountType === 'percent' }, 'Percent (%)'),
-    el('option', { value: 'fixed', selected: draft.discountType === 'fixed' }, 'Fixed amount'));
+    el('option', { value: 'none', selected: draft.discountType === 'none' }, '无折扣'),
+    el('option', { value: 'percent', selected: draft.discountType === 'percent' }, '百分比 (%)'),
+    el('option', { value: 'fixed', selected: draft.discountType === 'fixed' }, '固定金额'));
 
   /* ----- Deposit (the part asked for up front) ----- */
   // Same control pair and pinning as the discount above; the totals clamp a
@@ -498,7 +498,7 @@ export function editorView({ navigate, params }) {
   const depositValueInput = el('input.input', {
     type: 'number', min: '0', step: 'any',
     value: draft.deposit?.value || '',
-    'aria-label': 'Deposit value',
+    'aria-label': '定金数值',
     disabled: !draft.deposit,
     oninput: (e) => {
       if (!draft.deposit) return;
@@ -508,7 +508,7 @@ export function editorView({ navigate, params }) {
     onchange: pinDeposit,
   });
   const depositSelect = el('select.select', {
-    'aria-label': 'Deposit type',
+    'aria-label': '定金类型',
     onchange: (e) => {
       if (e.target.value === 'none') {
         draft.deposit = null;
@@ -525,16 +525,16 @@ export function editorView({ navigate, params }) {
       renderTotals();
     },
   },
-    el('option', { value: 'none', selected: !draft.deposit }, 'No deposit'),
-    el('option', { value: 'percent', selected: draft.deposit?.type === 'percent' }, 'Percent (%)'),
-    el('option', { value: 'fixed', selected: draft.deposit?.type === 'fixed' }, 'Fixed amount'));
+    el('option', { value: 'none', selected: !draft.deposit }, '无定金'),
+    el('option', { value: 'percent', selected: draft.deposit?.type === 'percent' }, '百分比 (%)'),
+    el('option', { value: 'fixed', selected: draft.deposit?.type === 'fixed' }, '固定金额'));
 
   // Built here rather than inline in the layout, because its caption has to
   // change: a payment schedule switches the deposit off, and the caption is
   // where that gets said.
   const depositField = isRule ? null
-    : field('Deposit', el('div.duo', {}, selectWrap(depositSelect), depositValueInput),
-      { hint: 'asked for up front' });
+    : field('定金', el('div.duo', {}, selectWrap(depositSelect), depositValueInput),
+      { hint: '预先收取' });
   const depositHint = depositField?.querySelector('.field-hint');
 
   /* ----- Payment schedule (the total, split over dates) ----- */
@@ -549,15 +549,15 @@ export function editorView({ navigate, params }) {
     const rows = docTotals(draft).installments;
     if (!rows.length) {
       scheduleNote.textContent = draft.deposit
-        ? 'A deposit is already asking for part of this up front. Clear it to split the total into installments instead.'
-        : 'Split the total into parts with their own due dates — 50% on signing, 50% on delivery. The invoice is overdue as soon as the earliest unpaid part is.';
+        ? '已设置定金，预先收取了一部分款项。清除定金后才能改用分期付款拆分总额。'
+        : '将总额拆分为多期，各自设置到期日——例如签约时 50%，交付时 50%。只要最早一期未付款到期，整张发票即视为逾期。';
       return;
     }
     const sum = rows.reduce((a, r) => a + r.amount, 0);
     const t = docTotals(draft);
-    scheduleNote.textContent = `${rows.length} installment${rows.length === 1 ? '' : 's'} · `
-      + `${fmtMoney(sum, draft.currency)} of ${fmtMoney(t.total, draft.currency)}`
-      + ' · the last row always takes what is left, including any rounding.';
+    scheduleNote.textContent = `${rows.length} 期 · `
+      + `${fmtMoney(sum, draft.currency)} / ${fmtMoney(t.total, draft.currency)}`
+      + ' · 最后一行始终承担剩余金额，包括四舍五入的尾差。';
   }
 
   /**
@@ -592,7 +592,7 @@ export function editorView({ navigate, params }) {
       const valueInput = el('input.input.schedule-value', {
         type: 'number', min: '0', step: 'any', inputmode: 'decimal',
         value: row.value ?? '', placeholder: '0',
-        'aria-label': `Installment ${i + 1} value`,
+        'aria-label': `第 ${i + 1} 期数值`,
         oninput: (e) => { row.value = e.target.value; update(); },
         onchange: () => { pinValue(); update(); },
       });
@@ -606,13 +606,13 @@ export function editorView({ navigate, params }) {
       };
       scheduleWrap.append(el('div.schedule-row', { dataset: { row: row.id } },
         el('input.input.schedule-label', {
-          value: row.label || '', placeholder: 'On signing, On delivery…',
-          'aria-label': `Installment ${i + 1} description`,
+          value: row.label || '', placeholder: '签约时、交付时……',
+          'aria-label': `第 ${i + 1} 期说明`,
           oninput: (e) => { row.label = e.target.value; },
         }),
         el('input.input.schedule-date', {
           type: 'date', value: row.dueDate || '', min: MIN_DATE, max: MAX_DATE,
-          'aria-label': `Installment ${i + 1} due date`,
+          'aria-label': `第 ${i + 1} 期到期日`,
           onchange: (e) => {
             // A cleared date has no reading of its own here: the row would
             // silently sort behind the others and be measured against the
@@ -627,7 +627,7 @@ export function editorView({ navigate, params }) {
           },
         }),
         selectWrap(el('select.select.schedule-type', {
-          'aria-label': `Installment ${i + 1} type`,
+          'aria-label': `第 ${i + 1} 期类型`,
           onchange: (e) => {
             row.type = e.target.value;
             // The range moved with the type: a fixed 500 switched back to a
@@ -644,7 +644,7 @@ export function editorView({ navigate, params }) {
         amount,
         el('button.icon-btn.item-remove', {
           type: 'button', html: icon('x', 17, 1.6),
-          'aria-label': `Remove installment ${i + 1}`,
+          'aria-label': `删除第 ${i + 1} 期`,
           onclick: () => {
             draft.schedule.splice(i, 1);
             if (!draft.schedule.length) delete draft.schedule;
@@ -677,7 +677,7 @@ export function editorView({ navigate, params }) {
         renderTotals();
         scheduleWrap.querySelector('.schedule-row:last-of-type input')?.focus();
       },
-    }, ' Add installment'));
+    }, ' 添加分期'));
   }
 
   function renderSchedule() {
@@ -691,11 +691,11 @@ export function editorView({ navigate, params }) {
     depositSelect.disabled = locked;
     if (depositHint) {
       depositHint.textContent = locked
-        ? ' off while a payment schedule splits the total'
-        : ' asked for up front';
+        ? ' 已关闭，因为分期计划已拆分总额'
+        : ' 预先收取';
     }
     for (const control of [depositSelect, depositValueInput]) {
-      if (locked) control.title = 'A payment schedule is already splitting this total';
+      if (locked) control.title = '分期计划已拆分该总额';
       else control.removeAttribute('title');
     }
     if (locked && draft.deposit) {
@@ -748,12 +748,12 @@ export function editorView({ navigate, params }) {
     // than the one on screen.
     const nameless = draft.items.findIndex((it) => !it.name.trim() && saysSomething(it));
     if (nameless >= 0) {
-      toast(`Line ${nameless + 1} needs a description`, { icon: 'alert' });
+      toast(`第 ${nameless + 1} 行需要填写描述`, { icon: 'alert' });
       itemsWrap.querySelectorAll('.item-name')[nameless]?.focus();
       return;
     }
     if (!items.length) {
-      toast('Add at least one line item', { icon: 'alert' });
+      toast('请至少添加一个明细行', { icon: 'alert' });
       // There is always a row to land in: the draft is seeded with one and
       // the last row's remove button is disabled.
       itemsWrap.querySelector('.item-name')?.focus();
@@ -776,7 +776,7 @@ export function editorView({ navigate, params }) {
         : []),
     ].find(([value], i) => (i === 0 ? !isISODate(value) : !!value && !isISODate(value)));
     if (badDate) {
-      toast('Enter a year between 1000 and 9999', { icon: 'alert' });
+      toast('请输入 1000 至 9999 之间的年份', { icon: 'alert' });
       badDate[1]?.focus();
       return;
     }
@@ -784,7 +784,7 @@ export function editorView({ navigate, params }) {
     // coerced 1 would cap — and on an edited rule, instantly complete — a
     // schedule the field shows as unbounded.
     if (isRule && draft.endMode === 'count' && String(draft.endCount ?? '').trim() === '') {
-      toast('Enter how many invoices the schedule should draft', { icon: 'alert' });
+      toast('请输入该计划要生成的发票数量', { icon: 'alert' });
       endCountInput.focus();
       return;
     }
@@ -797,13 +797,13 @@ export function editorView({ navigate, params }) {
       const blank = draft.schedule.findIndex((r) => r.id !== lastId
         && String(r.value ?? '').trim() === '');
       if (blank >= 0) {
-        toast(`Say what installment ${blank + 1} asks for`, { icon: 'alert' });
+        toast(`请填写第 ${blank + 1} 期的收款说明`, { icon: 'alert' });
         scheduleWrap.querySelectorAll('.schedule-value')[blank]?.focus();
         return;
       }
       const undated = draft.schedule.findIndex((r) => !r.dueDate);
       if (undated >= 0) {
-        toast(`Give installment ${undated + 1} a due date`, { icon: 'alert' });
+        toast(`请为第 ${undated + 1} 期设置到期日`, { icon: 'alert' });
         scheduleWrap.querySelectorAll('.schedule-date')[undated]?.focus();
         return;
       }
@@ -823,7 +823,7 @@ export function editorView({ navigate, params }) {
     const badTax = draft.taxes.findIndex((t) => (t.label || '').trim()
       && !(clamp(Number(t.rate) || 0, 0, 100) > 0));
     if (badTax >= 0) {
-      toast(`Give “${draft.taxes[badTax].label.trim()}” a rate above zero, or remove it`, { icon: 'alert' });
+      toast(`请将“${draft.taxes[badTax].label.trim()}”的税率设为大于零，或将其删除`, { icon: 'alert' });
       taxesWrap.querySelectorAll('.tax-row input[type="number"]')[badTax]?.focus();
       return;
     }
@@ -832,7 +832,7 @@ export function editorView({ navigate, params }) {
     // than quietly dropped, like the rate-less row above.
     const dupTax = duplicateTaxIndex(draft.taxes);
     if (dupTax >= 0) {
-      toast(`“${(draft.taxes[dupTax].label || 'Tax').trim()}” at ${Number(draft.taxes[dupTax].rate)}% is already listed`, { icon: 'alert' });
+      toast(`“${(draft.taxes[dupTax].label || '税费').trim()}” (${Number(draft.taxes[dupTax].rate)}%) 已存在`, { icon: 'alert' });
       taxesWrap.querySelectorAll('.tax-row input:not([type="number"])')[dupTax]?.focus();
       return;
     }
@@ -851,7 +851,7 @@ export function editorView({ navigate, params }) {
         const rule = {
           id: source?.id || uid(),
           name: draft.name?.trim()
-            || (client ? `${client.company || client.name} · ${fmtMoney(docTotals({ ...draft, items }).total, draft.currency)}` : 'Recurring invoice'),
+            || (client ? `${client.company || client.name} · ${fmtMoney(docTotals({ ...draft, items }).total, draft.currency)}` : '循环发票'),
           clientId: draft.clientId || '',
           currency: draft.currency,
           items,
@@ -873,12 +873,12 @@ export function editorView({ navigate, params }) {
           createdAt: source?.createdAt || Date.now(),
         };
         await store.saveRecurring(rule);
-        toast(mode === 'edit-rule' ? 'Recurring invoice updated' : 'Recurring invoice scheduled', { icon: 'repeat' });
+        toast(mode === 'edit-rule' ? '循环发票已更新' : '循环发票已安排', { icon: 'repeat' });
         // A schedule dated today (or backdated) should act now, not at the
         // next reload; boot is the only other place that generates.
         if (!rule.paused && !ruleCompleted(rule) && rule.nextDue && rule.nextDue <= todayISO()) {
           const n = await store.processRecurringDue().catch(() => 0);
-          if (n) toast(`${n} invoice${n === 1 ? '' : 's'} drafted from the schedule`, { icon: 'repeat' });
+          if (n) toast(`已按计划生成 ${n} 张发票草稿`, { icon: 'repeat' });
         }
         // Only steer a user who is still here: if they left during the
         // write, yanking them off the view they moved on to (and tearing
@@ -922,12 +922,12 @@ export function editorView({ navigate, params }) {
       await store.saveDoc(doc);
       // Keep an already-shared page in step with what was just saved.
       republishIfShared(store, doc.id)
-        .catch(() => toast('Could not refresh the shared page', { icon: 'wifiOff' }));
-      toast(mode === 'new-doc' ? `${doc.number} created` : 'Saved');
+        .catch(() => toast('无法刷新分享页', { icon: 'wifiOff' }));
+      toast(mode === 'new-doc' ? `已创建 ${doc.number}` : '已保存');
       if (root.isConnected) navigate(`#/doc/${doc.id}`);
     } catch (err) {
       console.error(err);
-      toast('Could not save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       saving = false;
       for (const b of actions) b.disabled = false;
       if (pressed && document.activeElement === document.body) pressed.focus();
@@ -1014,7 +1014,7 @@ export function editorView({ navigate, params }) {
   const acceptDate = (input) => {
     if (!input.value) return false;
     if (isISODate(input.value)) return true;
-    toast('Enter a year between 1000 and 9999', { icon: 'alert' });
+    toast('请输入 1000 至 9999 之间的年份', { icon: 'alert' });
     return false;
   };
   const dateInputs = {};
@@ -1085,7 +1085,7 @@ export function editorView({ navigate, params }) {
   // no name at all — the one control in the editor a screen reader announced
   // as a bare number field. The note under it is what the box is described by.
   fxInput.setAttribute('aria-describedby', fxNote.id);
-  const fxField = field('Exchange rate', el('div.fx-row', {}, fxInput, fxNote));
+  const fxField = field('汇率', el('div.fx-row', {}, fxInput, fxNote));
   fxField.classList.add('fx-field');
   function renderFxNote() {
     const base = baseCurrency();
@@ -1093,7 +1093,7 @@ export function editorView({ navigate, params }) {
     const label = fxField.querySelector('.field-label');
     if (label) label.firstChild.nodeValue = `1 ${draft.currency} = ? ${base}`;
     if (!Number.isFinite(rate) || rate <= 0) {
-      fxNote.textContent = 'Optional. Without one, this document is left out of the consolidated totals in Reports.';
+      fxNote.textContent = '可选。未填写时，该单据不会计入报表中的合并汇总。';
       return;
     }
     const t = docTotals(draft);
@@ -1113,8 +1113,8 @@ export function editorView({ navigate, params }) {
     draft.taxes.forEach((tx, i) => {
       taxesWrap.append(el('div.tax-row', {},
         el('input.input', {
-          value: tx.label, placeholder: 'VAT, GST…',
-          'aria-label': `Tax ${i + 1} name`,
+          value: tx.label, placeholder: '增值税、消费税……',
+          'aria-label': `税费 ${i + 1} 名称`,
           // Naming a tax is editing the taxes: without the touched mark, the
           // next client pick would re-seed the list and discard the typed
           // name. The line rows re-render too — each line's tax picker offers
@@ -1125,7 +1125,7 @@ export function editorView({ navigate, params }) {
         el('input.input', {
           type: 'number', min: '0', max: '100', step: 'any', value: tx.rate,
           placeholder: '0', inputmode: 'decimal',
-          'aria-label': `Tax ${i + 1} rate (%)`,
+          'aria-label': `税费 ${i + 1} 税率 (%)`,
           oninput: (e) => { tx.rate = e.target.value; touched.taxes = true; renderItems(); renderTotals(); },
           // A number input accepts typed values outside its min/max, so pin
           // the rate to 0–100 when the field is left — the paper prints it
@@ -1141,7 +1141,7 @@ export function editorView({ navigate, params }) {
         }),
         el('button.icon-btn.item-remove', {
           type: 'button', html: icon('x', 17, 1.6),
-          'aria-label': `Remove tax ${i + 1}`,
+          'aria-label': `删除税费 ${i + 1}`,
           onclick: () => {
             draft.taxes.splice(i, 1);
             touched.taxes = true;
@@ -1164,7 +1164,7 @@ export function editorView({ navigate, params }) {
         renderItems();
         taxesWrap.querySelector('.tax-row:last-of-type input')?.focus();
       },
-    }, ' Add tax'));
+    }, ' 添加税费'));
   }
 
   /* ----- Tax note (why no tax is charged) ----- */
@@ -1172,14 +1172,14 @@ export function editorView({ navigate, params }) {
   // documents never need this touched. The preview says what will actually
   // print, because "inherit" is invisible otherwise — and because the note
   // only appears when the document charges no tax on something.
-  const taxNote = taxNoteControl(draft.taxNote, { inheritLabel: 'Client’s default' });
+  const taxNote = taxNoteControl(draft.taxNote, { inheritLabel: '沿用客户默认' });
   const taxNotePreview = el('p.card-sub.tax-note-preview', { 'aria-live': 'polite' });
   function renderTaxNotePreview() {
     const read = taxNote.read();
     if (read.error) {
       // Mid-edit, not a refusal yet: say what the box is waiting for rather
       // than previewing the sentence it is about to replace.
-      taxNotePreview.textContent = 'Type the wording to print, or pick one above.';
+      taxNotePreview.textContent = '请输入要打印的文字，或在上方选择一项。';
       return;
     }
     const client = store.client(draft.clientId);
@@ -1188,16 +1188,16 @@ export function editorView({ navigate, params }) {
     const text = taxNoteText(taxNoteValue(store.settings, { taxNote: stored }, client), tr);
     const untaxed = chargesUntaxed({ ...draft, items: draft.items });
     taxNotePreview.textContent = !text
-      ? 'Nothing is printed about tax.'
+      ? '不打印任何税务说明。'
       : untaxed
-        ? `Prints: “${text}”`
-        : `Would print “${text}”, but this document charges tax on every line, so it stays off.`;
+        ? `将打印：“${text}”`
+        : `原本会打印“${text}”，但本单据每一行都计税，因此不会打印。`;
   }
   taxNote.onChange(renderTaxNotePreview);
 
   const notesInput = el('textarea.textarea', {
     rows: 3, value: draft.notes || '',
-    placeholder: 'Payment details, thank-you note, terms…',
+    placeholder: '收款信息、致谢语、条款……',
     oninput: (e) => { draft.notes = e.target.value; touched.notes = true; },
   });
 
@@ -1209,7 +1209,7 @@ export function editorView({ navigate, params }) {
       type: 'checkbox', checked: !!draft.taxInclusive,
       onchange: (e) => { draft.taxInclusive = e.target.checked; renderTotals(); },
     }),
-    el('span', {}, 'Prices include tax'));
+    el('span', {}, '价格含税'));
 
   /**
    * Re-seed the untouched parts of a new draft from the chosen client, so
@@ -1301,17 +1301,17 @@ export function editorView({ navigate, params }) {
       renderEndNote();
     },
   });
-  const endDateField = field('Last invoice on or before', endDateInput);
-  const endCountField = field('Number of invoices', endCountInput, {
-    hint: alreadyIssued ? `${alreadyIssued} drafted so far` : 'in total',
+  const endDateField = field('最后一张发票不晚于', endDateInput);
+  const endCountField = field('发票数量', endCountInput, {
+    hint: alreadyIssued ? `已生成 ${alreadyIssued} 张` : '总计',
   });
   const endNote = el('p.card-sub.end-note');
   const endModeSelect = el('select.select', {
     onchange: (e) => { draft.endMode = e.target.value; syncEnd(); },
   },
-    el('option', { value: 'never', selected: (draft.endMode || 'never') === 'never' }, 'Never'),
-    el('option', { value: 'date', selected: draft.endMode === 'date' }, 'On a date'),
-    el('option', { value: 'count', selected: draft.endMode === 'count' }, 'After a number of invoices'));
+    el('option', { value: 'never', selected: (draft.endMode || 'never') === 'never' }, '永不'),
+    el('option', { value: 'date', selected: draft.endMode === 'date' }, '到指定日期'),
+    el('option', { value: 'count', selected: draft.endMode === 'count' }, '生成一定数量后'));
 
   function syncEnd() {
     endDateField.hidden = draft.endMode !== 'date';
@@ -1352,26 +1352,26 @@ export function editorView({ navigate, params }) {
     const left = remainingOccurrences(preview);
     if (draft.endMode === 'count') {
       endNote.textContent = left
-        ? `${alreadyIssued} of ${preview.endCount} drafted so far · ${left} to go.`
-        : `That is ${alreadyIssued} already drafted, so this schedule is complete and drafts nothing further.`;
+        ? `已生成 ${alreadyIssued} / ${preview.endCount} 张 · 还剩 ${left} 张。`
+        : `已生成 ${alreadyIssued} 张，该计划已完成，不会再生成发票。`;
     } else if (draft.endMode === 'date') {
       endNote.textContent = left
-        ? `${left} more invoice${left === 1 ? '' : 's'} up to ${fmtDate(draft.endDate)}.`
-        : `Nothing falls on or before ${fmtDate(draft.endDate)}, so this schedule is complete.`;
+        ? `截至 ${fmtDate(draft.endDate)} 还将生成 ${left} 张发票。`
+        : `${fmtDate(draft.endDate)} 及之前没有待生成的发票，该计划已完成。`;
     } else {
-      endNote.textContent = 'Runs until you pause or delete it.';
+      endNote.textContent = '持续运行，直到您暂停或删除。';
     }
   }
   if (isRule) syncEnd();
 
   /* ----- Layout ----- */
   const detailsCard = el('section.card.editor-card', {},
-    el('h2.card-title', {}, 'Details'),
-    isRule && field('Name', el('input.input', {
-      value: draft.name || '', placeholder: 'e.g. Monthly retainer',
+    el('h2.card-title', {}, '基本信息'),
+    isRule && field('名称', el('input.input', {
+      value: draft.name || '', placeholder: '例如：月度顾问费',
       oninput: (e) => { draft.name = e.target.value; },
-    }), { hint: '(optional)' }),
-    field('Client', el('div.client-row', {},
+    }), { hint: '（可选）' }),
+    field('客户', el('div.client-row', {},
       selectWrap(clientSelect),
       el('button.btn.btn-ghost.client-add', {
         type: 'button', html: icon('plus', 15, 1.8),
@@ -1380,42 +1380,42 @@ export function editorView({ navigate, params }) {
           renderClientOptions();
           applyClientDefaults();
         }),
-      }, ' New'))),
+      }, ' 新建'))),
     el('div.field-grid', {},
       ...(isRule
         ? [
-          field('Repeats', selectWrap(el('select.select', {
+          field('重复周期', selectWrap(el('select.select', {
             // The end-condition note counts occurrences at this cadence.
             onchange: (e) => { draft.freq = e.target.value; renderEndNote(); },
           }, FREQUENCIES.map((f) => el('option', { value: f.value, selected: f.value === draft.freq }, f.label))))),
-          dateInput('nextDue', 'Next invoice on'),
-          field('Ends', selectWrap(endModeSelect)),
+          dateInput('nextDue', '下一张发票日期'),
+          field('结束方式', selectWrap(endModeSelect)),
           endDateField,
           endCountField,
         ]
         : [
-          dateInput('issueDate', 'Issue date'),
-          isInvoice ? dateInput('dueDate', 'Due date') : dateInput('validUntil', 'Valid until'),
+          dateInput('issueDate', '开票日期'),
+          isInvoice ? dateInput('dueDate', '付款截止日') : dateInput('validUntil', '有效期至'),
         ]),
-      field('Currency', selectWrap(currencySelect)),
+      field('币种', selectWrap(currencySelect)),
       // The client's own purchase-order or reference number, printed in the
       // paper's meta block where their accounts-payable department looks
       // for it. Schedules don't carry one: a PO belongs to a document.
-      !isRule && field('PO / reference', el('input.input', {
-        value: draft.reference || '', placeholder: 'e.g. PO-2026-118',
+      !isRule && field('采购单号 / 参考编号', el('input.input', {
+        value: draft.reference || '', placeholder: '例如：PO-2026-118',
         oninput: (e) => { draft.reference = e.target.value; },
-      }), { hint: '(optional)' }),
+      }), { hint: '（可选）' }),
       // What language this one document's paper renders in. '' follows the
       // client, so most documents never need the field touched. Schedules
       // inherit at render time through the client the same way.
-      !isRule && field('Language', selectWrap(el('select.select', {
+      !isRule && field('语言', selectWrap(el('select.select', {
         // The preview speaks the paper's language, so it follows this.
         onchange: (e) => { draft.language = e.target.value; renderTaxNotePreview(); },
       },
-        el('option', { value: '', selected: !draft.language }, "Client's language"),
+        el('option', { value: '', selected: !draft.language }, '沿用客户语言'),
         LANGS.map((l) => el('option', {
           value: l.code, selected: draft.language === l.code,
-        }, l.label)))), { hint: 'of the paper' }),
+        }, l.label)))), { hint: '单据使用的语言' }),
       // Last, on a row of its own (see .fx-field): it appears only when the
       // currency is not the account's, and it carries a sentence under its
       // box. In a cell beside the dates it made its row a sentence tall, and
@@ -1429,12 +1429,12 @@ export function editorView({ navigate, params }) {
   );
 
   const itemsCard = el('section.card.editor-card', {},
-    el('h2.card-title', {}, 'Line items'),
+    el('h2.card-title', {}, '明细行'),
     // Qty and Rate head their own left-aligned inputs; Amount heads a
     // right-aligned figure and has to sit over it.
     el('div.item-head', { 'aria-hidden': 'true' },
-      el('span', {}, 'Description'), el('span', {}, 'Qty / unit'),
-      el('span', {}, 'Rate'), el('span.num', {}, 'Amount'), el('span')),
+      el('span', {}, '描述'), el('span', {}, '数量 / 单位'),
+      el('span', {}, '单价'), el('span.num', {}, '金额'), el('span')),
     itemsWrap,
     datalist,
     unitList,
@@ -1446,11 +1446,11 @@ export function editorView({ navigate, params }) {
           renderItems();
           itemsWrap.querySelector('.item-row:last-of-type input')?.focus();
         },
-      }, ' Add line'),
+      }, ' 添加明细行'),
       el('button.btn.btn-ghost.add-line', {
         type: 'button', html: icon('upload', 15, 1.6),
         onclick: () => openLineImport(addImportedLines),
-      }, ' Fill from a spreadsheet'))
+      }, ' 从电子表格导入'))
   );
 
   /**
@@ -1486,28 +1486,28 @@ export function editorView({ navigate, params }) {
   }
 
   const extrasCard = el('section.card.editor-card', {},
-    el('h2.card-title', {}, 'Adjustments & notes'),
+    el('h2.card-title', {}, '调整项与备注'),
     el('div.field-grid', {},
-      field('Discount', el('div.duo', {}, selectWrap(discountSelect), discountValueInput)),
+      field('折扣', el('div.duo', {}, selectWrap(discountSelect), discountValueInput)),
       // A schedule never asks for money up front: each generated invoice
       // bills a period already agreed to.
       depositField),
-    field('Taxes', taxesWrap, { hint: 'each prints as its own row; a line can pick its own treatment', group: true }),
+    field('税费', taxesWrap, { hint: '每项税费单独打印一行；每个明细行可单独指定计税方式', group: true }),
     el('div.field', {}, taxInclusiveRow),
     // Estimates quote a price; the plan for paying it belongs to the invoice,
     // where the dates are real. A recurring rule bills one period at a time.
-    isInvoice && !isRule && field('Payment schedule', scheduleWrap, {
-      hint: 'split the total over dates', group: true,
+    isInvoice && !isRule && field('分期付款', scheduleWrap, {
+      hint: '将总额按日期拆分', group: true,
     }),
     isInvoice && !isRule && scheduleNote,
     // Schedules render through the invoices they draft, which carry the
     // client's and the account's wording; a rule of its own would only be a
     // fourth place for the same sentence to disagree from.
-    !isRule && field('Tax note', taxNote.node, {
-      hint: 'when no tax is charged', group: true,
+    !isRule && field('税务说明', taxNote.node, {
+      hint: '不收税时显示', group: true,
     }),
     !isRule && taxNotePreview,
-    field('Notes', notesInput, { hint: '(shown on the document)' }),
+    field('备注', notesInput, { hint: '（显示在单据上）' }),
     totalsWrap
   );
 
@@ -1520,20 +1520,20 @@ export function editorView({ navigate, params }) {
     el('div.page-head', {},
       el('div', {},
         el('div.back-row', {},
-          el('a.back-link', { href: backHash, html: icon('back', 16, 1.8) }, ' Back')),
+          el('a.back-link', { href: backHash, html: icon('back', 16, 1.8) }, ' 返回')),
         el('h1.page-title', {}, title),
         numberPreview,
         // Say where the pre-filled form came from — and that backing out is
         // free, which is the whole difference from Duplicate.
         copyFrom && el('p.page-sub', {},
-          `Copied from ${copyFrom.number}. Nothing is saved until you press Create.`))),
+          `复制自 ${copyFrom.number}。点击“创建”前不会保存任何内容。`))),
     el('div.editor-grid', {}, detailsCard, itemsCard, extrasCard),
     el('div.editor-footer', {},
       el('div.editor-footer-inner', {},
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => navigate(backHash) }, 'Cancel'),
+        el('button.btn.btn-ghost', { type: 'button', onclick: () => navigate(backHash) }, '取消'),
         el('button.btn.btn-primary', {
           type: 'button', onclick: () => save(),
-        }, mode.startsWith('new') ? 'Create' : 'Save changes')))
+        }, mode.startsWith('new') ? '创建' : '保存更改')))
   );
 
   renderTaxRows();

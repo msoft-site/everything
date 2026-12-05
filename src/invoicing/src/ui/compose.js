@@ -72,12 +72,12 @@ export async function openCompose(doc, {
 
   let link = shareUrl(store.settings, live) || '';
   const origin = location.hash;
-  const publishing = toast('Publishing the online copy…', { icon: 'globe', duration: 20000 });
+  const publishing = toast('正在发布在线分享页…', { icon: 'globe', duration: 20000 });
   try {
     link = await publishDoc(store, live, payLink);
   } catch (err) {
     console.error(err);
-    toast('Could not publish the online copy. The message goes out without a link', { icon: 'wifiOff' });
+    toast('无法发布在线分享页，本次邮件将不包含在线链接', { icon: 'wifiOff' });
   } finally {
     publishing.dismiss();
   }
@@ -107,14 +107,14 @@ export async function openCompose(doc, {
     onclick: async () => {
       const value = to.value.trim();
       if (!looksLikeEmail(value)) {
-        toast('That does not look like an email address', { icon: 'alert' });
+        toast('请输入有效的电子邮箱地址', { icon: 'alert' });
         return;
       }
       saveToClient.disabled = true;
       try {
         await store.updateClient(client.id, { email: value });
         saveToClient.hidden = true;
-        toast(`Saved to ${client.company || client.name}`, { icon: 'check' });
+        toast(`已保存至 ${client.company || client.name}`, { icon: 'check' });
         // Disabling the button shed focus, and hiding it left nothing to give
         // focus back to — on <body>, outside a dialog whose page is inert, so
         // there was no way back in but the mouse. Land on the address it just
@@ -122,12 +122,12 @@ export async function openCompose(doc, {
         refocus(to);
       } catch (err) {
         console.error(err);
-        toast('Could not save. Check your connection', { icon: 'wifiOff' });
+        toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
         saveToClient.disabled = false;
         refocus(saveToClient);
       }
     },
-  }, 'Save to client');
+  }, '保存至客户资料');
 
   /**
    * Take the page back down, if this sheet is what put it up and nothing has
@@ -157,7 +157,7 @@ export async function openCompose(doc, {
   // The document itself, as the file a client expects an invoice to arrive as.
   // A `mailto:` cannot carry one, which is the single biggest thing sending
   // from here adds — so it is on by default.
-  const pdfCheck = checkRow('Attach the document as a PDF', { checked: true });
+  const pdfCheck = checkRow('将单据作为 PDF 附件发送', { checked: true });
   // A document's own files are opt-in: a signed estimate or a timesheet is
   // kept beside the invoice for the user's sake, and is not automatically the
   // client's business.
@@ -175,7 +175,7 @@ export async function openCompose(doc, {
   // adds to rather than in the Attach group below — and it goes out as its own
   // private message, never a Cc (see sendNow).
   const copyMe = selfEmail
-    ? checkRow(`Send me a copy (${selfEmail})`, { checked: false })
+    ? checkRow(`同时抄送一份给我 (${selfEmail})`, { checked: false })
     : null;
 
   // A document may carry more files than one email will take (the store allows
@@ -183,7 +183,7 @@ export async function openCompose(doc, {
   // tick an eleventh and have the send come back refused, the boxes that would
   // not fit go quiet as the last slot is filled, and the hint says why.
   const capHint = el('p.field-hint.compose-attach-cap', { hidden: true },
-    `An email carries ${MAX_ATTACHMENTS} files at most. Untick one to choose another.`);
+    `每封邮件最多可携带 ${MAX_ATTACHMENTS} 个附件，如需更换请先取消勾选其他附件。`);
 
   function enforceAttachmentCap() {
     const chosen = (pdfCheck.input.checked ? 1 : 0)
@@ -203,13 +203,13 @@ export async function openCompose(doc, {
   // cleared the moment anything about the message changes. The button holding
   // that decision is built below, once sendNow() exists to be wired to it.
   let forceNext = false;
-  const sendLabel = el('span', {}, ' Send email');
+  const sendLabel = el('span', {}, ' 发送邮件');
 
   /** Anything that changes what would go out puts "Send it again" back. */
   function messageChanged() {
     if (!forceNext) return;
     forceNext = false;
-    sendLabel.textContent = ' Send email';
+    sendLabel.textContent = ' 发送邮件';
   }
 
   /**
@@ -247,8 +247,8 @@ export async function openCompose(doc, {
       } catch (err) {
         console.error(err);
         throw new Error(
-          `“${entry.name}” ${isMissingFileError(err) ? 'is no longer in your cloud' : 'could not be read'}, `
-          + 'so it cannot be attached. Untick it to send the message without it.',
+          `“${entry.name}” ${isMissingFileError(err) ? '已不在云端存储中' : '无法读取'}，`
+          + '无法作为附件发送，请取消勾选后再试。',
         );
       }
       bytes += blob.size;
@@ -260,14 +260,14 @@ export async function openCompose(doc, {
     }
     if (out.length > MAX_ATTACHMENTS) {
       throw new Error(
-        `An email carries ${MAX_ATTACHMENTS} files at most; this one has ${out.length}. `
-        + 'Send fewer, or share them on the linked page instead.',
+        `每封邮件最多可携带 ${MAX_ATTACHMENTS} 个附件，当前已选 ${out.length} 个。`
+        + '请减少附件数量，或改为通过在线分享页提供下载。',
       );
     }
     if (bytes > MAX_ATTACHMENT_BYTES) {
       throw new Error(
-        `Those files come to ${fileSize(bytes)}; ${fileSize(MAX_ATTACHMENT_BYTES)} is the most an email can carry here. `
-        + 'Send fewer, or share them on the linked page instead.',
+        `当前附件总大小为 ${fileSize(bytes)}，超过了单封邮件 ${fileSize(MAX_ATTACHMENT_BYTES)} 的上限。`
+        + '请减少附件数量，或改为通过在线分享页提供下载。',
       );
     }
     return out;
@@ -300,7 +300,7 @@ export async function openCompose(doc, {
     if (sending) return;
     const address = to.value.trim();
     if (!looksLikeEmail(address)) {
-      toast('Add an email address to send to', { icon: 'alert' });
+      toast('请填写收件人电子邮箱', { icon: 'alert' });
       to.focus();
       return;
     }
@@ -310,7 +310,7 @@ export async function openCompose(doc, {
     // on the box that is missing it. (Reachable: the templates in Settings
     // always fill something in, but this one is editable right here.)
     if (!body.value.trim()) {
-      toast('Write a message to send, or copy the subject and send it from your mail app', { icon: 'alert' });
+      toast('请填写邮件正文，或复制主题后使用本地邮件客户端发送', { icon: 'alert' });
       body.focus();
       return;
     }
@@ -319,7 +319,7 @@ export async function openCompose(doc, {
     // line that tells the invoice from the reminder that chased it. Settings
     // refuses a blank template subject; this box is refused the same way.
     if (!subject.value.trim()) {
-      toast('Add a subject to send', { icon: 'alert' });
+      toast('请填写邮件主题', { icon: 'alert' });
       subject.focus();
       return;
     }
@@ -330,13 +330,13 @@ export async function openCompose(doc, {
     // are held to what one email carries.
     const over = (value, cap) => value.length > cap;
     if (over(subject.value, MAX_SUBJECT_CHARS)) {
-      toast(`The subject can be ${MAX_SUBJECT_CHARS} characters at most; this one is ${subject.value.length.toLocaleString()}.`, { icon: 'alert' });
+      toast(`邮件主题最多 ${MAX_SUBJECT_CHARS} 个字符，当前为 ${subject.value.length.toLocaleString()} 个。`, { icon: 'alert' });
       subject.focus();
       return;
     }
     if (over(body.value, MAX_BODY_CHARS)) {
-      toast(`The message can be ${MAX_BODY_CHARS.toLocaleString()} characters at most; this one is ${body.value.length.toLocaleString()}. `
-        + 'Shorten it, or put the rest on the linked page.', { icon: 'alert' });
+      toast(`邮件正文最多 ${MAX_BODY_CHARS.toLocaleString()} 个字符，当前为 ${body.value.length.toLocaleString()} 个。`
+        + '请精简内容，或将详细说明放在在线分享页。', { icon: 'alert' });
       body.focus();
       return;
     }
@@ -360,7 +360,7 @@ export async function openCompose(doc, {
     setBusy(true);
     // Shown until the send settles (both outcomes dismiss it); the bound is
     // the mailer's own timeout, after which the catch below speaks instead.
-    const pending = toast('Sending…', { icon: 'send', duration: SEND_TIMEOUT_MS + 5000 });
+    const pending = toast('正在发送…', { icon: 'send', duration: SEND_TIMEOUT_MS + 5000 });
     try {
       const attachments = await collectAttachments(carry);
       const recipients = [{ email: address, name: client?.company || client?.name || '' }];
@@ -391,7 +391,7 @@ export async function openCompose(doc, {
       // message is not a duplicate and needs no permission.
       if (result.resend && !force) {
         forceNext = true;
-        sendLabel.textContent = ' Send it again';
+        sendLabel.textContent = ' 再次发送';
         setBusy(false);
         // Closed while this was in the air, and nothing went out: finish the
         // takedown that close deferred.
@@ -399,7 +399,7 @@ export async function openCompose(doc, {
           dropPageIfUnused();
         } else {
           refocus(sendBtn);
-          toast(`${result.message} Press Send it again to send it anyway.`, { icon: result.icon });
+          toast(`${result.message} 如仍需发送，请点击“再次发送”。`, { icon: result.icon });
         }
         return;
       }
@@ -454,13 +454,13 @@ export async function openCompose(doc, {
       if (outcome.status === 'skipped' && outcome.reason === 'already_sent' && !force) {
         await recordDelivered();
         forceNext = true;
-        sendLabel.textContent = ' Send it again';
+        sendLabel.textContent = ' 再次发送';
         setBusy(false);
         if (dismissed) {
           dropPageIfUnused();
         } else {
           refocus(sendBtn);
-          toast(`${address} already has this exact email; your copy was sent. Press Send it again to send it anyway.`, { icon: 'check' });
+          toast(`${address} 此前已收到过这封完全相同的邮件；您的抄送副本已发送。如仍需发送，请点击“再次发送”。`, { icon: 'check' });
         }
         return;
       }
@@ -484,7 +484,7 @@ export async function openCompose(doc, {
       setBusy(false);
       pending.dismiss();
       console.error(err);
-      toast(err.message || 'Could not send the email. Please try again.', { icon: 'alert' });
+      toast(err.message || '发送邮件失败，请重试。', { icon: 'alert' });
       // Nothing left, so the page this sheet published is owed the takedown
       // its close could not do while the send was still open.
       if (dismissed) dropPageIfUnused();
@@ -511,7 +511,7 @@ export async function openCompose(doc, {
       }
       if (!to.value.trim()) {
         e.preventDefault();
-        toast('Add an email address, or copy the message instead', { icon: 'alert' });
+        toast('请先填写收件人邮箱，或直接复制邮件正文', { icon: 'alert' });
         to.focus();
         return;
       }
@@ -519,7 +519,7 @@ export async function openCompose(doc, {
       modal.close();
       await onSend?.('mail');
     },
-  }, ' Open email app');
+  }, ' 打开邮件客户端');
 
   // Keep the link in step with edits, so what the mail client receives is
   // what is on screen.
@@ -541,31 +541,31 @@ export async function openCompose(doc, {
     html: icon('copy', 15, 1.6),
     onclick: async () => {
       if (sending) return;
-      if (await copyText(body.value, 'Message copied')) {
+      if (await copyText(body.value, '已复制邮件正文')) {
         sent = true;
         modal.close();
         await onSend?.('copy');
       }
     },
-  }, ' Copy message');
+  }, ' 复制正文');
 
   // What rides along. Only the sending path can carry a file, so the choices
   // appear only when there is something to make them about; the note below
   // covers the mail-app path, where attaching is still by hand.
   const attachBox = canSend
-    ? field('Attach', el('div.compose-attach', {},
+    ? field('附件', el('div.compose-attach', {},
       pdfCheck,
       ...fileChecks.map(({ entry, row }) => (
         (Number(entry.size) || 0) > MAX_ATTACHMENT_BYTES
           ? el('div.compose-attach-over', {}, row,
-            el('span.field-hint', {}, `too large to email — ${fileSize(MAX_ATTACHMENT_BYTES)} max`))
+            el('span.field-hint', {}, `文件过大，无法通过邮件发送（上限 ${fileSize(MAX_ATTACHMENT_BYTES)}）`))
           : row
       )),
       capHint), { group: true })
     : null;
 
   const modal = openModal({
-    title: title || `Email ${live.number}`,
+    title: title || `发送邮件 · ${live.number}`,
     opener,
     onClose: () => {
       dismissed = true;
@@ -582,16 +582,16 @@ export async function openCompose(doc, {
       // field: it is a second recipient, and a group labelled "Attach"
       // announcing it called a recipient an attachment. field() still puts
       // the label's `for` on the first input in here, which is the address.
-      field('To', el('div.compose-to', {},
+      field('收件人', el('div.compose-to', {},
         el('div.compose-row', {}, to, saveToClient),
         canSend ? copyMe : null)),
-      field('Subject', el('div.compose-row', {}, subject,
+      field('主题', el('div.compose-row', {}, subject,
         el('button.icon-btn', {
           type: 'button', html: icon('copy', 16, 1.6),
-          'aria-label': 'Copy subject', title: 'Copy subject',
-          onclick: () => copyText(subject.value, 'Subject copied'),
+          'aria-label': '复制主题', title: '复制主题',
+          onclick: () => copyText(subject.value, '已复制邮件主题'),
         }))),
-      field('Message', body, { hint: 'templates live in Settings' }),
+      field('正文', body, { hint: '可在“设置”中自定义邮件模板' }),
       attachBox,
       // The note is a flex row (icon, then words), and its text needs a box
       // of its own: a bare text node becomes an anonymous flex item, which
@@ -601,8 +601,8 @@ export async function openCompose(doc, {
       el('p.compose-note', {},
         el('span.compose-note-ic', { html: icon('globe', 13, 1.6) }),
         el('span.grow', {}, link
-          ? 'The link opens an unlisted page of this document. Stop sharing any time from the document itself.'
-          : 'No online copy is linked, so attach or paste the document yourself.')),
+          ? '该链接将打开此单据的公开分享页，您随时可在单据详情页停止分享。'
+          : '当前未生成在线分享链接，请自行附上或粘贴单据内容。')),
       // Sending from here attaches the files above. The mail app cannot: a
       // `mailto:` carries no file, so say what the document has and whether
       // the link already offers it.
@@ -610,10 +610,10 @@ export async function openCompose(doc, {
         ? el('p.compose-note', {},
           el('span.compose-note-ic', { html: icon('paperclip', 13, 1.6) }),
           el('span.grow', {},
-            `${files.map((a) => a.name).join(', ')}`,
+            `${files.map((a) => a.name).join('、')}`,
             live.shareAttachments && link
-              ? ' — already offered on the linked page.'
-              : ' — attach these to the message yourself.'))
+              ? ' — 已在在线分享页中提供下载。'
+              : ' — 请在邮件中手动添加这些附件。'))
         : null,
       // "Open email app" hands the text to the mail client, which cannot take
       // a file with it. Said once, here, rather than left to be discovered.
@@ -621,8 +621,7 @@ export async function openCompose(doc, {
         ? el('p.compose-note', {},
           el('span.compose-note-ic', { html: icon('mail', 13, 1.6) }),
           el('span.grow', {},
-            'Sending from here delivers it through your own account. '
-            + 'Your mail app can take the wording, but not the files.'))
+            '直接发送将通过您的云端账户投递邮件；使用本地邮件客户端时仅支持带入正文，需手动添加附件。'))
         : null,
       // The two fallbacks travel as one group: at this width the row wraps,
       // and it should break between "send it" and "do it yourself" rather

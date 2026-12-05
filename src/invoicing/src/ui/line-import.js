@@ -22,7 +22,7 @@ import { LINE_ITEM_FIELDS, guessMapping, prepareLineItems } from '../lib/import-
 /** openLineImport(onAdd) — onAdd receives editor-shaped lines, sans ids. */
 export function openLineImport(onAdd) {
   const body = el('div.import-body');
-  const modal = openModal({ title: 'Fill lines from a spreadsheet', content: body });
+  const modal = openModal({ title: '从表格导入明细行', content: body });
 
   let parsed = null;      // { header, rows, delimiter }
   let mapping = {};
@@ -62,7 +62,7 @@ export function openLineImport(onAdd) {
           return;
         }
         if (!result.rows.length) {
-          toast('That file has a header but no rows', { icon: 'alert' });
+          toast('该文件只有表头，没有数据行', { icon: 'alert' });
           return;
         }
         parsed = result;
@@ -70,7 +70,7 @@ export function openLineImport(onAdd) {
         stepMap();
       } catch (err) {
         console.error(err);
-        toast('That file could not be read', { icon: 'alert' });
+        toast('无法读取该文件', { icon: 'alert' });
       }
     },
   });
@@ -78,18 +78,15 @@ export function openLineImport(onAdd) {
   function stepFile() {
     show(
       el('p.compose-intro', {},
-        'One row per line item, with a header row naming the columns — a description (or timekeeper), '
-        + 'the quantity or hours, and optionally a rate, a unit, and a work description. '
-        + 'Nothing lands on the document until you have seen what the file makes.'),
+        '每行一条费用明细，首行为列名表头——包含项目名称、数量或工时，以及可选的单价、单位和详细说明。确认预览后才会添加到单据中。'),
       el('div.side-actions', {},
         el('button.btn.btn-primary', {
           html: icon('upload', 15, 1.6),
           onclick: () => fileInput.click(),
-        }, ' Choose a spreadsheet'),
+        }, ' 选择表格文件'),
         fileInput),
       el('p.card-sub', {},
-        'Excel workbooks (.xlsx) and CSV files both work — Google Sheets downloads either, and Numbers exports to Excel. '
-        + 'A rate column is optional: a description that matches a saved item fills its rate from your price list.'));
+        '支持 Excel (.xlsx) 和 CSV/TSV 文件。单价列为可选项：若项目名称与“常用项目”匹配，系统将自动填入单价。'));
   }
 
   /* ----- Step 2: the mapping, with the plan it produces ----- */
@@ -102,21 +99,21 @@ export function openLineImport(onAdd) {
         if (!plan.items.length) return;
         onAdd(plan.items.map(({ data }) => data));
         modal.close();
-        toast(`${plan.items.length} line${plan.items.length === 1 ? '' : 's'} added`);
+        toast(`已添加 ${plan.items.length} 条明细`);
       },
     });
 
     const renderPlan = () => {
       if (mapping.name === undefined) {
-        summary.textContent = `${parsed.rows.length} row${parsed.rows.length === 1 ? '' : 's'} read. Map the line description to continue.`;
+        summary.textContent = `已读取 ${parsed.rows.length} 行数据，请先匹配“项目名称”列以继续。`;
         clear(errorsWrap);
         addBtn.disabled = true;
-        addBtn.textContent = 'Add lines';
+        addBtn.textContent = '添加明细';
         return;
       }
       const plan = prepareLineItems(parsed.rows, mapping);
-      const parts = [`${plan.items.length} line${plan.items.length === 1 ? '' : 's'} ready`];
-      if (plan.errors.length) parts.push(`${plan.errors.length} row${plan.errors.length === 1 ? '' : 's'} skipped`);
+      const parts = [`已就绪 ${plan.items.length} 条明细`];
+      if (plan.errors.length) parts.push(`跳过 ${plan.errors.length} 行`);
       summary.textContent = parts.join(' · ');
       // The skipped rows, with the file's own row numbers: a silent skip
       // reads as "it worked".
@@ -124,15 +121,15 @@ export function openLineImport(onAdd) {
       const shown = plan.errors.slice(0, 6);
       if (shown.length) {
         errorsWrap.append(el('div.card-sub', {},
-          shown.map((err) => el('div', {}, `Row ${err.row}: ${err.why}`)),
+          shown.map((err) => el('div', {}, `第 ${err.row} 行：${err.why}`)),
           plan.errors.length > shown.length
-            ? el('div', {}, `…and ${plan.errors.length - shown.length} more.`)
+            ? el('div', {}, `…另有 ${plan.errors.length - shown.length} 行。`)
             : null));
       }
       addBtn.disabled = !plan.items.length;
       addBtn.textContent = plan.items.length
-        ? `Add ${plan.items.length} line${plan.items.length === 1 ? '' : 's'}`
-        : 'Nothing usable yet';
+        ? `添加 ${plan.items.length} 条明细`
+        : '暂无可用数据';
     };
 
     const pickers = LINE_ITEM_FIELDS.map((f) => {
@@ -143,7 +140,7 @@ export function openLineImport(onAdd) {
       const hintFor = () => {
         const col = mapping[f.key];
         const sample = col === undefined ? '' : String(parsed.rows[0]?.[col] ?? '').slice(0, 40);
-        return sample ? `e.g. ${sample}` : (f.required ? '(required)' : '(optional)');
+        return sample ? `示例：${sample}` : (f.required ? '（必填）' : '（选填）');
       };
       const select = el('select.select', {
         onchange: (e) => {
@@ -155,7 +152,7 @@ export function openLineImport(onAdd) {
         },
       },
         el('option', { value: '', selected: mapping[f.key] === undefined },
-          f.required ? 'Not mapped — required' : 'Not imported'),
+          f.required ? '未匹配 — 必填' : '不导入'),
         parsed.header.map((h, i) => el('option', { value: String(i), selected: mapping[f.key] === i }, h)));
       const picker = field(f.label, selectWrap(select), { hint: hintFor() });
       return picker;
@@ -167,7 +164,7 @@ export function openLineImport(onAdd) {
       el('div.field-grid', {}, pickers),
       errorsWrap,
       el('div.side-actions', {},
-        el('button.btn.btn-ghost', { onclick: stepFile }, 'Back'),
+        el('button.btn.btn-ghost', { onclick: stepFile }, '上一步'),
         addBtn));
   }
 
