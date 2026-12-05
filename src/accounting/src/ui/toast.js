@@ -31,7 +31,7 @@ export function toast(message, { action = null, duration } = {}) {
   const node = el('div.toast', {},
     el('span', {}, message),
     action && el('button.btn-link', { type: 'button', onclick: () => { close(); action.onClick(); } }, action.label),
-    el('button.icon-btn', { type: 'button', 'aria-label': 'Dismiss', html: icon('x', 16), onclick: close }));
+    el('button.icon-btn', { type: 'button', 'aria-label': '关闭', html: icon('x', 16), onclick: close }));
   r.append(node);
   while (r.children.length > 3) r.firstChild.remove();
   const timer = setTimeout(close, ms);
@@ -39,6 +39,6 @@ export function toast(message, { action = null, duration } = {}) {
 }
 
 export function toastError(err) {
-  const msg = typeof err === 'string' ? err : err?.message || 'Something went wrong.';
+  const msg = typeof err === 'string' ? err : err?.message || '操作失败，请稍后重试。';
   return toast(msg, { duration: 6000 });
 }

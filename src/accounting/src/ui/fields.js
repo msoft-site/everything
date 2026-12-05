@@ -134,7 +134,7 @@ export function dateInput({ value = null, onChange, ariaLabel, required = false 
   let iso = value;
   const input = el('input.input', { type: 'text', autocomplete: 'off', 'aria-label': ariaLabel || null, placeholder: { mdy: 'mm/dd/yyyy', dmy: 'dd/mm/yyyy', ymd: 'yyyy-mm-dd' }[getDateStyle()], inputMode: 'numeric' });
   const picker = el('input', { type: 'date', tabIndex: -1, 'aria-hidden': 'true', style: { position: 'absolute', opacity: 0, width: '1px', height: '1px', pointerEvents: 'none', right: '6px', bottom: 0 } });
-  const btn = el('button.input-btn', { type: 'button', 'aria-label': 'Choose date', html: icon('calendar', 16) });
+  const btn = el('button.input-btn', { type: 'button', 'aria-label': '选择日期', html: icon('calendar', 16) });
   const root = el('div.input-wrap', {}, input, btn, picker);
   const show = () => { input.value = iso ? formatDate(iso) : ''; };
   const commit = (next, fire = true) => {

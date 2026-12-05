@@ -7,7 +7,7 @@ import { href } from '../ui/router.js';
 /** Header with breadcrumbs, the page title (focused on navigation), and actions. */
 export function pageHead({ title, crumbs = [], actions = [], sub = null }) {
   return el('div.page-top', {},
-    crumbs.length ? el('nav.crumbs', { 'aria-label': 'Breadcrumb' }, crumbs.map(([label, to], i) => [
+    crumbs.length ? el('nav.crumbs', { 'aria-label': '面包屑导航' }, crumbs.map(([label, to], i) => [
       to ? el('a', { href: href(to) }, label) : el('span', {}, label),
       i < crumbs.length - 1 ? el('span', { 'aria-hidden': 'true' }, '/') : null,
     ])) : null,
@@ -20,7 +20,7 @@ export function pageHead({ title, crumbs = [], actions = [], sub = null }) {
 /** A primary button with a caret menu of alternatives, like "New transaction". */
 export function splitButton(label, onClick, items, { primary = true } = {}) {
   const main = el(`button.btn${primary ? '.btn-primary' : ''}`, { type: 'button', onclick: onClick }, label);
-  const caret = el(`button.btn${primary ? '.btn-primary' : ''}`, { type: 'button', 'aria-label': `More ${label.toLowerCase()} options`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: icon('chevDown', 16) });
+  const caret = el(`button.btn${primary ? '.btn-primary' : ''}`, { type: 'button', 'aria-label': `更多${label}选项`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: icon('chevDown', 16) });
   caret.addEventListener('click', () => openMenu(caret, items, { align: 'end' }));
   return el('div.split', {}, main, caret);
 }
@@ -36,7 +36,7 @@ export function iconButton(name, label, onClick, opts = {}) {
   return el('button.icon-btn', { type: 'button', 'aria-label': label, title: label, html: icon(name, opts.size || 18), onclick: onClick });
 }
 
-export function searchBox({ value = '', placeholder = 'Search', onInput, label = 'Search' }) {
+export function searchBox({ value = '', placeholder = '搜索', onInput, label = '搜索' }) {
   const input = el('input.input', { type: 'search', value, placeholder, 'aria-label': label });
   let t;
   input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => onInput(input.value), 120); });
@@ -52,7 +52,7 @@ export function emptyState({ iconName = 'inbox', title, text, action = null }) {
 }
 
 /** Tabs that update the URL query and re-render. */
-export function tabs(items, active, onSelect, { label = 'Views' } = {}) {
+export function tabs(items, active, onSelect, { label = '视图切换' } = {}) {
   const list = el('div.tabs', { role: 'tablist', 'aria-label': label });
   items.forEach(([key, text, count]) => {
     const b = el('button.tab', { type: 'button', role: 'tab', 'aria-selected': String(key === active), tabIndex: key === active ? 0 : -1, dataset: { key } }, text, count !== undefined && count !== null ? el('span.count', {}, `(${count})`) : null);

@@ -39,10 +39,10 @@ export function openDepositForm({ id = null, draft = null, onSaved = null } = {}
   }
   let dirty = !!draft || stale;
   const touch = () => { dirty = true; };
-  const head = headline('Amount');
+  const head = headline('存入总额');
 
-  const acct = accountPicker({ value: doc.accountId, types: ['bank', 'otherCurrentAsset'], ariaLabel: 'Deposit to account', onChange: (v) => { doc.accountId = v; touch(); } });
-  const date = dateInput({ value: doc.date, ariaLabel: 'Date', required: true, onChange: (v) => { doc.date = v; touch(); } });
+  const acct = accountPicker({ value: doc.accountId, types: ['bank', 'otherCurrentAsset'], ariaLabel: '存入账户', onChange: (v) => { doc.accountId = v; touch(); } });
+  const date = dateInput({ value: doc.date, ariaLabel: '日期', required: true, onChange: (v) => { doc.date = v; touch(); } });
 
   // Undeposited payments
   const pendingBox = el('div');
@@ -50,17 +50,17 @@ export function openDepositForm({ id = null, draft = null, onSaved = null } = {}
     clear(pendingBox);
     const items = store.undepositedItems(existing?.id);
     if (!items.length) {
-      pendingBox.append(el('p.field-hint', {}, 'No payments are waiting in Undeposited Funds.'));
+      pendingBox.append(el('p.field-hint', {}, '“未存入款项”科目中暂无待存入的收款记录。'));
       return;
     }
-    const table = el('table.grid.apply-table', { 'aria-label': 'Payments waiting to be deposited' });
+    const table = el('table.grid.apply-table', { 'aria-label': '待存入的收款记录' });
     table.append(el('thead', {}, el('tr', {},
-      el('th.check-cell', { scope: 'col' }, el('span.sr-only', {}, 'Include')),
-      el('th', { scope: 'col' }, 'Received from'), el('th', { scope: 'col' }, 'Date'), el('th', { scope: 'col' }, 'Type'), el('th', { scope: 'col' }, 'Payment method'), el('th.num', { scope: 'col' }, 'Amount'))));
+      el('th.check-cell', { scope: 'col' }, el('span.sr-only', {}, '包含')),
+      el('th', { scope: 'col' }, '付款方'), el('th', { scope: 'col' }, '日期'), el('th', { scope: 'col' }, '类型'), el('th', { scope: 'col' }, '收款方式'), el('th.num', { scope: 'col' }, '金额'))));
     const tb = el('tbody');
     for (const t of items) {
       const amt = store.total(t);
-      const cb = el('input', { type: 'checkbox', checked: selected.has(t.id), 'aria-label': `Include payment from ${store.contactName(t.contactId)} on ${formatDate(t.date)}` });
+      const cb = el('input', { type: 'checkbox', checked: selected.has(t.id), 'aria-label': `包含来自 ${store.contactName(t.contactId)} 于 ${formatDate(t.date)} 的收款` });
       cb.addEventListener('change', () => {
         if (cb.checked) selected.set(t.id, { paymentId: t.id, contactId: t.contactId, amount: amt, desc: `${TXN_TYPES[t.type].label}${t.ref ? ` ${t.ref}` : ''}` });
         else selected.delete(t.id);
@@ -76,51 +76,51 @@ export function openDepositForm({ id = null, draft = null, onSaved = null } = {}
 
   const makeLine = () => ({ contactId: null, accountId: null, desc: '', method: '', ref: '', amount: 0 });
   const grid = lineGrid({
-    ariaLabel: 'Add funds to this deposit',
+    ariaLabel: '添加其他存入资金',
     lines: otherLines,
     makeLine,
     onChange: () => { touch(); refresh(); },
     columns: [
-      { key: 'from', label: 'Received from', width: '20%', cell: (line, row) => contactPicker({ kind: 'any', value: line.contactId, ariaLabel: `Received from, line ${row.index + 1}`, onChange: (v) => { line.contactId = v; row.changed(); } }).root },
-      { key: 'acct', label: 'Account', width: '24%', cell: (line, row) => accountPicker({ value: line.accountId, types: ANY_ACCOUNT, ariaLabel: `Account, line ${row.index + 1}`, onChange: (v) => { line.accountId = v; row.changed(); } }).root },
-      { key: 'desc', label: 'Description', cell: (line, row) => { const i = textInput({ value: line.desc || '', ariaLabel: `Description, line ${row.index + 1}` }); i.addEventListener('input', () => { line.desc = i.value; row.changed(); }); return i; } },
-      { key: 'method', label: 'Payment method', width: '14%', cell: (line, row) => selectInput({ options: [['', ''], ...PAYMENT_METHODS.map((m) => [m, m])], value: line.method || '', ariaLabel: `Payment method, line ${row.index + 1}`, onChange: (v) => { line.method = v; row.changed(); } }) },
-      { key: 'amount', label: 'Amount', width: '130px', align: 'right', cell: (line, row) => moneyInput({ value: line.amount || null, allowNegative: true, ariaLabel: `Amount, line ${row.index + 1}`, onChange: (v) => { line.amount = v || 0; row.changed(); } }).root },
+      { key: 'from', label: '付款方', width: '20%', cell: (line, row) => contactPicker({ kind: 'any', value: line.contactId, ariaLabel: `第 ${row.index + 1} 行付款方`, onChange: (v) => { line.contactId = v; row.changed(); } }).root },
+      { key: 'acct', label: '科目', width: '24%', cell: (line, row) => accountPicker({ value: line.accountId, types: ANY_ACCOUNT, ariaLabel: `第 ${row.index + 1} 行科目`, onChange: (v) => { line.accountId = v; row.changed(); } }).root },
+      { key: 'desc', label: '摘要说明', cell: (line, row) => { const i = textInput({ value: line.desc || '', ariaLabel: `第 ${row.index + 1} 行摘要说明` }); i.addEventListener('input', () => { line.desc = i.value; row.changed(); }); return i; } },
+      { key: 'method', label: '收款方式', width: '14%', cell: (line, row) => selectInput({ options: [['', ''], ...PAYMENT_METHODS.map((m) => [m, m])], value: line.method || '', ariaLabel: `第 ${row.index + 1} 行收款方式`, onChange: (v) => { line.method = v; row.changed(); } }) },
+      { key: 'amount', label: '金额', width: '130px', align: 'right', cell: (line, row) => moneyInput({ value: line.amount || null, allowNegative: true, ariaLabel: `第 ${row.index + 1} 行金额`, onChange: (v) => { line.amount = v || 0; row.changed(); } }).root },
     ],
   });
 
-  const cashBackAcct = accountPicker({ value: doc.cashBackAccountId || null, types: ['bank', 'otherCurrentAsset', 'expense', 'equity'], ariaLabel: 'Cash back goes to', onChange: (v) => { doc.cashBackAccountId = v; touch(); } });
-  const cashBack = moneyInput({ value: doc.cashBack || null, ariaLabel: 'Cash back amount', onChange: (v) => { doc.cashBack = v || 0; touch(); refresh(); } });
+  const cashBackAcct = accountPicker({ value: doc.cashBackAccountId || null, types: ['bank', 'otherCurrentAsset', 'expense', 'equity'], ariaLabel: '现金返还转入科目', onChange: (v) => { doc.cashBackAccountId = v; touch(); } });
+  const cashBack = moneyInput({ value: doc.cashBack || null, ariaLabel: '现金返还金额', onChange: (v) => { doc.cashBack = v || 0; touch(); refresh(); } });
   const totals = el('dl.doc-totals');
   function refresh() {
     const sumSel = [...selected.values()].reduce((a, l) => a + l.amount, 0);
     const sumOther = otherLines.reduce((a, l) => a + (l.amount || 0), 0);
     const total = sumSel + sumOther - (doc.cashBack || 0);
     clear(totals);
-    totals.append(el('div.tot-row', {}, el('dt', {}, 'Other funds total'), el('dd.money', {}, formatMoney(sumOther))));
-    totals.append(el('div.tot-row', {}, el('dt', {}, 'Payments selected'), el('dd.money', {}, formatMoney(sumSel))));
-    if (doc.cashBack) totals.append(el('div.tot-row', {}, el('dt', {}, 'Cash back'), el('dd.money', {}, `-${formatMoney(doc.cashBack)}`)));
-    totals.append(el('div.tot-row.tot-total', {}, el('dt', {}, 'Total'), el('dd.money', {}, formatMoney(total))));
+    totals.append(el('div.tot-row', {}, el('dt', {}, '其他资金小计'), el('dd.money', {}, formatMoney(sumOther))));
+    totals.append(el('div.tot-row', {}, el('dt', {}, '已选收款小计'), el('dd.money', {}, formatMoney(sumSel))));
+    if (doc.cashBack) totals.append(el('div.tot-row', {}, el('dt', {}, '现金返还/扣减'), el('dd.money', {}, `-${formatMoney(doc.cashBack)}`)));
+    totals.append(el('div.tot-row.tot-total', {}, el('dt', {}, '存入合计'), el('dd.money', {}, formatMoney(total))));
     head.set(total);
   }
   refresh();
-  const memo = textArea({ value: doc.memo || '', rows: 2, ariaLabel: 'Memo' });
+  const memo = textArea({ value: doc.memo || '', rows: 2, ariaLabel: '备注' });
   memo.addEventListener('input', () => { doc.memo = memo.value; touch(); });
   const depositFiles = attachmentsBlock(doc, touch);
 
   const body = el('div.doc-sheet', {},
     el('div.doc-band', {},
-      el('div.doc-party', {}, field('Account', acct, { required: true })),
-      el('div.doc-side', {}, head.node, el('div.doc-meta', {}, field('Date', date, { required: true })))),
-    doc.voided ? el('div.banner.banner-info', {}, el('strong', {}, 'This deposit is void.')) : null,
-    el('section.doc-lines', { 'aria-label': 'Payments to deposit' }, el('h2.doc-section-title', {}, 'Payments waiting to be deposited'), pendingBox),
-    el('section.doc-lines', { 'aria-label': 'Other money in' }, el('h2.doc-section-title', {}, 'Other money in this deposit'), grid.root),
+      el('div.doc-party', {}, field('存入账户', acct, { required: true })),
+      el('div.doc-side', {}, head.node, el('div.doc-meta', {}, field('日期', date, { required: true })))),
+    doc.voided ? el('div.banner.banner-info', {}, el('strong', {}, '此存款单已作废。')) : null,
+    el('section.doc-lines', { 'aria-label': '待存入的收款' }, el('h2.doc-section-title', {}, '待存入的收款记录'), pendingBox),
+    el('section.doc-lines', { 'aria-label': '其他存入资金' }, el('h2.doc-section-title', {}, '其他存入资金明细'), grid.root),
     el('div.doc-bottom', {},
-      el('div.doc-notes', {}, field('Memo', memo), el('div.form-grid', {}, field('Cash back goes to', cashBackAcct), field('Cash back amount', cashBack)), depositFiles),
+      el('div.doc-notes', {}, field('备注', memo), el('div.form-grid', {}, field('现金返还转入科目', cashBackAcct), field('现金返还金额', cashBack)), depositFiles),
       totals));
 
   const frame = openFrame({
-    title: 'Deposit',
+    title: '存入款项',
     body,
     // A void transaction is kept for the record; it cannot be edited.
     readOnly: !!existing?.voided,
@@ -134,7 +134,7 @@ export function openDepositForm({ id = null, draft = null, onSaved = null } = {}
       const saved = store.saveTxn(record);
       dirty = false;
       depositFiles.commit();
-      toast('Deposit saved');
+      toast('存入款项已保存');
       onSaved?.(saved);
       if (mode === 'new') { frame.close(); openDepositForm(); }
       else if (mode === 'stay') { frame.close(); openDepositForm({ id: saved.id }); }
@@ -155,34 +155,34 @@ export function openTransferForm({ type = 'transfer', id = null, draft = null, o
   if (!doc.id) doc.id = newId();
   let dirty = !!draft;
   const touch = () => { dirty = true; };
-  const head = headline(cc ? 'Payment amount' : 'Transfer amount');
+  const head = headline(cc ? '还款金额' : '转账金额');
   head.set(doc.amount || 0);
   const balHint = (getId) => {
     const h = el('div.field-hint');
-    const paint = () => { const v = getId(); h.textContent = v ? `Balance ${formatMoney(store.accountBalance(v))}` : ''; };
+    const paint = () => { const v = getId(); h.textContent = v ? `账户余额 ${formatMoney(store.accountBalance(v))}` : ''; };
     paint();
     return { h, paint };
   };
   const fromBal = balHint(() => (cc ? doc.bankAccountId : doc.fromId));
   const toBal = balHint(() => (cc ? doc.ccAccountId : doc.toId));
-  const from = accountPicker({ value: cc ? doc.bankAccountId : doc.fromId, types: cc ? ['bank'] : ['bank', 'creditCard', 'otherCurrentAsset', 'otherCurrentLiability', 'longTermLiability', 'equity', 'fixedAsset', 'otherAsset'], ariaLabel: cc ? 'Bank account' : 'Transfer funds from', onChange: (v) => { if (cc) doc.bankAccountId = v; else doc.fromId = v; fromBal.paint(); touch(); } });
-  const to = accountPicker({ value: cc ? doc.ccAccountId : doc.toId, types: cc ? ['creditCard'] : ['bank', 'creditCard', 'otherCurrentAsset', 'otherCurrentLiability', 'longTermLiability', 'equity', 'fixedAsset', 'otherAsset'], ariaLabel: cc ? 'Credit card' : 'Transfer funds to', onChange: (v) => { if (cc) doc.ccAccountId = v; else doc.toId = v; toBal.paint(); touch(); } });
-  const payee = cc ? contactPicker({ kind: 'vendor', value: doc.contactId, ariaLabel: 'Payee', placeholder: 'Card issuer (optional)', onChange: (v) => { doc.contactId = v; touch(); } }) : null;
-  const amount = moneyInput({ value: doc.amount || null, ariaLabel: cc ? 'Amount' : 'Transfer amount', onChange: (v) => { doc.amount = v || 0; head.set(doc.amount); touch(); } });
-  const date = dateInput({ value: doc.date, ariaLabel: 'Date', required: true, onChange: (v) => { doc.date = v; touch(); } });
-  const memo = textArea({ value: doc.memo || '', rows: 2, ariaLabel: 'Memo' });
+  const from = accountPicker({ value: cc ? doc.bankAccountId : doc.fromId, types: cc ? ['bank'] : ['bank', 'creditCard', 'otherCurrentAsset', 'otherCurrentLiability', 'longTermLiability', 'equity', 'fixedAsset', 'otherAsset'], ariaLabel: cc ? '银行账户' : '转出账户', onChange: (v) => { if (cc) doc.bankAccountId = v; else doc.fromId = v; fromBal.paint(); touch(); } });
+  const to = accountPicker({ value: cc ? doc.ccAccountId : doc.toId, types: cc ? ['creditCard'] : ['bank', 'creditCard', 'otherCurrentAsset', 'otherCurrentLiability', 'longTermLiability', 'equity', 'fixedAsset', 'otherAsset'], ariaLabel: cc ? '信用卡' : '转入账户', onChange: (v) => { if (cc) doc.ccAccountId = v; else doc.toId = v; toBal.paint(); touch(); } });
+  const payee = cc ? contactPicker({ kind: 'vendor', value: doc.contactId, ariaLabel: '收款方', placeholder: '发卡行或收款方（可选）', onChange: (v) => { doc.contactId = v; touch(); } }) : null;
+  const amount = moneyInput({ value: doc.amount || null, ariaLabel: cc ? '还款金额' : '转账金额', onChange: (v) => { doc.amount = v || 0; head.set(doc.amount); touch(); } });
+  const date = dateInput({ value: doc.date, ariaLabel: '日期', required: true, onChange: (v) => { doc.date = v; touch(); } });
+  const memo = textArea({ value: doc.memo || '', rows: 2, ariaLabel: '备注' });
   memo.addEventListener('input', () => { doc.memo = memo.value; touch(); });
 
   const body = el('div.doc-sheet.doc-narrow', {},
     el('div.doc-band', {},
       el('div.doc-party', {},
-        cc ? field('Which credit card did you pay?', to, { required: true }) : el('div', {}, field('Transfer funds from', from, { required: true }), fromBal.h),
+        cc ? field('还款信用卡', to, { required: true }) : el('div', {}, field('转出账户', from, { required: true }), fromBal.h),
         cc ? toBal.h : null,
-        cc ? field('Payee', payee) : el('div', {}, field('Transfer funds to', to, { required: true }), toBal.h),
-        cc ? el('div', {}, field('What did you use to make this payment?', from, { required: true }), fromBal.h) : null),
-      el('div.doc-side', {}, head.node, el('div.doc-meta', {}, field('Amount', amount, { required: true }), field('Date', date, { required: true })))),
-    doc.voided ? el('div.banner.banner-info', {}, el('strong', {}, `This ${TXN_TYPES[type].label.toLowerCase()} is void.`)) : null,
-    el('div.doc-bottom', {}, el('div.doc-notes', {}, field('Memo', memo)), el('div')));
+        cc ? field('收款方', payee) : el('div', {}, field('转入账户', to, { required: true }), toBal.h),
+        cc ? el('div', {}, field('付款银行账户', from, { required: true }), fromBal.h) : null),
+      el('div.doc-side', {}, head.node, el('div.doc-meta', {}, field('金额', amount, { required: true }), field('日期', date, { required: true })))),
+    doc.voided ? el('div.banner.banner-info', {}, el('strong', {}, `此${TXN_TYPES[type].label}已作废。`)) : null,
+    el('div.doc-bottom', {}, el('div.doc-notes', {}, field('备注', memo)), el('div')));
 
   const meta = TXN_TYPES[type];
   const frame = openFrame({
@@ -197,7 +197,7 @@ export function openTransferForm({ type = 'transfer', id = null, draft = null, o
     onSave: (mode) => {
       const saved = store.saveTxn({ ...doc });
       dirty = false;
-      toast(`${meta.label} saved`);
+      toast(`${meta.label}已保存`);
       onSaved?.(saved);
       if (mode === 'new') { frame.close(); openTransferForm({ type }); }
       else if (mode === 'stay') { frame.close(); openTransferForm({ type, id: saved.id }); }
@@ -216,13 +216,13 @@ export function openJournalForm({ id = null, draft = null, onSaved = null } = {}
   const lines = (doc.lines || []).map((l) => ({ ...l }));
   let dirty = !!draft;
   const touch = () => { dirty = true; };
-  const date = dateInput({ value: doc.date, ariaLabel: 'Journal date', required: true, onChange: (v) => { doc.date = v; touch(); } });
-  const num = textInput({ value: doc.num || '', ariaLabel: 'Journal no.' });
+  const date = dateInput({ value: doc.date, ariaLabel: '凭证日期', required: true, onChange: (v) => { doc.date = v; touch(); } });
+  const num = textInput({ value: doc.num || '', ariaLabel: '凭证号' });
   num.addEventListener('input', () => { doc.num = num.value.trim(); touch(); });
   const totals = el('dl.doc-totals');
 
   const amountCell = (key) => (line, row) => {
-    const m = moneyInput({ value: line[key] || null, ariaLabel: `${key === 'debit' ? 'Debit' : 'Credit'}, line ${row.index + 1}`, onChange: (v) => {
+    const m = moneyInput({ value: line[key] || null, ariaLabel: `第 ${row.index + 1} 行${key === 'debit' ? '借方' : '贷方'}`, onChange: (v) => {
       line[key] = v || 0;
       // A line is a debit or a credit, not both.
       if (v) {
@@ -240,13 +240,13 @@ export function openJournalForm({ id = null, draft = null, onSaved = null } = {}
   };
 
   const grid = lineGrid({
-    ariaLabel: 'Journal lines',
+    ariaLabel: '记账凭证分录',
     lines,
     makeLine: () => ({ accountId: null, debit: 0, credit: 0, desc: '', contactId: null }),
     isBlank: (l) => !l.accountId && !l.debit && !l.credit && !l.desc && !l.contactId,
     onChange: () => { touch(); refresh(); },
     columns: [
-      { key: 'acct', label: 'Account', width: '28%', cell: (line, row) => { const picker = accountPicker({ value: line.accountId, ariaLabel: `Account, line ${row.index + 1}`, onChange: (v) => {
+      { key: 'acct', label: '会计科目', width: '28%', cell: (line, row) => { const picker = accountPicker({ value: line.accountId, ariaLabel: `第 ${row.index + 1} 行会计科目`, onChange: (v) => {
         line.accountId = v;
         // Picking an account on an empty line fills the amount that balances
         // the entry, as accountants expect.
@@ -260,10 +260,10 @@ export function openJournalForm({ id = null, draft = null, onSaved = null } = {}
         }
         row.changed();
       } }); return picker.root; } },
-      { key: 'debit', label: 'Debits', width: '130px', align: 'right', cell: amountCell('debit') },
-      { key: 'credit', label: 'Credits', width: '130px', align: 'right', cell: amountCell('credit') },
-      { key: 'desc', label: 'Description', cell: (line, row) => { const i = textInput({ value: line.desc || '', ariaLabel: `Description, line ${row.index + 1}` }); i.addEventListener('input', () => { line.desc = i.value; row.changed(); }); return i; } },
-      { key: 'name', label: 'Name', width: '20%', cell: (line, row) => contactPicker({ kind: 'any', value: line.contactId, ariaLabel: `Name, line ${row.index + 1}`, onChange: (v) => { line.contactId = v; row.changed(); } }).root },
+      { key: 'debit', label: '借方', width: '130px', align: 'right', cell: amountCell('debit') },
+      { key: 'credit', label: '贷方', width: '130px', align: 'right', cell: amountCell('credit') },
+      { key: 'desc', label: '摘要说明', cell: (line, row) => { const i = textInput({ value: line.desc || '', ariaLabel: `第 ${row.index + 1} 行摘要说明` }); i.addEventListener('input', () => { line.desc = i.value; row.changed(); }); return i; } },
+      { key: 'name', label: '往来单位', width: '20%', cell: (line, row) => contactPicker({ kind: 'any', value: line.contactId, ariaLabel: `第 ${row.index + 1} 行往来单位`, onChange: (v) => { line.contactId = v; row.changed(); } }).root },
     ],
   });
 
@@ -271,23 +271,23 @@ export function openJournalForm({ id = null, draft = null, onSaved = null } = {}
     const d = lines.reduce((a, l) => a + (l.debit || 0), 0);
     const c = lines.reduce((a, l) => a + (l.credit || 0), 0);
     clear(totals);
-    totals.append(el('div.tot-row', {}, el('dt', {}, 'Total debits'), el('dd.money', {}, formatMoney(d))));
-    totals.append(el('div.tot-row', {}, el('dt', {}, 'Total credits'), el('dd.money', {}, formatMoney(c))));
-    if (d !== c) totals.append(el('div.tot-row.tot-warn', { role: 'status' }, el('dt', {}, 'Out of balance'), el('dd.money', {}, formatMoney(Math.abs(d - c)))));
+    totals.append(el('div.tot-row', {}, el('dt', {}, '借方合计'), el('dd.money', {}, formatMoney(d))));
+    totals.append(el('div.tot-row', {}, el('dt', {}, '贷方合计'), el('dd.money', {}, formatMoney(c))));
+    if (d !== c) totals.append(el('div.tot-row.tot-warn', { role: 'status' }, el('dt', {}, '借贷差额（未平）'), el('dd.money', {}, formatMoney(Math.abs(d - c)))));
   }
   refresh();
-  const memo = textArea({ value: doc.memo || '', rows: 2, ariaLabel: 'Memo' });
+  const memo = textArea({ value: doc.memo || '', rows: 2, ariaLabel: '备注' });
   memo.addEventListener('input', () => { doc.memo = memo.value; touch(); });
 
   const journalFiles = attachmentsBlock(doc, touch);
   const body = el('div.doc-sheet', {},
-    el('div.doc-band.doc-band-plain', {}, el('div.doc-meta.doc-meta-inline', {}, field('Journal date', date, { required: true }), field('Journal no.', num))),
-    doc.voided ? el('div.banner.banner-info', {}, el('strong', {}, 'This journal entry is void.')) : null,
-    el('section.doc-lines', { 'aria-label': 'Journal lines' }, grid.root),
-    el('div.doc-bottom', {}, el('div.doc-notes', {}, field('Memo', memo), journalFiles), totals));
+    el('div.doc-band.doc-band-plain', {}, el('div.doc-meta.doc-meta-inline', {}, field('凭证日期', date, { required: true }), field('凭证号', num))),
+    doc.voided ? el('div.banner.banner-info', {}, el('strong', {}, '此记账凭证已作废。')) : null,
+    el('section.doc-lines', { 'aria-label': '记账凭证分录' }, grid.root),
+    el('div.doc-bottom', {}, el('div.doc-notes', {}, field('备注', memo), journalFiles), totals));
 
   const frame = openFrame({
-    title: existing ? `Journal entry #${doc.num || ''}` : 'Journal entry',
+    title: existing ? `记账凭证 #${doc.num || ''}` : '记账凭证',
     body,
     // A void transaction is kept for the record; it cannot be edited.
     readOnly: !!existing?.voided,
@@ -301,7 +301,7 @@ export function openJournalForm({ id = null, draft = null, onSaved = null } = {}
       const saved = store.saveTxn(record);
       dirty = false;
       journalFiles.commit();
-      toast('Journal entry saved');
+      toast('记账凭证已保存');
       onSaved?.(saved);
       if (mode === 'new') { frame.close(); openJournalForm(); }
       else if (mode === 'stay') { frame.close(); openJournalForm({ id: saved.id }); }

@@ -8,7 +8,7 @@ export function sdk() {
 export async function whenReady(timeout = 15000) {
   const start = Date.now();
   while (!sdk()) {
-    if (window.__puterFailed || Date.now() - start > timeout) throw new Error('Could not load Puter. Check your connection and try again.');
+    if (window.__puterFailed || Date.now() - start > timeout) throw new Error('无法加载 Puter 服务，请检查网络连接后重试。');
     await new Promise((r) => setTimeout(r, 50));
   }
   return sdk();

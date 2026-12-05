@@ -17,7 +17,7 @@ function addressFields(addr, label) {
   return {
     value: a,
     node: el('fieldset.fieldset', {}, el('legend', {}, label),
-      el('div.form-grid', {}, f('line1', 'Street address', { span: true, ac: 'address-line1' }), f('line2', 'Address line 2', { span: true, ac: 'address-line2' }), f('city', 'City', { ac: 'address-level2' }), f('state', 'State or region', { ac: 'address-level1' }), f('zip', 'ZIP or postal code', { ac: 'postal-code' }), f('country', 'Country', { ac: 'country-name' }))),
+      el('div.form-grid', {}, f('line1', '详细地址（街道门牌）', { span: true, ac: 'address-line1' }), f('line2', '补充地址（楼栋/室）', { span: true, ac: 'address-line2' }), f('city', '城市', { ac: 'address-level2' }), f('state', '省/自治区/直辖市', { ac: 'address-level1' }), f('zip', '邮政编码', { ac: 'postal-code' }), f('country', '国家/地区', { ac: 'country-name' }))),
   };
 }
 
@@ -44,61 +44,61 @@ export function openContactForm({ kind = 'customer', contact = null, name = '' }
     };
     display.addEventListener('input', () => { c._displayEdited = true; });
     if (contact) c._displayEdited = true;
-    const bill = addressFields(c.billAddr || (c.billAddr = {}), 'Billing address');
-    const ship = addressFields(c.shipAddr || (c.shipAddr = {}), 'Shipping address');
-    const sameBox = checkbox({ checked: c.shipSame !== false, label: 'Same as billing address', onChange: (v) => { c.shipSame = v; ship.node.hidden = v; touch(); } });
+    const bill = addressFields(c.billAddr || (c.billAddr = {}), '账单/开票地址');
+    const ship = addressFields(c.shipAddr || (c.shipAddr = {}), '收货地址');
+    const sameBox = checkbox({ checked: c.shipSame !== false, label: '与开票地址相同', onChange: (v) => { c.shipSame = v; ship.node.hidden = v; touch(); } });
     ship.node.hidden = c.shipSame !== false;
 
-    const terms = selectInput({ options: [['', 'None'], ...(store.settings.terms || []).map((t) => [t.id, t.name])], value: c.terms || '', onChange: (v) => { c.terms = v || null; touch(); } });
-    const kindToggle = segmented({ options: [['customer', 'Customer'], ['vendor', 'Vendor']], value: c.kind, ariaLabel: 'Type', onChange: (v) => { c.kind = v; touch(); renderKind(); } });
+    const terms = selectInput({ options: [['', '无'], ...(store.settings.terms || []).map((t) => [t.id, t.name])], value: c.terms || '', onChange: (v) => { c.terms = v || null; touch(); } });
+    const kindToggle = segmented({ options: [['customer', '客户'], ['vendor', '供应商']], value: c.kind, ariaLabel: '类型', onChange: (v) => { c.kind = v; touch(); renderKind(); } });
     const defaultAcct = combobox({
       value: c.defaultAccountId || null,
-      placeholder: 'Choose a category',
-      ariaLabel: 'Default expense category',
+      placeholder: '选择费用分类',
+      ariaLabel: '默认费用分类',
       labelOf: (id) => store.accountName(id),
       options: () => store.chart().map((r) => r.account).filter((a) => ['expense', 'cogs', 'otherExpense', 'fixedAsset', 'otherCurrentAsset'].includes(a.type)).map((a) => ({ id: a.id, label: store.accountName(a.id), group: ACCOUNT_TYPES[a.type].label })),
       onChange: (v) => { c.defaultAccountId = v; touch(); },
     });
-    const taxable = checkbox({ checked: c.taxable !== false, label: 'This customer is taxable', onChange: (v) => { c.taxable = v; touch(); } });
+    const taxable = checkbox({ checked: c.taxable !== false, label: '该客户为应税客户', onChange: (v) => { c.taxable = v; touch(); } });
     const kindExtras = el('div.form-grid');
     function renderKind() {
       kindExtras.replaceChildren();
       if (c.kind === 'vendor') {
-        kindExtras.append(field('Default category', defaultAcct, { hint: 'New expenses and bills for this vendor start with it.' }), field('Business ID or tax ID', bind('taxId')), field('Account number', bind('accountNo'), { hint: 'Your account number with this vendor' }));
+        kindExtras.append(field('默认费用分类', defaultAcct, { hint: '为此供应商新建费用或账单时将自动带出该分类。' }), field('统一社会信用代码/税号', bind('taxId')), field('往来账号', bind('accountNo'), { hint: '您在该供应商处的客户账号' }));
       } else {
         kindExtras.append(el('div.field.span-2', {}, taxable));
       }
     }
     renderKind();
-    const active = checkbox({ checked: c.active !== false, label: 'Active', onChange: (v) => { c.active = v; touch(); } });
+    const active = checkbox({ checked: c.active !== false, label: '启用状态', onChange: (v) => { c.active = v; touch(); } });
 
     const body = el('div.stack', {},
-      contact ? null : field('Type', kindToggle),
-      el('fieldset.fieldset', {}, el('legend', {}, 'Name and contact'),
+      contact ? null : field('往来类型', kindToggle),
+      el('fieldset.fieldset', {}, el('legend', {}, '名称与联系方式'),
         el('div.form-grid', {},
-          field('First name', bind('firstName', { ac: 'given-name', after: suggest })),
-          field('Last name', bind('lastName', { ac: 'family-name', after: suggest })),
-          field('Company name', bind('company', { ac: 'organization', after: suggest }), { className: 'span-2' }),
-          field('Display name', display, { required: true, className: 'span-2', hint: 'How the name appears on transactions and lists.' }),
-          field('Email', bind('email', { type: 'email', ac: 'email' })),
-          field('Phone', bind('phone', { type: 'tel', ac: 'tel' })),
-          field('Mobile', bind('mobile', { type: 'tel' })),
-          field('Website', bind('website', { type: 'url', ac: 'url' })))),
+          field('名', bind('firstName', { ac: 'given-name', after: suggest })),
+          field('姓', bind('lastName', { ac: 'family-name', after: suggest })),
+          field('公司名称', bind('company', { ac: 'organization', after: suggest }), { className: 'span-2' }),
+          field('显示名称', display, { required: true, className: 'span-2', hint: '在单据与列表中显示的名称。' }),
+          field('电子邮箱', bind('email', { type: 'email', ac: 'email' })),
+          field('联系电话', bind('phone', { type: 'tel', ac: 'tel' })),
+          field('手机号码', bind('mobile', { type: 'tel' })),
+          field('网站', bind('website', { type: 'url', ac: 'url' })))),
       bill.node,
       el('div', {}, sameBox),
       ship.node,
-      el('fieldset.fieldset', {}, el('legend', {}, 'Payments'), el('div.form-grid', {}, field('Terms', terms)), kindExtras),
-      el('fieldset.fieldset', {}, el('legend', {}, 'Notes'), field('Notes', bind('notes', { area: true }))),
+      el('fieldset.fieldset', {}, el('legend', {}, '结算信息'), el('div.form-grid', {}, field('付款条款', terms)), kindExtras),
+      el('fieldset.fieldset', {}, el('legend', {}, '备注'), field('备注', bind('notes', { area: true }))),
       contact ? active : null);
 
     const err = el('p.field-error', { role: 'alert', hidden: true });
-    const saveBtn = el('button.btn.btn-primary', { type: 'button' }, 'Save');
+    const saveBtn = el('button.btn.btn-primary', { type: 'button' }, '保存');
     saveBtn.addEventListener('click', () => {
       try {
         const rec = { ...c };
         delete rec._displayEdited;
         saved = store.saveContact(rec);
-        toast(`${saved.kind === 'vendor' ? 'Vendor' : 'Customer'} saved`);
+        toast(`${saved.kind === 'vendor' ? '供应商' : '客户'}已保存`);
         dirty = false;
         dlg.close();
       } catch (e) {
@@ -107,14 +107,14 @@ export function openContactForm({ kind = 'customer', contact = null, name = '' }
       }
     });
     const dlg = openDialog({
-      title: contact ? `Edit ${c.kind}` : `New ${c.kind === 'vendor' ? 'vendor' : 'customer'}`,
+      title: contact ? `编辑${c.kind === 'vendor' ? '供应商' : '客户'}` : `新建${c.kind === 'vendor' ? '供应商' : '客户'}`,
       drawer: true,
       body: [err, body],
-      footer: el('div.end', {}, el('button.btn', { type: 'button', onclick: () => dlg.layer.requestClose() }, 'Cancel'), saveBtn),
+      footer: el('div.end', {}, el('button.btn', { type: 'button', onclick: () => dlg.layer.requestClose() }, '取消'), saveBtn),
       beforeClose: async () => {
         if (!dirty) return true;
         const { confirmDialog } = await import('../ui/dialog.js');
-        return confirmDialog({ title: 'Discard changes?', message: 'This contact has unsaved changes.', confirmLabel: 'Discard', danger: true });
+        return confirmDialog({ title: '放弃更改？', message: '该往来单位有未保存的更改。', confirmLabel: '放弃更改', danger: true });
       },
       onClose: () => resolve(saved),
     });
@@ -139,11 +139,11 @@ export function quickContact(kind, name) {
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
     const dlg = openDialog({
-      title: `New ${kind}`,
-      body: [field(kind === 'vendor' ? 'Vendor display name' : 'Customer display name', input, { required: true }), err],
+      title: `新建${kind === 'vendor' ? '供应商' : '客户'}`,
+      body: [field(kind === 'vendor' ? '供应商显示名称' : '客户显示名称', input, { required: true }), err],
       footer: [
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => { handedOff = true; dlg.close(); openContactForm({ kind, name: input.value }).then(resolve); } }, 'Add details'),
-        el('div.end', {}, el('button.btn', { type: 'button', onclick: () => dlg.close() }, 'Cancel'), el('button.btn.btn-primary', { type: 'button', onclick: save }, 'Save')),
+        el('button.btn.btn-ghost', { type: 'button', onclick: () => { handedOff = true; dlg.close(); openContactForm({ kind, name: input.value }).then(resolve); } }, '填写详细信息'),
+        el('div.end', {}, el('button.btn', { type: 'button', onclick: () => dlg.close() }, '取消'), el('button.btn.btn-primary', { type: 'button', onclick: save }, '保存')),
       ],
       initialFocus: input,
       onClose: () => { if (!handedOff) resolve(saved); },

@@ -13,13 +13,13 @@ import { lineTotal } from './txn.js';
 // ------------------------------------------------------------------ rules
 
 export const RULE_FIELDS = [
-  ['desc', 'Description'],
-  ['amount', 'Amount'],
+  ['desc', '交易摘要'],
+  ['amount', '金额'],
 ];
 
 export const RULE_OPS = {
-  desc: [['contains', 'contains'], ['notContains', "doesn't contain"], ['is', 'is exactly'], ['startsWith', 'starts with']],
-  amount: [['equals', 'equals'], ['gt', 'is greater than'], ['lt', 'is less than']],
+  desc: [['contains', '包含'], ['notContains', '不包含'], ['is', '完全等于'], ['startsWith', '开头为']],
+  amount: [['equals', '等于'], ['gt', '大于'], ['lt', '小于']],
 };
 
 function testCondition(line, c) {

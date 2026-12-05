@@ -68,8 +68,8 @@ export function renderHome(main, _route, { user } = {}) {
   const pr = periodRange(st.pnl, { now, fiscalStartMonth: fy });
   const pnl = profitAndLoss(store, { from: pr.from, to: pr.to, basis: store.settings.accountingMethod });
   const val = (label) => pnl.rows.find((r) => r.label === label)?.values[0] || 0;
-  const income = val('Total for Income') + val('Total for Other Income');
-  const expenses = val('Total for Expenses') + val('Total for Cost of Goods Sold') + val('Total for Other Expenses');
+  const income = val('营业收入合计') + val('其他收入合计');
+  const expenses = val('营业费用合计') + val('主营业务成本合计') + val('其他支出合计');
   const net = income - expenses;
   const maxBar = Math.max(income, expenses, 1);
   const bar = (label, value, color) => el('div.pl-bar', {},
@@ -141,7 +141,7 @@ export function renderHome(main, _route, { user } = {}) {
   }
   const trendCard = card('收支趋势', columnChart({
     title: '近 12 个月收支对比趋势',
-    categories: months.map((m) => m.label.slice(0, 3)),
+    categories: months.map((m) => m.label.replace(/^\d{4}年/, '')),
     series: [{ name: '收入', values: inc }, { name: '支出', values: exp }],
     onSelect: (i) => navigate(`report/pnl?from=${months[i].from}&to=${months[i].to}`),
   }), { wide: true });

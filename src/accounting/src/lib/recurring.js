@@ -11,10 +11,10 @@
 import { addDays, addMonths } from './dates.js';
 
 export const INTERVALS = [
-  ['day', 'Daily'],
-  ['week', 'Weekly'],
-  ['month', 'Monthly'],
-  ['year', 'Yearly'],
+  ['day', '每天'],
+  ['week', '每周'],
+  ['month', '每月'],
+  ['year', '每年'],
 ];
 
 export function advance(date, interval, every = 1, anchorDay) {
@@ -68,8 +68,8 @@ export function afterCreating(r, n) {
 
 export function describeSchedule(r) {
   const every = Math.max(1, r.every || 1);
-  const unit = { day: 'day', week: 'week', month: 'month', year: 'year' }[r.interval] || 'month';
-  const base = every === 1 ? `Every ${unit}` : `Every ${every} ${unit}s`;
-  const end = r.endDate ? ` until ${r.endDate}` : r.maxCount ? `, ${r.maxCount} times` : '';
+  const unit = { day: '天', week: '周', month: '个月', year: '年' }[r.interval] || '个月';
+  const base = every === 1 ? `每${unit === '个月' ? '月' : unit}` : `每 ${every} ${unit}`;
+  const end = r.endDate ? `，至 ${r.endDate} 止` : r.maxCount ? `，共 ${r.maxCount} 次` : '';
   return base + end;
 }

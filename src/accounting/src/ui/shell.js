@@ -62,7 +62,7 @@ export function openCreateMenu(anchor) {
     el('h3', {}, col.title),
     col.items.map(([label, target, sc]) => el('button.menu-item', { type: 'button', title: sc ? `${label} (${shortcutLabel(sc)})` : null, 'aria-keyshortcuts': sc ? shortcutLabel(sc).replace('Option', 'Alt') : null, onclick: () => createHandler(target) },
       el('span.grow', {}, label))))));
-  openPopover(anchor, content, { label: 'Create', className: 'create-pop' });
+  openPopover(anchor, content, { label: '新建', className: 'create-pop' });
 }
 
 export function mountShell(root, { user, picture, onSignOut }) {
@@ -87,17 +87,17 @@ export function mountShell(root, { user, picture, onSignOut }) {
     }, el('span.rail-ico', { html: icon(ico, 20) }), el('span', {}, label));
     return b;
   };
-  const createBtn = railItem('Create', 'plus', null, { button: true, popup: true, className: 'rail-create' });
+  const createBtn = railItem('新建', 'plus', null, { button: true, popup: true, className: 'rail-create' });
   createBtn.addEventListener('click', () => openCreateMenu(createBtn));
-  const appsBtn = railItem('Menu', 'apps', null, { button: true, toggle: true });
+  const appsBtn = railItem('菜单', 'apps', null, { button: true, toggle: true });
   appsBtn.addEventListener('click', () => togglePanel());
-  const rail = el('nav.rail', { 'aria-label': 'Primary' },
+  const rail = el('nav.rail', { 'aria-label': '主导航' },
     el('a.rail-logo', { href: href('home'), 'aria-label': '首页', html: appMark(34) }),
     createBtn,
     railItem('首页', 'home', 'home'),
     railItem('银行', 'bank', 'banking'),
-    railItem('Sales', 'invoice', 'sales'),
-    railItem('Purchases', 'wallet', 'expenses'),
+    railItem('销售', 'invoice', 'sales'),
+    railItem('采购', 'wallet', 'expenses'),
     railItem('报表', 'reports', 'reports'),
     el('div.rail-sep'),
     appsBtn,
@@ -105,36 +105,36 @@ export function mountShell(root, { user, picture, onSignOut }) {
       railItem('设置', 'settings', 'settings')));
 
   // ------------------------------------------------------------ topbar
-  const menuBtn = el('button.icon-btn.topbar-menu', { type: 'button', 'aria-label': 'Open navigation', 'aria-expanded': 'false', html: icon('menu', 22) });
+  const menuBtn = el('button.icon-btn.topbar-menu', { type: 'button', 'aria-label': '打开导航菜单', 'aria-expanded': 'false', html: icon('menu', 22) });
   menuBtn.addEventListener('click', () => togglePanel());
-  const companyName = el('span.truncate', {}, store.settings.company?.name || 'My Company');
+  const companyName = el('span.truncate', {}, store.settings.company?.name || '我的公司');
   const search = mountSearch();
-  const searchToggle = el('button.icon-btn.show-mobile-only', { type: 'button', 'aria-label': 'Search', html: icon('search', 20) });
+  const searchToggle = el('button.icon-btn.show-mobile-only', { type: 'button', 'aria-label': '搜索', html: icon('search', 20) });
   searchToggle.addEventListener('click', () => {
     app.classList.add('search-open');
     search.focus();
   });
   search.onClose(() => app.classList.remove('search-open'));
   const sync = el('span.sync-pill', { role: 'status', 'aria-live': 'polite' });
-  const helpBtn = el('button.icon-btn.hide-mobile', { type: 'button', 'aria-label': 'Keyboard shortcuts', title: 'Keyboard shortcuts', html: icon('keyboard', 20) });
+  const helpBtn = el('button.icon-btn.hide-mobile', { type: 'button', 'aria-label': '快捷键', title: '快捷键', html: icon('keyboard', 20) });
   helpBtn.addEventListener('click', () => document.dispatchEvent(new CustomEvent('shortcuts:help')));
   const settingsBtn = el('a.icon-btn.hide-mobile', { href: href('settings'), 'aria-label': '设置', title: '设置', html: icon('settings', 20) });
   const avatar = el('span.avatar', { 'aria-hidden': 'true' }, initials(user?.username || ''));
   if (picture) avatar.replaceChildren(el('img', { src: picture, alt: '' }));
-  const userBtn = el('button.icon-btn', { type: 'button', 'aria-label': `Account menu for ${user?.username || 'you'}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, avatar);
+  const userBtn = el('button.icon-btn', { type: 'button', 'aria-label': `${user?.username || '当前用户'}的账户菜单`, 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, avatar);
   userBtn.addEventListener('click', () => {
     const theme = currentTheme();
     openMenu(userBtn, [
-      { header: user?.username ? `Signed in as ${user.username}` : 'Account' },
-      { header: 'Theme' },
-      { label: 'System', icon: 'monitor', checked: theme === 'system', onClick: () => setTheme('system') },
-      { label: 'Light', icon: 'sun', checked: theme === 'light', onClick: () => setTheme('light') },
-      { label: 'Dark', icon: 'moon', checked: theme === 'dark', onClick: () => setTheme('dark') },
+      { header: user?.username ? `已登录：${user.username}` : '账户' },
+      { header: '界面主题' },
+      { label: '跟随系统', icon: 'monitor', checked: theme === 'system', onClick: () => setTheme('system') },
+      { label: '浅色模式', icon: 'sun', checked: theme === 'light', onClick: () => setTheme('light') },
+      { label: '深色模式', icon: 'moon', checked: theme === 'dark', onClick: () => setTheme('dark') },
       'sep',
-      { label: 'Company settings', icon: 'settings', onClick: () => navigate('settings') },
-      { label: 'Keyboard shortcuts', icon: 'keyboard', onClick: () => document.dispatchEvent(new CustomEvent('shortcuts:help')) },
+      { label: '公司设置', icon: 'settings', onClick: () => navigate('settings') },
+      { label: '快捷键指南', icon: 'keyboard', onClick: () => document.dispatchEvent(new CustomEvent('shortcuts:help')) },
       ...(isPuterApp() ? [] : ['sep', { label: '退出登录', icon: 'logout', onClick: onSignOut }]),
-    ], { align: 'end', label: 'Account' });
+    ], { align: 'end', label: '账户' });
   });
   const topbar = el('header.topbar', {},
     menuBtn,
@@ -143,7 +143,7 @@ export function mountShell(root, { user, picture, onSignOut }) {
     el('div.topbar-actions', {}, sync, searchToggle, helpBtn, settingsBtn, userBtn));
 
   // ------------------------------------------------------------- panel
-  const panel = el('nav.panel', { id: 'section-panel', 'aria-label': 'Sections' });
+  const panel = el('nav.panel', { id: 'section-panel', 'aria-label': '功能导航' });
   const panelScrim = el('div.panel-scrim', { hidden: true });
   panelScrim.addEventListener('click', () => togglePanel(false));
   const expanded = new Set();
@@ -157,11 +157,11 @@ export function mountShell(root, { user, picture, onSignOut }) {
     // on the same control and the scroll position stays put.
     const scroll = panel.scrollTop;
     const nodes = [];
-    const collapseBtn = el('button.icon-btn', { type: 'button', 'aria-label': 'Collapse panel', title: 'Collapse panel', html: icon('panelClose', 18) });
+    const collapseBtn = el('button.icon-btn', { type: 'button', 'aria-label': '收起侧边栏', title: '收起侧边栏', html: icon('panelClose', 18) });
     collapseBtn.addEventListener('click', () => togglePanel(false));
-    nodes.push(el('div.panel-head', {}, el('span', {}, 'Sections'), collapseBtn));
+    nodes.push(el('div.panel-head', {}, el('span', {}, '功能模块'), collapseBtn));
     const favs = (store.settings.favoriteReports || []).map((id) => reportMeta(id)).filter(Boolean);
-    const groups = [...NAV, { id: 'reports', label: '报表', icon: 'reports', links: [['Standard reports', 'reports'], ...favs.map((m) => [m.title, `report/${m.id}`])] }];
+    const groups = [...NAV, { id: 'reports', label: '报表', icon: 'reports', links: [['标准财务报表', 'reports'], ...favs.map((m) => [m.title, `report/${m.id}`])] }];
     const exact = r ? `${r.name}/${r.params[0] || ''}` : '';
     const hasExact = groups.some((g) => g.links.some(([, t]) => t === exact));
     const isCurrent = (target) => (hasExact ? target === exact : target === active);
@@ -187,9 +187,9 @@ export function mountShell(root, { user, picture, onSignOut }) {
       nodes.push(el('div.panel-group', {}, btn, links));
     }
     nodes.push(el('div.panel-foot', {},
-      'Your books are stored in your own ',
+      '您的账簿数据安全存储在本地 ',
       el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'),
-      ' account. .'));
+      ' 账户中。'));
     swap(panel, ...nodes);
     panel.scrollTop = scroll;
   }
@@ -214,10 +214,10 @@ export function mountShell(root, { user, picture, onSignOut }) {
 
   // ------------------------------------------------------------ tabbar
   const tab = (label, ico, target) => el('a.tab-btn', { href: href(target), dataset: { route: target } }, el('span.tab-ico', { html: icon(ico, 21) }), el('span', {}, label));
-  const tabCreate = el('button.tab-btn.tab-create', { type: 'button', 'aria-label': 'Create', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, el('span.tab-ico', { html: icon('plus', 22) }));
+  const tabCreate = el('button.tab-btn.tab-create', { type: 'button', 'aria-label': '新建', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, el('span.tab-ico', { html: icon('plus', 22) }));
   tabCreate.addEventListener('click', () => openCreateMenu(tabCreate));
-  const tabbar = el('nav.tabbar', { 'aria-label': 'Primary' },
-    tab('首页', 'home', 'home'), tab('银行', 'bank', 'banking'), tabCreate, tab('Sales', 'invoice', 'sales'), tab('报表', 'reports', 'reports'));
+  const tabbar = el('nav.tabbar', { 'aria-label': '主导航' },
+    tab('首页', 'home', 'home'), tab('银行', 'bank', 'banking'), tabCreate, tab('销售', 'invoice', 'sales'), tab('报表', 'reports', 'reports'));
 
   app.append(skip, rail, frame, tabbar, panelScrim, live);
   clear(root).append(app);
@@ -237,17 +237,18 @@ export function mountShell(root, { user, picture, onSignOut }) {
 
   function setSync({ status, pending }) {
     sync.dataset.state = status;
-    const text = status === 'saving' ? 'Saving' : status === 'offline' ? `Offline${pending ? `, ${pending} unsaved` : ''}` : status === 'error' ? 'Not saved' : store.readOnly ? 'Read only' : 'Saved';
+    const text = status === 'saving' ? '正在保存' : status === 'offline' ? `离线${pending ? `，${pending} 项未保存` : ''}` : status === 'error' ? '未保存' : store.readOnly ? '只读' : '已保存';
     const ico = status === 'offline' || status === 'error' ? 'offline' : status === 'saving' ? 'refresh' : 'cloud';
     sync.replaceChildren(el('span', { html: icon(ico, 15) }), el('span.sync-text', {}, text));
-    sync.title = status === 'error' ? 'Changes could not be saved to your local account. They are kept on this device and will be retried.' : text;
+    sync.title = status === 'error' ? '更改未能保存到您的本地账户，已保留在本设备并将自动重试。' : text;
   }
   setSync({ status: 'idle', pending: 0 });
 
   function setTheme(mode) {
     applyTheme(mode);
     if (!store.readOnly) store.saveSettings({ theme: mode });
-    announce(`Theme set to ${mode}`);
+    const modeLabel = mode === 'system' ? '跟随系统' : mode === 'light' ? '浅色模式' : '深色模式';
+    announce(`主题已切换为${modeLabel}`);
   }
 
   window.addEventListener('resize', () => {
@@ -266,7 +267,7 @@ export function mountShell(root, { user, picture, onSignOut }) {
       }
       closeMenus();
     },
-    setCompany(name) { companyName.textContent = name || 'My Company'; },
+    setCompany(name) { companyName.textContent = name || '我的公司'; },
     focusSearch() { app.classList.add('search-open'); search.focus(); },
   };
 }

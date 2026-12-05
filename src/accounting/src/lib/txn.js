@@ -11,23 +11,23 @@ import { allocate, applyRate, lineAmount, sum } from './money.js';
 import { addDays, diffDays } from './dates.js';
 
 export const TXN_TYPES = {
-  invoice: { label: 'Invoice', plural: 'Invoices', side: 'sales', contact: 'customer', numbered: true, route: 'invoice' },
-  payment: { label: 'Payment', plural: 'Payments', side: 'sales', contact: 'customer', route: 'payment' },
-  estimate: { label: 'Estimate', plural: 'Estimates', side: 'sales', contact: 'customer', numbered: true, nonPosting: true, route: 'estimate' },
-  salesReceipt: { label: 'Sales receipt', plural: 'Sales receipts', side: 'sales', contact: 'customer', numbered: true, route: 'sales-receipt' },
-  creditMemo: { label: 'Credit memo', plural: 'Credit memos', side: 'sales', contact: 'customer', numbered: true, route: 'credit-memo' },
-  refundReceipt: { label: 'Refund receipt', plural: 'Refund receipts', side: 'sales', contact: 'customer', numbered: true, route: 'refund-receipt' },
-  expense: { label: 'Expense', plural: 'Expenses', side: 'purchases', contact: 'any', route: 'expense' },
-  check: { label: 'Check', plural: 'Checks', side: 'purchases', contact: 'any', route: 'check' },
-  bill: { label: 'Bill', plural: 'Bills', side: 'purchases', contact: 'vendor', route: 'bill' },
-  billPayment: { label: 'Bill payment', plural: 'Bill payments', side: 'purchases', contact: 'vendor', route: 'bill-payment' },
-  vendorCredit: { label: 'Vendor credit', plural: 'Vendor credits', side: 'purchases', contact: 'vendor', route: 'vendor-credit' },
-  ccCredit: { label: 'Credit card refund', plural: 'Credit card refunds', side: 'purchases', contact: 'any', route: 'cc-credit' },
-  purchaseOrder: { label: 'Purchase order', plural: 'Purchase orders', side: 'purchases', contact: 'vendor', numbered: true, nonPosting: true, route: 'purchase-order' },
-  deposit: { label: 'Deposit', plural: 'Deposits', side: 'other', route: 'deposit' },
-  transfer: { label: 'Transfer', plural: 'Transfers', side: 'other', route: 'transfer' },
-  journal: { label: 'Journal entry', plural: 'Journal entries', side: 'other', numbered: true, route: 'journal' },
-  ccPayment: { label: 'Credit card payment', plural: 'Credit card payments', side: 'other', route: 'cc-payment' },
+  invoice: { label: '销售发票', plural: '销售发票', side: 'sales', contact: 'customer', numbered: true, route: 'invoice' },
+  payment: { label: '收款单', plural: '收款单', side: 'sales', contact: 'customer', route: 'payment' },
+  estimate: { label: '报价单', plural: '报价单', side: 'sales', contact: 'customer', numbered: true, nonPosting: true, route: 'estimate' },
+  salesReceipt: { label: '销售收据', plural: '销售收据', side: 'sales', contact: 'customer', numbered: true, route: 'sales-receipt' },
+  creditMemo: { label: '贷记凭证', plural: '贷记凭证', side: 'sales', contact: 'customer', numbered: true, route: 'credit-memo' },
+  refundReceipt: { label: '退款收据', plural: '退款收据', side: 'sales', contact: 'customer', numbered: true, route: 'refund-receipt' },
+  expense: { label: '费用支出', plural: '费用支出', side: 'purchases', contact: 'any', route: 'expense' },
+  check: { label: '支票', plural: '支票', side: 'purchases', contact: 'any', route: 'check' },
+  bill: { label: '应付账单', plural: '应付账单', side: 'purchases', contact: 'vendor', route: 'bill' },
+  billPayment: { label: '账单付款', plural: '账单付款', side: 'purchases', contact: 'vendor', route: 'bill-payment' },
+  vendorCredit: { label: '供应商抵免单', plural: '供应商抵免单', side: 'purchases', contact: 'vendor', route: 'vendor-credit' },
+  ccCredit: { label: '信用卡退款', plural: '信用卡退款', side: 'purchases', contact: 'any', route: 'cc-credit' },
+  purchaseOrder: { label: '采购订单', plural: '采购订单', side: 'purchases', contact: 'vendor', numbered: true, nonPosting: true, route: 'purchase-order' },
+  deposit: { label: '存入款项', plural: '存入款项', side: 'other', route: 'deposit' },
+  transfer: { label: '账户转账', plural: '账户转账', side: 'other', route: 'transfer' },
+  journal: { label: '记账凭证', plural: '记账凭证', side: 'other', numbered: true, route: 'journal' },
+  ccPayment: { label: '信用卡还款', plural: '信用卡还款', side: 'other', route: 'cc-payment' },
 };
 
 export const SALES_DOCS = new Set(['invoice', 'estimate', 'salesReceipt', 'creditMemo', 'refundReceipt']);
@@ -38,10 +38,10 @@ export function typeLabel(type) {
 }
 
 export const TERMS = [
-  { id: 'due', name: 'Due on receipt', days: 0 },
-  { id: 'net15', name: 'Net 15', days: 15 },
-  { id: 'net30', name: 'Net 30', days: 30 },
-  { id: 'net60', name: 'Net 60', days: 60 },
+  { id: 'due', name: '见票即付', days: 0 },
+  { id: 'net15', name: '15 天内付款', days: 15 },
+  { id: 'net30', name: '30 天内付款', days: 30 },
+  { id: 'net60', name: '60 天内付款', days: 60 },
 ];
 
 export function termDays(termId, terms = TERMS) {
@@ -53,7 +53,7 @@ export function dueDateFor(date, termId, terms = TERMS) {
   return addDays(date, termDays(termId, terms));
 }
 
-export const PAYMENT_METHODS = ['Cash', 'Check', 'Credit card', 'Debit card', 'Bank transfer', 'Direct debit', 'Other'];
+export const PAYMENT_METHODS = ['现金', '支票', '信用卡', '借记卡', '银行转账', '自动扣款', '其他'];
 
 /** Line amount, preferring qty x rate when both are present. */
 export function lineTotal(line) {
@@ -228,8 +228,8 @@ function salesRevenueSide(doc, ctx) {
     if (!amount) continue;
     out.push({ accountId: salesLineAccount(line, ctx), amount: -amount, contactId: doc.contactId, memo: line.desc || '' });
   }
-  if (discount) out.push({ accountId: role(ctx, 'discounts'), amount: discount, contactId: doc.contactId, memo: 'Discount' });
-  if (tax) out.push({ accountId: role(ctx, 'salesTax'), amount: -tax, contactId: doc.contactId, memo: 'Sales tax', taxRateId: doc.taxRateId || null });
+  if (discount) out.push({ accountId: role(ctx, 'discounts'), amount: discount, contactId: doc.contactId, memo: '销售折扣' });
+  if (tax) out.push({ accountId: role(ctx, 'salesTax'), amount: -tax, contactId: doc.contactId, memo: '销项税额', taxRateId: doc.taxRateId || null });
   return out;
 }
 
@@ -321,7 +321,7 @@ export function accrualPostings(t, ctx = {}) {
       }
       const cashBack = Math.round(t.cashBack || 0);
       if (cashBack) {
-        out.push({ accountId: t.cashBackAccountId || role(ctx, 'uncategorizedAsset'), amount: cashBack, memo: t.cashBackMemo || 'Cash back' });
+        out.push({ accountId: t.cashBackAccountId || role(ctx, 'uncategorizedAsset'), amount: cashBack, memo: t.cashBackMemo || '现金返还' });
         total -= cashBack;
       }
       return [{ accountId: t.accountId, amount: total, memo: t.memo || '' }, ...out];
@@ -436,49 +436,49 @@ export function primaryAccountId(t, ctx = {}) {
 /** Validation shared by every form and by the store. Returns a list of messages. */
 export function validateTxn(t, ctx = {}) {
   const errors = [];
-  if (!t.date) errors.push('Choose a date.');
+  if (!t.date) errors.push('请选择日期。');
   const meta = TXN_TYPES[t.type];
-  if (!meta) return ['Unknown transaction type.'];
+  if (!meta) return ['未知的交易类型。'];
   if (['invoice', 'estimate', 'creditMemo', 'payment', 'salesReceipt', 'refundReceipt'].includes(t.type) && !t.contactId && t.type !== 'salesReceipt' && t.type !== 'refundReceipt') {
-    errors.push('Choose a customer.');
+    errors.push('请选择客户。');
   }
-  if (['bill', 'billPayment', 'vendorCredit', 'purchaseOrder'].includes(t.type) && !t.contactId) errors.push('Choose a vendor.');
+  if (['bill', 'billPayment', 'vendorCredit', 'purchaseOrder'].includes(t.type) && !t.contactId) errors.push('请选择供应商。');
   if (['expense', 'check', 'ccCredit', 'refundReceipt', 'billPayment', 'deposit'].includes(t.type) && !t.accountId) {
-    errors.push(t.type === 'deposit' ? 'Choose the account to deposit to.' : 'Choose the account this was paid from.');
+    errors.push(t.type === 'deposit' ? '请选择存入账户。' : '请选择付款账户。');
   }
   if (t.type === 'transfer') {
-    if (!t.fromId || !t.toId) errors.push('Choose both accounts.');
-    else if (t.fromId === t.toId) errors.push('Transfer between two different accounts.');
-    if (!(t.amount > 0)) errors.push('Enter an amount greater than zero.');
+    if (!t.fromId || !t.toId) errors.push('请选择转出与转入账户。');
+    else if (t.fromId === t.toId) errors.push('转出与转入账户不能相同。');
+    if (!(t.amount > 0)) errors.push('请输入大于零的金额。');
   }
   if (t.type === 'ccPayment') {
-    if (!t.ccAccountId || !t.bankAccountId) errors.push('Choose the credit card and the bank account.');
-    if (!(t.amount > 0)) errors.push('Enter an amount greater than zero.');
+    if (!t.ccAccountId || !t.bankAccountId) errors.push('请选择信用卡和银行账户。');
+    if (!(t.amount > 0)) errors.push('请输入大于零的金额。');
   }
   if (t.type === 'payment' || t.type === 'billPayment') {
-    if (!(t.amount > 0) && !(t.applied || []).length) errors.push('Enter an amount received or choose what to apply it to.');
+    if (!(t.amount > 0) && !(t.applied || []).length) errors.push('请输入收/付款金额或选择要核销的单据。');
     const applied = sum(t.applied || [], (a) => a.amount);
-    if (applied > (t.amount || 0) + 0) errors.push('The amounts applied add up to more than the payment.');
+    if (applied > (t.amount || 0) + 0) errors.push('核销金额合计不能超过总金额。');
   }
   if (t.type === 'journal') {
     const lines = (t.lines || []).filter((l) => l.accountId && (l.debit || l.credit));
-    if (lines.length < 2) errors.push('A journal entry needs at least two lines.');
+    if (lines.length < 2) errors.push('记账凭证至少需要两条分录。');
     const debits = sum(lines, (l) => Math.round(l.debit || 0));
     const credits = sum(lines, (l) => Math.round(l.credit || 0));
-    if (debits !== credits) errors.push('Debits and credits must be equal.');
-    if ((t.lines || []).some((l) => (l.debit || l.credit) && !l.accountId)) errors.push('Choose an account on every line with an amount.');
+    if (debits !== credits) errors.push('借方和贷方金额必须相等。');
+    if ((t.lines || []).some((l) => (l.debit || l.credit) && !l.accountId)) errors.push('请为每一条有金额的分录选择会计科目。');
   }
   if (SALES_DOCS.has(t.type) || PURCHASE_DOCS.has(t.type)) {
     const lines = (t.lines || []).filter((l) => lineTotal(l) !== 0 || l.itemId || l.accountId);
-    if (!lines.length) errors.push('Add at least one line.');
+    if (!lines.length) errors.push('请至少添加一条明细行。');
     if (PURCHASE_DOCS.has(t.type) && t.type !== 'purchaseOrder' && (t.lines || []).some((l) => lineTotal(l) && !l.accountId && !l.itemId)) {
-      errors.push('Choose a category on every line with an amount.');
+      errors.push('请为每一条有金额的明细选择费用分类。');
     }
     const total = txnTotal(t, ctx);
-    if (total < 0) errors.push('The total cannot be negative.');
+    if (total < 0) errors.push('合计金额不能为负数。');
   }
   if (t.type === 'deposit') {
-    if (!(t.lines || []).some((l) => l.amount)) errors.push('Add at least one deposit line.');
+    if (!(t.lines || []).some((l) => l.amount)) errors.push('请至少添加一条存款明细。');
   }
   return errors;
 }
@@ -486,39 +486,39 @@ export function validateTxn(t, ctx = {}) {
 /** Sales doc status, as a short code and label. */
 export function docStatus(t, openBalance, now) {
   const total = t._total ?? 0;
-  if (t.voided) return { code: 'voided', label: 'Voided' };
+  if (t.voided) return { code: 'voided', label: '已作废' };
   switch (t.type) {
     case 'invoice': {
-      if (total === 0) return { code: 'paid', label: 'Paid' };
-      if (openBalance <= 0) return { code: 'paid', label: 'Paid' };
+      if (total === 0) return { code: 'paid', label: '已付清' };
+      if (openBalance <= 0) return { code: 'paid', label: '已付清' };
       const overdueDays = t.dueDate ? diffDays(now, t.dueDate) : 0;
-      if (overdueDays > 0) return { code: 'overdue', label: `Overdue ${overdueDays} ${overdueDays === 1 ? 'day' : 'days'}`, days: overdueDays };
-      if (openBalance < total) return { code: 'partial', label: 'Partially paid' };
-      if (!t.dueDate) return { code: 'open', label: 'Open' };
+      if (overdueDays > 0) return { code: 'overdue', label: `逾期 ${overdueDays} 天`, days: overdueDays };
+      if (openBalance < total) return { code: 'partial', label: '部分付款' };
+      if (!t.dueDate) return { code: 'open', label: '未结清' };
       const left = diffDays(t.dueDate, now);
-      return { code: 'open', label: left === 0 ? 'Due today' : `Due in ${left} ${left === 1 ? 'day' : 'days'}` };
+      return { code: 'open', label: left === 0 ? '今日到期' : `${left} 天后到期` };
     }
     case 'bill': {
-      if (openBalance <= 0) return { code: 'paid', label: 'Paid' };
+      if (openBalance <= 0) return { code: 'paid', label: '已付清' };
       const overdueDays = t.dueDate ? diffDays(now, t.dueDate) : 0;
-      if (overdueDays > 0) return { code: 'overdue', label: `Overdue ${overdueDays} ${overdueDays === 1 ? 'day' : 'days'}`, days: overdueDays };
-      if (openBalance < total) return { code: 'partial', label: 'Partially paid' };
-      return { code: 'open', label: 'Open' };
+      if (overdueDays > 0) return { code: 'overdue', label: `逾期 ${overdueDays} 天`, days: overdueDays };
+      if (openBalance < total) return { code: 'partial', label: '部分付款' };
+      return { code: 'open', label: '未结清' };
     }
     case 'estimate': {
       const s = t.status || 'pending';
-      const labels = { pending: 'Pending', accepted: 'Accepted', closed: 'Closed', rejected: 'Rejected', converted: 'Converted' };
-      if (s === 'pending' && t.expiryDate && t.expiryDate < now) return { code: 'expired', label: 'Expired' };
-      return { code: s, label: labels[s] || 'Pending' };
+      const labels = { pending: '待处理', accepted: '已接受', closed: '已关闭', rejected: '已拒绝', converted: '已转发票' };
+      if (s === 'pending' && t.expiryDate && t.expiryDate < now) return { code: 'expired', label: '已过期' };
+      return { code: s, label: labels[s] || '待处理' };
     }
     case 'purchaseOrder':
-      return { code: t.status === 'closed' ? 'closed' : 'open', label: t.status === 'closed' ? 'Closed' : 'Open' };
+      return { code: t.status === 'closed' ? 'closed' : 'open', label: t.status === 'closed' ? '已关闭' : '进行中' };
     case 'creditMemo': case 'vendorCredit':
-      if (openBalance <= 0) return { code: 'closed', label: 'Applied' };
-      return { code: 'open', label: 'Unapplied' };
+      if (openBalance <= 0) return { code: 'closed', label: '已核销' };
+      return { code: 'open', label: '未核销' };
     case 'payment': case 'billPayment':
-      if (openBalance > 0) return { code: 'partial', label: 'Unapplied' };
-      return { code: 'closed', label: t.type === 'payment' && t._deposited === false ? 'Not deposited' : 'Closed' };
+      if (openBalance > 0) return { code: 'partial', label: '未核销' };
+      return { code: 'closed', label: t.type === 'payment' && t._deposited === false ? '待存入' : '已核销' };
     default:
       return { code: 'closed', label: '' };
   }

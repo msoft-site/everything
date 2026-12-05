@@ -68,7 +68,7 @@ export function openDialog({ title, body, footer, wide = false, size = null, dra
   },
   el('div.dialog-head', {},
     el('h2.dialog-title', { id: titleId }, title),
-    el('button.icon-btn', { type: 'button', 'aria-label': 'Close', html: icon('x', 20), onclick: () => layer.requestClose() })),
+    el('button.icon-btn', { type: 'button', 'aria-label': '关闭', html: icon('x', 20), onclick: () => layer.requestClose() })),
   bodyNode,
   footer && el('div.dialog-foot', {}, footer));
 
@@ -110,7 +110,7 @@ export function openDialog({ title, body, footer, wide = false, size = null, dra
 }
 
 /** A yes/no question. Resolves true when confirmed. */
-export function confirmDialog({ title, message, confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false, extra = null } = {}) {
+export function confirmDialog({ title, message, confirmLabel = '确定', cancelLabel = '取消', danger = false, extra = null } = {}) {
   return new Promise((resolve) => {
     let result = false;
     const ok = el(`button.btn.${danger ? 'btn-danger' : 'btn-primary'}`, { type: 'button', onclick: () => { result = true; dlg.close(); } }, confirmLabel);
@@ -125,7 +125,7 @@ export function confirmDialog({ title, message, confirmLabel = 'OK', cancelLabel
 }
 
 /** Ask for one line of text. Resolves the string or null. */
-export function promptDialog({ title, label, value = '', confirmLabel = 'Save', placeholder = '' } = {}) {
+export function promptDialog({ title, label, value = '', confirmLabel = '保存', placeholder = '' } = {}) {
   return new Promise((resolve) => {
     let result = null;
     const input = el('input.input', { value, placeholder, 'aria-label': label });
@@ -134,7 +134,7 @@ export function promptDialog({ title, label, value = '', confirmLabel = 'Save', 
     const dlg = openDialog({
       title,
       body: el('label.field', {}, el('span.field-label', {}, label), input),
-      footer: el('div.end', {}, el('button.btn', { type: 'button', onclick: () => dlg.close() }, 'Cancel'), el('button.btn.btn-primary', { type: 'button', onclick: submit }, confirmLabel)),
+      footer: el('div.end', {}, el('button.btn', { type: 'button', onclick: () => dlg.close() }, '取消'), el('button.btn.btn-primary', { type: 'button', onclick: submit }, confirmLabel)),
       onClose: () => resolve(result),
       initialFocus: input,
     });

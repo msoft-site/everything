@@ -106,28 +106,28 @@ export function fiscalYearEnd(iso, startMonth = 1) {
  * dropdown. Returns { from, to } ISO dates; `from` is null for "all dates".
  */
 export const PERIODS = [
-  ['all', 'All dates'],
-  ['today', 'Today'],
-  ['thisWeek', 'This week'],
-  ['thisWeekToDate', 'This week to date'],
-  ['thisMonth', 'This month'],
-  ['thisMonthToDate', 'This month to date'],
-  ['thisQuarter', 'This quarter'],
-  ['thisQuarterToDate', 'This quarter to date'],
-  ['thisYear', 'This year'],
-  ['thisYearToDate', 'This year to date'],
-  ['thisFiscalYear', 'This fiscal year'],
-  ['thisFiscalYearToDate', 'This fiscal year to date'],
-  ['yesterday', 'Yesterday'],
-  ['lastWeek', 'Last week'],
-  ['lastMonth', 'Last month'],
-  ['lastQuarter', 'Last quarter'],
-  ['lastYear', 'Last year'],
-  ['lastFiscalYear', 'Last fiscal year'],
-  ['last30', 'Last 30 days'],
-  ['last90', 'Last 90 days'],
-  ['last365', 'Last 365 days'],
-  ['custom', 'Custom'],
+  ['all', '全部日期'],
+  ['today', '今天'],
+  ['thisWeek', '本周'],
+  ['thisWeekToDate', '本周至今'],
+  ['thisMonth', '本月'],
+  ['thisMonthToDate', '本月至今'],
+  ['thisQuarter', '本季度'],
+  ['thisQuarterToDate', '本季度至今'],
+  ['thisYear', '本年'],
+  ['thisYearToDate', '本年至今'],
+  ['thisFiscalYear', '本财年'],
+  ['thisFiscalYearToDate', '本财年至今'],
+  ['yesterday', '昨天'],
+  ['lastWeek', '上周'],
+  ['lastMonth', '上月'],
+  ['lastQuarter', '上季度'],
+  ['lastYear', '去年'],
+  ['lastFiscalYear', '上一财年'],
+  ['last30', '最近 30 天'],
+  ['last90', '最近 90 天'],
+  ['last365', '最近 365 天'],
+  ['custom', '自定义'],
 ];
 
 export function periodRange(key, { now = today(), fiscalStartMonth = 1 } = {}) {
@@ -162,7 +162,7 @@ export function periodRange(key, { now = today(), fiscalStartMonth = 1 } = {}) {
 }
 
 export function periodLabel(key) {
-  return (PERIODS.find((p) => p[0] === key) || [null, 'Custom'])[1];
+  return (PERIODS.find((p) => p[0] === key) || [null, '自定义'])[1];
 }
 
 const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
@@ -269,7 +269,7 @@ export function monthBuckets(from, to) {
       key: cur.slice(0, 7),
       from: cur < from ? from : cur,
       to: end > to ? to : end,
-      label: `${monthName(+cur.slice(5, 7), true)} ${cur.slice(0, 4)}`,
+      label: `${cur.slice(0, 4)}年${monthName(+cur.slice(5, 7), true)}`,
     });
     cur = addMonths(cur, 1, 1);
   }
@@ -282,7 +282,7 @@ export function quarterBuckets(from, to) {
   while (cur <= to && out.length < 80) {
     const end = endOfQuarter(cur);
     const q = Math.floor((+cur.slice(5, 7) - 1) / 3) + 1;
-    out.push({ key: `${cur.slice(0, 4)}-Q${q}`, from: cur < from ? from : cur, to: end > to ? to : end, label: `Q${q} ${cur.slice(0, 4)}` });
+    out.push({ key: `${cur.slice(0, 4)}-Q${q}`, from: cur < from ? from : cur, to: end > to ? to : end, label: `${cur.slice(0, 4)}年 Q${q}` });
     cur = addMonths(cur, 3, 1);
   }
   return out;
@@ -293,7 +293,7 @@ export function yearBuckets(from, to, fiscalStartMonth = 1) {
   let cur = fiscalYearStart(from, fiscalStartMonth);
   while (cur <= to && out.length < 50) {
     const end = addDays(addYears(cur, 1), -1);
-    const label = fiscalStartMonth === 1 ? cur.slice(0, 4) : `FY${end.slice(0, 4)}`;
+    const label = fiscalStartMonth === 1 ? `${cur.slice(0, 4)}年` : `${end.slice(0, 4)}财年`;
     out.push({ key: cur.slice(0, 4), from: cur < from ? from : cur, to: end > to ? to : end, label });
     cur = addYears(cur, 1);
   }

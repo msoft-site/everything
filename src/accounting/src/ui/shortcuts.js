@@ -10,29 +10,29 @@ import { openDialog, topLayer } from './dialog.js';
 const MOD = isMac ? 'Ctrl+Option' : 'Ctrl+Alt';
 
 export const GLOBAL = [
-  { id: 'newInvoice', code: 'KeyI', label: 'New invoice' },
-  { id: 'newPayment', code: 'KeyR', label: 'Record payment' },
-  { id: 'newEstimate', code: 'KeyE', label: 'New estimate' },
-  { id: 'newExpense', code: 'KeyX', label: 'New expense' },
-  { id: 'newCheck', code: 'KeyW', label: 'New check' },
-  { id: 'newBill', code: 'KeyB', label: 'New bill' },
-  { id: 'newJournal', code: 'KeyJ', label: 'New journal entry' },
-  { id: 'customers', code: 'KeyC', label: 'Customers' },
-  { id: 'vendors', code: 'KeyV', label: 'Vendors' },
-  { id: 'accounts', code: 'KeyA', label: 'Chart of accounts' },
-  { id: 'items', code: 'KeyL', label: 'Products and services' },
-  { id: 'banking', code: 'KeyK', label: 'Banking' },
-  { id: 'reports', code: 'KeyP', label: 'Reports' },
-  { id: 'home', code: 'KeyH', label: 'Home' },
-  { id: 'search', code: 'KeyF', label: 'Search transactions' },
-  { id: 'help', code: 'Slash', label: 'Show keyboard shortcuts' },
+  { id: 'newInvoice', code: 'KeyI', label: '新建发票' },
+  { id: 'newPayment', code: 'KeyR', label: '登记收款' },
+  { id: 'newEstimate', code: 'KeyE', label: '新建报价单' },
+  { id: 'newExpense', code: 'KeyX', label: '登记费用' },
+  { id: 'newCheck', code: 'KeyW', label: '开具支票' },
+  { id: 'newBill', code: 'KeyB', label: '录入账单' },
+  { id: 'newJournal', code: 'KeyJ', label: '新建记账凭证' },
+  { id: 'customers', code: 'KeyC', label: '客户管理' },
+  { id: 'vendors', code: 'KeyV', label: '供应商' },
+  { id: 'accounts', code: 'KeyA', label: '会计科目表' },
+  { id: 'items', code: 'KeyL', label: '商品与服务' },
+  { id: 'banking', code: 'KeyK', label: '银行流水' },
+  { id: 'reports', code: 'KeyP', label: '财务报表' },
+  { id: 'home', code: 'KeyH', label: '首页' },
+  { id: 'search', code: 'KeyF', label: '搜索交易记录' },
+  { id: 'help', code: 'Slash', label: '显示快捷键指南' },
 ];
 
 export const FORM = [
-  { id: 'saveNew', code: 'KeyS', label: 'Save and new' },
-  { id: 'saveClose', code: 'KeyD', label: 'Save and close' },
-  { id: 'print', code: 'KeyN', label: 'Print' },
-  { id: 'addLine', code: 'KeyG', label: 'Add a line' },
+  { id: 'saveNew', code: 'KeyS', label: '保存并新建' },
+  { id: 'saveClose', code: 'KeyD', label: '保存并关闭' },
+  { id: 'print', code: 'KeyN', label: '打印' },
+  { id: 'addLine', code: 'KeyG', label: '添加明细行' },
 ];
 
 export function shortcutLabel(id) {
@@ -110,20 +110,20 @@ function table(caption, list) {
 
 export function showHelp() {
   openDialog({
-    title: 'Keyboard shortcuts',
+    title: '快捷键指南',
     wide: true,
     body: el('div.shortcut-grid', {},
-      table('Anywhere', GLOBAL),
+      table('全局快捷键', GLOBAL),
       el('div', {},
-        table('In a transaction', FORM),
+        table('在单据表单中', FORM),
         el('table.grid.shortcut-table', {},
-          el('caption', {}, 'In a date field'),
+          el('caption', {}, '在日期输入框中'),
           el('tbody', {}, [
-            ['Next day / previous day', '+  /  -'], ['Today', 'T'], ['First / last day of week', 'W  /  K'],
-            ['First / last day of month', 'M  /  H'], ['First / last day of year', 'Y  /  R'],
+            ['后一天 / 前一天', '+  /  -'], ['今天', 'T'], ['本周首日 / 末日', 'W  /  K'],
+            ['本月首日 / 末日', 'M  /  H'], ['本年首日 / 末日', 'Y  /  R'],
           ].map(([a, b]) => el('tr', {}, el('td', {}, a), el('td.num', {}, el('kbd', {}, b)))))),
         el('table.grid.shortcut-table', {},
-          el('caption', {}, 'Elsewhere'),
-          el('tbody', {}, [['Search', '/'], ['This list', '?'], ['Close a dialog or form', 'Esc']].map(([a, b]) => el('tr', {}, el('td', {}, a), el('td.num', {}, el('kbd', {}, b)))))))),
+          el('caption', {}, '其他'),
+          el('tbody', {}, [['全局搜索', '/'], ['快捷键指南', '?'], ['关闭弹窗或表单', 'Esc']].map(([a, b]) => el('tr', {}, el('td', {}, a), el('td.num', {}, el('kbd', {}, b)))))))),
   });
 }

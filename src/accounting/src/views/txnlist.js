@@ -27,31 +27,31 @@ const EXPENSE_TYPES = ['expense', 'check', 'bill', 'billPayment', 'vendorCredit'
 
 const PAGES = {
   sales: {
-    title: 'All sales', crumbs: [['Sales', 'sales'], ['All sales']], types: SALES_TYPES, side: 'sales',
-    newLabel: 'New transaction', newType: 'invoice',
-    newMenu: [['Invoice', 'invoice'], ['Payment', 'payment'], ['Estimate', 'estimate'], ['Sales receipt', 'salesReceipt'], ['Credit memo', 'creditMemo'], ['Refund receipt', 'refundReceipt']],
-    statuses: [['all', 'All statuses'], ['open', 'Open'], ['overdue', 'Overdue'], ['notDue', 'Not due yet'], ['paid', 'Paid'], ['pending', 'Pending estimates']],
+    title: '所有销售', crumbs: [['销售', 'sales'], ['所有销售']], types: SALES_TYPES, side: 'sales',
+    newLabel: '新建交易', newType: 'invoice',
+    newMenu: [['销售发票', 'invoice'], ['收款单', 'payment'], ['报价单', 'estimate'], ['销售收据', 'salesReceipt'], ['贷记凭证', 'creditMemo'], ['退款收据', 'refundReceipt']],
+    statuses: [['all', '全部状态'], ['open', '未结清'], ['overdue', '已逾期'], ['notDue', '未到期'], ['paid', '已收款'], ['pending', '待处理报价单']],
   },
   invoices: {
-    title: 'Invoices', crumbs: [['Sales', 'sales'], ['Invoices']], types: ['invoice'], side: 'sales',
-    newLabel: 'Create invoice', newType: 'invoice', newMenu: [['Invoice', 'invoice'], ['Record payment', 'payment']],
-    statuses: [['all', 'All statuses'], ['unpaid', 'Unpaid'], ['overdue', 'Overdue'], ['notDue', 'Not due yet'], ['partial', 'Partially paid'], ['paid', 'Paid'], ['voided', 'Voided']],
+    title: '销售发票', crumbs: [['销售', 'sales'], ['销售发票']], types: ['invoice'], side: 'sales',
+    newLabel: '新建发票', newType: 'invoice', newMenu: [['销售发票', 'invoice'], ['记录收款', 'payment']],
+    statuses: [['all', '全部状态'], ['unpaid', '未收款'], ['overdue', '已逾期'], ['notDue', '未到期'], ['partial', '部分收款'], ['paid', '已收款'], ['voided', '已作废']],
   },
   estimates: {
-    title: 'Estimates', crumbs: [['Sales', 'sales'], ['Estimates']], types: ['estimate'], side: 'sales',
-    newLabel: 'Create estimate', newType: 'estimate', newMenu: [['Estimate', 'estimate']],
-    statuses: [['all', 'All statuses'], ['pending', 'Pending'], ['accepted', 'Accepted'], ['converted', 'Converted'], ['rejected', 'Rejected'], ['closed', 'Closed'], ['expired', 'Expired']],
+    title: '业务报价单', crumbs: [['销售', 'sales'], ['业务报价单']], types: ['estimate'], side: 'sales',
+    newLabel: '新建报价单', newType: 'estimate', newMenu: [['报价单', 'estimate']],
+    statuses: [['all', '全部状态'], ['pending', '待处理'], ['accepted', '已接受'], ['converted', '已转发票'], ['rejected', '已拒绝'], ['closed', '已关闭'], ['expired', '已过期']],
   },
   expenses: {
-    title: 'All purchases', crumbs: [['Purchases', 'expenses'], ['All purchases']], types: EXPENSE_TYPES, side: 'purchases',
-    newLabel: 'New transaction', newType: 'expense',
-    newMenu: [['Expense', 'expense'], ['Check', 'check'], ['Bill', 'bill'], ['Pay bills', 'pay-bills'], ['Purchase order', 'purchaseOrder'], ['Vendor credit', 'vendorCredit'], ['Credit card refund', 'ccCredit']],
-    statuses: [['all', 'All statuses'], ['open', 'Open bills'], ['overdue', 'Overdue bills'], ['notDue', 'Bills not due yet'], ['paid', 'Paid'], ['po', 'Open purchase orders']],
+    title: '所有支出', crumbs: [['采购', 'expenses'], ['所有支出']], types: EXPENSE_TYPES, side: 'purchases',
+    newLabel: '新建交易', newType: 'expense',
+    newMenu: [['费用支出', 'expense'], ['支票', 'check'], ['应付账单', 'bill'], ['批量付款', 'pay-bills'], ['采购订单', 'purchaseOrder'], ['供应商抵免单', 'vendorCredit'], ['信用卡退款', 'ccCredit']],
+    statuses: [['all', '全部状态'], ['open', '未结账单'], ['overdue', '逾期账单'], ['notDue', '未到期账单'], ['paid', '已付款'], ['po', '未结采购订单']],
   },
   bills: {
-    title: 'Bills', crumbs: [['Purchases', 'expenses'], ['Bills']], types: ['bill'], side: 'purchases',
-    newLabel: 'Create bill', newType: 'bill', newMenu: [['Bill', 'bill'], ['Pay bills', 'pay-bills'], ['Vendor credit', 'vendorCredit']],
-    statuses: [['unpaid', 'Unpaid'], ['overdue', 'Overdue'], ['notDue', 'Not due yet'], ['paid', 'Paid'], ['all', 'All bills']],
+    title: '应付账单', crumbs: [['采购', 'expenses'], ['应付账单']], types: ['bill'], side: 'purchases',
+    newLabel: '新建账单', newType: 'bill', newMenu: [['应付账单', 'bill'], ['批量付款', 'pay-bills'], ['供应商抵免单', 'vendorCredit']],
+    statuses: [['unpaid', '未付款'], ['overdue', '已逾期'], ['notDue', '未到期'], ['paid', '已付款'], ['all', '全部账单']],
   },
 };
 
@@ -87,18 +87,18 @@ function moneyBar(side) {
   const total = Math.max(1, open + paid30);
   const seg = (label, value, count, color, filter) => el('button.money-seg', { type: 'button', onclick: () => filter && setFilter(filter) },
     el('span.money-seg-value', {}, formatMoney(value)),
-    el('span.money-seg-label', {}, `${count} ${label}`),
+    el('span.money-seg-label', {}, `${count} 笔${label}`),
     el('span.money-seg-bar', { style: { background: `var(${color})`, width: '100%' } }));
   let setFilter = () => {};
   const node = el('div.money-bar', {},
     el('div.money-group', { style: { flex: `${Math.max(open, 1)} 1 0` } },
-      el('div.money-group-title', {}, `Unpaid`),
+      el('div.money-group-title', {}, side === 'sales' ? '未收款' : '未付款'),
       el('div.money-segs', {},
-        seg(side === 'sales' ? 'overdue' : 'overdue', overdue, side === 'sales' ? sm.overdueCount : sm.overdueBillCount, '--negative', 'overdue'),
-        seg('not due yet', notDue, (side === 'sales' ? sm.openCount - sm.overdueCount : sm.billCount - sm.overdueBillCount), '--chart-other', 'notDue'))),
+        seg('已逾期', overdue, side === 'sales' ? sm.overdueCount : sm.overdueBillCount, '--negative', 'overdue'),
+        seg('未到期', notDue, (side === 'sales' ? sm.openCount - sm.overdueCount : sm.billCount - sm.overdueBillCount), '--chart-other', 'notDue'))),
     el('div.money-group', { style: { flex: `${Math.max(paid30, 1)} 1 0` } },
-      el('div.money-group-title', {}, 'Paid'),
-      el('div.money-segs', {}, seg('in the last 30 days', paid30, paidCount, '--positive', 'paid'))));
+      el('div.money-group-title', {}, side === 'sales' ? '已收款' : '已付款'),
+      el('div.money-segs', {}, seg('（近 30 天）', paid30, paidCount, '--positive', 'paid'))));
   void total;
   return { node, onFilter(fn) { setFilter = fn; } };
 }
@@ -114,7 +114,7 @@ export function renderTxnList(main, route) {
 
   const openNewType = (type) => (type === 'pay-bills' ? openPayBills() : openTxnForm({ type }));
   const actions = [
-    route.name === 'bills' ? el('button.btn', { type: 'button', onclick: () => openPayBills() }, 'Pay bills') : null,
+    route.name === 'bills' ? el('button.btn', { type: 'button', onclick: () => openPayBills() }, '批量付款') : null,
     splitButton(cfg.newLabel, () => openNewType(cfg.newType), cfg.newMenu.map(([label, type]) => ({ label, onClick: () => openNewType(type) }))),
   ];
 
@@ -130,15 +130,15 @@ export function renderTxnList(main, route) {
 
   const isBills = route.name === 'bills';
   const columns = [
-    { key: 'date', label: 'Date', width: '110px', render: (t) => dateText(t.date), sortValue: (t) => t.date, defaultDir: 'desc', hideMobile: false },
-    cfg.types.length > 1 ? { key: 'type', label: 'Type', render: (t) => typeLabel(t.type), sortValue: (t) => typeLabel(t.type) } : null,
-    { key: 'num', label: 'No.', width: '90px', render: (t) => t.num || '', sortValue: (t) => t.num || '', hideMobile: true },
-    { key: 'name', label: cfg.side === 'sales' ? 'Customer' : 'Payee', primary: true, render: (t) => el('span.cell-main', {}, store.contactName(t.contactId) || (t.type === 'transfer' ? '' : 'No name')), sortValue: (t) => store.contactName(t.contactId) },
-    isBills ? { key: 'due', label: 'Due date', render: (t) => dateText(t.dueDate), sortValue: (t) => t.dueDate || '' } : { key: 'memo', label: cfg.side === 'sales' ? 'Memo' : 'Category', hideMobile: true, render: (t) => el('span.truncate', { style: { maxWidth: '280px', display: 'inline-block' } }, cfg.side === 'sales' ? t.memo || '' : store.splitName(t) || t.memo || ''), sortable: false },
-    { key: 'amount', label: isBills ? 'Bill amount' : 'Amount', align: 'right', amount: true, render: (t) => amountNode(store.total(t)), sortValue: (t) => store.total(t) },
-    isBills || route.name === 'invoices' ? { key: 'open', label: 'Open balance', align: 'right', render: (t) => amountNode(store.openBalance(t.id)), sortValue: (t) => store.openBalance(t.id) } : null,
-    { key: 'status', label: 'Status', render: (t) => statusBadge(store.status(t)), sortValue: (t) => store.status(t).label },
-    { key: 'action', label: 'Action', srLabel: 'Action', className: 'actions-cell', sortable: false, render: (t) => rowAction(t) },
+    { key: 'date', label: '日期', width: '110px', render: (t) => dateText(t.date), sortValue: (t) => t.date, defaultDir: 'desc', hideMobile: false },
+    cfg.types.length > 1 ? { key: 'type', label: '类型', render: (t) => typeLabel(t.type), sortValue: (t) => typeLabel(t.type) } : null,
+    { key: 'num', label: '单号', width: '90px', render: (t) => t.num || '', sortValue: (t) => t.num || '', hideMobile: true },
+    { key: 'name', label: cfg.side === 'sales' ? '客户' : '收款方', primary: true, render: (t) => el('span.cell-main', {}, store.contactName(t.contactId) || (t.type === 'transfer' ? '' : '未填名称')), sortValue: (t) => store.contactName(t.contactId) },
+    isBills ? { key: 'due', label: '到期日', render: (t) => dateText(t.dueDate), sortValue: (t) => t.dueDate || '' } : { key: 'memo', label: cfg.side === 'sales' ? '备注' : '分类', hideMobile: true, render: (t) => el('span.truncate', { style: { maxWidth: '280px', display: 'inline-block' } }, cfg.side === 'sales' ? t.memo || '' : store.splitName(t) || t.memo || ''), sortable: false },
+    { key: 'amount', label: isBills ? '账单金额' : '金额', align: 'right', amount: true, render: (t) => amountNode(store.total(t)), sortValue: (t) => store.total(t) },
+    isBills || route.name === 'invoices' ? { key: 'open', label: '未结余额', align: 'right', render: (t) => amountNode(store.openBalance(t.id)), sortValue: (t) => store.openBalance(t.id) } : null,
+    { key: 'status', label: '状态', render: (t) => statusBadge(store.status(t)), sortValue: (t) => store.status(t).label },
+    { key: 'action', label: '操作', srLabel: '操作', className: 'actions-cell', sortable: false, render: (t) => rowAction(t) },
   ].filter(Boolean);
   rows = sortRows(rows, columns, st.sort);
 
@@ -147,16 +147,16 @@ export function renderTxnList(main, route) {
   const onSel = (sel) => {
     selBar.hidden = !sel.size;
     selBar.replaceChildren(
-      el('span', {}, `${sel.size} selected`),
-      el('button.btn.btn-sm', { type: 'button', onclick: () => exportRows(rows.filter((t) => sel.has(t.id))) }, 'Export'),
-      el('button.btn.btn-sm', { type: 'button', onclick: () => batchDelete([...sel]) }, 'Delete'),
-      el('button.btn-link', { type: 'button', onclick: () => tableApi.clearSelection() }, 'Clear'));
+      el('span', {}, `已选 ${sel.size} 项`),
+      el('button.btn.btn-sm', { type: 'button', onclick: () => exportRows(rows.filter((t) => sel.has(t.id))) }, '导出'),
+      el('button.btn.btn-sm', { type: 'button', onclick: () => batchDelete([...sel]) }, '删除'),
+      el('button.btn-link', { type: 'button', onclick: () => tableApi.clearSelection() }, '取消选择'));
   };
 
-  const periodSel = selectInput({ options: PERIODS.filter(([k]) => k !== 'custom'), value: st.period, ariaLabel: 'Date range', onChange: (v) => { st.period = v; rerender(); } });
-  const statusSel = selectInput({ options: cfg.statuses, value: st.status, ariaLabel: 'Status', onChange: (v) => { st.status = v; setQuery({ status: null }); rerender(); } });
-  const typeSel = cfg.types.length > 1 ? selectInput({ options: [['all', 'All transactions'], ...cfg.types.map((t) => [t, TXN_TYPES[t].plural])], value: st.type, ariaLabel: 'Type', onChange: (v) => { st.type = v; rerender(); } }) : null;
-  const search = searchBox({ value: st.q, placeholder: 'Search by number, name, or amount', label: `Search ${cfg.title.toLowerCase()}`, onInput: (v) => { st.q = v; rerender(true); } });
+  const periodSel = selectInput({ options: PERIODS.filter(([k]) => k !== 'custom'), value: st.period, ariaLabel: '日期范围', onChange: (v) => { st.period = v; rerender(); } });
+  const statusSel = selectInput({ options: cfg.statuses, value: st.status, ariaLabel: '状态', onChange: (v) => { st.status = v; setQuery({ status: null }); rerender(); } });
+  const typeSel = cfg.types.length > 1 ? selectInput({ options: [['all', '全部交易'], ...cfg.types.map((t) => [t, TXN_TYPES[t].plural])], value: st.type, ariaLabel: '类型', onChange: (v) => { st.type = v; rerender(); } }) : null;
+  const search = searchBox({ value: st.q, placeholder: '按单号、名称或金额搜索', label: `搜索${cfg.title}`, onInput: (v) => { st.q = v; rerender(true); } });
 
   const bar = moneyBar(cfg.side);
   bar.onFilter((f) => { st.status = cfg.statuses.some((s) => s[0] === f) ? f : 'all'; rerender(); });
@@ -166,19 +166,19 @@ export function renderTxnList(main, route) {
     selectable: true, onSelectionChange: onSel,
     sort: st.sort, onSort: (s) => { st.sort = s; rerender(); },
     onRowClick: (t) => openTxn(t.id),
-    empty: emptyState({ iconName: cfg.side === 'sales' ? 'invoice' : 'receipt', title: 'Nothing here yet', text: q || st.status !== 'all' ? 'No transactions match these filters.' : `Create your first ${TXN_TYPES[cfg.newType].label.toLowerCase()} to see it here.` }),
-    footer: (data) => columns.map((c, i) => (i === 0 ? `${data.length} ${data.length === 1 ? 'transaction' : 'transactions'}` : c.key === 'amount' ? formatMoney(data.reduce((s, t) => s + store.total(t), 0)) : c.key === 'open' ? formatMoney(data.reduce((s, t) => s + store.openBalance(t.id), 0)) : '')),
+    empty: emptyState({ iconName: cfg.side === 'sales' ? 'invoice' : 'receipt', title: '暂无记录', text: q || st.status !== 'all' ? '没有符合当前筛选条件的交易记录。' : `创建您的第一笔${TXN_TYPES[cfg.newType].label}，记录将显示在此处。` }),
+    footer: (data) => columns.map((c, i) => (i === 0 ? `共 ${data.length} 笔交易` : c.key === 'amount' ? formatMoney(data.reduce((s, t) => s + store.total(t), 0)) : c.key === 'open' ? formatMoney(data.reduce((s, t) => s + store.openBalance(t.id), 0)) : '')),
   });
 
-  const contactChip = st.contact ? el('button.chip', { type: 'button', 'aria-pressed': 'true', onclick: () => { st.contact = null; setQuery({ contact: null }); rerender(); } }, store.contactName(st.contact), el('span', { html: icon('x', 14) }), el('span.sr-only', {}, 'Remove filter')) : null;
+  const contactChip = st.contact ? el('button.chip', { type: 'button', 'aria-pressed': 'true', onclick: () => { st.contact = null; setQuery({ contact: null }); rerender(); } }, store.contactName(st.contact), el('span', { html: icon('x', 14) }), el('span.sr-only', {}, '移除筛选')) : null;
 
   swap(main, el('div.page', {},
     pageHead({ title: cfg.title, crumbs: cfg.crumbs, actions }),
     cfg.types.length > 1 || isBills || route.name === 'invoices' ? bar.node : null,
     el('div.toolbar', {}, search, typeSel, statusSel, periodSel, contactChip,
       el('div.toolbar-end', {},
-        el('button.icon-btn', { type: 'button', 'aria-label': 'Export to CSV', title: 'Export to CSV', html: icon('download', 18), onclick: () => exportRows(rows) }),
-        el('button.icon-btn', { type: 'button', 'aria-label': 'Print list', title: 'Print list', html: icon('printer', 18), onclick: () => window.print() }))),
+        el('button.icon-btn', { type: 'button', 'aria-label': '导出为 CSV', title: '导出为 CSV', html: icon('download', 18), onclick: () => exportRows(rows) }),
+        el('button.icon-btn', { type: 'button', 'aria-label': '打印列表', title: '打印列表', html: icon('printer', 18), onclick: () => window.print() }))),
     selBar,
     tableApi.root));
 
@@ -197,34 +197,34 @@ export function renderTxnList(main, route) {
 function rowAction(t) {
   const s = store.status(t);
   if (t.type === 'invoice' && ['open', 'overdue', 'partial'].includes(s.code)) {
-    return el('button.row-link', { type: 'button', onclick: () => openTxnForm({ type: 'payment', draft: { contactId: t.contactId, preselect: t.id } }) }, 'Record payment');
+    return el('button.row-link', { type: 'button', onclick: () => openTxnForm({ type: 'payment', draft: { contactId: t.contactId, preselect: t.id } }) }, '记录收款');
   }
   if (t.type === 'bill' && ['open', 'overdue', 'partial'].includes(s.code)) {
-    return el('button.row-link', { type: 'button', onclick: () => openTxnForm({ type: 'billPayment', draft: { contactId: t.contactId, preselect: t.id } }) }, 'Make payment');
+    return el('button.row-link', { type: 'button', onclick: () => openTxnForm({ type: 'billPayment', draft: { contactId: t.contactId, preselect: t.id } }) }, '立即付款');
   }
   if (t.type === 'estimate' && (t.status || 'pending') === 'pending') {
-    return el('button.row-link', { type: 'button', onclick: () => convertEstimate(t) }, 'Create invoice');
+    return el('button.row-link', { type: 'button', onclick: () => convertEstimate(t) }, '转为发票');
   }
   if (['invoice', 'salesReceipt', 'estimate', 'creditMemo', 'refundReceipt'].includes(t.type)) {
-    return el('button.row-link', { type: 'button', onclick: () => printTxn(t) }, 'Print');
+    return el('button.row-link', { type: 'button', onclick: () => printTxn(t) }, '打印');
   }
-  return el('button.row-link', { type: 'button', onclick: () => openTxn(t.id) }, 'View/Edit');
+  return el('button.row-link', { type: 'button', onclick: () => openTxn(t.id) }, '查看/编辑');
 }
 
 function exportRows(rows) {
-  const data = [['Date', 'Type', 'No.', 'Name', 'Memo', 'Amount', 'Open balance', 'Status'],
+  const data = [['日期', '类型', '单号', '名称', '备注', '金额', '未结余额', '状态'],
     ...rows.map((t) => [t.date, typeLabel(t.type), t.num || '', store.contactName(t.contactId), t.memo || '', (store.total(t) / 100).toFixed(2), ['invoice', 'bill'].includes(t.type) ? (store.openBalance(t.id) / 100).toFixed(2) : '', store.status(t).label])];
   download(toCSV(data), `transactions-${today()}.csv`, 'text/csv');
 }
 
 async function batchDelete(ids) {
-  const ok = await confirmDialog({ title: `Delete ${ids.length} transaction${ids.length > 1 ? 's' : ''}?`, message: 'They are removed from your books. This cannot be undone.', confirmLabel: 'Delete', danger: true });
+  const ok = await confirmDialog({ title: `确定删除这 ${ids.length} 笔交易吗？`, message: '这些记录将从您的账簿中永久移除，此操作无法撤销。', confirmLabel: '删除', danger: true });
   if (!ok) return;
   let n = 0;
   for (const id of ids) {
     try { store.deleteTxn(id); n++; } catch (err) { toastError(err); break; }
   }
-  toast(`${n} deleted`);
+  toast(`已删除 ${n} 笔交易`);
 }
 
 export const TXN_LIST_ROUTES = Object.keys(PAGES);

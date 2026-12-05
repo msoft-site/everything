@@ -134,7 +134,7 @@ export class Store {
   }
 
   _guard() {
-    if (this.readOnly) throw new Error('You are offline and this copy is read-only.');
+    if (this.readOnly) throw new Error('您当前处于离线状态，此副本为只读模式。');
   }
 
   /** Generic upsert used by every collection. */
@@ -241,15 +241,15 @@ export class Store {
   }
 
   saveAccount(a) {
-    if (!a.name?.trim()) throw new Error('Enter an account name.');
-    if (!typeInfo(a.type)) throw new Error('Choose an account type.');
+    if (!a.name?.trim()) throw new Error('请输入科目名称。');
+    if (!typeInfo(a.type)) throw new Error('请选择科目类型。');
     const dup = [...this.accounts.values()].find((x) => x.id !== a.id && x.name.trim().toLowerCase() === a.name.trim().toLowerCase() && (x.parentId || null) === (a.parentId || null));
-    if (dup) throw new Error('Another account already has this name.');
+    if (dup) throw new Error('已有同名科目。');
     if (a.parentId) {
-      if (a.parentId === a.id) throw new Error('An account cannot be its own parent.');
-      if (a.id && descendantIds(a.id, [...this.accounts.values()]).has(a.parentId)) throw new Error('An account cannot be a sub-account of its own sub-account.');
+      if (a.parentId === a.id) throw new Error('科目不能作为自身的上级科目。');
+      if (a.id && descendantIds(a.id, [...this.accounts.values()]).has(a.parentId)) throw new Error('科目不能设为自身下级科目的子科目。');
       const parent = this.accounts.get(a.parentId);
-      if (parent && typeInfo(parent.type).cls !== typeInfo(a.type).cls) throw new Error('A sub-account must be in the same class as its parent.');
+      if (parent && typeInfo(parent.type).cls !== typeInfo(a.type).cls) throw new Error('子科目必须与其上级科目属于同一大类。');
     }
     return this.put('accounts', { active: true, parentId: null, role: null, ...a, name: a.name.trim() });
   }
@@ -270,7 +270,7 @@ export class Store {
   deleteAccount(id) {
     const a = this.accounts.get(id);
     if (!a) return;
-    if (a.role) throw new Error('This account is required by the books and cannot be deleted. You can rename it.');
+    if (a.role) throw new Error('此科目为账簿系统必需科目，无法删除，但您可以重命名。');
     if (this.accountInUse(id)) {
       this.put('accounts', { ...a, active: false });
       return 'inactive';
@@ -310,7 +310,7 @@ export class Store {
   splitName(t, primaryId = this.primaryAccount(t)) {
     const others = new Set(this.ledgerPostingsOf(t).map((p) => p.accountId).filter((id) => id !== primaryId));
     if (!others.size) return '';
-    if (others.size > 1) return '-Split-';
+    if (others.size > 1) return '-多科目拆分-';
     return this.accountName([...others][0]);
   }
 
@@ -352,9 +352,9 @@ export class Store {
 
   saveContact(c) {
     const displayName = (c.displayName || c.company || [c.firstName, c.lastName].filter(Boolean).join(' ')).trim();
-    if (!displayName) throw new Error('Enter a display name.');
+    if (!displayName) throw new Error('请输入显示名称。');
     const dup = [...this.contacts.values()].find((x) => x.id !== c.id && x.kind === c.kind && x.displayName.toLowerCase() === displayName.toLowerCase());
-    if (dup) throw new Error(`Another ${c.kind} already uses this display name.`);
+    if (dup) throw new Error(`已有其他${c.kind === 'vendor' ? '供应商' : '客户'}使用此显示名称。`);
     return this.put('contacts', { active: true, ...c, displayName });
   }
 
@@ -410,9 +410,9 @@ export class Store {
   }
 
   saveItem(item) {
-    if (!item.name?.trim()) throw new Error('Enter a name.');
+    if (!item.name?.trim()) throw new Error('请输入商品或服务名称。');
     const dup = [...this.items.values()].find((x) => x.id !== item.id && x.name.toLowerCase() === item.name.trim().toLowerCase());
-    if (dup) throw new Error('Another product or service already has this name.');
+    if (dup) throw new Error('已有其他商品或服务使用此名称。');
     return this.put('items', { active: true, kind: 'service', ...item, name: item.name.trim() });
   }
 
@@ -541,10 +541,10 @@ export class Store {
     const prev = t.id ? this.txns.get(t.id) : null;
     // Postings to an account that no longer exists would drop out of every report.
     if (postingsOf(t, 'accrual', this.ctx()).some((p) => p.accountId && p.amount && !this.accounts.has(p.accountId))) {
-      errors.push('An account on this transaction was deleted. Choose another account.');
+      errors.push('该交易包含已被删除的科目，请选择其他科目。');
     }
     if (!allowLocked && (this.isLocked(t.date) || (prev && this.isLocked(prev.date))) && !this._onlyAppliesCredit(t, prev)) {
-      errors.push(`The books are closed through ${this.settings.closeDate}. Change the closing date in Settings to edit this period.`);
+      errors.push(`账簿已结账至 ${this.settings.closeDate}。如需编辑该期间记录，请在设置中修改结账日期。`);
     }
     if (t.applied) {
       const info = this.docInfo();
@@ -556,37 +556,37 @@ export class Store {
         if (!target) continue;
         const already = (info.links.get(txnId) || []).filter((l) => l.txnId !== t.id).reduce((s, l) => s + l.amount, 0);
         const available = (info.totals.get(txnId) || 0) - already;
-        if (amount > available) errors.push(`More than the open balance was applied to ${TXN_TYPES[target.type].label.toLowerCase()} ${target.num || ''}.`.replace(' .', '.'));
+        if (amount > available) errors.push(`核销金额超过了${TXN_TYPES[target.type].label}${target.num ? ` ${target.num}` : ''}的未结余额。`);
       }
       // Money and credits settle documents of their own customer or vendor.
       if (!prev || prev.contactId !== t.contactId) {
         const other = [...wanted].map(([txnId, amount]) => amount && this.txns.get(txnId)).find((d) => d && d.contactId !== t.contactId);
         if (other) {
-          const doc = [TXN_TYPES[other.type].label.toLowerCase(), other.num].filter(Boolean).join(' ');
-          errors.push(`This is applied to ${doc} for a different ${TXN_TYPES[t.type].side === 'purchases' ? 'vendor' : 'customer'}. Unapply it first.`);
+          const doc = [TXN_TYPES[other.type].label, other.num].filter(Boolean).join(' ');
+          errors.push(`此记录已核销至另一${TXN_TYPES[t.type].side === 'purchases' ? '供应商' : '客户'}的${doc}，请先取消核销。`);
         }
       }
       // A credit cannot give away more than it is worth.
       if (t.type === 'creditMemo' || t.type === 'vendorCredit') {
         const used = t.applied.reduce((s, a) => s + Math.round(a.amount || 0), 0);
-        if (used > txnTotal(t, this.ctx())) errors.push('More of this credit was applied than it is worth.');
+        if (used > txnTotal(t, this.ctx())) errors.push('抵免核销金额不能超过凭证总额。');
       }
     }
     // A deposited payment's deposit line carries its amount out of Undeposited Funds.
     if (prev && !prev.voided && (t.type === 'payment' || t.type === 'salesReceipt') && this.docInfo().deposited.has(t.id)) {
       const undep = this.roleMap().get('undeposited');
       if (txnTotal(t, this.ctx()) !== txnTotal(prev, this.ctx()) || (t.depositToId || undep) !== (prev.depositToId || undep)) {
-        errors.push(`This ${TXN_TYPES[t.type].label.toLowerCase()} is in a deposit. Remove it from the deposit before changing its amount or account.`);
+        errors.push(`该${TXN_TYPES[t.type].label}已包含在存款单中。修改金额或账户前，请先将其从存款单中移除。`);
       }
     }
     // A document cannot shrink below what has already been paid or credited on it.
     if (prev && ['invoice', 'bill'].includes(t.type)) {
       const settled = (this.docInfo().links.get(t.id) || []).reduce((s, l) => s + l.amount, 0);
       if (settled && prev.contactId !== t.contactId) {
-        errors.push(`Payments or credits are applied to this ${TXN_TYPES[t.type].label.toLowerCase()}. Unapply them before changing the ${t.type === 'bill' ? 'vendor' : 'customer'}.`);
+        errors.push(`该${TXN_TYPES[t.type].label}已有收/付款或抵免核销记录。更改${t.type === 'bill' ? '供应商' : '客户'}前请先取消核销。`);
       }
       if (settled > txnTotal(t, this.ctx())) {
-        errors.push(`Payments of ${(settled / 100).toFixed(2)} are already applied to this ${TXN_TYPES[t.type].label.toLowerCase()}. Unapply them before lowering its total.`);
+        errors.push(`该${TXN_TYPES[t.type].label}已核销 ${(settled / 100).toFixed(2)}。降低总额前请先取消核销。`);
       }
     }
     return errors;
@@ -623,7 +623,7 @@ export class Store {
       // A closed-period credit may be taken off an open-period document (see _onlyAppliesCredit).
       const credit = other.type === 'creditMemo' || other.type === 'vendorCredit';
       const refers = (!credit && other.applied?.some((a) => a.txnId === id)) || (other.type === 'deposit' && other.lines?.some((l) => l.paymentId === id));
-      if (refers) throw new Error(`A ${TXN_TYPES[other.type].label.toLowerCase()} dated in the closed period (through ${this.settings.closeDate}) depends on this transaction.`);
+      if (refers) throw new Error(`已结账期间（截至 ${this.settings.closeDate}）内的一笔${TXN_TYPES[other.type].label}依赖此交易，无法操作。`);
     }
   }
 
@@ -631,7 +631,7 @@ export class Store {
   deleteTxn(id, { allowLocked = false } = {}) {
     const t = this.txns.get(id);
     if (!t) return;
-    if (!allowLocked && this.isLocked(t.date)) throw new Error(`The books are closed through ${this.settings.closeDate}.`);
+    if (!allowLocked && this.isLocked(t.date)) throw new Error(`账簿已结账至 ${this.settings.closeDate}。`);
     if (!allowLocked) this._assertDependentsOpen(id);
     // Everything this changes is returned as it was, so Undo restores all of it.
     const before = { txns: [structuredClone(t)], bankLines: [] };
@@ -671,7 +671,7 @@ export class Store {
   voidTxn(id) {
     const t = this.txns.get(id);
     if (!t) return;
-    if (this.isLocked(t.date)) throw new Error(`The books are closed through ${this.settings.closeDate}.`);
+    if (this.isLocked(t.date)) throw new Error(`账簿已结账至 ${this.settings.closeDate}。`);
     this._assertDependentsOpen(id);
     this.batch(({ put }) => {
       for (const other of this.txns.values()) {
@@ -681,7 +681,7 @@ export class Store {
         if (other.type === 'deposit' && other.lines?.some((l) => l.paymentId === id)) next = { ...next, lines: other.lines.filter((l) => l.paymentId !== id) };
         if (next !== other) put('txns', next);
       }
-      put('txns', { ...t, voided: true, applied: [], memo: `Voided${t.memo ? `: ${t.memo}` : ''}` });
+      put('txns', { ...t, voided: true, applied: [], memo: `已作废${t.memo ? `：${t.memo}` : ''}` });
     });
   }
 

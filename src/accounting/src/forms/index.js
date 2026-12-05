@@ -15,7 +15,7 @@ export function typeFromRoute(route) {
 
 export function openTxnForm({ type, id = null, draft = null, onSaved = null } = {}) {
   if (store.readOnly && !id) {
-    toast('You are offline. This copy of your books is read-only.');
+    toast('您当前处于离线状态，此账簿副本为只读模式。');
     return null;
   }
   switch (type) {
@@ -32,20 +32,20 @@ export function openTxnForm({ type, id = null, draft = null, onSaved = null } = 
     case 'journal':
       return openJournalForm({ id, draft, onSaved });
     default:
-      toast('Unknown transaction type');
+      toast('未知的交易类型');
       return null;
   }
 }
 
 export function openTxn(id) {
   const t = store.txn(id);
-  if (!t) { toast('That transaction no longer exists.'); return null; }
+  if (!t) { toast('该交易记录已不存在。'); return null; }
   return openTxnForm({ type: t.type, id });
 }
 
 export function openNew(route, draft) {
   if (route === 'pay-bills') return openPayBills();
   const type = typeFromRoute(route) || (TXN_TYPES[route] ? route : null);
-  if (!type) { toast('Unknown form'); return null; }
+  if (!type) { toast('未知的表单类型'); return null; }
   return openTxnForm({ type, draft });
 }

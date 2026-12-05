@@ -94,7 +94,7 @@ export function linesFromCSV(rows, mapping, { hasHeader = true, dateStyle = 'mdy
   const skipped = [];
   body.forEach((r, i) => {
     const date = parseStatementDate(r[mapping.date], dateStyle);
-    if (!date) { skipped.push({ row: i + (hasHeader ? 2 : 1), reason: 'No readable date' }); return; }
+    if (!date) { skipped.push({ row: i + (hasHeader ? 2 : 1), reason: '无法识别日期' }); return; }
     let amount;
     if (mapping.mode === 'split') {
       const out = mapping.debit >= 0 ? Math.abs(parseMoney(r[mapping.debit])) : 0;
@@ -104,7 +104,7 @@ export function linesFromCSV(rows, mapping, { hasHeader = true, dateStyle = 'mdy
       amount = parseMoney(r[mapping.amount]);
     }
     if (invert) amount = -amount;
-    if (!amount) { skipped.push({ row: i + (hasHeader ? 2 : 1), reason: 'No amount' }); return; }
+    if (!amount) { skipped.push({ row: i + (hasHeader ? 2 : 1), reason: '金额为空或零' }); return; }
     const desc = (mapping.desc >= 0 ? r[mapping.desc] : '') || '';
     lines.push({ date, amount, desc: desc.replace(/\s+/g, ' ').trim(), fitid: '' });
   });
@@ -118,7 +118,7 @@ export function parseCSVStatement(text, opts = {}) {
   const looksLikeHeader = headers.some((h) => /[a-z]/i.test(h)) && !parseStatementDate(headers[0]);
   const mapping = opts.mapping || (looksLikeHeader ? guessMapping(headers) : { date: 0, desc: 1, amount: 2, debit: -1, credit: -1, mode: 'single' });
   const { lines, skipped } = linesFromCSV(rows, mapping, { ...opts, hasHeader: looksLikeHeader });
-  return { rows, headers: looksLikeHeader ? headers : headers.map((_, i) => `Column ${i + 1}`), hasHeader: looksLikeHeader, mapping, lines, skipped };
+  return { rows, headers: looksLikeHeader ? headers : headers.map((_, i) => `第 ${i + 1} 列`), hasHeader: looksLikeHeader, mapping, lines, skipped };
 }
 
 /**

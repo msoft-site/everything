@@ -93,13 +93,13 @@ function frame({ title, legend, summary, table, height }) {
   const tip = el('div.chart-tip', { hidden: true, 'aria-hidden': 'true' });
   const plot = el('div.chart-plot', { style: { height: `${height}px` } }, canvas, tip);
   const tableWrap = el('div.chart-table-wrap', { hidden: true }, table);
-  const toggle = el('button.btn-link.chart-toggle', { type: 'button', 'aria-pressed': 'false' }, 'View as table');
+  const toggle = el('button.btn-link.chart-toggle', { type: 'button', 'aria-pressed': 'false' }, '切换为表格视图');
   toggle.addEventListener('click', () => {
     const on = tableWrap.hidden;
     tableWrap.hidden = !on;
     plot.hidden = on;
     toggle.setAttribute('aria-pressed', String(on));
-    toggle.textContent = on ? 'View as chart' : 'View as table';
+    toggle.textContent = on ? '切换为图表视图' : '切换为表格视图';
   });
   const root = el('figure.chart', {},
     el('figcaption.sr-only', {}, title),
@@ -150,8 +150,8 @@ export function columnChart({ title, categories, series, height = 220, colors = 
   const colorOf = (i) => (colors ? colors[i] : seriesColor(i));
   const legend = series.length > 1 ? legendNode(series.map((s, i) => ({ label: s.name, color: colorOf(i) }))) : null;
   const totals = series.map((s) => s.values.reduce((a, b) => a + b, 0));
-  const summary = `${title}. ${series.map((s, i) => `${s.name} total ${formatMoney(totals[i])}`).join('; ')}.`;
-  const table = tableNode(title, ['Period', ...series.map((s) => s.name)], categories.map((c, ci) => [c, ...series.map((s) => formatMoney(s.values[ci]))]));
+  const summary = `${title}。${series.map((s, i) => `${s.name} 合计 ${formatMoney(totals[i])}`).join('；')}。`;
+  const table = tableNode(title, ['期间', ...series.map((s) => s.name)], categories.map((c, ci) => [c, ...series.map((s) => formatMoney(s.values[ci]))]));
   const f = frame({ title, legend, summary, table, height });
   let hover = -1;
   let geom = null;
@@ -261,18 +261,18 @@ export function columnChart({ title, categories, series, height = 220, colors = 
  * Donut. slices: [{ label, value (cents) }] in display order; slices past
  * the eighth fold into "Other".
  */
-export function donutChart({ title, slices, height = 200, centerLabel = 'Total', onSelect = null }) {
+export function donutChart({ title, slices, height = 200, centerLabel = '合计', onSelect = null }) {
   let list = slices.filter((s) => s.value > 0);
   if (list.length > 8) {
     const head = list.slice(0, 7);
     const rest = list.slice(7).reduce((a, s) => a + s.value, 0);
-    list = [...head, { label: 'Other', value: rest, other: true }];
+    list = [...head, { label: '其他', value: rest, other: true }];
   }
   const total = list.reduce((a, s) => a + s.value, 0);
   const colorOf = (i) => (list[i].other ? '--chart-other' : seriesColor(i));
   const legend = legendNode(list.map((s, i) => ({ label: s.label, color: colorOf(i), value: formatMoney(s.value) })));
-  const summary = `${title}. Total ${formatMoney(total)}. ${list.map((s) => `${s.label} ${formatMoney(s.value)}`).join('; ')}.`;
-  const table = tableNode(title, ['Category', 'Amount', 'Share'], list.map((s) => [s.label, formatMoney(s.value), `${total ? Math.round((s.value / total) * 100) : 0}%`]));
+  const summary = `${title}。合计 ${formatMoney(total)}。${list.map((s) => `${s.label} ${formatMoney(s.value)}`).join('；')}。`;
+  const table = tableNode(title, ['分类', '金额', '占比'], list.map((s) => [s.label, formatMoney(s.value), `${total ? Math.round((s.value / total) * 100) : 0}%`]));
   const f = frame({ title, legend: null, summary, table, height });
   f.root.classList.add('chart-donut');
   f.root.insertBefore(el('div.chart-donut-row', {}, f.plot, legend), f.root.querySelector('.chart-table-wrap'));

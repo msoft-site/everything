@@ -80,22 +80,22 @@ export function renderBanking(main, route) {
   const countFor = (accId, status) => lines.filter((l) => l.accountId === accId && l.status === status).length;
 
   // ----------------------------------------------------------- cards
-  const cards = el('div.bank-cards', { role: 'group', 'aria-label': 'Bank and credit card accounts' },
+  const cards = el('div.bank-cards', { role: 'group', 'aria-label': '银行与信用卡账户' },
     feedAccounts.map((a) => {
       const n = countFor(a.id, 'review');
       const on = a.id === st.accountId;
       const b = el('button.bank-card', { type: 'button', 'aria-pressed': String(on), onclick: () => { st.accountId = a.id; st.shown = PAGE; st.selected = new Set(); st.expanded = null; setQuery({ account: null }); rerender(); } },
-        el('div.bank-card-head', {}, el('span.bank-card-ico', { html: icon(a.type === 'creditCard' ? 'card' : 'bank', 16) }), el('span.truncate.grow', {}, a.name), n ? el('span.badge.badge-primary', { title: `${n} to review` }, String(n)) : null),
-        a.bankBalance ? el('div.bank-card-row', {}, el('span', {}, 'Bank'), el('strong.money', {}, formatMoney(a.bankBalance.amount))) : null,
-        el('div.bank-card-row', {}, el('span', {}, 'In your books'), el('strong.money', {}, formatMoney(store.accountBalance(a.id)))),
-        a.bankBalance ? el('div.bank-card-sub', {}, `Statement as of ${formatDate(a.bankBalance.asOf)}`) : null);
+        el('div.bank-card-head', {}, el('span.bank-card-ico', { html: icon(a.type === 'creditCard' ? 'card' : 'bank', 16) }), el('span.truncate.grow', {}, a.name), n ? el('span.badge.badge-primary', { title: `${n} 笔待核对` }, String(n)) : null),
+        a.bankBalance ? el('div.bank-card-row', {}, el('span', {}, '银行余额'), el('strong.money', {}, formatMoney(a.bankBalance.amount))) : null,
+        el('div.bank-card-row', {}, el('span', {}, '账面余额'), el('strong.money', {}, formatMoney(store.accountBalance(a.id)))),
+        a.bankBalance ? el('div.bank-card-sub', {}, `对账单截至 ${formatDate(a.bankBalance.asOf)}`) : null);
       return b;
     }),
-    el('button.bank-card.bank-card-add', { type: 'button', onclick: async () => { const acc = await openAccountForm({ type: 'bank', types: ['bank', 'creditCard'] }); if (acc) { st.accountId = acc.id; rerender(); } } }, el('span', { html: icon('plus', 18) }), 'Add account'));
+    el('button.bank-card.bank-card-add', { type: 'button', onclick: async () => { const acc = await openAccountForm({ type: 'bank', types: ['bank', 'creditCard'] }); if (acc) { st.accountId = acc.id; rerender(); } } }, el('span', { html: icon('plus', 18) }), '添加账户'));
 
   if (!feedAccounts.length) {
-    swap(main, el('div.page', {}, pageHead({ title: 'Banking', crumbs: [['Accounting', 'banking'], ['Banking']] }),
-      emptyState({ iconName: 'bank', title: 'Add a bank account', text: 'Add your checking, savings, or credit card account, then upload a statement from your bank to categorize it here.', action: el('button.btn.btn-primary', { type: 'button', onclick: () => openAccountForm({ type: 'bank', types: ['bank', 'creditCard'] }) }, 'Add account') })));
+    swap(main, el('div.page', {}, pageHead({ title: '银行流水', crumbs: [['财务会计', 'banking'], ['银行流水']] }),
+      emptyState({ iconName: 'bank', title: '添加银行账户', text: '请先添加您的基本户、储蓄账户或信用卡账户，然后上传银行对账单进行自动分类与核对。', action: el('button.btn.btn-primary', { type: 'button', onclick: () => openAccountForm({ type: 'bank', types: ['bank', 'creditCard'] }) }, '添加账户') })));
     return;
   }
 
@@ -106,24 +106,24 @@ export function renderBanking(main, route) {
   const taken = new Set(lines.filter((l) => l.txnId).map((l) => l.txnId));
 
   // ----------------------------------------------------------- table
-  const table = el('table.grid.feed-table', { 'aria-label': `${account.name}: ${st.tab === 'review' ? 'to review' : st.tab}` });
-  const allBox = el('input', { type: 'checkbox', 'aria-label': 'Select all shown' });
+  const table = el('table.grid.feed-table', { 'aria-label': `${account.name}：${st.tab === 'review' ? '待核对' : st.tab === 'added' ? '已入账' : '已排除'}` });
+  const allBox = el('input', { type: 'checkbox', 'aria-label': '全选当前显示行' });
   allBox.checked = list.length > 0 && list.slice(0, st.shown).every((l) => st.selected.has(l.id));
   allBox.addEventListener('change', () => {
     for (const l of list.slice(0, st.shown)) if (allBox.checked) st.selected.add(l.id); else st.selected.delete(l.id);
     rerender();
   });
-  const spentLabel = account.type === 'creditCard' ? 'Charges' : 'Spent';
-  const recvLabel = account.type === 'creditCard' ? 'Payments' : 'Received';
+  const spentLabel = account.type === 'creditCard' ? '消费' : '支出';
+  const recvLabel = account.type === 'creditCard' ? '还款/退款' : '收入';
   table.append(el('thead', {}, el('tr', {},
     el('th.check-cell', { scope: 'col' }, allBox),
-    el('th', { scope: 'col' }, 'Date'),
-    el('th', { scope: 'col' }, 'Description'),
+    el('th', { scope: 'col' }, '日期'),
+    el('th', { scope: 'col' }, '交易摘要'),
     el('th.num', { scope: 'col' }, spentLabel),
     el('th.num', { scope: 'col' }, recvLabel),
-    el('th', { scope: 'col', style: { width: '18%' } }, st.tab === 'review' ? 'From/To' : 'Payee'),
-    el('th', { scope: 'col', style: { width: '22%' } }, st.tab === 'review' ? 'Categorize or match' : st.tab === 'added' ? 'Added or matched to' : 'Reason'),
-    el('th', { scope: 'col', style: { width: '1%' } }, el('span.sr-only', {}, 'Action')))));
+    el('th', { scope: 'col', style: { width: '18%' } }, st.tab === 'review' ? '收/付款方' : '往来单位'),
+    el('th', { scope: 'col', style: { width: '22%' } }, st.tab === 'review' ? '分类或匹配' : st.tab === 'added' ? '已入账/匹配交易' : '排除原因'),
+    el('th', { scope: 'col', style: { width: '1%' } }, el('span.sr-only', {}, '操作')))));
   const tb = el('tbody');
   for (const line of list.slice(0, st.shown)) {
     tb.append(...lineRows(line));
@@ -132,7 +132,7 @@ export function renderBanking(main, route) {
 
   function lineRows(line) {
     const checked = st.selected.has(line.id);
-    const cb = el('input', { type: 'checkbox', checked, 'aria-label': `Select ${line.desc}` });
+    const cb = el('input', { type: 'checkbox', checked, 'aria-label': `选择 ${line.desc}` });
     cb.addEventListener('change', () => { if (cb.checked) st.selected.add(line.id); else st.selected.delete(line.id); rerender(); });
     const spent = line.amount < 0 ? amountNode(-line.amount) : '';
     const recv = line.amount > 0 ? amountNode(line.amount) : '';
@@ -141,32 +141,32 @@ export function renderBanking(main, route) {
     if (st.tab === 'review') {
       const d = draftFor(line);
       const matches = findMatches(store, line, { takenIds: taken });
-      const payee = contactPicker({ kind: 'any', value: d.contactId, ariaLabel: `Payee for ${line.desc}`, onChange: (v) => {
+      const payee = contactPicker({ kind: 'any', value: d.contactId, ariaLabel: `${line.desc} 的收/付款方`, onChange: (v) => {
         d.contactId = v;
         const def = store.contact(v)?.defaultAccountId;
         if (def && !d.categoryId) { d.categoryId = def; cat.value = def; }
       } });
-      const cat = accountPicker({ value: d.categoryId, ariaLabel: `Category for ${line.desc}`, placeholder: 'Choose a category', onChange: (v) => { d.categoryId = v; } });
+      const cat = accountPicker({ value: d.categoryId, ariaLabel: `${line.desc} 的科目分类`, placeholder: '选择科目分类', onChange: (v) => { d.categoryId = v; } });
       let middle;
       let action;
       if (matches.length && d.mode !== 'categorize-forced') {
         const m = matches[0];
         middle = el('div.match-cell', {},
-          el('span.badge.badge-positive', {}, matches.length > 1 ? `${matches.length} matches` : '1 match'),
+          el('span.badge.badge-positive', {}, `找到 ${matches.length} 项匹配`),
           el('div.cell-sub', {}, `${typeLabel(m.txn.type)}${m.txn.num ? ` #${m.txn.num}` : ''} ${formatDate(m.txn.date)} ${store.contactName(m.txn.contactId)}`),
-          el('button.btn-link', { type: 'button', onclick: () => { d.mode = 'categorize-forced'; expand(); } }, 'Categorize instead'));
-        action = el('button.btn.btn-sm.btn-primary', { type: 'button', onclick: () => { try { matchLine(line, m); toast('Matched'); } catch (e) { toastError(e); } } }, 'Match');
+          el('button.btn-link', { type: 'button', onclick: () => { d.mode = 'categorize-forced'; expand(); } }, '改为直接分类'));
+        action = el('button.btn.btn-sm.btn-primary', { type: 'button', onclick: () => { try { matchLine(line, m); toast('已匹配'); } catch (e) { toastError(e); } } }, '匹配');
       } else if (d.mode === 'transfer') {
-        middle = el('div.cell-sub', {}, `Transfer ${line.amount < 0 ? 'to' : 'from'} ${store.accountName(d.transferId) || '...'}`);
-        action = el('button.btn.btn-sm.btn-primary', { type: 'button', disabled: !d.transferId, onclick: () => { try { addLine(line, d); toast('Transfer recorded'); } catch (e) { toastError(e); } } }, 'Confirm');
+        middle = el('div.cell-sub', {}, `${line.amount < 0 ? '转出至' : '转入自'} ${store.accountName(d.transferId) || '...'}`);
+        action = el('button.btn.btn-sm.btn-primary', { type: 'button', disabled: !d.transferId, onclick: () => { try { addLine(line, d); toast('转账已记录'); } catch (e) { toastError(e); } } }, '确认');
       } else {
-        middle = el('div', {}, cat.root, d.ruleName ? el('div.cell-sub', {}, el('span', { html: icon('rules', 12) }), ` Rule: ${d.ruleName}`) : d.fromHistory ? el('div.cell-sub', {}, 'Suggested from history') : null);
-        action = el('button.btn.btn-sm.btn-primary', { type: 'button', onclick: () => { try { addLine(line, d); toast('Added'); } catch (e) { toastError(e); } } }, 'Add');
+        middle = el('div', {}, cat.root, d.ruleName ? el('div.cell-sub', {}, el('span', { html: icon('rules', 12) }), ` 规则：${d.ruleName}`) : d.fromHistory ? el('div.cell-sub', {}, '根据历史记录推荐') : null);
+        action = el('button.btn.btn-sm.btn-primary', { type: 'button', onclick: () => { try { addLine(line, d); toast('已入账'); } catch (e) { toastError(e); } } }, '入账');
       }
       tr.append(
         el('td.check-cell', {}, cb),
         el('td.nowrap', {}, formatDate(line.date)),
-        el('td', {}, el('button.row-link.feed-desc', { type: 'button', 'aria-expanded': String(st.expanded === line.id), onclick: expand }, line.desc || '(no description)')),
+        el('td', {}, el('button.row-link.feed-desc', { type: 'button', 'aria-expanded': String(st.expanded === line.id), onclick: expand }, line.desc || '（无摘要）')),
         el('td.num', {}, spent), el('td.num', {}, recv),
         el('td', {}, matches.length && d.mode !== 'categorize-forced' ? el('span.muted', {}, store.contactName(matches[0].txn.contactId)) : payee.root),
         el('td', {}, middle),
@@ -182,48 +182,48 @@ export function renderBanking(main, route) {
       el('td', {}, line.desc),
       el('td.num', {}, spent), el('td.num', {}, recv),
       el('td', {}, t ? store.contactName(t.contactId) : ''),
-      el('td', {}, st.tab === 'added' ? (t ? el('button.row-link', { type: 'button', onclick: () => openTxn(t.id) }, `${line.matched ? 'Matched: ' : ''}${typeLabel(t.type)}${t.num ? ` #${t.num}` : ''}`, el('div.cell-sub', {}, store.splitName(t, line.accountId))) : el('span.muted', {}, 'Transaction deleted')) : el('span.muted', {}, line.excludeReason || 'Excluded')),
+      el('td', {}, st.tab === 'added' ? (t ? el('button.row-link', { type: 'button', onclick: () => openTxn(t.id) }, `${line.matched ? '已匹配：' : ''}${typeLabel(t.type)}${t.num ? ` #${t.num}` : ''}`, el('div.cell-sub', {}, store.splitName(t, line.accountId))) : el('span.muted', {}, '交易已删除')) : el('span.muted', {}, line.excludeReason || '已排除')),
       el('td.actions-cell', {}, el('button.btn.btn-sm', { type: 'button', onclick: () => {
-        if (st.tab === 'added') { undoLine(line); toast('Moved back to review'); } else { store.put('bankLines', { ...line, status: 'review' }); toast('Moved back to review'); }
-      } }, st.tab === 'added' ? 'Undo' : 'Include')));
+        if (st.tab === 'added') { undoLine(line); toast('已退回待核对'); } else { store.put('bankLines', { ...line, status: 'review' }); toast('已恢复到待核对'); }
+      } }, st.tab === 'added' ? '撤销' : '恢复')));
     return [tr];
   }
 
   function detailRow(line, d, matches) {
     const box = el('div.feed-detail');
-    const modeSel = el('div.segmented', { role: 'radiogroup', 'aria-label': 'What is this?' });
-    const modes = [['categorize', 'Categorize'], ['match', `Find match${matches.length ? ` (${matches.length})` : ''}`], ['transfer', 'Record as transfer']];
+    const modeSel = el('div.segmented', { role: 'radiogroup', 'aria-label': '处理方式' });
+    const modes = [['categorize', '记账分类'], ['match', `查找匹配${matches.length ? ` (${matches.length})` : ''}`], ['transfer', '记为转账']];
     let mode = d.mode === 'transfer' ? 'transfer' : matches.length && d.mode !== 'categorize-forced' ? 'match' : 'categorize';
     const body = el('div.feed-detail-body');
     const paint = () => {
       modeSel.replaceChildren(...modes.map(([k, l]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(k === mode), onclick: () => { mode = k; paint(); } }, l)));
       clear(body);
       if (mode === 'categorize') {
-        const payee = contactPicker({ kind: 'any', value: d.contactId, ariaLabel: 'Payee', onChange: (v) => { d.contactId = v; } });
-        const cat = accountPicker({ value: d.categoryId, ariaLabel: 'Category', onChange: (v) => { d.categoryId = v; } });
-        const memo = textInput({ value: d.memo || line.desc, ariaLabel: 'Memo' });
+        const payee = contactPicker({ kind: 'any', value: d.contactId, ariaLabel: '收/付款方', onChange: (v) => { d.contactId = v; } });
+        const cat = accountPicker({ value: d.categoryId, ariaLabel: '科目分类', onChange: (v) => { d.categoryId = v; } });
+        const memo = textInput({ value: d.memo || line.desc, ariaLabel: '摘要' });
         memo.addEventListener('input', () => { d.memo = memo.value; });
-        body.append(el('div.form-grid', {}, field(line.amount < 0 ? 'Payee' : 'Received from', payee), field('Category', cat), field('Memo', memo, { className: 'span-2' })),
+        body.append(el('div.form-grid', {}, field(line.amount < 0 ? '收款方' : '付款方', payee), field('科目分类', cat), field('摘要', memo, { className: 'span-2' })),
           el('div.row', {},
-            el('button.btn.btn-primary', { type: 'button', onclick: () => { d.mode = 'categorize'; try { addLine(line, d); toast('Added'); } catch (e) { toastError(e); } } }, 'Add'),
-            el('button.btn', { type: 'button', onclick: () => openRuleForm({ fromLine: line, draft: d }) }, 'Create rule'),
-            el('button.btn.btn-ghost', { type: 'button', onclick: () => exclude([line]) }, 'Exclude')));
+            el('button.btn.btn-primary', { type: 'button', onclick: () => { d.mode = 'categorize'; try { addLine(line, d); toast('已入账'); } catch (e) { toastError(e); } } }, '确认入账'),
+            el('button.btn', { type: 'button', onclick: () => openRuleForm({ fromLine: line, draft: d }) }, '创建对账规则'),
+            el('button.btn.btn-ghost', { type: 'button', onclick: () => exclude([line]) }, '排除')));
       } else if (mode === 'match') {
-        if (!matches.length) body.append(el('p.muted', {}, 'No transactions in your books match this amount within 10 days. Categorize it instead, or record it as a transfer.'));
+        if (!matches.length) body.append(el('p.muted', {}, '账簿中前后 10 天内未找到相同金额的交易记录。您可以直接进行分类入账，或记为账户转账。'));
         else {
           body.append(el('ul.match-list', {}, matches.map((m) => el('li', {},
-            el('div.grow', {}, el('strong', {}, `${m.kind === 'open' ? 'Open ' : ''}${typeLabel(m.txn.type)}${m.txn.num ? ` #${m.txn.num}` : ''}`), ` ${formatDate(m.txn.date)} · ${store.contactName(m.txn.contactId) || ''} · ${formatMoney(m.kind === 'open' ? store.openBalance(m.txn.id) : Math.abs(line.amount))}`,
-              m.kind === 'open' ? el('div.cell-sub', {}, line.amount > 0 ? 'Records a payment against this invoice' : 'Records a payment of this bill') : null),
-            el('button.btn.btn-sm.btn-primary', { type: 'button', onclick: () => { try { matchLine(line, m); toast('Matched'); } catch (e) { toastError(e); } } }, 'Match')))));
+            el('div.grow', {}, el('strong', {}, `${m.kind === 'open' ? '未结 ' : ''}${typeLabel(m.txn.type)}${m.txn.num ? ` #${m.txn.num}` : ''}`), ` ${formatDate(m.txn.date)} · ${store.contactName(m.txn.contactId) || ''} · ${formatMoney(m.kind === 'open' ? store.openBalance(m.txn.id) : Math.abs(line.amount))}`,
+              m.kind === 'open' ? el('div.cell-sub', {}, line.amount > 0 ? '将自动登记该发票的收款核销' : '将自动登记该账单的付款核销') : null),
+            el('button.btn.btn-sm.btn-primary', { type: 'button', onclick: () => { try { matchLine(line, m); toast('已匹配'); } catch (e) { toastError(e); } } }, '匹配')))));
         }
       } else {
-        const other = accountPicker({ value: d.transferId, types: ['bank', 'creditCard', 'otherCurrentAsset', 'otherCurrentLiability', 'longTermLiability', 'equity'], exclude: [line.accountId], ariaLabel: line.amount < 0 ? 'Transfer to' : 'Transfer from', onChange: (v) => { d.transferId = v; } });
-        body.append(el('div.form-grid', {}, field(line.amount < 0 ? 'Transfer to' : 'Transfer from', other)),
+        const other = accountPicker({ value: d.transferId, types: ['bank', 'creditCard', 'otherCurrentAsset', 'otherCurrentLiability', 'longTermLiability', 'equity'], exclude: [line.accountId], ariaLabel: line.amount < 0 ? '转入账户' : '转出账户', onChange: (v) => { d.transferId = v; } });
+        body.append(el('div.form-grid', {}, field(line.amount < 0 ? '转入账户' : '转出账户', other)),
           el('div.row', {}, el('button.btn.btn-primary', { type: 'button', onclick: () => {
-            if (!d.transferId) { toastError('Choose the other account.'); return; }
+            if (!d.transferId) { toastError('请选择对方账户。'); return; }
             d.mode = 'transfer';
-            try { addLine(line, d); toast('Transfer recorded'); } catch (e) { toastError(e); }
-          } }, 'Record transfer')));
+            try { addLine(line, d); toast('转账已记录'); } catch (e) { toastError(e); }
+          } }, '记录转账')));
       }
     };
     paint();
@@ -235,10 +235,10 @@ export function renderBanking(main, route) {
   async function exclude(ls) {
     for (const l of ls) store.put('bankLines', { ...l, status: 'excluded' }, { silent: false });
     st.selected = new Set();
-    toast(`${ls.length} excluded`);
+    toast(`已排除 ${ls.length} 条流水`);
   }
   const batch = st.selected.size ? el('div.selection-bar', {},
-    el('span', {}, `${selectedLines.length} selected`),
+    el('span', {}, `已选 ${selectedLines.length} 项`),
     st.tab === 'review' ? [
       el('button.btn.btn-sm.btn-primary', { type: 'button', onclick: () => {
         let n = 0; let skipped = 0;
@@ -248,43 +248,43 @@ export function renderBanking(main, route) {
           try { addLine(l, d); n++; } catch { skipped++; }
         }
         st.selected = new Set();
-        toast(`${n} added${skipped ? `, ${skipped} skipped` : ''}`);
-      } }, 'Accept'),
-      el('button.btn.btn-sm', { type: 'button', onclick: () => exclude(selectedLines) }, 'Exclude'),
+        toast(`已入账 ${n} 条${skipped ? `，跳过 ${skipped} 条` : ''}`);
+      } }, '批量入账'),
+      el('button.btn.btn-sm', { type: 'button', onclick: () => exclude(selectedLines) }, '批量排除'),
     ] : el('button.btn.btn-sm', { type: 'button', onclick: () => {
       for (const l of selectedLines) { if (st.tab === 'added') undoLine(l); else store.put('bankLines', { ...l, status: 'review' }); }
       st.selected = new Set();
-      toast('Moved back to review');
-    } }, st.tab === 'added' ? 'Undo' : 'Include'),
-    el('button.btn-link', { type: 'button', onclick: () => { st.selected = new Set(); rerender(); } }, 'Clear')) : null;
+      toast('已退回待核对');
+    } }, st.tab === 'added' ? '批量撤销' : '批量恢复'),
+    el('button.btn-link', { type: 'button', onclick: () => { st.selected = new Set(); rerender(); } }, '取消选择')) : null;
 
   const content = list.length
     ? el('div.table-wrap', {}, el('div.table-scroll', {}, table),
-      list.length > st.shown ? el('div.table-foot', {}, el('button.btn.btn-sm', { type: 'button', onclick: () => { st.shown += PAGE * 2; rerender(); } }, `Show more (${list.length - st.shown} remaining)`)) : null)
+      list.length > st.shown ? el('div.table-foot', {}, el('button.btn.btn-sm', { type: 'button', onclick: () => { st.shown += PAGE * 2; rerender(); } }, `显示更多（剩余 ${list.length - st.shown} 条）`)) : null)
     : el('div.table-wrap', {}, emptyState({
       iconName: st.tab === 'review' ? 'ok' : 'inbox',
-      title: st.tab === 'review' ? (q ? 'No matches' : "You're all caught up") : 'Nothing here',
-      text: st.tab === 'review' ? 'Upload a statement from your bank (CSV or OFX) to review its transactions here.' : st.tab === 'added' ? 'Transactions you add or match appear here.' : 'Transactions you exclude appear here.',
-      action: st.tab === 'review' ? el('button.btn.btn-primary', { type: 'button', onclick: () => openBankImport(st.accountId) }, 'Upload transactions') : null,
+      title: st.tab === 'review' ? (q ? '无匹配结果' : '全部核对完毕') : '暂无记录',
+      text: st.tab === 'review' ? '上传银行对账单（CSV 或 OFX 格式）后，流水将显示在此处等待核对。' : st.tab === 'added' ? '已入账或已匹配的交易将显示在这里。' : '已排除的流水将显示在这里。',
+      action: st.tab === 'review' ? el('button.btn.btn-primary', { type: 'button', onclick: () => openBankImport(st.accountId) }, '上传对账单') : null,
     }));
 
   swap(main, el('div.page', {},
     pageHead({
-      title: 'Banking',
-      crumbs: [['Accounting', 'banking'], ['Banking']],
+      title: '银行流水',
+      crumbs: [['财务会计', 'banking'], ['银行流水']],
       actions: [
-        el('a.btn', { href: '#/rules' }, 'Rules'),
-        splitButton('Upload transactions', () => openBankImport(st.accountId), [
-          { label: 'Go to register', icon: 'journal', onClick: () => navigate(`register/${st.accountId}`) },
-          { label: 'Reconcile this account', icon: 'scale', onClick: () => navigate(`reconcile/${st.accountId}`) },
+        el('a.btn', { href: '#/rules' }, '对账规则'),
+        splitButton('上传对账单', () => openBankImport(st.accountId), [
+          { label: '查看明细账', icon: 'journal', onClick: () => navigate(`register/${st.accountId}`) },
+          { label: '对此账户对账', icon: 'scale', onClick: () => navigate(`reconcile/${st.accountId}`) },
         ]),
       ],
     }),
     cards,
-    tabs([['review', 'To review', countFor(st.accountId, 'review')], ['added', 'Added', countFor(st.accountId, 'added')], ['excluded', 'Excluded', countFor(st.accountId, 'excluded')]], st.tab, (k) => { st.tab = k; st.selected = new Set(); st.shown = PAGE; st.expanded = null; rerender(); main.querySelector('.tab[aria-selected="true"]')?.focus(); }, { label: 'Bank transaction status' }),
+    tabs([['review', '待核对', countFor(st.accountId, 'review')], ['added', '已入账', countFor(st.accountId, 'added')], ['excluded', '已排除', countFor(st.accountId, 'excluded')]], st.tab, (k) => { st.tab = k; st.selected = new Set(); st.shown = PAGE; st.expanded = null; rerender(); main.querySelector('.tab[aria-selected="true"]')?.focus(); }, { label: '银行流水状态' }),
     el('div.toolbar', {},
-      searchBox({ value: st.q, placeholder: 'Search by description or amount', label: 'Search bank transactions', onInput: (v) => { st.q = v; rerender(); main.querySelector('input[type="search"]')?.focus(); } }),
-      el('div.toolbar-end', {}, el('span.muted', {}, `${list.length} transactions`))),
+      searchBox({ value: st.q, placeholder: '按摘要或金额搜索', label: '搜索银行流水', onInput: (v) => { st.q = v; rerender(); main.querySelector('input[type="search"]')?.focus(); } }),
+      el('div.toolbar-end', {}, el('span.muted', {}, `共 ${list.length} 笔流水`))),
     batch,
     content));
 }
@@ -294,7 +294,7 @@ export function renderBanking(main, route) {
 export async function openBankImport(accountId) {
   const file = await pickFile('.csv,.ofx,.qfx,.qbo,text/csv');
   if (!file) return;
-  if (file.size > 10 * 1024 * 1024) { toastError('That file is larger than 10 MB.'); return; }
+  if (file.size > 10 * 1024 * 1024) { toastError('文件大小超过 10 MB 限制。'); return; }
   const text = await file.text();
   let acct = accountId || store.accountsOfType('bank', 'creditCard')[0]?.id;
   let parsed;
@@ -311,7 +311,7 @@ export async function openBankImport(accountId) {
   // A file with several accounts' statements is imported one statement at a time.
   let stmt = 0;
   const statement = () => parsed.statements[stmt];
-  const acctPick = accountPicker({ value: acct, types: ['bank', 'creditCard'], ariaLabel: 'Account', onChange: (v) => { acct = v; preview(); } });
+  const acctPick = accountPicker({ value: acct, types: ['bank', 'creditCard'], ariaLabel: '账户', onChange: (v) => { acct = v; preview(); } });
   const mapBox = el('div');
   const previewBox = el('div');
 
@@ -324,16 +324,16 @@ export async function openBankImport(accountId) {
     if (ofx) return;
     const headers = parsed.headers;
     const sel = (key, label) => {
-      const s = el('select.select', { 'aria-label': label }, el('option', { value: '-1' }, 'None'), headers.map((h, i) => el('option', { value: String(i), selected: mapping[key] === i }, h)));
+      const s = el('select.select', { 'aria-label': label }, el('option', { value: '-1' }, '无'), headers.map((h, i) => el('option', { value: String(i), selected: mapping[key] === i }, h)));
       s.addEventListener('change', () => { mapping[key] = +s.value; preview(); });
       return field(label, s);
     };
-    const modeSel = selectInput({ options: [['single', 'One column (negative is money out)'], ['split', 'Two columns (money out and money in)']], value: mapping.mode, ariaLabel: 'Amount columns', onChange: (v) => { mapping.mode = v; paintMapping(); preview(); } });
-    const styleSel = selectInput({ options: [['mdy', 'MM/DD/YYYY'], ['dmy', 'DD/MM/YYYY']], value: dateStyle, ariaLabel: 'Date format', onChange: (v) => { dateStyle = v; preview(); } });
+    const modeSel = selectInput({ options: [['single', '单列金额（负数为支出）'], ['split', '两列金额（支出列与收入列）']], value: mapping.mode, ariaLabel: '金额列模式', onChange: (v) => { mapping.mode = v; paintMapping(); preview(); } });
+    const styleSel = selectInput({ options: [['mdy', '月/日/年 (MM/DD/YYYY)'], ['dmy', '日/月/年 (DD/MM/YYYY)']], value: dateStyle, ariaLabel: '日期格式', onChange: (v) => { dateStyle = v; preview(); } });
     append(clear(mapBox), [el('div.form-grid', {},
-      sel('date', 'Date column'), sel('desc', 'Description column'), field('Date format', styleSel), field('Amounts', modeSel),
-      mapping.mode === 'split' ? [sel('debit', 'Money out column'), sel('credit', 'Money in column')] : sel('amount', 'Amount column')),
-    mapping.mode === 'single' ? checkbox({ checked: invert, label: 'My bank shows money out as positive numbers', onChange: (v) => { invert = v; preview(); } }) : null]);
+      sel('date', '日期列'), sel('desc', '摘要说明列'), field('日期格式', styleSel), field('金额列', modeSel),
+      mapping.mode === 'split' ? [sel('debit', '支出列'), sel('credit', '收入列')] : sel('amount', '金额列')),
+    mapping.mode === 'single' ? checkbox({ checked: invert, label: '我的银行对账单中支出显示为正数（需反转正负号）', onChange: (v) => { invert = v; preview(); } }) : null]);
   }
 
   function preview() {
@@ -341,14 +341,14 @@ export async function openBankImport(accountId) {
     const existing = [...store.bankLines.values()].filter((l) => l.accountId === acct);
     const { fresh, duplicates } = dedupe(lines, existing);
     append(clear(previewBox), [
-      el('p', { role: 'status' }, `${fresh.length} new transaction${fresh.length === 1 ? '' : 's'}${duplicates ? `, ${duplicates} already imported and skipped` : ''}${skipped.length ? `, ${skipped.length} rows unreadable` : ''}.`),
+      el('p', { role: 'status' }, `将导入 ${fresh.length} 笔新流水${duplicates ? `，已跳过 ${duplicates} 笔重复记录` : ''}${skipped.length ? `，${skipped.length} 行无法解析` : ''}。`),
       fresh.length ? el('div.table-wrap', {}, el('table.grid', {},
-        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Date'), el('th', { scope: 'col' }, 'Description'), el('th.num', { scope: 'col' }, 'Amount'))),
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, '日期'), el('th', { scope: 'col' }, '摘要说明'), el('th.num', { scope: 'col' }, '金额'))),
         el('tbody', {}, fresh.slice(0, 6).map((l) => el('tr', {}, el('td', {}, formatDate(l.date)), el('td', {}, l.desc), el('td.num', {}, amountNode(l.amount))))))) : null]);
     importBtn.disabled = !fresh.length || !acct;
   }
 
-  const importBtn = el('button.btn.btn-primary', { type: 'button' }, 'Import');
+  const importBtn = el('button.btn.btn-primary', { type: 'button' }, '开始导入');
   importBtn.addEventListener('click', () => {
     const { lines } = currentLines();
     const existing = [...store.bankLines.values()].filter((l) => l.accountId === acct);
@@ -367,25 +367,25 @@ export async function openBankImport(accountId) {
         try { addLine(line, { mode: rule.set.transferAccountId ? 'transfer' : 'categorize', contactId: rule.set.contactId || null, categoryId: rule.set.categoryId || null, transferId: rule.set.transferAccountId || null, memo: rule.set.memo || '' }); auto++; } catch {}
       }
     }
-    toast(`Imported ${fresh.length} transaction${fresh.length === 1 ? '' : 's'}${auto ? `, ${auto} added by rules` : ''}`);
+    toast(`已导入 ${fresh.length} 笔银行流水${auto ? `，其中 ${auto} 笔已按规则自动入账` : ''}`);
     dlg.close();
     navigate(`banking?account=${acct}`);
   });
   paintMapping();
   const dlg = openDialog({
-    title: 'Upload bank transactions',
+    title: '上传银行对账单',
     wide: true,
     body: el('div.stack', {},
-      el('p.field-hint', {}, `${file.name} (${ofx ? 'OFX statement' : 'CSV'})`),
-      ofx && parsed.statements.length > 1 ? field('This file has statements for several accounts. Which one is this import?', selectInput({
-        options: parsed.statements.map((st, i) => [String(i), `${{ CHECKING: 'Checking', SAVINGS: 'Savings', CREDITCARD: 'Credit card', MONEYMRKT: 'Money market', CREDITLINE: 'Line of credit' }[st.accountType] || 'Account'}${st.accountNumber ? ` ending ${st.accountNumber.slice(-4)}` : ''} (${st.lines.length} transaction${st.lines.length === 1 ? '' : 's'})`]),
+      el('p.field-hint', {}, `${file.name} (${ofx ? 'OFX 对账单' : 'CSV'})`),
+      ofx && parsed.statements.length > 1 ? field('此文件包含多个账户的对账单，请选择本次导入的账户：', selectInput({
+        options: parsed.statements.map((st, i) => [String(i), `${{ CHECKING: '基本户/支票账户', SAVINGS: '储蓄账户', CREDITCARD: '信用卡', MONEYMRKT: '货币市场账户', CREDITLINE: '信用额度' }[st.accountType] || '账户'}${st.accountNumber ? ` 尾号 ${st.accountNumber.slice(-4)}` : ''} (${st.lines.length} 笔交易)`]),
         value: '0',
         onChange: (v) => { stmt = +v; preview(); },
-      }), { hint: 'Import the others into their own accounts by uploading the file again.' }) : null,
-      field('Which account are these from?', acctPick, { required: true }),
+      }), { hint: '您可以再次上传此文件以导入其他账户的流水。' }) : null,
+      field('请选择对应账户', acctPick, { required: true }),
       mapBox,
       previewBox),
-    footer: el('div.end', {}, el('button.btn', { type: 'button', onclick: () => dlg.close() }, 'Cancel'), importBtn),
+    footer: el('div.end', {}, el('button.btn', { type: 'button', onclick: () => dlg.close() }, '取消'), importBtn),
   });
   preview();
 }

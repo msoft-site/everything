@@ -25,7 +25,7 @@ function rank(label, q) {
 /**
  * options(): [{ id, label, sub?, group? }]
  */
-export function combobox({ value = null, options, placeholder = 'Select', onChange, onAddNew = null, addNewLabel = 'Add new', ariaLabel, id = nextId('combo'), invalid = false, disabled = false, clearable = true, labelOf = null } = {}) {
+export function combobox({ value = null, options, placeholder = '请选择', onChange, onAddNew = null, addNewLabel = '新增', ariaLabel, id = nextId('combo'), invalid = false, disabled = false, clearable = true, labelOf = null } = {}) {
   let current = value;
   let items = [];
   let filtered = [];
@@ -41,7 +41,7 @@ export function combobox({ value = null, options, placeholder = 'Select', onChan
     'aria-label': ariaLabel || null, 'aria-invalid': invalid ? 'true' : null,
     placeholder, value: labelFor(current), disabled,
   });
-  const toggle = el('button.combo-toggle', { type: 'button', tabIndex: -1, 'aria-label': `Show options`, html: icon('chevDown', 16), disabled });
+  const toggle = el('button.combo-toggle', { type: 'button', tabIndex: -1, 'aria-label': '展开选项', html: icon('chevDown', 16), disabled });
   const root = el('div.combo', {}, input, toggle);
 
   function build(query) {
@@ -58,7 +58,7 @@ export function combobox({ value = null, options, placeholder = 'Select', onChan
     }
     if (onAddNew && q && !items.some((o) => o.label.toLowerCase() === q)) filtered.unshift({ id: '__add__', label: `+ ${addNewLabel}: "${query.trim()}"`, add: query.trim() });
     else if (onAddNew && !q) filtered.unshift({ id: '__add__', label: `+ ${addNewLabel}`, add: '' });
-    if (clearable && current && !q) filtered.splice(onAddNew ? 1 : 0, 0, { id: '__clear__', label: 'Clear selection', clear: true });
+    if (clearable && current && !q) filtered.splice(onAddNew ? 1 : 0, 0, { id: '__clear__', label: '清除选择', clear: true });
   }
 
   function render() {
@@ -81,8 +81,8 @@ export function combobox({ value = null, options, placeholder = 'Select', onChan
       opt.addEventListener('mousemove', () => { if (active !== i) { active = i; highlight(); } });
       listEl.append(opt);
     });
-    if (filtered.length > MAX_RENDER) listEl.append(el('div.combo-empty', {}, `${filtered.length - MAX_RENDER} more. Keep typing to narrow the list.`));
-    if (!filtered.length) listEl.append(el('div.combo-empty', {}, 'No matches'));
+    if (filtered.length > MAX_RENDER) listEl.append(el('div.combo-empty', {}, `还有 ${filtered.length - MAX_RENDER} 项，请输入关键词缩小范围。`));
+    if (!filtered.length) listEl.append(el('div.combo-empty', {}, '无匹配项'));
     highlight();
   }
 

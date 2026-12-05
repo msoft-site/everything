@@ -22,8 +22,8 @@ export function openAccountForm({ account = null, name = '', type = 'expense', t
     const allowed = (types || TYPE_KEYS).filter((k) => !(a.role && k !== a.type));
     const typeSel = selectInput({ options: allowed.map((k) => [k, ACCOUNT_TYPES[k].label]), value: a.type, onChange: (v) => { a.type = v; fillParents(); obWrap.hidden = account || !isBalanceSheet(v); } });
     if (a.role) typeSel.disabled = true;
-    const parentSel = el('select.select', { 'aria-label': 'Parent account' });
-    const subBox = checkbox({ checked: !!a.parentId, label: 'Make this a sub-account', onChange: (v) => { parentSel.disabled = !v; if (!v) a.parentId = null; else a.parentId = parentSel.value || null; } });
+    const parentSel = el('select.select', { 'aria-label': '上级科目' });
+    const subBox = checkbox({ checked: !!a.parentId, label: '设为子科目', onChange: (v) => { parentSel.disabled = !v; if (!v) a.parentId = null; else a.parentId = parentSel.value || null; } });
     parentSel.disabled = !a.parentId;
     parentSel.addEventListener('change', () => { a.parentId = parentSel.value || null; });
     function fillParents() {
@@ -37,35 +37,35 @@ export function openAccountForm({ account = null, name = '', type = 'expense', t
       else if (!parentSel.disabled) a.parentId = parentSel.value || null;
     }
     fillParents();
-    const ob = moneyInput({ value: null, allowNegative: true, ariaLabel: 'Opening balance', onChange: (v) => { opening = v || 0; } });
-    const obDate = dateInput({ value: openingDate, ariaLabel: 'As of', onChange: (v) => { openingDate = v; } });
+    const ob = moneyInput({ value: null, allowNegative: true, ariaLabel: '期初余额', onChange: (v) => { opening = v || 0; } });
+    const obDate = dateInput({ value: openingDate, ariaLabel: '截至日期', onChange: (v) => { openingDate = v; } });
     const obWrap = el('div.form-grid', { hidden: !!account || !isBalanceSheet(a.type) },
-      field('Opening balance', ob, { hint: 'What the account held before you started these books.' }),
-      field('As of', obDate));
+      field('期初余额', ob, { hint: '启用本账簿前该科目的已有余额。' }),
+      field('截至日期', obDate));
 
     const err = el('p.field-error', { role: 'alert', hidden: true });
     const body = el('div.stack', {},
       err,
-      el('div.form-grid', {}, field('Account name', nameIn, { required: true, className: 'span-2' }), field('Account number', numIn), field('Account type', typeSel)),
+      el('div.form-grid', {}, field('科目名称', nameIn, { required: true, className: 'span-2' }), field('科目编码', numIn), field('科目类型', typeSel)),
       el('div', {}, subBox),
-      field('Parent account', parentSel),
-      field('Description', desc),
+      field('上级科目', parentSel),
+      field('说明', desc),
       obWrap,
-      a.role ? el('p.field-hint', {}, 'The books rely on this account. You can rename it but not change its type or delete it.') : null);
+      a.role ? el('p.field-hint', {}, '此科目为账簿系统核心科目，您可以重命名，但不能更改类型或删除。') : null);
     const save = () => {
       try {
-        if (opening && !account && store.isLocked(openingDate)) throw new Error(`The opening balance date is in the closed period (through ${store.settings.closeDate}).`);
+        if (opening && !account && store.isLocked(openingDate)) throw new Error(`期初余额日期位于已结账期间内（截至 ${store.settings.closeDate}）。`);
         saved = store.saveAccount(a);
         a.id = saved.id;
         if (opening && !account) {
           const sign = typeInfo(saved.type).sign;
           const obe = store.roleAccount('openingBalance');
-          store.saveTxn({ type: 'journal', date: openingDate, num: store.nextNumber('journal'), memo: `Opening balance for ${saved.name}`, lines: [
-            { accountId: saved.id, debit: sign > 0 ? Math.max(opening, 0) : Math.max(-opening, 0), credit: sign > 0 ? Math.max(-opening, 0) : Math.max(opening, 0), desc: 'Opening balance' },
-            { accountId: obe, debit: sign > 0 ? Math.max(-opening, 0) : Math.max(opening, 0), credit: sign > 0 ? Math.max(opening, 0) : Math.max(-opening, 0), desc: 'Opening balance' },
+          store.saveTxn({ type: 'journal', date: openingDate, num: store.nextNumber('journal'), memo: `${saved.name} 期初余额`, lines: [
+            { accountId: saved.id, debit: sign > 0 ? Math.max(opening, 0) : Math.max(-opening, 0), credit: sign > 0 ? Math.max(-opening, 0) : Math.max(opening, 0), desc: '期初余额' },
+            { accountId: obe, debit: sign > 0 ? Math.max(-opening, 0) : Math.max(opening, 0), credit: sign > 0 ? Math.max(opening, 0) : Math.max(-opening, 0), desc: '期初余额' },
           ] }, { allowLocked: false });
         }
-        toast(account ? 'Account saved' : 'Account created');
+        toast(account ? '科目已保存' : '科目已创建');
         dlg.close();
       } catch (e) {
         // A new account whose opening balance failed is taken back out, so
@@ -77,9 +77,9 @@ export function openAccountForm({ account = null, name = '', type = 'expense', t
     };
     nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
     const dlg = openDialog({
-      title: account ? 'Edit account' : 'New account',
+      title: account ? '编辑科目' : '新建科目',
       body,
-      footer: el('div.end', {}, el('button.btn', { type: 'button', onclick: () => dlg.close() }, 'Cancel'), el('button.btn.btn-primary', { type: 'button', onclick: save }, 'Save')),
+      footer: el('div.end', {}, el('button.btn', { type: 'button', onclick: () => dlg.close() }, '取消'), el('button.btn.btn-primary', { type: 'button', onclick: save }, '保存')),
       initialFocus: nameIn,
       onClose: () => resolve(saved),
     });

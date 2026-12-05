@@ -35,7 +35,7 @@ export function place(popup, anchor, { align = 'start', gap = 4, matchWidth = fa
  * items: [{ label, icon, onClick, danger, kbd, checked, disabled, href }]
  *        | 'sep' | { header: 'Label' }
  */
-export function openMenu(anchor, items, { align = 'start', label = 'Menu', className = '' } = {}) {
+export function openMenu(anchor, items, { align = 'start', label = '菜单', className = '' } = {}) {
   if (open && open.anchor === anchor) { open.close(); return null; }
   closeMenus();
   const menu = el(`div.menu${className ? `.${className}` : ''}`, { role: 'menu', 'aria-label': label });
@@ -114,7 +114,7 @@ export function openMenu(anchor, items, { align = 'start', label = 'Menu', class
 }
 
 /** A free-form popover (used for the Create menu). */
-export function openPopover(anchor, content, { align = 'start', label = 'Menu', className = '' } = {}) {
+export function openPopover(anchor, content, { align = 'start', label = '菜单', className = '' } = {}) {
   if (open && open.anchor === anchor) { open.close(); return null; }
   closeMenus();
   const pop = el(`div.menu${className ? `.${className}` : ''}`, { role: 'dialog', 'aria-label': label }, content);

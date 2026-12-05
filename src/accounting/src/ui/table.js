@@ -67,7 +67,7 @@ export function dataTable({
     clear(thead);
     const tr = el('tr');
     if (selectable) {
-      headCheck = el('input', { type: 'checkbox', 'aria-label': 'Select all rows' });
+      headCheck = el('input', { type: 'checkbox', 'aria-label': '全选' });
       headCheck.addEventListener('change', () => {
         selected = headCheck.checked ? new Set(data.map(rowKey)) : new Set();
         paint();
@@ -130,7 +130,7 @@ export function dataTable({
       if (cls) tr.className += ` ${cls}`;
     }
     if (selectable) {
-      const cb = el('input', { type: 'checkbox', checked: selected.has(key), 'aria-label': `Select row ${index + 1}` });
+      const cb = el('input', { type: 'checkbox', checked: selected.has(key), 'aria-label': `选择第 ${index + 1} 行` });
       cb.addEventListener('change', () => {
         if (cb.checked) selected.add(key); else selected.delete(key);
         tr.classList.toggle('is-selected', cb.checked);
@@ -216,7 +216,7 @@ export function dataTable({
       clear(more);
       if (n < data.length) {
         more.hidden = false;
-        more.append(el('button.btn.btn-sm', { type: 'button', onclick: () => { mobileShown += PAGE * 2; paint(); } }, `Show more (${data.length - n} remaining)`));
+        more.append(el('button.btn.btn-sm', { type: 'button', onclick: () => { mobileShown += PAGE * 2; paint(); } }, `显示更多（剩余 ${data.length - n} 条）`));
       } else more.hidden = true;
       syncHeadCheck();
       return;

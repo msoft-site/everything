@@ -17,30 +17,30 @@ import { addDays, dayNum, fromDayNum, diffDays, formatRange, formatDateLong, fis
 import { TXN_TYPES, typeLabel, taxRateOf } from './txn.js';
 
 export const REPORTS = [
-  { id: 'pnl', title: 'Profit and Loss', group: 'Financial statements', desc: 'Income, expenses and net income for a period.' },
-  { id: 'bs', title: 'Balance Sheet', group: 'Financial statements', desc: 'What you own and owe on a date.' },
-  { id: 'cf', title: 'Statement of Cash Flows', group: 'Financial statements', desc: 'Where cash came from and went.' },
-  { id: 'pnlMonthly', title: 'Profit and Loss by Month', group: 'Financial statements', desc: 'Profit and Loss with one column per month.' },
-  { id: 'pnlCompare', title: 'Profit and Loss Comparison', group: 'Financial statements', desc: 'This period next to the same period last year.' },
-  { id: 'bsCompare', title: 'Balance Sheet Comparison', group: 'Financial statements', desc: 'This balance sheet next to a year earlier.' },
-  { id: 'arAging', title: 'Receivables aging', group: 'Receivables', desc: 'Unpaid invoices by customer and age.' },
-  { id: 'arAgingDetail', title: 'Receivables aging detail', group: 'Receivables', desc: 'Each unpaid invoice by age.' },
-  { id: 'customerBalance', title: 'Customer balances', group: 'Receivables', desc: 'What each customer owes.' },
-  { id: 'openInvoices', title: 'Open invoices', group: 'Receivables', desc: 'Every invoice with a balance due.' },
-  { id: 'salesByCustomer', title: 'Sales by customer', group: 'Sales', desc: 'Income from each customer.' },
-  { id: 'salesByItem', title: 'Sales by item', group: 'Sales', desc: 'Quantity and amount sold per item.' },
-  { id: 'apAging', title: 'Payables aging', group: 'Payables', desc: 'Unpaid bills by vendor and age.' },
-  { id: 'apAgingDetail', title: 'Payables aging detail', group: 'Payables', desc: 'Each unpaid bill by age.' },
-  { id: 'vendorBalance', title: 'Vendor balances', group: 'Payables', desc: 'What you owe each vendor.' },
-  { id: 'unpaidBills', title: 'Unpaid bills', group: 'Payables', desc: 'Every bill with a balance due.' },
-  { id: 'expensesByVendor', title: 'Expenses by vendor', group: 'Purchases', desc: 'Spending with each vendor.' },
-  { id: 'salesTax', title: 'Sales tax liability', group: 'Sales tax', desc: 'Taxable sales and tax collected per rate.' },
-  { id: 'gl', title: 'General ledger', group: 'Ledger and audit', desc: 'Every posting by account, with running balances.' },
-  { id: 'tb', title: 'Trial balance', group: 'Ledger and audit', desc: 'Debit and credit balance of every account.' },
-  { id: 'journal', title: 'Journal', group: 'Ledger and audit', desc: 'Every transaction with its debits and credits.' },
-  { id: 'txnList', title: 'Transaction list', group: 'Ledger and audit', desc: 'Every transaction in a period.' },
-  { id: 'accountList', title: 'Account list', group: 'Ledger and audit', desc: 'The chart of accounts with balances.' },
-  { id: 'reconDiscrepancy', title: 'Changes after reconciliation', group: 'Ledger and audit', desc: 'Reconciled transactions changed after reconciling.' },
+  { id: 'pnl', title: '利润表（损益表）', group: '财务报表', desc: '指定期间的收入、成本、费用及净利润。' },
+  { id: 'bs', title: '资产负债表', group: '财务报表', desc: '截至指定日期的资产、负债与所有者权益。' },
+  { id: 'cf', title: '现金流量表', group: '财务报表', desc: '指定期间的现金流入与流出明细。' },
+  { id: 'pnlMonthly', title: '月度利润表', group: '财务报表', desc: '按月分列展示的利润表。' },
+  { id: 'pnlCompare', title: '利润表同比分析', group: '财务报表', desc: '本期与去年同期的利润对比。' },
+  { id: 'bsCompare', title: '资产负债表同比分析', group: '财务报表', desc: '本期与去年同期的资产负债对比。' },
+  { id: 'arAging', title: '应收账款账龄汇总', group: '应收款项', desc: '按客户及逾期天数汇总未收发票。' },
+  { id: 'arAgingDetail', title: '应收账款账龄明细', group: '应收款项', desc: '按逾期天数列出每笔未收发票。' },
+  { id: 'customerBalance', title: '客户余额汇总', group: '应收款项', desc: '每位客户当前的应收款余额。' },
+  { id: 'openInvoices', title: '未结清发票明细', group: '应收款项', desc: '所有尚有待收余额的销售发票。' },
+  { id: 'salesByCustomer', title: '按客户统计销售额', group: '销售分析', desc: '来自每位客户的销售收入统计。' },
+  { id: 'salesByItem', title: '按商品/服务统计销售额', group: '销售分析', desc: '各商品或服务的销售数量与金额。' },
+  { id: 'apAging', title: '应付账款账龄汇总', group: '应付款项', desc: '按供应商及逾期天数汇总未付账单。' },
+  { id: 'apAgingDetail', title: '应付账款账龄明细', group: '应付款项', desc: '按逾期天数列出每笔未付账单。' },
+  { id: 'vendorBalance', title: '供应商余额汇总', group: '应付款项', desc: '应付给每位供应商的款项余额。' },
+  { id: 'unpaidBills', title: '未付账单明细', group: '应付款项', desc: '所有尚有待付余额的应付账单。' },
+  { id: 'expensesByVendor', title: '按供应商统计支出', group: '采购支出', desc: '向每位供应商的采购支出统计。' },
+  { id: 'salesTax', title: '应交税费明细表', group: '税务管理', desc: '按税率统计应税销售额及已收税额。' },
+  { id: 'gl', title: '总分类账', group: '账簿与审计', desc: '按会计科目列出的所有分录及期末余额。' },
+  { id: 'tb', title: '试算平衡表', group: '账簿与审计', desc: '各会计科目的借方与贷方余额汇总。' },
+  { id: 'journal', title: '序时日记账', group: '账簿与审计', desc: '每笔交易的借贷分录明细。' },
+  { id: 'txnList', title: '交易明细清单', group: '账簿与审计', desc: '指定期间内的所有交易记录。' },
+  { id: 'accountList', title: '会计科目清单', group: '账簿与审计', desc: '会计科目表及其当前余额。' },
+  { id: 'reconDiscrepancy', title: '对账后变动检查', group: '账簿与审计', desc: '已完成对账但后续被修改的交易记录。' },
 ];
 
 export function reportMeta(id) {
@@ -92,7 +92,7 @@ function accountTree(store, types, valuesFor, ncols, { showZero = false } = {}) 
         if (nonZero) {
           const header = { kind: 'section', label: store.accountName(a.id, { withNumber: true }).split(':').pop(), depth, values: own.some((v) => v) ? own : new Array(ncols).fill(null), accountId: a.id, group: `acct-${a.id}`, drill: { accountId: a.id, own: true } };
           rows.splice(saved, 0, header);
-          rows.push({ kind: 'subtotal', label: `Total for ${a.name}`, depth, values: combined, accountId: a.id, group: `acct-${a.id}`, drill: { accountId: a.id } });
+          rows.push({ kind: 'subtotal', label: `${a.name} 小计`, depth, values: combined, accountId: a.id, group: `acct-${a.id}`, drill: { accountId: a.id } });
         } else {
           rows.length = saved;
         }
@@ -113,7 +113,7 @@ function columnsFor(from, to, mode, fiscalStartMonth) {
   if (mode === 'month') return monthBuckets(from, to);
   if (mode === 'quarter') return quarterBuckets(from, to);
   if (mode === 'year') return yearBuckets(from, to, fiscalStartMonth);
-  return [{ key: 'total', from, to, label: 'Total' }];
+  return [{ key: 'total', from, to, label: '合计' }];
 }
 
 function signed(store, accountIdx, value) {
@@ -146,7 +146,7 @@ export function profitAndLoss(store, { from, to, basis = 'accrual', columns = 't
     to = to || fromDayNum(L.day[L.size - 1]);
   }
   let buckets = columnsFor(from || '1970-01-01', to, columns, store.settings.fiscalStartMonth);
-  if (columns !== 'total' && buckets.length > 1) buckets = [...buckets, { key: 'total', from, to, label: 'Total' }];
+  if (columns !== 'total' && buckets.length > 1) buckets = [...buckets, { key: 'total', from, to, label: '合计' }];
   if (compare) {
     const prev = compare === 'prevYear' ? { from: addYears(from, -1), to: yearBefore(to) } : previousPeriod(from, to);
     buckets = [
@@ -163,26 +163,26 @@ export function profitAndLoss(store, { from, to, basis = 'accrual', columns = 't
     const tree = accountTree(store, types, vals, n);
     rows.push({ kind: 'section', label, depth: 0, values: new Array(n).fill(null), group });
     rows.push(...tree.rows.map((r) => ({ ...r, parent: group })));
-    rows.push({ kind: 'total', label: `Total for ${label}`, depth: 0, values: tree.total, group });
+    rows.push({ kind: 'total', label: `${label}合计`, depth: 0, values: tree.total, group });
     return tree.total;
   };
-  const income = section('Income', ['income'], 'income');
-  const cogs = section('Cost of Goods Sold', ['cogs'], 'cogs');
+  const income = section('营业收入', ['income'], 'income');
+  const cogs = section('主营业务成本', ['cogs'], 'cogs');
   const gross = income.map((v, i) => v - cogs[i]);
-  rows.push({ kind: 'grand', label: 'Gross Profit', depth: 0, values: gross });
-  const expenses = section('Expenses', ['expense'], 'expenses');
+  rows.push({ kind: 'grand', label: '毛利润', depth: 0, values: gross });
+  const expenses = section('营业费用', ['expense'], 'expenses');
   const operating = gross.map((v, i) => v - expenses[i]);
-  rows.push({ kind: 'grand', label: 'Net Operating Income', depth: 0, values: operating });
-  const otherIncome = section('Other Income', ['otherIncome'], 'otherIncome');
-  const otherExpense = section('Other Expenses', ['otherExpense'], 'otherExpense');
+  rows.push({ kind: 'grand', label: '营业利润', depth: 0, values: operating });
+  const otherIncome = section('其他收入', ['otherIncome'], 'otherIncome');
+  const otherExpense = section('其他支出', ['otherExpense'], 'otherExpense');
   const otherNet = otherIncome.map((v, i) => v - otherExpense[i]);
-  rows.push({ kind: 'grand', label: 'Net Other Income', depth: 0, values: otherNet });
+  rows.push({ kind: 'grand', label: '营业外收支净额', depth: 0, values: otherNet });
   const net = operating.map((v, i) => v + otherNet[i]);
-  rows.push({ kind: 'grand', label: 'Net Income', depth: 0, values: net, emphasis: true });
+  rows.push({ kind: 'grand', label: '净利润', depth: 0, values: net, emphasis: true });
 
   const cols = buckets.map((b) => ({ key: b.key, label: b.label, align: 'right', from: b.from, to: b.to }));
   if (compare) {
-    cols.push({ key: 'change', label: '$ Change', align: 'right' }, { key: 'pct', label: '% Change', align: 'right', percent: true });
+    cols.push({ key: 'change', label: '变动金额', align: 'right' }, { key: 'pct', label: '变动比例', align: 'right', percent: true });
     for (const r of rows) {
       if (!r.values || r.values[0] === null) { r.values = [...(r.values || []), null, null]; continue; }
       const [c, p] = r.values;
@@ -191,7 +191,7 @@ export function profitAndLoss(store, { from, to, basis = 'accrual', columns = 't
   }
   return {
     id: 'pnl',
-    title: 'Profit and Loss',
+    title: '利润表（损益表）',
     subtitle: formatRange(from, to),
     basis,
     columns: [{ key: 'label', label: '' }, ...cols],
@@ -264,7 +264,7 @@ function balanceSheetValues(store, L, asOf) {
 
 export function balanceSheet(store, { asOf, basis = 'accrual', compare = null, columns = 'total' } = {}) {
   const L = store.ledger(basis);
-  let dates = [{ key: 'total', asOf, label: 'Total' }];
+  let dates = [{ key: 'total', asOf, label: '合计' }];
   if (compare === 'prevYear') dates = [{ key: 'cur', asOf, label: formatDateLong(asOf) }, { key: 'prev', asOf: yearBefore(asOf), label: formatDateLong(yearBefore(asOf)) }];
   else if (columns === 'month' || columns === 'quarter') {
     const step = columns === 'month' ? 1 : 3;
@@ -287,50 +287,50 @@ export function balanceSheet(store, { asOf, basis = 'accrual', compare = null, c
     if (!tree.rows.length && tree.total.every((v) => !v)) return tree.total;
     rows.push({ kind: 'section', label, depth, values: new Array(n).fill(null), group: key });
     rows.push(...tree.rows.map((r) => ({ ...r, depth: r.depth + depth })));
-    rows.push({ kind: 'subtotal', label: `Total ${label}`, depth, values: tree.total, group: key });
+    rows.push({ kind: 'subtotal', label: `${label}小计`, depth, values: tree.total, group: key });
     return tree.total;
   };
   const add = (...arrs) => arrs[0].map((_, i) => arrs.reduce((s, a) => s + a[i], 0));
 
-  rows.push({ kind: 'section', label: 'Assets', depth: 0, values: new Array(n).fill(null), group: 'assets' });
-  rows.push({ kind: 'section', label: 'Current Assets', depth: 1, values: new Array(n).fill(null), group: 'curA' });
-  const bank = group('Bank Accounts', ['bank'], 'bank', 2);
-  const ar = group('Accounts Receivable', ['ar'], 'ar', 2);
-  const oca = group('Other Current Assets', ['otherCurrentAsset'], 'oca', 2);
+  rows.push({ kind: 'section', label: '资产', depth: 0, values: new Array(n).fill(null), group: 'assets' });
+  rows.push({ kind: 'section', label: '流动资产', depth: 1, values: new Array(n).fill(null), group: 'curA' });
+  const bank = group('银行存款', ['bank'], 'bank', 2);
+  const ar = group('应收账款', ['ar'], 'ar', 2);
+  const oca = group('其他流动资产', ['otherCurrentAsset'], 'oca', 2);
   const current = add(bank, ar, oca);
-  rows.push({ kind: 'subtotal', label: 'Total Current Assets', depth: 1, values: current, group: 'curA' });
-  const fixed = group('Fixed Assets', ['fixedAsset'], 'fixed');
-  const other = group('Other Assets', ['otherAsset'], 'otherAssets');
+  rows.push({ kind: 'subtotal', label: '流动资产小计', depth: 1, values: current, group: 'curA' });
+  const fixed = group('固定资产', ['fixedAsset'], 'fixed');
+  const other = group('其他资产', ['otherAsset'], 'otherAssets');
   const assets = add(current, fixed, other);
-  rows.push({ kind: 'total', label: 'Total Assets', depth: 0, values: assets, emphasis: true, group: 'assets' });
+  rows.push({ kind: 'total', label: '资产总计', depth: 0, values: assets, emphasis: true, group: 'assets' });
 
-  rows.push({ kind: 'section', label: 'Liabilities and Equity', depth: 0, values: new Array(n).fill(null), group: 'le' });
-  rows.push({ kind: 'section', label: 'Liabilities', depth: 1, values: new Array(n).fill(null), group: 'liab' });
-  rows.push({ kind: 'section', label: 'Current Liabilities', depth: 2, values: new Array(n).fill(null), group: 'curL' });
-  const ap = group('Accounts Payable', ['ap'], 'ap', 3);
-  const cc = group('Credit Cards', ['creditCard'], 'cc', 3);
-  const ocl = group('Other Current Liabilities', ['otherCurrentLiability'], 'ocl', 3);
+  rows.push({ kind: 'section', label: '负债和所有者权益', depth: 0, values: new Array(n).fill(null), group: 'le' });
+  rows.push({ kind: 'section', label: '负债', depth: 1, values: new Array(n).fill(null), group: 'liab' });
+  rows.push({ kind: 'section', label: '流动负债', depth: 2, values: new Array(n).fill(null), group: 'curL' });
+  const ap = group('应付账款', ['ap'], 'ap', 3);
+  const cc = group('信用卡', ['creditCard'], 'cc', 3);
+  const ocl = group('其他流动负债', ['otherCurrentLiability'], 'ocl', 3);
   const curLiab = add(ap, cc, ocl);
-  rows.push({ kind: 'subtotal', label: 'Total Current Liabilities', depth: 2, values: curLiab, group: 'curL' });
-  const ltl = group('Long-Term Liabilities', ['longTermLiability'], 'ltl', 2);
+  rows.push({ kind: 'subtotal', label: '流动负债小计', depth: 2, values: curLiab, group: 'curL' });
+  const ltl = group('长期负债', ['longTermLiability'], 'ltl', 2);
   const liabilities = add(curLiab, ltl);
-  rows.push({ kind: 'subtotal', label: 'Total Liabilities', depth: 1, values: liabilities, group: 'liab' });
+  rows.push({ kind: 'subtotal', label: '负债合计', depth: 1, values: liabilities, group: 'liab' });
 
-  rows.push({ kind: 'section', label: 'Equity', depth: 1, values: new Array(n).fill(null), group: 'equity' });
+  rows.push({ kind: 'section', label: '所有者权益', depth: 1, values: new Array(n).fill(null), group: 'equity' });
   const eqTree = accountTree(store, ['equity'], valuesFor, n, { showZero: false });
   rows.push(...eqTree.rows.map((r) => ({ ...r, depth: r.depth + 1 })));
   const ni = vals.map((v) => v.currentNet);
-  rows.push({ kind: 'account', label: 'Net Income', depth: 2, values: ni, drill: { report: 'pnl' } });
+  rows.push({ kind: 'account', label: '本年净利润', depth: 2, values: ni, drill: { report: 'pnl' } });
   const equity = add(eqTree.total, ni);
-  rows.push({ kind: 'subtotal', label: 'Total Equity', depth: 1, values: equity, group: 'equity' });
+  rows.push({ kind: 'subtotal', label: '所有者权益小计', depth: 1, values: equity, group: 'equity' });
   const le = add(liabilities, equity);
-  rows.push({ kind: 'total', label: 'Total Liabilities and Equity', depth: 0, values: le, emphasis: true, group: 'le' });
+  rows.push({ kind: 'total', label: '负债和所有者权益总计', depth: 0, values: le, emphasis: true, group: 'le' });
 
   const balanced = assets.every((v, i) => v === le[i]);
   return {
     id: 'bs',
-    title: 'Balance Sheet',
-    subtitle: `As of ${formatDateLong(asOf)}`,
+    title: '资产负债表',
+    subtitle: `截至 ${formatDateLong(asOf)}`,
     basis,
     columns: [{ key: 'label', label: '' }, ...dates.map((d) => ({ key: d.key, label: d.label, align: 'right' }))],
     rows,
@@ -367,13 +367,13 @@ export function trialBalance(store, { asOf, basis = 'accrual' } = {}) {
     credits += c;
     rows.push({ kind: 'account', label: store.accountName(a.id), depth: 0, values: [d || null, c || null], accountId: a.id, drill: { accountId: a.id } });
   }
-  rows.push({ kind: 'grand', label: 'Total', depth: 0, values: [debits, credits], emphasis: true });
+  rows.push({ kind: 'grand', label: '合计', depth: 0, values: [debits, credits], emphasis: true });
   return {
     id: 'tb',
-    title: 'Trial Balance',
-    subtitle: `As of ${formatDateLong(asOf)}`,
+    title: '试算平衡表',
+    subtitle: `截至 ${formatDateLong(asOf)}`,
     basis,
-    columns: [{ key: 'label', label: '' }, { key: 'debit', label: 'Debit', align: 'right' }, { key: 'credit', label: 'Credit', align: 'right' }],
+    columns: [{ key: 'label', label: '' }, { key: 'debit', label: '借方', align: 'right' }, { key: 'credit', label: '贷方', align: 'right' }],
     rows,
     balanced: debits === credits,
   };
@@ -388,7 +388,7 @@ function splitLabel(store, L, txnIdx, accountId) {
   for (const p of store.ledgerPostingsOf(t, L.basis)) if (p.accountId !== accountId) others.add(p.accountId);
   if (others.size === 0) return '';
   if (others.size === 1) return store.accountName([...others][0]);
-  return '-Split-';
+  return '-多科目拆分-';
 }
 
 export function generalLedger(store, { from, to, basis = 'accrual', accountIds = null } = {}) {
@@ -404,7 +404,7 @@ export function generalLedger(store, { from, to, basis = 'accrual', accountIds =
     if (!reg.rows.length && !opening) continue;
     const sign = typeInfo(a.type).sign;
     rows.push({ kind: 'section', label: store.accountName(a.id), depth: 0, values: new Array(8).fill(null), group: `gl-${a.id}`, accountId: a.id });
-    if (from) rows.push({ kind: 'row', label: 'Beginning Balance', depth: 1, values: [null, null, null, null, null, null, null, opening * sign], muted: true });
+    if (from) rows.push({ kind: 'row', label: '期初余额', depth: 1, values: [null, null, null, null, null, null, null, opening * sign], muted: true });
     let running = opening;
     for (const r of reg.rows) {
       running += r.amount;
@@ -414,23 +414,23 @@ export function generalLedger(store, { from, to, basis = 'accrual', accountIds =
         values: [t.date, typeLabel(t.type), t.num || '', store.contactName(t.contactId) || '', r.memo || t.memo || '', splitLabel(store, L, r.txnIdx, a.id), r.amount * sign, running * sign],
       });
     }
-    rows.push({ kind: 'subtotal', label: `Total for ${store.accountName(a.id)}`, depth: 0, values: [null, null, null, null, null, null, (running - opening) * sign, running * sign], group: `gl-${a.id}` });
+    rows.push({ kind: 'subtotal', label: `${store.accountName(a.id)} 合计`, depth: 0, values: [null, null, null, null, null, null, (running - opening) * sign, running * sign], group: `gl-${a.id}` });
   }
   return {
     id: 'gl',
-    title: 'General Ledger',
+    title: '总分类账',
     subtitle: formatRange(from, to),
     basis,
     columns: [
       { key: 'label', label: '' },
-      { key: 'date', label: 'Date', date: true },
-      { key: 'type', label: 'Transaction type' },
-      { key: 'num', label: 'Num' },
-      { key: 'name', label: 'Name' },
-      { key: 'memo', label: 'Memo/Description' },
-      { key: 'split', label: 'Split' },
-      { key: 'amount', label: 'Amount', align: 'right' },
-      { key: 'balance', label: 'Balance', align: 'right' },
+      { key: 'date', label: '日期', date: true },
+      { key: 'type', label: '交易类型' },
+      { key: 'num', label: '编号' },
+      { key: 'name', label: '往来单位' },
+      { key: 'memo', label: '摘要说明' },
+      { key: 'split', label: '对方科目' },
+      { key: 'amount', label: '发生额', align: 'right' },
+      { key: 'balance', label: '余额', align: 'right' },
     ],
     rows,
   };
@@ -443,8 +443,8 @@ export function cashFlow(store, { from, to } = {}) {
   const act = L.activity(from, to);
   const rows = [];
   const ni = netIncome(store, L, from, to);
-  rows.push({ kind: 'section', label: 'Operating Activities', depth: 0, values: [null], group: 'op' });
-  rows.push({ kind: 'account', label: 'Net Income', depth: 1, values: [ni], drill: { report: 'pnl' } });
+  rows.push({ kind: 'section', label: '经营活动现金流量', depth: 0, values: [null], group: 'op' });
+  rows.push({ kind: 'account', label: '净利润', depth: 1, values: [ni], drill: { report: 'pnl' } });
   const buckets = { op: [], inv: [], fin: [] };
   let cashChange = 0;
   for (const { account: a } of store.chart({ includeInactive: true })) {
@@ -458,20 +458,20 @@ export function cashFlow(store, { from, to } = {}) {
   }
   const total = (list) => list.reduce((s, r) => s + r.values[0], 0);
   if (buckets.op.length) {
-    rows.push({ kind: 'section', label: 'Adjustments to reconcile Net Income to Net Cash provided by operations', depth: 1, values: [null], group: 'adj' });
+    rows.push({ kind: 'section', label: '将净利润调节为经营活动现金流量', depth: 1, values: [null], group: 'adj' });
     rows.push(...buckets.op);
-    rows.push({ kind: 'subtotal', label: 'Total Adjustments', depth: 1, values: [total(buckets.op)], group: 'adj' });
+    rows.push({ kind: 'subtotal', label: '调整项小计', depth: 1, values: [total(buckets.op)], group: 'adj' });
   }
   const op = ni + total(buckets.op);
-  rows.push({ kind: 'total', label: 'Net cash provided by operating activities', depth: 0, values: [op], group: 'op' });
-  rows.push({ kind: 'section', label: 'Investing Activities', depth: 0, values: [null], group: 'inv' });
+  rows.push({ kind: 'total', label: '经营活动产生的现金流量净额', depth: 0, values: [op], group: 'op' });
+  rows.push({ kind: 'section', label: '投资活动现金流量', depth: 0, values: [null], group: 'inv' });
   rows.push(...buckets.inv.map((r) => ({ ...r, depth: 1 })));
-  rows.push({ kind: 'total', label: 'Net cash provided by investing activities', depth: 0, values: [total(buckets.inv)], group: 'inv' });
-  rows.push({ kind: 'section', label: 'Financing Activities', depth: 0, values: [null], group: 'fin' });
+  rows.push({ kind: 'total', label: '投资活动产生的现金流量净额', depth: 0, values: [total(buckets.inv)], group: 'inv' });
+  rows.push({ kind: 'section', label: '筹资活动现金流量', depth: 0, values: [null], group: 'fin' });
   rows.push(...buckets.fin.map((r) => ({ ...r, depth: 1 })));
-  rows.push({ kind: 'total', label: 'Net cash provided by financing activities', depth: 0, values: [total(buckets.fin)], group: 'fin' });
+  rows.push({ kind: 'total', label: '筹资活动产生的现金流量净额', depth: 0, values: [total(buckets.fin)], group: 'fin' });
   const net = op + total(buckets.inv) + total(buckets.fin);
-  rows.push({ kind: 'grand', label: 'Net cash increase for period', depth: 0, values: [net] });
+  rows.push({ kind: 'grand', label: '现金及现金等价物净增加额', depth: 0, values: [net] });
   let begin = 0;
   if (from) {
     const bal = L.balancesAsOf(addDays(from, -1));
@@ -481,13 +481,13 @@ export function cashFlow(store, { from, to } = {}) {
       if (i !== undefined) begin += bal[i];
     }
   }
-  rows.push({ kind: 'account', label: 'Cash at beginning of period', depth: 0, values: [begin] });
-  rows.push({ kind: 'grand', label: 'Cash at end of period', depth: 0, values: [begin + net], emphasis: true });
+  rows.push({ kind: 'account', label: '期初现金余额', depth: 0, values: [begin] });
+  rows.push({ kind: 'grand', label: '期末现金余额', depth: 0, values: [begin + net], emphasis: true });
   return {
     id: 'cf',
-    title: 'Statement of Cash Flows',
+    title: '现金流量表',
     subtitle: formatRange(from, to),
-    columns: [{ key: 'label', label: '' }, { key: 'total', label: 'Total', align: 'right' }],
+    columns: [{ key: 'label', label: '' }, { key: 'total', label: '合计', align: 'right' }],
     rows,
     check: { net, cashChange },
   };
@@ -495,7 +495,7 @@ export function cashFlow(store, { from, to } = {}) {
 
 // ------------------------------------------------------------------ Aging
 
-export const AGING_BUCKETS = ['Current', '1 - 30', '31 - 60', '61 - 90', '91 and over'];
+export const AGING_BUCKETS = ['未逾期', '1 - 30 天', '31 - 60 天', '61 - 90 天', '91 天及以上'];
 
 function bucketOf(daysPastDue) {
   if (daysPastDue <= 0) return 0;
@@ -572,7 +572,7 @@ export function agingSummary(store, { asOf, side = 'ar' } = {}) {
   }
   const rows = [];
   const totals = [0, 0, 0, 0, 0, 0];
-  const list = [...by.entries()].map(([id, v]) => ({ id, name: store.contactName(id) || 'No name', v })).sort((a, b) => a.name.localeCompare(b.name));
+  const list = [...by.entries()].map(([id, v]) => ({ id, name: store.contactName(id) || '未命名', v })).sort((a, b) => a.name.localeCompare(b.name));
   for (const { id, name, v } of list) {
     const total = v.reduce((s, x) => s + x, 0);
     if (!total && v.every((x) => !x)) continue;
@@ -580,12 +580,12 @@ export function agingSummary(store, { asOf, side = 'ar' } = {}) {
     totals[5] += total;
     rows.push({ kind: 'account', label: name, depth: 0, values: [...v.map((x) => x || null), total], contactId: id, drill: { contactId: id } });
   }
-  rows.push({ kind: 'grand', label: 'Total', depth: 0, values: totals, emphasis: true });
+  rows.push({ kind: 'grand', label: '合计', depth: 0, values: totals, emphasis: true });
   return {
     id: side === 'ar' ? 'arAging' : 'apAging',
-    title: side === 'ar' ? 'Receivables Aging' : 'Payables Aging',
-    subtitle: `As of ${formatDateLong(asOf)}`,
-    columns: [{ key: 'label', label: '' }, ...AGING_BUCKETS.map((b, i) => ({ key: `b${i}`, label: b, align: 'right' })), { key: 'total', label: 'Total', align: 'right' }],
+    title: side === 'ar' ? '应收账款账龄汇总' : '应付账款账龄汇总',
+    subtitle: `截至 ${formatDateLong(asOf)}`,
+    columns: [{ key: 'label', label: '' }, ...AGING_BUCKETS.map((b, i) => ({ key: `b${i}`, label: b, align: 'right' })), { key: 'total', label: '合计', align: 'right' }],
     rows,
   };
 }
@@ -595,7 +595,7 @@ export function agingDetail(store, { asOf, side = 'ar' } = {}) {
   const groups = [[], [], [], [], []];
   for (const it of items) groups[bucketOf(diffDays(asOf, it.due))].push(it);
   const rows = [];
-  const labels = ['Current', '1 - 30 days past due', '31 - 60 days past due', '61 - 90 days past due', '91 or more days past due'];
+  const labels = ['未逾期', '逾期 1 - 30 天', '逾期 31 - 60 天', '逾期 61 - 90 天', '逾期 91 天及以上'];
   let grand = 0;
   groups.forEach((g, gi) => {
     if (!g.length) return;
@@ -607,17 +607,17 @@ export function agingDetail(store, { asOf, side = 'ar' } = {}) {
       rows.push({ kind: 'row', depth: 1, label: '', txnId: it.txn.id, values: [it.txn.date, typeLabel(it.txn.type), it.txn.num || '', store.contactName(it.contactId), it.due, Math.max(0, diffDays(asOf, it.due)), it.open] });
     }
     grand += total;
-    rows.push({ kind: 'subtotal', label: `Total for ${labels[gi]}`, depth: 0, values: [null, null, null, null, null, null, total], group: `age-${gi}` });
+    rows.push({ kind: 'subtotal', label: `${labels[gi]} 小计`, depth: 0, values: [null, null, null, null, null, null, total], group: `age-${gi}` });
   });
-  rows.push({ kind: 'grand', label: 'Total', depth: 0, values: [null, null, null, null, null, null, grand], emphasis: true });
+  rows.push({ kind: 'grand', label: '合计', depth: 0, values: [null, null, null, null, null, null, grand], emphasis: true });
   return {
     id: side === 'ar' ? 'arAgingDetail' : 'apAgingDetail',
-    title: side === 'ar' ? 'Receivables Aging Detail' : 'Payables Aging Detail',
-    subtitle: `As of ${formatDateLong(asOf)}`,
+    title: side === 'ar' ? '应收账款账龄明细' : '应付账款账龄明细',
+    subtitle: `截至 ${formatDateLong(asOf)}`,
     columns: [
-      { key: 'label', label: '' }, { key: 'date', label: 'Date', date: true }, { key: 'type', label: 'Transaction type' }, { key: 'num', label: 'Num' },
-      { key: 'name', label: side === 'ar' ? 'Customer' : 'Vendor' }, { key: 'due', label: 'Due date', date: true }, { key: 'pastDue', label: 'Past due', align: 'right', integer: true },
-      { key: 'open', label: 'Open balance', align: 'right' },
+      { key: 'label', label: '' }, { key: 'date', label: '日期', date: true }, { key: 'type', label: '交易类型' }, { key: 'num', label: '编号' },
+      { key: 'name', label: side === 'ar' ? '客户' : '供应商' }, { key: 'due', label: '到期日', date: true }, { key: 'pastDue', label: '逾期天数', align: 'right', integer: true },
+      { key: 'open', label: '未结余额', align: 'right' },
     ],
     rows,
   };
@@ -635,23 +635,23 @@ export function openDocsReport(store, { asOf, side = 'ar' } = {}) {
   let grand = 0;
   const list = [...by.entries()].sort((a, b) => store.contactName(a[0]).localeCompare(store.contactName(b[0])));
   for (const [cid, docs] of list) {
-    rows.push({ kind: 'section', label: store.contactName(cid) || 'No name', depth: 0, values: [null, null, null, null, null, null], group: `od-${cid}` });
+    rows.push({ kind: 'section', label: store.contactName(cid) || '未命名', depth: 0, values: [null, null, null, null, null, null], group: `od-${cid}` });
     let total = 0;
     for (const it of docs.sort((a, b) => a.txn.date.localeCompare(b.txn.date))) {
       total += it.open;
       rows.push({ kind: 'row', depth: 1, label: '', txnId: it.txn.id, values: [it.txn.date, typeLabel(it.txn.type), it.txn.num || '', it.due, it.total, it.open] });
     }
     grand += total;
-    rows.push({ kind: 'subtotal', label: `Total for ${store.contactName(cid) || 'No name'}`, depth: 0, values: [null, null, null, null, null, total], group: `od-${cid}` });
+    rows.push({ kind: 'subtotal', label: `${store.contactName(cid) || '未命名'} 小计`, depth: 0, values: [null, null, null, null, null, total], group: `od-${cid}` });
   }
-  rows.push({ kind: 'grand', label: 'Total', depth: 0, values: [null, null, null, null, null, grand], emphasis: true });
+  rows.push({ kind: 'grand', label: '合计', depth: 0, values: [null, null, null, null, null, grand], emphasis: true });
   return {
     id: side === 'ar' ? 'openInvoices' : 'unpaidBills',
-    title: side === 'ar' ? 'Open Invoices' : 'Unpaid Bills',
-    subtitle: `As of ${formatDateLong(asOf)}`,
+    title: side === 'ar' ? '未结清发票明细' : '未付账单明细',
+    subtitle: `截至 ${formatDateLong(asOf)}`,
     columns: [
-      { key: 'label', label: '' }, { key: 'date', label: 'Date', date: true }, { key: 'type', label: 'Transaction type' }, { key: 'num', label: 'Num' },
-      { key: 'due', label: 'Due date', date: true }, { key: 'amount', label: 'Amount', align: 'right' }, { key: 'open', label: 'Open balance', align: 'right' },
+      { key: 'label', label: '' }, { key: 'date', label: '日期', date: true }, { key: 'type', label: '交易类型' }, { key: 'num', label: '编号' },
+      { key: 'due', label: '到期日', date: true }, { key: 'amount', label: '金额', align: 'right' }, { key: 'open', label: '未结余额', align: 'right' },
     ],
     rows,
   };
@@ -666,14 +666,14 @@ export function contactBalanceSummary(store, { asOf, side = 'ar' } = {}) {
   for (const [id, v] of [...by.entries()].sort((a, b) => store.contactName(a[0]).localeCompare(store.contactName(b[0])))) {
     if (!v) continue;
     total += v;
-    rows.push({ kind: 'account', label: store.contactName(id) || 'No name', depth: 0, values: [v], contactId: id, drill: { contactId: id } });
+    rows.push({ kind: 'account', label: store.contactName(id) || '未命名', depth: 0, values: [v], contactId: id, drill: { contactId: id } });
   }
-  rows.push({ kind: 'grand', label: 'Total', depth: 0, values: [total], emphasis: true });
+  rows.push({ kind: 'grand', label: '合计', depth: 0, values: [total], emphasis: true });
   return {
     id: side === 'ar' ? 'customerBalance' : 'vendorBalance',
-    title: side === 'ar' ? 'Customer Balances' : 'Vendor Balances',
-    subtitle: `As of ${formatDateLong(asOf)}`,
-    columns: [{ key: 'label', label: '' }, { key: 'total', label: 'Total', align: 'right' }],
+    title: side === 'ar' ? '客户余额汇总' : '供应商余额汇总',
+    subtitle: `截至 ${formatDateLong(asOf)}`,
+    columns: [{ key: 'label', label: '' }, { key: 'total', label: '合计', align: 'right' }],
     rows,
   };
 }
@@ -693,19 +693,19 @@ export function byContactSummary(store, { from, to, basis = 'accrual', side = 's
   const list = [...m.entries()].map(([id, accts]) => {
     let v = 0;
     for (const x of accts.values()) v += x;
-    return { id, name: id ? store.contactName(id) || 'No name' : 'Not specified', v: side === 'sales' ? -v : v };
+    return { id, name: id ? store.contactName(id) || '未命名' : '未指定', v: side === 'sales' ? -v : v };
   }).filter((x) => x.v).sort((a, b) => a.name.localeCompare(b.name));
   for (const x of list) {
     total += x.v;
     rows.push({ kind: 'account', label: x.name, depth: 0, values: [x.v], contactId: x.id, drill: { contactId: x.id } });
   }
-  rows.push({ kind: 'grand', label: 'Total', depth: 0, values: [total], emphasis: true });
+  rows.push({ kind: 'grand', label: '合计', depth: 0, values: [total], emphasis: true });
   return {
     id: side === 'sales' ? 'salesByCustomer' : 'expensesByVendor',
-    title: side === 'sales' ? 'Sales by Customer' : 'Expenses by Vendor',
+    title: side === 'sales' ? '按客户统计销售额' : '按供应商统计支出',
     subtitle: formatRange(from, to),
     basis,
-    columns: [{ key: 'label', label: '' }, { key: 'total', label: 'Total', align: 'right' }],
+    columns: [{ key: 'label', label: '' }, { key: 'total', label: '合计', align: 'right' }],
     rows,
   };
 }
@@ -726,18 +726,18 @@ export function salesByItem(store, { from, to } = {}) {
   }
   const rows = [];
   let tq = 0; let ta = 0;
-  const list = [...by.entries()].map(([id, v]) => ({ id, name: id ? store.item(id)?.name || 'Deleted item' : 'No item', ...v })).sort((a, b) => a.name.localeCompare(b.name));
+  const list = [...by.entries()].map(([id, v]) => ({ id, name: id ? store.item(id)?.name || '已删除项目' : '未指定项目', ...v })).sort((a, b) => a.name.localeCompare(b.name));
   for (const x of list) {
     if (!x.amount && !x.qty) continue;
     tq += x.qty; ta += x.amount;
     rows.push({ kind: 'account', label: x.name, depth: 0, values: [x.qty, x.amount, x.qty ? Math.round(x.amount / x.qty) : null], itemId: x.id });
   }
-  rows.push({ kind: 'grand', label: 'Total', depth: 0, values: [tq, ta, null], emphasis: true });
+  rows.push({ kind: 'grand', label: '合计', depth: 0, values: [tq, ta, null], emphasis: true });
   return {
     id: 'salesByItem',
-    title: 'Sales by Item',
+    title: '按商品/服务统计销售额',
     subtitle: formatRange(from, to),
-    columns: [{ key: 'label', label: '' }, { key: 'qty', label: 'Quantity', align: 'right', number: true }, { key: 'amount', label: 'Amount', align: 'right' }, { key: 'avg', label: 'Average price', align: 'right' }],
+    columns: [{ key: 'label', label: '' }, { key: 'qty', label: '数量', align: 'right', number: true }, { key: 'amount', label: '金额', align: 'right' }, { key: 'avg', label: '平均单价', align: 'right' }],
     rows,
   };
 }
@@ -765,11 +765,11 @@ export function salesTaxLiability(store, { from, to } = {}) {
   for (const e of by.values()) {
     const rate = e.id ? store.taxRates.get(e.id) : null;
     const bp = e.bp ?? rate?.rate ?? 0;
-    const label = rate ? `${rate.name} (${(bp / 100).toFixed(bp % 100 ? 2 : 0)}%)` : 'No tax rate';
+    const label = rate ? `${rate.name} (${(bp / 100).toFixed(bp % 100 ? 2 : 0)}%)` : '无税率';
     rows.push({ kind: 'account', label, depth: 0, values: [e.total, e.taxable, e.total - e.taxable, e.tax] });
     totals[0] += e.total; totals[1] += e.taxable; totals[2] += e.total - e.taxable; totals[3] += e.tax;
   }
-  rows.push({ kind: 'grand', label: 'Total', depth: 0, values: totals, emphasis: true });
+  rows.push({ kind: 'grand', label: '合计', depth: 0, values: totals, emphasis: true });
   const paid = (() => {
     const L = store.ledger('accrual');
     const id = store.roleMap().get('salesTax');
@@ -780,11 +780,11 @@ export function salesTaxLiability(store, { from, to } = {}) {
   })();
   return {
     id: 'salesTax',
-    title: 'Sales Tax Liability',
+    title: '应交税费明细表',
     subtitle: formatRange(from, to),
-    columns: [{ key: 'label', label: '' }, { key: 'total', label: 'Total sales', align: 'right' }, { key: 'taxable', label: 'Taxable amount', align: 'right' }, { key: 'nontax', label: 'Non-taxable amount', align: 'right' }, { key: 'tax', label: 'Tax amount', align: 'right' }],
+    columns: [{ key: 'label', label: '' }, { key: 'total', label: '销售总额', align: 'right' }, { key: 'taxable', label: '应税销售额', align: 'right' }, { key: 'nontax', label: '免税销售额', align: 'right' }, { key: 'tax', label: '税额', align: 'right' }],
     rows,
-    notes: [`Tax payments and adjustments recorded in the period: ${paid ? '' : 'none'}`.trim()],
+    notes: [`本期间已记录的税款缴纳与调整：${paid ? '' : '无'}`],
     taxPaid: paid,
   };
 }
@@ -796,15 +796,15 @@ export function transactionList(store, { from, to } = {}) {
   const list = store.txnList((t) => (!from || t.date >= from) && (!to || t.date <= to)).slice().reverse();
   for (const t of list) {
     const primary = store.primaryAccount(t);
-    rows.push({ kind: 'row', depth: 0, label: '', txnId: t.id, values: [t.date, typeLabel(t.type), t.num || '', t.voided ? 'Voided' : '', store.contactName(t.contactId), t.memo || '', primary ? store.accountName(primary) : '', store.splitName(t, primary), store.total(t)] });
+    rows.push({ kind: 'row', depth: 0, label: '', txnId: t.id, values: [t.date, typeLabel(t.type), t.num || '', t.voided ? '已作废' : '', store.contactName(t.contactId), t.memo || '', primary ? store.accountName(primary) : '', store.splitName(t, primary), store.total(t)] });
   }
   return {
     id: 'txnList',
-    title: 'Transaction List',
+    title: '交易明细清单',
     subtitle: formatRange(from, to),
     columns: [
-      { key: 'label', label: '', hidden: true }, { key: 'date', label: 'Date', date: true }, { key: 'type', label: 'Transaction type' }, { key: 'num', label: 'Num' }, { key: 'posting', label: 'Status' },
-      { key: 'name', label: 'Name' }, { key: 'memo', label: 'Memo/Description' }, { key: 'account', label: 'Account' }, { key: 'split', label: 'Split' }, { key: 'amount', label: 'Amount', align: 'right' },
+      { key: 'label', label: '', hidden: true }, { key: 'date', label: '日期', date: true }, { key: 'type', label: '交易类型' }, { key: 'num', label: '编号' }, { key: 'posting', label: '状态' },
+      { key: 'name', label: '往来单位' }, { key: 'memo', label: '摘要说明' }, { key: 'account', label: '科目' }, { key: 'split', label: '对方科目' }, { key: 'amount', label: '金额', align: 'right' },
     ],
     rows,
   };
@@ -829,15 +829,15 @@ export function journalReport(store, { from, to, basis = 'accrual' } = {}) {
     rows.push({ kind: 'subtotal', depth: 0, label: '', values: [null, null, null, null, null, null, d, c] });
     td += d; tc += c;
   }
-  rows.push({ kind: 'grand', label: 'Total', depth: 0, values: [null, null, null, null, null, null, td, tc], emphasis: true });
+  rows.push({ kind: 'grand', label: '合计', depth: 0, values: [null, null, null, null, null, null, td, tc], emphasis: true });
   return {
     id: 'journal',
-    title: 'Journal',
+    title: '序时日记账',
     subtitle: formatRange(from, to),
     basis,
     columns: [
-      { key: 'label', label: '', hidden: true }, { key: 'date', label: 'Date', date: true }, { key: 'type', label: 'Transaction type' }, { key: 'num', label: 'Num' }, { key: 'name', label: 'Name' },
-      { key: 'memo', label: 'Memo/Description' }, { key: 'account', label: 'Account' }, { key: 'debit', label: 'Debit', align: 'right' }, { key: 'credit', label: 'Credit', align: 'right' },
+      { key: 'label', label: '', hidden: true }, { key: 'date', label: '日期', date: true }, { key: 'type', label: '交易类型' }, { key: 'num', label: '编号' }, { key: 'name', label: '往来单位' },
+      { key: 'memo', label: '摘要说明' }, { key: 'account', label: '科目' }, { key: 'debit', label: '借方', align: 'right' }, { key: 'credit', label: '贷方', align: 'right' },
     ],
     rows,
   };
@@ -851,9 +851,9 @@ export function accountListReport(store, { asOf } = {}) {
   }
   return {
     id: 'accountList',
-    title: 'Account List',
-    subtitle: `As of ${formatDateLong(asOf)}`,
-    columns: [{ key: 'label', label: '', hidden: true }, { key: 'name', label: 'Account' }, { key: 'type', label: 'Type' }, { key: 'desc', label: 'Description' }, { key: 'balance', label: 'Balance', align: 'right' }],
+    title: '会计科目清单',
+    subtitle: `截至 ${formatDateLong(asOf)}`,
+    columns: [{ key: 'label', label: '', hidden: true }, { key: 'name', label: '科目名称' }, { key: 'type', label: '科目类型' }, { key: 'desc', label: '说明' }, { key: 'balance', label: '余额', align: 'right' }],
     rows,
   };
 }
@@ -873,16 +873,16 @@ export function reconDiscrepancy(store) {
       const now = t ? store.ledgerPostingsOf(t, 'accrual').filter((p) => p.accountId === r.accountId).reduce((s, p) => s + p.amount, 0) : 0;
       const was = recorded[id];
       if (was === undefined || was === now) continue;
-      rows.push({ kind: 'row', depth: 0, label: '', txnId: t ? id : null, values: [store.accountName(r.accountId), r.statementDate, t ? t.date : '', t ? typeLabel(t.type) : 'Deleted', t?.num || '', was, now, now - was] });
+      rows.push({ kind: 'row', depth: 0, label: '', txnId: t ? id : null, values: [store.accountName(r.accountId), r.statementDate, t ? t.date : '', t ? typeLabel(t.type) : '已删除', t?.num || '', was, now, now - was] });
     }
   }
   void L;
-  if (!rows.length) rows.push({ kind: 'row', depth: 0, label: '', values: ['No changes found', null, null, null, null, null, null, null], muted: true });
+  if (!rows.length) rows.push({ kind: 'row', depth: 0, label: '', values: ['未发现异常变动', null, null, null, null, null, null, null], muted: true });
   return {
     id: 'reconDiscrepancy',
-    title: 'Changes After Reconciliation',
-    subtitle: 'All reconciliations',
-    columns: [{ key: 'label', label: '', hidden: true }, { key: 'account', label: 'Account' }, { key: 'stmt', label: 'Statement date', date: true }, { key: 'date', label: 'Date', date: true }, { key: 'type', label: 'Type' }, { key: 'num', label: 'Num' }, { key: 'was', label: 'Reconciled amount', align: 'right' }, { key: 'now', label: 'Current amount', align: 'right' }, { key: 'diff', label: 'Change', align: 'right' }],
+    title: '对账后变动检查',
+    subtitle: '全部对账记录',
+    columns: [{ key: 'label', label: '', hidden: true }, { key: 'account', label: '账户' }, { key: 'stmt', label: '对账单日期', date: true }, { key: 'date', label: '交易日期', date: true }, { key: 'type', label: '类型' }, { key: 'num', label: '编号' }, { key: 'was', label: '已对账金额', align: 'right' }, { key: 'now', label: '当前金额', align: 'right' }, { key: 'diff', label: '差额', align: 'right' }],
     rows,
   };
 }
@@ -892,10 +892,10 @@ export function runReport(store, id, opts) {
   const o = { ...opts };
   switch (id) {
     case 'pnl': return profitAndLoss(store, o);
-    case 'pnlMonthly': return { ...profitAndLoss(store, { ...o, columns: 'month' }), id: 'pnlMonthly', title: 'Profit and Loss by Month' };
-    case 'pnlCompare': return { ...profitAndLoss(store, { ...o, compare: 'prevYear' }), id: 'pnlCompare', title: 'Profit and Loss Comparison' };
+    case 'pnlMonthly': return { ...profitAndLoss(store, { ...o, columns: 'month' }), id: 'pnlMonthly', title: '月度利润表' };
+    case 'pnlCompare': return { ...profitAndLoss(store, { ...o, compare: 'prevYear' }), id: 'pnlCompare', title: '利润表同比分析' };
     case 'bs': return balanceSheet(store, o);
-    case 'bsCompare': return { ...balanceSheet(store, { ...o, compare: 'prevYear' }), id: 'bsCompare', title: 'Balance Sheet Comparison' };
+    case 'bsCompare': return { ...balanceSheet(store, { ...o, compare: 'prevYear' }), id: 'bsCompare', title: '资产负债表同比分析' };
     case 'cf': return cashFlow(store, o);
     case 'tb': return trialBalance(store, o);
     case 'gl': return generalLedger(store, o);
@@ -915,7 +915,7 @@ export function runReport(store, id, opts) {
     case 'journal': return journalReport(store, o);
     case 'accountList': return accountListReport(store, o);
     case 'reconDiscrepancy': return reconDiscrepancy(store, o);
-    default: throw new Error(`Unknown report: ${id}`);
+    default: throw new Error(`未知报表：${id}`);
   }
 }
 

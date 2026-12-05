@@ -60,100 +60,100 @@ export function renderSettings(main, route) {
     const terms = selectInput({ options: (s.terms || []).map((t) => [t.id, t.name]), value: s.defaultTerms, ariaLabel: '默认结算条款', onChange: (v) => save({ defaultTerms: v }) });
     const currency = selectInput({ options: CURRENCIES, value: s.currency, ariaLabel: '本位币种', onChange: (v) => save({ currency: v }, '币种设置已更新') });
     const dateStyle = selectInput({ options: [['ymd', 'YYYY-MM-DD (中国标准)'], ['mdy', 'MM/DD/YYYY'], ['dmy', 'DD/MM/YYYY']], value: s.dateStyle, ariaLabel: '日期格式', onChange: (v) => save({ dateStyle: v }, '日期格式已更新') });
-    const fy = selectInput({ options: Array.from({ length: 12 }, (_, i) => [String(i + 1), monthName(i + 1)]), value: String(s.fiscalStartMonth), ariaLabel: 'First month of fiscal year', onChange: (v) => save({ fiscalStartMonth: +v }) });
-    const method = segmented({ options: [['accrual', 'Accrual'], ['cash', 'Cash']], value: s.accountingMethod, ariaLabel: 'Accounting method for reports', onChange: (v) => save({ accountingMethod: v }) });
+    const fy = selectInput({ options: Array.from({ length: 12 }, (_, i) => [String(i + 1), monthName(i + 1)]), value: String(s.fiscalStartMonth), ariaLabel: '会计年度起始月份', onChange: (v) => save({ fiscalStartMonth: +v }) });
+    const method = segmented({ options: [['accrual', '权责发生制'], ['cash', '收付实现制']], value: s.accountingMethod, ariaLabel: '报表记账基础', onChange: (v) => save({ accountingMethod: v }) });
     const start = textInput({ value: String(s.invoiceStart || 1001), inputMode: 'numeric' });
     start.addEventListener('change', () => save({ invoiceStart: Math.max(1, parseInt(start.value, 10) || 1001) }));
     const msg = textArea({ value: s.invoiceMessage || '', rows: 2 });
     msg.addEventListener('change', () => save({ invoiceMessage: msg.value }));
     body = el('div.stack', {},
-      section('Sales', 'Defaults for new invoices and estimates.',
-        el('div.form-grid', {}, field('Default terms', terms), field('First invoice number', start, { hint: 'Used until you have invoices; then numbers continue from the highest.' }), field('Default message on invoices', msg, { className: 'span-2' })),
-        checkbox({ checked: !!s.paymentsToUndeposited, label: 'Hold received payments in Undeposited Funds, to combine several into one deposit', onChange: (v) => save({ paymentsToUndeposited: v }) })),
-      section('Accounting', null,
-        el('div.form-grid', {}, field('First month of fiscal year', fy), field('Accounting method for reports', method)),
-        checkbox({ checked: s.showAccountNumbers !== false, label: 'Show account numbers', onChange: (v) => save({ showAccountNumbers: v }) })),
-      section('Currency and formats', 'Amounts are recorded in one home currency.',
-        el('div.form-grid', {}, field('Home currency', currency), field('Date format', dateStyle))),
-      section('Payment terms', 'Terms set the due date from the invoice or bill date.', termsEditor(rerender)));
+      section('销售设置', '新建销售发票和报价单时的默认参数。',
+        el('div.form-grid', {}, field('默认付款条款', terms), field('起始发票编号', start, { hint: '仅在尚无发票时使用，之后将自动从最大编号递增。' }), field('默认发票留言', msg, { className: 'span-2' })),
+        checkbox({ checked: !!s.paymentsToUndeposited, label: '将收到的款项先暂存至“未存入款项”科目，以便多笔合并存入银行', onChange: (v) => save({ paymentsToUndeposited: v }) })),
+      section('会计核算', null,
+        el('div.form-grid', {}, field('会计年度起始月份', fy), field('报表记账基础', method)),
+        checkbox({ checked: s.showAccountNumbers !== false, label: '显示会计科目编码', onChange: (v) => save({ showAccountNumbers: v }) })),
+      section('币种与格式', '所有金额均按统一的本位币记录。',
+        el('div.form-grid', {}, field('本位币种', currency), field('日期格式', dateStyle))),
+      section('付款条款', '根据发票或账单日期自动计算到期日。', termsEditor(rerender)));
   } else if (st.tab === 'close') {
     const close = pageDraft(route, 'closeDate', () => ({ value: s.closeDate }));
-    const date = dateInput({ value: close.value, ariaLabel: 'Closing date', onChange: (v) => { close.value = v; } });
+    const date = dateInput({ value: close.value, ariaLabel: '结账日期', onChange: (v) => { close.value = v; } });
     body = el('div.stack', {},
-      section('Close the books', 'Prevent changes to transactions on or before a date, for example after filing taxes or sending statements to your accountant.',
-        el('div.form-grid', {}, field('Closing date', date)),
+      section('账簿结账', '锁定指定日期及之前的交易记录，防止已报税或已提交会计师的数据被意外修改。',
+        el('div.form-grid', {}, field('结账日期', date)),
         el('div.row', {},
-          el('button.btn.btn-primary', { type: 'button', onclick: () => { if (save({ closeDate: date.value || null }, date.value ? `Books closed through ${formatDate(date.value)}` : 'Books reopened')) clearDraft(route, 'closeDate'); } }, 'Save closing date'),
-          s.closeDate ? el('button.btn', { type: 'button', onclick: () => { if (save({ closeDate: null }, 'Books reopened')) clearDraft(route, 'closeDate'); } }, 'Reopen the books') : null),
-        s.closeDate ? el('p.banner.banner-info', {}, el('span', { html: icon('lock', 18) }), `Transactions dated on or before ${formatDate(s.closeDate)} cannot be added, changed, or deleted.`) : null));
+          el('button.btn.btn-primary', { type: 'button', onclick: () => { if (save({ closeDate: date.value || null }, date.value ? `账簿已结账至 ${formatDate(date.value)}` : '账簿已重新开放')) clearDraft(route, 'closeDate'); } }, '保存结账日期'),
+          s.closeDate ? el('button.btn', { type: 'button', onclick: () => { if (save({ closeDate: null }, '账簿已重新开放')) clearDraft(route, 'closeDate'); } }, '取消结账（重新开放）') : null),
+        s.closeDate ? el('p.banner.banner-info', {}, el('span', { html: icon('lock', 18) }), `日期在 ${formatDate(s.closeDate)} 及之前的交易当前已锁定，无法新增、修改或删除。`) : null));
   } else if (st.tab === 'look') {
-    const theme = segmented({ options: [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], value: currentTheme(), ariaLabel: 'Theme', onChange: (v) => { applyTheme(v); save({ theme: v }, 'Theme changed'); } });
-    body = el('div.stack', {}, section('Theme', 'System follows your device setting.', theme.root));
+    const theme = segmented({ options: [['system', '跟随系统'], ['light', '浅色模式'], ['dark', '深色模式']], value: currentTheme(), ariaLabel: '界面主题', onChange: (v) => { applyTheme(v); save({ theme: v }, '主题已更新'); } });
+    body = el('div.stack', {}, section('界面主题', '选择“跟随系统”将自动适配您的设备外观设置。', theme.root));
   } else {
     const stats = store.stats();
     body = el('div.stack', {},
-      section('Back up your books', 'A complete copy of your company in one JSON file.',
+      section('备份账簿数据', '将整个企业账套完整导出为一个 JSON 备份文件。',
         el('div.row', { style: { flexWrap: 'wrap' } },
-          el('button.btn', { type: 'button', onclick: () => download(JSON.stringify(exportBackup(store), null, 1), `books-backup-${today()}.json`, 'application/json') }, el('span', { html: icon('download', 16) }), 'Download backup'),
+          el('button.btn', { type: 'button', onclick: () => download(JSON.stringify(exportBackup(store), null, 1), `books-backup-${today()}.json`, 'application/json') }, el('span', { html: icon('download', 16) }), '下载备份文件'),
           el('button.btn', { type: 'button', onclick: async () => {
             try {
               const path = `backups/books-backup-${today()}-${Date.now()}.json`;
               await sdk().fs.write(path, JSON.stringify(exportBackup(store)), { createMissingParents: true });
-              toast('Backup saved to local storage');
-            } catch (e) { toastError(`Could not save: ${e.message || e}`); }
-          } }, el('span', { html: icon('cloud', 16) }), 'Save backup to Puter'),
-          el('button.btn', { type: 'button', onclick: restore }, el('span', { html: icon('upload', 16) }), 'Restore from backup'))),
-      section('Sample company', 'Fill the books with nine months of a sample design studio, to explore every screen.',
+              toast('备份已保存到本地存储');
+            } catch (e) { toastError(`保存失败：${e.message || e}`); }
+          } }, el('span', { html: icon('cloud', 16) }), '保存备份到 Puter'),
+          el('button.btn', { type: 'button', onclick: restore }, el('span', { html: icon('upload', 16) }), '从备份恢复'))),
+      section('示例公司数据', '导入一家设计工作室约九个月的完整业务数据，方便您体验各项功能。',
         el('button.btn', { type: 'button', onclick: async () => {
           const clashes = sampleConflicts(store);
           if (clashes.length) {
-            toastError(clashes.length > 3 ? 'The sample data is already in your books.' : `The sample data could not be added: ${clashes.join(', ')} ${clashes.length === 1 ? 'is' : 'are'} already in your books.`);
+            toastError(clashes.length > 3 ? '您的账簿中已包含示例数据。' : `无法导入示例数据：${clashes.join('、')} 已存在于您的账簿中。`);
             return;
           }
-          if (store.txns.size && !(await confirmDialog({ title: 'Add sample data?', message: 'Sample customers, vendors, and transactions are added next to your own records.', confirmLabel: 'Add sample data' }))) return;
+          if (store.txns.size && !(await confirmDialog({ title: '导入示例数据？', message: '示例客户、供应商与交易记录将添加到您当前的账簿中。', confirmLabel: '导入示例数据' }))) return;
           try {
             loadSample(store);
-            toast('Sample company loaded');
+            toast('示例公司数据已加载');
           } catch (e) { toastError(e); }
-        } }, 'Load sample data')),
-      section('Erase everything', 'Delete all accounts, contacts, transactions, and settings. Download a backup first.',
+        } }, '加载示例数据')),
+      section('清空所有数据', '永久删除所有会计科目、往来单位、交易记录和设置。操作前请先下载备份。',
         el('button.btn.btn-danger', { type: 'button', onclick: async () => {
-          const typed = await promptDialog({ title: 'Erase all data?', label: 'Type ERASE to confirm. This cannot be undone.', confirmLabel: 'Erase' });
-          if (typed !== 'ERASE') { if (typed !== null) toast('Nothing was erased.'); return; }
+          const typed = await promptDialog({ title: '确定清空所有数据？', label: '请输入 ERASE 确认操作，此操作不可撤销。', confirmLabel: '确认清空' });
+          if (typed !== 'ERASE') { if (typed !== null) toast('未执行清空操作。'); return; }
           eraseAll(store);
           store.saveSettings({ onboarded: false });
-          toast('All data erased');
+          toast('所有数据已清空');
           location.reload();
-        } }, 'Erase all data')),
-      section('About these books', null,
+        } }, '清空所有数据')),
+      section('账簿信息统计', null,
         el('dl.keyval', {},
-          el('dt', {}, 'Accounts'), el('dd', {}, String(stats.accounts)),
-          el('dt', {}, 'Contacts'), el('dd', {}, String(stats.contacts)),
-          el('dt', {}, 'Transactions'), el('dd', {}, String(stats.txns)),
-          el('dt', {}, 'Ledger postings'), el('dd', {}, String(stats.postings)),
-          el('dt', {}, 'Ledger balance check'), el('dd', {}, stats.imbalance === 0 ? 'Debits equal credits' : `Out of balance by ${formatMoney(stats.imbalance)}`),
-          el('dt', {}, 'Storage'), el('dd', {}, 'Your local storage. ', el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, '')))));
+          el('dt', {}, '会计科目数'), el('dd', {}, String(stats.accounts)),
+          el('dt', {}, '往来单位数'), el('dd', {}, String(stats.contacts)),
+          el('dt', {}, '交易记录数'), el('dd', {}, String(stats.txns)),
+          el('dt', {}, '总账分录数'), el('dd', {}, String(stats.postings)),
+          el('dt', {}, '借贷平衡校验'), el('dd', {}, stats.imbalance === 0 ? '借贷完全平衡' : `存在差额 ${formatMoney(stats.imbalance)}`),
+          el('dt', {}, '存储位置'), el('dd', {}, '您的本地安全存储空间 ', el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, '')))));
   }
 
   swap(main, el('div.page.settings', {},
-    pageHead({ title: 'Settings', crumbs: [['Settings']] }),
-    tabs([['company', 'Company'], ['prefs', 'Preferences'], ['close', 'Closing date'], ['look', 'Appearance'], ['data', 'Data']], st.tab, (k) => { st.tab = k; rerender(); main.querySelector('.tab[aria-selected="true"]')?.focus(); }, { label: 'Settings sections' }),
+    pageHead({ title: '系统设置', crumbs: [['系统设置']] }),
+    tabs([['company', '企业信息'], ['prefs', '偏好设置'], ['close', '账簿结账'], ['look', '外观主题'], ['data', '数据管理']], st.tab, (k) => { st.tab = k; rerender(); main.querySelector('.tab[aria-selected="true"]')?.focus(); }, { label: '设置分组' }),
     body));
 }
 
 function termsEditor(rerender) {
   const list = el('ul.terms-list');
   for (const t of store.settings.terms || []) {
-    list.append(el('li', {}, el('span.grow', {}, t.name), el('span.muted', {}, `${t.days} days`),
-      ['due', 'net15', 'net30', 'net60'].includes(t.id) ? null : el('button.icon-btn', { type: 'button', 'aria-label': `Remove ${t.name}`, html: icon('x', 15), onclick: () => { store.saveSettings({ terms: store.settings.terms.filter((x) => x.id !== t.id) }); rerender(); } })));
+    list.append(el('li', {}, el('span.grow', {}, t.name), el('span.muted', {}, `${t.days} 天`),
+      ['due', 'net15', 'net30', 'net60'].includes(t.id) ? null : el('button.icon-btn', { type: 'button', 'aria-label': `移除 ${t.name}`, html: icon('x', 15), onclick: () => { store.saveSettings({ terms: store.settings.terms.filter((x) => x.id !== t.id) }); rerender(); } })));
   }
   const add = el('button.btn.btn-sm', { type: 'button', onclick: async () => {
-    const days = await promptDialog({ title: 'New payment terms', label: 'Due in how many days?', placeholder: '45' });
+    const days = await promptDialog({ title: '新增付款条款', label: '开票后多少天内到期？', placeholder: '45' });
     const n = parseInt(days, 10);
     if (!Number.isFinite(n) || n < 0) return;
-    store.saveSettings({ terms: [...store.settings.terms, { id: `net${n}`, name: n === 0 ? 'Due on receipt' : `Net ${n}`, days: n }].filter((t, i, a) => a.findIndex((x) => x.id === t.id) === i) });
+    store.saveSettings({ terms: [...store.settings.terms, { id: `net${n}`, name: n === 0 ? '见票即付' : `${n} 天内付款`, days: n }].filter((t, i, a) => a.findIndex((x) => x.id === t.id) === i) });
     rerender();
-  } }, 'Add terms');
+  } }, '添加付款条款');
   return el('div.stack', {}, list, el('div', {}, add));
 }
 
@@ -165,14 +165,14 @@ async function restore() {
     data = JSON.parse(await file.text());
     validateBackup(data);
   } catch (e) {
-    toastError(e instanceof SyntaxError ? 'This file is not valid JSON.' : e.message);
+    toastError(e instanceof SyntaxError ? '该文件不是有效的 JSON 格式。' : e.message);
     return;
   }
   const n = Object.values(data.collections || {}).reduce((a, l) => a + l.length, 0);
-  const ok = await confirmDialog({ title: 'Replace your books with this backup?', message: `Everything currently in your books is replaced by the backup from ${data.exportedAt?.slice(0, 10) || 'an unknown date'} (${n} records).`, confirmLabel: 'Restore', danger: true });
+  const ok = await confirmDialog({ title: '使用此备份替换当前账簿？', message: `当前账簿中的所有数据将被替换为 ${data.exportedAt?.slice(0, 10) || '未知日期'} 的备份（共 ${n} 条记录）。`, confirmLabel: '确认恢复', danger: true });
   if (!ok) return;
   try {
     restoreBackup(store, data);
-    toast('Backup restored');
+    toast('备份已成功恢复');
   } catch (e) { toastError(e); }
 }

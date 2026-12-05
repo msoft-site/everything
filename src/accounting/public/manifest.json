@@ -1,7 +1,7 @@
 {
-  "name": "Accounting",
-  "short_name": "Accounting",
-  "description": "Double-entry bookkeeping: invoices, bills, banking, reconciliation, and reports.",
+  "name": "财务记账",
+  "short_name": "财务记账",
+  "description": "复式记账财务软件：支持发票、账单、银行流水、对账与财务报表。",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f3f4f7",

@@ -12,9 +12,9 @@ export function mountSearch() {
   const listId = nextId('search-list');
   const input = el('input.search-input', {
     type: 'search', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': listId, 'aria-autocomplete': 'list',
-    'aria-label': 'Search', placeholder: 'Navigate. Find transactions, contacts, reports, and more.', autocomplete: 'off', spellcheck: false,
+    'aria-label': '全局搜索', placeholder: '快速跳转或搜索交易、联系人、报表等…', autocomplete: 'off', spellcheck: false,
   });
-  const results = el('div.search-results', { id: listId, role: 'listbox', 'aria-label': 'Search results', hidden: true });
+  const results = el('div.search-results', { id: listId, role: 'listbox', 'aria-label': '搜索结果', hidden: true });
   const root = el('div.topbar-search', { role: 'search' },
     el('span.search-ico', { html: icon('search', 18) }),
     input,
@@ -48,7 +48,7 @@ export function mountSearch() {
     flat = [];
     if (!input.value.trim()) { close(); return; }
     if (!groups.length) {
-      results.append(el('div.combo-empty', {}, `No results for "${input.value.trim()}"`));
+      results.append(el('div.combo-empty', {}, `未找到“${input.value.trim()}”的相关结果`));
     }
     for (const g of groups) {
       const gid = nextId('sg');

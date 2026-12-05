@@ -18,12 +18,12 @@ import { txnMoreActions } from './actions.js';
 import { openRecurringFromTxn } from './recurring.js';
 
 const CONFIG = {
-  expense: { payee: 'any', payFrom: true, method: true, dateLabel: 'Payment date', refLabel: 'Ref no.', headline: 'Total' },
-  check: { payee: 'any', payFrom: true, bankOnly: true, dateLabel: 'Payment date', refLabel: 'Check no.', numIsRef: true, headline: 'Total' },
-  bill: { payee: 'vendor', terms: true, dateLabel: 'Bill date', refLabel: 'Bill no.', headline: 'Balance due' },
-  vendorCredit: { payee: 'vendor', dateLabel: 'Payment date', refLabel: 'Ref no.', headline: 'Credit amount' },
-  ccCredit: { payee: 'any', payFrom: true, cardOnly: true, dateLabel: 'Payment date', refLabel: 'Ref no.', headline: 'Credit amount' },
-  purchaseOrder: { payee: 'vendor', dateLabel: 'Purchase order date', refLabel: 'P.O. no.', po: true, headline: 'Amount' },
+  expense: { payee: 'any', payFrom: true, method: true, dateLabel: '付款日期', refLabel: '参考编号', headline: '合计' },
+  check: { payee: 'any', payFrom: true, bankOnly: true, dateLabel: '付款日期', refLabel: '支票号', numIsRef: true, headline: '合计' },
+  bill: { payee: 'vendor', terms: true, dateLabel: '账单日期', refLabel: '账单编号', headline: '应付余额' },
+  vendorCredit: { payee: 'vendor', dateLabel: '日期', refLabel: '参考编号', headline: '抵免金额' },
+  ccCredit: { payee: 'any', payFrom: true, cardOnly: true, dateLabel: '日期', refLabel: '参考编号', headline: '退款金额' },
+  purchaseOrder: { payee: 'vendor', dateLabel: '采购日期', refLabel: '采购单号', po: true, headline: '金额' },
 };
 
 function mailingFor(c) {
@@ -82,10 +82,10 @@ export function openPurchaseForm({ type = 'expense', id = null, draft = null, on
   }
 
   // ------------------------------------------------------------- payee
-  const mailing = textArea({ value: doc.address || '', rows: 3, ariaLabel: 'Mailing address' });
+  const mailing = textArea({ value: doc.address || '', rows: 3, ariaLabel: '邮寄地址' });
   mailing.addEventListener('input', () => { doc.address = mailing.value; touch(); });
   const payee = contactPicker({
-    kind: cfg.payee, value: doc.contactId, ariaLabel: cfg.payee === 'vendor' ? 'Vendor' : 'Payee',
+    kind: cfg.payee, value: doc.contactId, ariaLabel: cfg.payee === 'vendor' ? '供应商' : '收款方',
     onChange: (v) => {
       doc.contactId = v;
       touch();
@@ -106,13 +106,13 @@ export function openPurchaseForm({ type = 'expense', id = null, draft = null, on
   // -------------------------------------------------------------- meta
   const payFromBalance = el('div.field-hint');
   const paintBalance = () => {
-    payFromBalance.textContent = doc.accountId ? `Balance ${formatMoney(store.accountBalance(doc.accountId))}` : '';
+    payFromBalance.textContent = doc.accountId ? `账户余额 ${formatMoney(store.accountBalance(doc.accountId))}` : '';
   };
   const payFrom = cfg.payFrom ? accountPicker({
     value: doc.accountId,
     types: cfg.cardOnly ? ['creditCard'] : cfg.bankOnly ? ['bank'] : ['bank', 'creditCard', 'otherCurrentAsset'],
     defaultType: cfg.cardOnly ? 'creditCard' : 'bank',
-    ariaLabel: cfg.cardOnly ? 'Credit card' : 'Payment account',
+    ariaLabel: cfg.cardOnly ? '信用卡' : '付款账户',
     onChange: (v) => { doc.accountId = v; paintBalance(); touch(); },
   }) : null;
   paintBalance();
@@ -121,65 +121,65 @@ export function openPurchaseForm({ type = 'expense', id = null, draft = null, on
     if (cfg.terms && doc.terms) { doc.dueDate = dueDateFor(v, doc.terms, store.settings.terms); due.value = doc.dueDate; }
     touch();
   } });
-  const method = selectInput({ options: [['', 'Choose a method'], ...PAYMENT_METHODS.map((m) => [m, m])], value: doc.paymentMethod || '', ariaLabel: 'Payment method', onChange: (v) => { doc.paymentMethod = v; touch(); } });
+  const method = selectInput({ options: [['', '选择付款方式'], ...PAYMENT_METHODS.map((m) => [m, m])], value: doc.paymentMethod || '', ariaLabel: '付款方式', onChange: (v) => { doc.paymentMethod = v; touch(); } });
   const ref = textInput({ value: cfg.numIsRef || type === 'purchaseOrder' || type === 'bill' ? doc.num || '' : doc.ref || '', ariaLabel: cfg.refLabel });
   ref.addEventListener('input', () => {
     if (cfg.numIsRef || type === 'purchaseOrder' || type === 'bill') doc.num = ref.value.trim();
     else doc.ref = ref.value;
     touch();
   });
-  const termsSel = selectInput({ options: [['', 'None'], ...(store.settings.terms || []).map((t) => [t.id, t.name])], value: doc.terms || '', ariaLabel: 'Terms', onChange: (v) => {
+  const termsSel = selectInput({ options: [['', '无'], ...(store.settings.terms || []).map((t) => [t.id, t.name])], value: doc.terms || '', ariaLabel: '付款条款', onChange: (v) => {
     doc.terms = v || null;
     if (v) { doc.dueDate = dueDateFor(doc.date, v, store.settings.terms); due.value = doc.dueDate; }
     touch();
   } });
-  const due = dateInput({ value: doc.dueDate || null, ariaLabel: 'Due date', onChange: (v) => { doc.dueDate = v; touch(); } });
-  const poStatus = selectInput({ options: [['open', 'Open'], ['closed', 'Closed']], value: doc.status || 'open', ariaLabel: 'Status', onChange: (v) => { doc.status = v; touch(); } });
+  const due = dateInput({ value: doc.dueDate || null, ariaLabel: '到期日', onChange: (v) => { doc.dueDate = v; touch(); } });
+  const poStatus = selectInput({ options: [['open', '进行中'], ['closed', '已关闭']], value: doc.status || 'open', ariaLabel: '状态', onChange: (v) => { doc.status = v; touch(); } });
 
   const meta2 = el('div.doc-meta', {},
-    payFrom ? el('div', {}, field(cfg.cardOnly ? 'Credit card' : 'Payment account', payFrom, { required: true }), payFromBalance) : null,
+    payFrom ? el('div', {}, field(cfg.cardOnly ? '信用卡' : '付款账户', payFrom, { required: true }), payFromBalance) : null,
     field(cfg.dateLabel, date, { required: true }),
-    cfg.method ? field('Payment method', method) : null,
-    cfg.terms ? field('Terms', termsSel) : null,
-    cfg.terms ? field('Due date', due) : null,
+    cfg.method ? field('付款方式', method) : null,
+    cfg.terms ? field('付款条款', termsSel) : null,
+    cfg.terms ? field('到期日', due) : null,
     field(cfg.refLabel, ref),
-    cfg.po ? field('Status', poStatus) : null);
+    cfg.po ? field('状态', poStatus) : null);
 
   // ------------------------------------------------------------- lines
   const makeCat = () => ({ accountId: null, desc: '', amount: 0, customerId: null });
   const cats = lineGrid({
-    ariaLabel: 'Category details',
+    ariaLabel: '费用分类明细',
     lines: catLines,
     makeLine: makeCat,
     onChange: () => { touch(); refresh(); },
     columns: [
-      { key: 'acct', label: 'Category', width: '30%', cell: (line, row) => accountPicker({ value: line.accountId, types: EXPENSE_TYPES, ariaLabel: `Category, line ${row.index + 1}`, onChange: (v) => { line.accountId = v; row.changed(); } }).root },
+      { key: 'acct', label: '费用分类', width: '30%', cell: (line, row) => accountPicker({ value: line.accountId, types: EXPENSE_TYPES, ariaLabel: `第 ${row.index + 1} 行费用分类`, onChange: (v) => { line.accountId = v; row.changed(); } }).root },
       {
-        key: 'desc', label: 'Description',
+        key: 'desc', label: '摘要说明',
         cell: (line, row) => {
-          const t = el('textarea.input.line-desc', { rows: 1, 'aria-label': `Description, line ${row.index + 1}` });
+          const t = el('textarea.input.line-desc', { rows: 1, 'aria-label': `第 ${row.index + 1} 行摘要说明` });
           t.value = line.desc || '';
           t.addEventListener('input', () => { line.desc = t.value; row.changed(); });
           return t;
         },
       },
-      { key: 'amount', label: 'Amount', width: '130px', align: 'right', cell: (line, row) => moneyInput({ value: line.amount || null, allowNegative: true, ariaLabel: `Amount, line ${row.index + 1}`, onChange: (v) => { line.amount = v || 0; row.changed(); } }).root },
-      { key: 'cust', label: 'Customer', width: '20%', cell: (line, row) => contactPicker({ kind: 'customer', value: line.customerId, ariaLabel: `Customer, line ${row.index + 1}`, placeholder: 'Billable to', onChange: (v) => { line.customerId = v; row.changed(); } }).root },
+      { key: 'amount', label: '金额', width: '130px', align: 'right', cell: (line, row) => moneyInput({ value: line.amount || null, allowNegative: true, ariaLabel: `第 ${row.index + 1} 行金额`, onChange: (v) => { line.amount = v || 0; row.changed(); } }).root },
+      { key: 'cust', label: '关联客户', width: '20%', cell: (line, row) => contactPicker({ kind: 'customer', value: line.customerId, ariaLabel: `第 ${row.index + 1} 行关联客户`, placeholder: '可向客户收款', onChange: (v) => { line.customerId = v; row.changed(); } }).root },
     ],
   });
 
   const makeItem = () => ({ itemId: null, desc: '', qty: '', rate: '', amount: 0 });
   const items = lineGrid({
-    ariaLabel: 'Item details',
+    ariaLabel: '商品与服务明细',
     lines: itemLines,
     makeLine: makeItem,
     minRows: 1,
     onChange: () => { touch(); refresh(); },
     columns: [
       {
-        key: 'item', label: 'Product or service', width: '26%',
+        key: 'item', label: '商品或服务', width: '26%',
         cell: (line, row) => {
-          const p = itemPicker({ value: line.itemId, purchase: true, ariaLabel: `Product or service, line ${row.index + 1}`, onChange: (v) => {
+          const p = itemPicker({ value: line.itemId, purchase: true, ariaLabel: `第 ${row.index + 1} 行商品或服务`, onChange: (v) => {
             line.itemId = v;
             const it = store.item(v);
             if (it) {
@@ -197,26 +197,26 @@ export function openPurchaseForm({ type = 'expense', id = null, draft = null, on
         },
       },
       {
-        key: 'desc', label: 'Description',
+        key: 'desc', label: '摘要说明',
         cell: (line, row) => {
-          const t = el('textarea.input.line-desc', { rows: 1, 'aria-label': `Description, line ${row.index + 1}`, dataset: { k: 'desc' } });
+          const t = el('textarea.input.line-desc', { rows: 1, 'aria-label': `第 ${row.index + 1} 行摘要说明`, dataset: { k: 'desc' } });
           t.value = line.desc || '';
           t.addEventListener('input', () => { line.desc = t.value; row.changed(); });
           return t;
         },
       },
       {
-        key: 'qty', label: 'Qty', width: '80px', align: 'right',
+        key: 'qty', label: '数量', width: '80px', align: 'right',
         cell: (line, row) => {
-          const q = el('input.input.num', { type: 'text', inputMode: 'decimal', 'aria-label': `Quantity, line ${row.index + 1}`, dataset: { k: 'qty' }, value: line.qty === '' || line.qty === undefined ? '' : String(line.qty) });
+          const q = el('input.input.num', { type: 'text', inputMode: 'decimal', 'aria-label': `第 ${row.index + 1} 行数量`, dataset: { k: 'qty' }, value: line.qty === '' || line.qty === undefined ? '' : String(line.qty) });
           q.addEventListener('input', () => { line.qty = parseQty(q.value); if (line.rate === '') line.rate = 0; row.changed(); });
           return q;
         },
       },
       {
-        key: 'rate', label: 'Rate', width: '110px', align: 'right',
+        key: 'rate', label: '单价', width: '110px', align: 'right',
         cell: (line, row) => {
-          const m = moneyInput({ value: line.rate === '' ? null : line.rate, ariaLabel: `Rate, line ${row.index + 1}`, onChange: (v) => {
+          const m = moneyInput({ value: line.rate === '' ? null : line.rate, ariaLabel: `第 ${row.index + 1} 行单价`, onChange: (v) => {
             line.rate = v ?? '';
             if (line.qty === '') {
               line.qty = 1;
@@ -231,16 +231,16 @@ export function openPurchaseForm({ type = 'expense', id = null, draft = null, on
         },
       },
       {
-        key: 'amount', label: 'Amount', width: '120px', align: 'right',
+        key: 'amount', label: '金额', width: '120px', align: 'right',
         cell: (line) => el('span.money.line-amount', {}, formatMoney(lineTotal(line))),
         refresh: (line, node) => { node.textContent = formatMoney(lineTotal(line)); },
       },
     ],
   });
   const showItems = itemLines.length > 0 || store.itemsList().some((i) => i.purchased);
-  const itemSection = el('section.doc-lines', { 'aria-label': 'Item details' },
-    el('h2.doc-section-title', {}, 'Item details'), items.root);
-  const itemToggle = el('button.btn.btn-sm.btn-ghost', { type: 'button', 'aria-expanded': String(showItems) }, 'Item details');
+  const itemSection = el('section.doc-lines', { 'aria-label': '商品与服务明细' },
+    el('h2.doc-section-title', {}, '商品与服务明细'), items.root);
+  const itemToggle = el('button.btn.btn-sm.btn-ghost', { type: 'button', 'aria-expanded': String(showItems) }, '商品与服务明细');
   itemSection.hidden = !showItems;
   itemToggle.addEventListener('click', () => {
     itemSection.hidden = !itemSection.hidden;
@@ -251,32 +251,32 @@ export function openPurchaseForm({ type = 'expense', id = null, draft = null, on
   function refresh() {
     const total = [...catLines, ...itemLines].reduce((s, l) => s + lineTotal(l), 0);
     clear(totalsBox);
-    totalsBox.append(el('div.tot-row.tot-total', {}, el('dt', {}, 'Total'), el('dd.money', {}, formatMoney(total))));
+    totalsBox.append(el('div.tot-row.tot-total', {}, el('dt', {}, '合计'), el('dd.money', {}, formatMoney(total))));
     if (existing && type === 'bill') {
       const open = store.openBalance(doc.id);
       const paid = store.total(existing) - open;
-      totalsBox.append(el('div.tot-row', {}, el('dt', {}, 'Paid'), el('dd.money', {}, formatMoney(paid))));
-      totalsBox.append(el('div.tot-row.tot-total', {}, el('dt', {}, 'Balance due'), el('dd.money', {}, formatMoney(total - paid))));
+      totalsBox.append(el('div.tot-row', {}, el('dt', {}, '已付'), el('dd.money', {}, formatMoney(paid))));
+      totalsBox.append(el('div.tot-row.tot-total', {}, el('dt', {}, '应付余额'), el('dd.money', {}, formatMoney(total - paid))));
       head.set(total - paid);
     } else head.set(total);
   }
 
-  const memo = textArea({ value: doc.memo || '', rows: 2, ariaLabel: 'Memo' });
+  const memo = textArea({ value: doc.memo || '', rows: 2, ariaLabel: '备注' });
   memo.addEventListener('input', () => { doc.memo = memo.value; touch(); });
   const files = attachmentsBlock(doc, touch);
 
   const body = el('div.doc-sheet', {},
     el('div.doc-band', {},
       el('div.doc-party', {},
-        field(cfg.payee === 'vendor' ? 'Vendor' : 'Payee', payee, { required: cfg.payee === 'vendor' }),
-        type === 'check' || type === 'bill' || type === 'purchaseOrder' ? field('Mailing address', mailing) : null),
+        field(cfg.payee === 'vendor' ? '供应商' : '收款方', payee, { required: cfg.payee === 'vendor' }),
+        type === 'check' || type === 'bill' || type === 'purchaseOrder' ? field('邮寄地址', mailing) : null),
       el('div.doc-side', {}, head.node, meta2)),
-    doc.voided ? el('div.banner.banner-info', {}, el('strong', {}, 'This transaction is void.')) : null,
-    el('section.doc-lines', { 'aria-label': 'Category details' }, el('h2.doc-section-title', {}, 'Category details'), cats.root),
+    doc.voided ? el('div.banner.banner-info', {}, el('strong', {}, '此单据已作废。')) : null,
+    el('section.doc-lines', { 'aria-label': '费用分类明细' }, el('h2.doc-section-title', {}, '费用分类明细'), cats.root),
     el('div.row', {}, itemToggle),
     itemSection,
     el('div.doc-bottom', {},
-      el('div.doc-notes', {}, field('Memo', memo), files),
+      el('div.doc-notes', {}, field('备注', memo), files),
       totalsBox));
   refresh();
 
@@ -285,7 +285,7 @@ export function openPurchaseForm({ type = 'expense', id = null, draft = null, on
     const saved = store.saveTxn(record);
     dirty = false;
     files.commit();
-    toast(`${meta.label} saved`);
+    toast(`${meta.label}已保存`);
     onSaved?.(saved);
     if (doc.poId && type === 'bill') {
       const po = store.txn(doc.poId);

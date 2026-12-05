@@ -17,17 +17,17 @@ export function exportBackup(store) {
 
 /** Throws with a readable message when the backup cannot be restored. */
 export function validateBackup(data) {
-  if (!data || typeof data !== 'object') throw new Error('This file is not a backup.');
-  if (data.format !== BACKUP_FORMAT) throw new Error('This file is not an Accounting backup.');
-  if (data.version !== 1) throw new Error(`Backup version ${data.version} is not supported.`);
+  if (!data || typeof data !== 'object') throw new Error('该文件不是有效的备份文件。');
+  if (data.format !== BACKUP_FORMAT) throw new Error('该文件不是财务记账备份文件。');
+  if (data.version !== 1) throw new Error(`不支持备份版本 ${data.version}。`);
   const c = data.collections || {};
   for (const name of Object.keys(c)) {
-    if (!COLLECTIONS[name]) throw new Error(`Unknown section in backup: ${name}.`);
-    if (!Array.isArray(c[name])) throw new Error(`The ${name} section is damaged.`);
-    for (const r of c[name]) if (!r || typeof r.id !== 'string' || !r.id || r.id.includes(':')) throw new Error(`A record in ${name} has no valid id.`);
+    if (!COLLECTIONS[name]) throw new Error(`备份中包含未知的数据模块：${name}。`);
+    if (!Array.isArray(c[name])) throw new Error(`备份中的 ${name} 数据已损坏。`);
+    for (const r of c[name]) if (!r || typeof r.id !== 'string' || !r.id || r.id.includes(':')) throw new Error(`${name} 中存在无效 ID 的记录。`);
   }
-  for (const a of c.accounts || []) if (!ACCOUNT_TYPES[a.type]) throw new Error(`Account ${a.name} has an unknown type.`);
-  for (const t of c.txns || []) if (!TXN_TYPES[t.type]) throw new Error(`A transaction has an unknown type: ${t.type}.`);
+  for (const a of c.accounts || []) if (!ACCOUNT_TYPES[a.type]) throw new Error(`科目“${a.name}”的类型未知。`);
+  for (const t of c.txns || []) if (!TXN_TYPES[t.type]) throw new Error(`存在未知的交易类型：${t.type}。`);
   return true;
 }
 

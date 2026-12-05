@@ -35,7 +35,7 @@ function applySettings() {
   setMoneyDefaults({ currency: store.settings.currency || 'USD' });
   setDateStyle(store.settings.dateStyle || 'mdy');
   shell?.setCompany(store.settings.company?.name);
-  document.title = `${store.settings.company?.name ? `${store.settings.company.name} - ` : ''}Accounting`;
+  document.title = `${store.settings.company?.name ? `${store.settings.company.name} - ` : ''}财务记账`;
 }
 
 // ---------------------------------------------------------------- routes
@@ -61,7 +61,7 @@ function lazy(load, name) {
       const at = document.activeElement;
       if (currentRoute() === r && !topLayer() && (!at || at === document.body || at.closest('nav'))) main.querySelector('h1')?.focus({ preventScroll: true });
     }).catch(() => {
-      main.replaceChildren(el('div.page', {}, emptyState({ iconName: 'offline', title: 'This page could not be loaded', text: 'Check your connection and try again.', action: el('button.btn.btn-primary', { type: 'button', onclick: () => location.reload() }, 'Reload') })));
+      main.replaceChildren(el('div.page', {}, emptyState({ iconName: 'offline', title: '无法加载此页面', text: '请检查您的网络连接后重试。', action: el('button.btn.btn-primary', { type: 'button', onclick: () => location.reload() }, '重新加载') })));
       loading = null;
     });
     return null;
@@ -89,7 +89,7 @@ route('recurring', lazy(misc, 'renderRecurring'));
 route('sales-tax', lazy(misc, 'renderSalesTax'));
 route('audit', lazy(misc, 'renderAudit'));
 route('settings', lazy(() => import('./views/settings.js'), 'renderSettings'));
-route('notfound', (main) => main.replaceChildren(el('div.page', {}, emptyState({ title: 'Page not found', text: 'That address does not match anything in your books.', action: el('a.btn.btn-primary', { href: '#/home' }, 'Go home') }))));
+route('notfound', (main) => main.replaceChildren(el('div.page', {}, emptyState({ title: '页面未找到', text: '该地址在您的账簿中没有任何对应内容。', action: el('a.btn.btn-primary', { href: '#/home' }, '返回首页') }))));
 overlay('txn', ([id]) => openTxn(id));
 overlay('new', ([type]) => openNew(type));
 
@@ -103,7 +103,7 @@ function renderPage(r, view, { refresh = false } = {}) {
     view(main, r);
   } catch (err) {
     console.error(err);
-    main.replaceChildren(el('div.page', {}, emptyState({ iconName: 'warn', title: 'Something went wrong on this page', text: String(err.message || err), action: el('a.btn', { href: '#/home' }, 'Go home') })));
+    main.replaceChildren(el('div.page', {}, emptyState({ iconName: 'warn', title: '此页面出现错误', text: String(err.message || err), action: el('a.btn', { href: '#/home' }, '返回首页') })));
   }
   shell.highlight();
   if (refresh || samePage) {
@@ -185,7 +185,7 @@ function runRecurringOnce() {
   recurringDone = true;
   try {
     const n = runRecurring(store);
-    if (n) toast(`${n} recurring ${n === 1 ? 'transaction was' : 'transactions were'} created`);
+    if (n) toast(`已自动创建 ${n} 笔周期交易`);
   } catch {}
 }
 
@@ -214,7 +214,7 @@ const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('
 async function signOut() {
   if (isPuterApp()) return;
   if (sync?.pending) {
-    toast('Saving your last changes first');
+    toast('正在保存最后的更改');
     try { await sync.flush(); } catch {}
   }
   // Signing out clears this device's copy, outbox included: anything still
@@ -222,10 +222,10 @@ async function signOut() {
   const unsent = sync?.pending || 0;
   if (unsent) {
     const ok = await confirmDialog({
-      title: 'Some changes are not saved yet',
-      message: `${unsent === 1 ? '1 change' : `${unsent} changes`} could not be saved to your local account, perhaps because you are offline. Signing out now deletes ${unsent === 1 ? 'it' : 'them'} from this device. Stay signed in and ${unsent === 1 ? 'it is' : 'they are'} saved when the connection returns.`,
-      confirmLabel: 'Sign out and discard',
-      cancelLabel: 'Stay signed in',
+      title: '部分更改尚未保存',
+      message: `有 ${unsent} 项更改尚未保存到您的本地账户（可能是因为处于离线状态）。现在退出登录将从本设备删除这些更改。保持登录状态，网络恢复后将自动保存。`,
+      confirmLabel: '退出并丢弃',
+      cancelLabel: '保持登录',
       danger: true,
     });
     if (!ok) return;
@@ -242,14 +242,14 @@ async function boot() {
     const t = localStorage.getItem('bookkeeping:theme');
     applyTheme(t === 'light' || t === 'dark' ? t : 'system');
   } catch {}
-  root.replaceChildren(bootView('Connecting to Puter'));
+  root.replaceChildren(bootView('正在连接存储服务'));
   let puter = null;
   try {
     puter = await whenReady();
   } catch (err) {
     // No SDK (no connection, and no cached copy): open the books from this
     // device if they were opened here before. Edits wait in the outbox.
-    if (!(await bootOffline())) root.replaceChildren(errorView({ title: 'Could not reach storage service', message: err.message, onRetry: () => location.reload() }));
+    if (!(await bootOffline())) root.replaceChildren(errorView({ title: '无法连接存储服务', message: err.message, onRetry: () => location.reload() }));
     return;
   }
   if (!puter.auth.isSignedIn()) {
@@ -260,7 +260,7 @@ async function boot() {
           await puter.auth.signIn();
           boot();
         } catch {
-          root.replaceChildren(authView({ onSignIn: () => location.reload(), error: 'Sign-in did not finish. Try again.' }));
+          root.replaceChildren(authView({ onSignIn: () => location.reload(), error: '登录未完成，请重试。' }));
         }
       },
     }));
@@ -284,14 +284,14 @@ async function bootOffline() {
   user = last;
   const ok = await openBooks(OFFLINE_KV, { offline: true });
   if (ok) {
-    toast('You are offline. Changes are kept on this device and saved when you reconnect.');
+    toast('您当前处于离线状态。更改将保存在本设备，恢复连接后自动同步。');
     window.addEventListener('online', () => location.reload(), { once: true });
   }
   return ok;
 }
 
 async function openBooks(kv, { offline = false } = {}) {
-  root.replaceChildren(bootView(offline ? 'Opening your books from this device' : 'Opening your books'));
+  root.replaceChildren(bootView(offline ? '正在从本设备打开账簿' : '正在打开您的账簿'));
   const cacheName = `bookkeeping:${user?.uuid || user?.username || 'me'}`;
   const cache = await openCache(cacheName);
   sync = new Sync({ kv, cache, prefixes: Object.values(COLLECTIONS), singles: ['settings'], lockPrefix: cacheName });
@@ -301,11 +301,11 @@ async function openBooks(kv, { offline = false } = {}) {
   try {
     ({ records } = await sync.start((n) => {
       const status = root.querySelector('.boot span:last-child');
-      if (status) status.textContent = `Loading your books (${n} records)`;
+      if (status) status.textContent = `正在加载账簿（${n} 条记录）`;
     }));
   } catch (err) {
     if (offline) return false;
-    root.replaceChildren(errorView({ title: 'Could not load your books', message: `${err.message || err}. Check your connection and try again.`, onRetry: () => location.reload() }));
+    root.replaceChildren(errorView({ title: '无法加载您的账簿', message: `${err.message || err}。请检查网络连接后重试。`, onRetry: () => location.reload() }));
     return false;
   }
   store.loadRecords(records);
@@ -322,7 +322,7 @@ async function openBooks(kv, { offline = false } = {}) {
       // Said once per record; the status pill keeps showing "Not saved".
       const fresh = detail.keys.filter((k) => !refusedShown.has(k));
       for (const k of fresh) refusedShown.add(k);
-      if (fresh.length) toast(`${fresh.length === 1 ? 'A change' : `${fresh.length} changes`} could not be saved to your local account (${detail.error?.message || 'refused'}). ${fresh.length === 1 ? 'It is' : 'They are'} kept on this device and will be retried.`);
+      if (fresh.length) toast(`有 ${fresh.length} 项更改未能保存到您的本地账户（${detail.error?.message || '被拒绝'}）。更改已保留在本设备，稍后将自动重试。`);
     }
   });
   store.on(() => queueRefresh());
@@ -335,7 +335,7 @@ async function openBooks(kv, { offline = false } = {}) {
     store.createCompany(o);
     if (o.sample) loadSample(store, { asCompany: true });
     applySettings();
-    toast(o.sample ? 'Sample company ready to explore' : 'Your books are ready');
+    toast(o.sample ? '示例公司账簿已准备就绪，欢迎体验' : '您的账簿已准备就绪');
   } else {
     startRouter(renderPage);
   }

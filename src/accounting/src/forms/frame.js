@@ -21,9 +21,9 @@ export function openFrame({
   onPrint = null,
   onRecurring = null,
   history = null,
-  saveNewLabel = 'Save and new',
+  saveNewLabel = '保存并新建',
   hideSaveNew = false,
-  primaryLabel = 'Save and close',
+  primaryLabel = '保存并关闭',
   readOnly = false,
   afterClose = null,
   onAddLine = null,
@@ -31,29 +31,29 @@ export function openFrame({
   const opener = document.activeElement;
   const titleId = nextId('form-title');
   const titleEl = el('h1.form-title', { id: titleId, tabIndex: -1 }, title);
-  const closeBtn = el('button.icon-btn', { type: 'button', 'aria-label': 'Close', title: 'Close', html: icon('x', 22) });
-  const historyBtn = history ? el('button.icon-btn', { type: 'button', 'aria-label': 'Recent transactions', title: 'Recent transactions', 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: icon('history', 20) }) : null;
-  historyBtn?.addEventListener('click', () => openMenu(historyBtn, history(), { label: 'Recent transactions' }));
+  const closeBtn = el('button.icon-btn', { type: 'button', 'aria-label': '关闭', title: '关闭', html: icon('x', 22) });
+  const historyBtn = history ? el('button.icon-btn', { type: 'button', 'aria-label': '最近交易', title: '最近交易', 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: icon('history', 20) }) : null;
+  historyBtn?.addEventListener('click', () => openMenu(historyBtn, history(), { label: '最近交易' }));
   const head = el('header.form-head', {}, historyBtn, titleEl, el('div.spacer'), closeBtn);
   const scroller = el('div.form-body', {}, body);
   const errors = el('div.form-errors', { role: 'alert', hidden: true });
 
-  const moreBtn = more.length ? el('button.btn.btn-ghost', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, 'More', el('span', { html: icon('chevUp', 16) })) : null;
-  moreBtn?.addEventListener('click', () => openMenu(moreBtn, more.map((m) => (m === 'sep' ? m : { ...m, onClick: () => run(m.onClick) })), { label: 'More actions' }));
-  const printBtn = onPrint ? el('button.btn.btn-ghost.hide-mobile', { type: 'button', onclick: () => onPrint() }, 'Print or download') : null;
-  const recurBtn = onRecurring ? el('button.btn.btn-ghost.hide-mobile', { type: 'button', onclick: () => onRecurring() }, 'Make recurring') : null;
+  const moreBtn = more.length ? el('button.btn.btn-ghost', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, '更多', el('span', { html: icon('chevUp', 16) })) : null;
+  moreBtn?.addEventListener('click', () => openMenu(moreBtn, more.map((m) => (m === 'sep' ? m : { ...m, onClick: () => run(m.onClick) })), { label: '更多操作' }));
+  const printBtn = onPrint ? el('button.btn.btn-ghost.hide-mobile', { type: 'button', onclick: () => onPrint() }, '打印或下载') : null;
+  const recurBtn = onRecurring ? el('button.btn.btn-ghost.hide-mobile', { type: 'button', onclick: () => onRecurring() }, '设为周期交易') : null;
 
-  const saveBtn = el('button.btn', { type: 'button' }, 'Save');
+  const saveBtn = el('button.btn', { type: 'button' }, '保存');
   const primary = el('button.btn.btn-primary', { type: 'button' }, primaryLabel);
-  const caret = el('button.btn.btn-primary', { type: 'button', 'aria-label': 'More save options', 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: icon('chevUp', 16) });
+  const caret = el('button.btn.btn-primary', { type: 'button', 'aria-label': '更多保存选项', 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: icon('chevUp', 16) });
   caret.addEventListener('click', () => openMenu(caret, [
     { label: primaryLabel, kbd: shortcutLabel('saveClose'), onClick: () => save('close') },
     !hideSaveNew && { label: saveNewLabel, kbd: shortcutLabel('saveNew'), onClick: () => save('new') },
-  ], { align: 'end', label: 'Save options' }));
+  ], { align: 'end', label: '保存选项' }));
   saveBtn.addEventListener('click', () => save('stay'));
   primary.addEventListener('click', () => save('close'));
 
-  const cancel = el('button.btn.btn-ghost', { type: 'button' }, readOnly ? 'Close' : 'Cancel');
+  const cancel = el('button.btn.btn-ghost', { type: 'button' }, readOnly ? '关闭' : '取消');
   cancel.addEventListener('click', () => requestClose());
   const foot = el('footer.form-foot', {},
     cancel, moreBtn, printBtn, recurBtn,
@@ -91,7 +91,7 @@ export function openFrame({
     if (!list?.length) { errors.hidden = true; return; }
     errors.hidden = false;
     errors.append(el('span', { html: icon('alert', 18) }), el('div', {},
-      list.length === 1 ? el('p', {}, list[0]) : [el('p', {}, 'Fix these to save:'), el('ul', {}, list.map((m) => el('li', {}, m)))]));
+      list.length === 1 ? el('p', {}, list[0]) : [el('p', {}, '请修正以下问题后再保存：'), el('ul', {}, list.map((m) => el('li', {}, m)))]));
     errors.scrollIntoView?.({ block: 'nearest' });
   }
 
@@ -119,7 +119,7 @@ export function openFrame({
   /** Close, asking first about unsaved changes. Resolves whether it closed. */
   async function requestClose() {
     if (!readOnly && isDirty()) {
-      const ok = await confirmDialog({ title: 'Discard changes?', message: 'You have unsaved changes. Leave without saving?', confirmLabel: 'Discard', danger: true });
+      const ok = await confirmDialog({ title: '放弃未保存的更改？', message: '您有尚未保存的更改，确定要直接离开吗？', confirmLabel: '放弃更改', danger: true });
       if (!ok) return false;
     }
     close();
