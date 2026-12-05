@@ -32,9 +32,9 @@ export function taxDocNode(summary, { from, to }, store) {
   const registrations = cleanRegistrations(s.registrations)
     .map((r) => (r.label ? `${r.label} ${r.number}` : r.number));
 
-  return el('div.rcpt.rcpt-tax', { 'aria-label': `Tax summary for ${period}` },
+  return el('div.rcpt.rcpt-tax', { 'aria-label': `${period} 税务汇总` },
     el('div.rcpt-head', {},
-      el('div.rcpt-store', {}, s.storeName || 'Point of Sale'),
+      el('div.rcpt-store', {}, s.storeName || '收银系统'),
       s.address && el('div.rcpt-addr', {}, s.address),
       // A filing document without the registration number it is filed under
       // is not much use to a bookkeeper. Sanitized the way the receipt path
@@ -44,35 +44,35 @@ export function taxDocNode(summary, { from, to }, store) {
         ? el('div.rcpt-reg', {}, registrations.map((line) => el('div', {}, line)))
         : null
     ),
-    el('div.rcpt-kind.rcpt-kind-z', {}, 'TAX SUMMARY'),
+    el('div.rcpt-kind.rcpt-kind-z', {}, '税务汇总'),
     el('div.rcpt-meta', {},
       el('span', {}, period),
       el('span', {}, summary.inclusive
-        ? `Prices include tax · ${s.currency}`
-        : `Tax added at sale · ${s.currency}`)
+        ? `商品售价已含税 · ${s.currency}`
+        : `结账时另加税费 · ${s.currency}`)
     ),
 
     /* One block per rate, so a row's base and tax can't be read off the
        wrong line the way a three-column table on 58mm paper invites. */
     ...summary.rows.map((r) => el('div.rcpt-totals', {},
       el('div.rcpt-section', {}, taxRowLabel(r)),
-      row('Taxable', money(r.base)),
-      row('Tax', money(r.tax)),
-      row('Gross', money(r.gross))
+      row('应税销售额', money(r.base)),
+      row('税额', money(r.tax)),
+      row('含税总额', money(r.gross))
     )),
-    !summary.rows.length ? el('div.rcpt-totals', {}, row('No sales in this period', money(0))) : null,
+    !summary.rows.length ? el('div.rcpt-totals', {}, row('该时段无销售记录', money(0))) : null,
 
     el('div.rcpt-totals', {},
-      el('div.rcpt-section', {}, 'Total'),
-      row('Taxable', money(summary.base)),
-      row('Tax collected', money(summary.tax), '.rcpt-total'),
-      row('Gross taken', money(summary.gross))
+      el('div.rcpt-section', {}, '合计'),
+      row('应税销售额', money(summary.base)),
+      row('已收税额', money(summary.tax), '.rcpt-total'),
+      row('含税总收入', money(summary.gross))
     ),
     summary.mixed
       ? el('div.rcpt-note', {},
-        'Tax-inclusive pricing changed during this period; each sale is counted as it was rung up.')
+        '该时段内修改过含税定价设置，每笔订单均按开单时的设置计算。')
       : null,
-    el('div.rcpt-footer', {}, 'Net of refunds · voided sales excluded')
+    el('div.rcpt-footer', {}, '已扣除退款 · 不含已作废订单')
   );
 }
 

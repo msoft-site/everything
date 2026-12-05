@@ -28,7 +28,7 @@ import {
 function explains(err) {
   const message = err?.message || '';
   return message === PENDING_SYNC_MESSAGE
-    || /refunded|voided|refund can|no longer|selected|has a refund/.test(message);
+    || /退款|作废|已不存在|未选择/.test(message);
 }
 
 /** How far one tap of the scan reaches: months read, or matches gathered. */
@@ -94,8 +94,8 @@ export function receiptsView() {
   /** Typing re-arms the scan; a burst of keys runs it once. */
   let debounce = null;
   const searchInput = el('input.input.search-input', {
-    type: 'search', placeholder: 'Search # · product · amount · customer',
-    'aria-label': 'Search receipts by number, product, amount, or customer',
+    type: 'search', placeholder: '搜索单号 · 商品 · 金额 · 客户',
+    'aria-label': '按单号、商品、金额或客户搜索收款收据',
     oninput: () => {
       search = searchInput.value.trim();
       clearTimeout(debounce);
@@ -123,7 +123,7 @@ export function receiptsView() {
       renderFilters();
       update();
     },
-  }, 'Clear filters');
+  }, '清除筛选');
 
   /**
    * The toggle reflects the filters, not just the panel. Collapsing the row
@@ -135,8 +135,8 @@ export function receiptsView() {
     filterBtn.setAttribute('aria-expanded', filtersOpen ? 'true' : 'false');
     filterBtn.classList.toggle('active', filtersOpen || n > 0);
     const described = n
-      ? `Payment and date filters · ${plural(n, 'filter')} applied`
-      : 'Payment and date filters';
+      ? `支付方式与日期筛选 · 已应用 ${n} 项筛选`
+      : '支付方式与日期筛选';
     filterBtn.setAttribute('aria-label', described);
     filterBtn.title = described;
     clearFiltersBtn.style.display = n ? '' : 'none';
@@ -153,8 +153,8 @@ export function receiptsView() {
     filterRow.style.display = filtersOpen ? '' : 'none';
     renderFilterBtn();
     if (!filtersOpen) return;
-    const methodChips = el('div.chip-row', { role: 'group', 'aria-label': 'Payment method' },
-      [[null, 'Any method'], ...PAYMENT_METHODS.map((m) => [m.value, m.label])].map(([value, text]) =>
+    const methodChips = el('div.chip-row', { role: 'group', 'aria-label': '支付方式' },
+      [[null, '全部方式'], ...PAYMENT_METHODS.map((m) => [m.value, m.label])].map(([value, text]) =>
         el('button.chip', {
           type: 'button',
           className: `chip${method === value ? ' active' : ''}`,
@@ -171,8 +171,8 @@ export function receiptsView() {
     filterRow.append(
       methodChips,
       el('div.form-grid', { style: { marginTop: '8px' } },
-        el('div.field', {}, el('label.label', {}, 'From'), dateInput(from, 'Sold on or after', (v) => { from = v; })),
-        el('div.field', {}, el('label.label', {}, 'To'), dateInput(to, 'Sold on or before', (v) => { to = v; }))
+        el('div.field', {}, el('label.label', {}, '开始日期'), dateInput(from, '销售日期不早于', (v) => { from = v; })),
+        el('div.field', {}, el('label.label', {}, '结束日期'), dateInput(to, '销售日期不晚于', (v) => { to = v; }))
       ),
       clearFiltersBtn
     );
@@ -191,7 +191,7 @@ export function receiptsView() {
   function receiptRow(s, { showDate = false } = {}) {
     const refund = isRefund(s);
     const pay = refund
-      ? { icon: 'refund', label: 'Refund' }
+      ? { icon: 'refund', label: '退款' }
       : paymentMethodInfo(paymentKindOf(s));
     const state = refundState(s);
     const items = Math.abs(s.itemCount);
@@ -204,28 +204,28 @@ export function receiptsView() {
       // announced exactly like any other until the sheet was opened and the
       // Refund and Void actions turned out not to be there.
       'aria-label': [
-        `${refund ? 'Refund' : 'Receipt'} ${s.number}`,
+        `${refund ? '退款单' : '小票'} ${s.number}`,
         receiptMoney(s, s.total),
-        s.voidedAt ? 'voided' : null,
-        state === 'full' ? 'refunded' : state === 'partial' ? 'part refunded' : null,
-        s.pendingSync ? 'pending sync' : null,
-      ].filter(Boolean).join(', '),
+        s.voidedAt ? '已作废' : null,
+        state === 'full' ? '已全额退款' : state === 'partial' ? '部分退款' : null,
+        s.pendingSync ? '待同步' : null,
+      ].filter(Boolean).join('，'),
     },
       el('span.pay-ic', { html: icon(pay.icon, 18, 1.8), title: pay.label }),
       el('span.card-main', {},
         el('span.card-title', {}, `#${s.number}`,
-          s.voidedAt && el('span.badge.badge-danger', { style: { marginLeft: '8px' } }, 'Void'),
-          refund && el('span.badge.badge-danger', { style: { marginLeft: '8px' } }, 'Refund'),
-          state === 'full' && el('span.badge', { style: { marginLeft: '8px' } }, 'Refunded'),
-          state === 'partial' && el('span.badge', { style: { marginLeft: '8px' } }, 'Part refunded'),
+          s.voidedAt && el('span.badge.badge-danger', { style: { marginLeft: '8px' } }, '已作废'),
+          refund && el('span.badge.badge-danger', { style: { marginLeft: '8px' } }, '退款'),
+          state === 'full' && el('span.badge', { style: { marginLeft: '8px' } }, '已退款'),
+          state === 'partial' && el('span.badge', { style: { marginLeft: '8px' } }, '部分退款'),
           // Rung up while offline: in history, not yet in the cloud.
-          s.pendingSync && el('span.badge.badge-warn', { style: { marginLeft: '8px' } }, 'Pending sync')),
+          s.pendingSync && el('span.badge.badge-warn', { style: { marginLeft: '8px' } }, '待同步')),
         el('span.card-sub', {}, [
           showDate ? formatDay(s.date) : null,
           formatTime(s.at),
-          `${items} item${items === 1 ? '' : 's'}`,
+          `${items} 件商品`,
           s.customerName || null,
-          refund ? `of #${s.refundOfNumber}` : null,
+          refund ? `关联原单 #${s.refundOfNumber}` : null,
         ].filter(Boolean).join(' · '))
       ),
       el('span.card-amount', {}, receiptMoney(s, s.total))
@@ -244,7 +244,7 @@ export function receiptsView() {
     label.textContent = formatMonth(month);
     renderMonthNav();
     clear(listWrap);
-    listWrap.append(el('div.loading', {}, 'Loading…'));
+    listWrap.append(el('div.loading', {}, '加载中…'));
     let loaded;
     try {
       loaded = await store.loadMonth(month);
@@ -252,7 +252,7 @@ export function receiptsView() {
       console.error(err);
       if (mine !== generation) return;
       clear(listWrap);
-      listWrap.append(el('div.empty', {}, el('p', {}, 'Couldn’t load this month. Check your connection.')));
+      listWrap.append(el('div.empty', {}, el('p', {}, '无法加载本月数据，请检查网络连接。')));
       return;
     }
     if (mine !== generation) return;
@@ -267,8 +267,8 @@ export function receiptsView() {
     if (!shown.length) {
       listWrap.append(el('div.empty', {},
         el('div.empty-icon', { html: icon('receipt', 28) }),
-        el('h3', {}, 'No sales this month'),
-        el('p', {}, 'Completed sales appear here, newest first.')
+        el('h3', {}, '本月暂无销售记录'),
+        el('p', {}, '已完成的订单将按时间倒序显示在此处。')
       ));
       return;
     }
@@ -336,7 +336,7 @@ export function receiptsView() {
         console.error(err);
         if (mine !== generation) return;
         scan.running = false;
-        renderSearch('Couldn’t read a month. Check your connection.');
+        renderSearch('无法读取月份数据，请检查网络连接。');
         return;
       }
       if (mine !== generation) return;
@@ -403,17 +403,17 @@ export function receiptsView() {
     clear(listWrap);
 
     if (!scan.results.length && scan.running) {
-      listWrap.append(el('div.loading', {}, 'Searching…'));
+      listWrap.append(el('div.loading', {}, '搜索中…'));
       return;
     }
 
     if (!scan.results.length) {
       listWrap.append(el('div.empty', {},
         el('div.empty-icon', { html: icon('search', 28) }),
-        el('h3', {}, 'No matches yet'),
+        el('h3', {}, '暂无匹配结果'),
         el('p', {}, scan.exhausted
-          ? 'Nothing in your whole history matches. Try a product name, an exact amount, or a receipt number.'
-          : `Nothing ${scan.scannedTo ? `back to ${formatMonth(scan.scannedTo)}` : 'yet'}. Older months haven’t been searched.`)
+          ? '已搜索全部历史记录，未找到匹配订单。可尝试搜索商品名称、精确金额或小票号。'
+          : `${scan.scannedTo ? `截至 ${formatMonth(scan.scannedTo)} 暂无匹配` : '暂无匹配'}，更早月份尚未搜索。`)
       ));
     } else {
       const group = el('div.card-list');
@@ -423,9 +423,9 @@ export function receiptsView() {
 
     listWrap.append(el('div.search-foot', {},
       el('span.small.muted', { 'aria-live': 'polite' }, error || [
-        plural(scan.results.length, 'match', 'matches'),
-        scan.scannedTo ? `searched back to ${formatMonth(scan.scannedTo)}` : null,
-        scan.exhausted ? 'that’s everything' : null,
+        `${scan.results.length} 条匹配`,
+        scan.scannedTo ? `已搜索至 ${formatMonth(scan.scannedTo)}` : null,
+        scan.exhausted ? '已全部搜索完毕' : null,
       ].filter(Boolean).join(' · ')),
       // aria-disabled, not disabled: pressing it rebuilds this row, and a
       // truly disabled replacement can't be handed the focus the press was
@@ -436,7 +436,7 @@ export function receiptsView() {
         type: 'button',
         'aria-disabled': scan.running ? 'true' : 'false',
         onclick: () => { if (!scan.running) continueSearch(); },
-      }, scan.running ? 'Searching…' : 'Keep searching')
+      }, scan.running ? '搜索中…' : '继续搜索更早月份')
     ));
   }
 
@@ -454,23 +454,23 @@ export function receiptsView() {
       waiting && el('div.callout.callout-warn', { style: { marginTop: '16px' } },
         el('span.callout-ic', { html: icon('cloudUp', 16, 2) }),
         el('span', {},
-          el('strong', {}, 'Saved on this device'),
-          '. It syncs on its own. Void and refund wait until it has.')),
+          el('strong', {}, '已保存在本机设备'),
+          '。联网后将自动同步，同步完成后才可办理作废或退款。')),
       // The refunds raised against this sale, each openable in its own right.
       sale.refunds?.length ? el('div.detail-links', {},
-        el('h3.detail-links-head', {}, state === 'full' ? 'Refunded in full' : 'Refunded in part'),
+        el('h3.detail-links-head', {}, state === 'full' ? '已全额退款' : '已部分退款'),
         ...sale.refunds.map((r) => el('button.detail-link', {
           type: 'button',
           onclick: async () => {
             const found = (await store.loadMonth(monthKeyOf(r.date)).catch(() => []))
               .find((s) => s.id === r.id);
-            if (!found) { toast('That refund isn’t here any more', { icon: 'alert' }); return; }
+            if (!found) { toast('该退款单已不存在', { icon: 'alert' }); return; }
             modal.close();
             openDetail(found);
           },
         },
           el('span.detail-link-ic', { html: icon('refund', 15, 2) }),
-          el('span.grow', {}, `Refund #${r.number} · ${formatDay(r.date)}`),
+          el('span.grow', {}, `退款单 #${r.number} · ${formatDay(r.date)}`),
           el('span.card-amount', {}, money(r.total))
         ))
       ) : null,
@@ -478,7 +478,7 @@ export function receiptsView() {
         el('button.btn.btn-ghost.grow', {
           html: icon('printer', 16, 2),
           onclick: () => printReceipt(sale, store),
-        }, ' Print'),
+        }, ' 打印'),
         // Voided and refunded copies carry their markings, so a shared image
         // can never pass for a live sale.
         el('button.btn.btn-ghost.grow', {
@@ -488,29 +488,29 @@ export function receiptsView() {
         refundable && el('button.btn.btn-ghost.grow', {
           html: icon('refund', 16, 2),
           onclick: async () => {
-            if (!(await requirePin('refund a sale'))) return;
+            if (!(await requirePin('办理退款'))) return;
             modal.close();
             openRefund(sale);
           },
-        }, ' Refund'),
+        }, ' 退款'),
         // Void is for "I rang this up by mistake"; once money has moved, a
         // refund is the honest record and voiding would double-count it.
         !sale.voidedAt && !isRefund(sale) && !sale.refunds?.length && !waiting
           && el('button.btn.btn-ghost.btn-danger-ghost.grow', {
             html: icon('ban', 16, 2),
             onclick: async () => {
-              if (!(await requirePin('void a sale'))) return;
+              if (!(await requirePin('作废订单'))) return;
               const ok = await confirmDialog({
-                title: `Void receipt #${sale.number}?`,
-                message: 'Use this for a sale rung up by mistake: it stays in history, is excluded from reports as though it never happened, and tracked stock goes back on the shelf. If money actually changed hands, refund it instead so the till still balances.',
-                confirmLabel: 'Void sale',
+                title: `作废小票 #${sale.number}？`,
+                message: '适用于误操作开出的订单：订单将保留在历史记录中但标为作废，不计入营业报表，且追踪库存的商品会自动退回库存。如果顾客已实际付款并退回款项，请使用「退款」功能以保证钱箱账目平衡。',
+                confirmLabel: '确认作废',
               });
               if (!ok) return;
               try {
                 await store.voidSale(sale.id, sale.date);
               } catch (err) {
                 console.error(err);
-                toast(explains(err) ? err.message : 'Couldn’t void. Check your connection',
+                toast(explains(err) ? err.message : '作废失败，请检查网络连接',
                   { icon: 'wifiOff', duration: 5000 });
                 return;
               }
@@ -518,13 +518,13 @@ export function receiptsView() {
               // No repaint here: the store's change event already refreshed
               // whichever mode is showing. Painting the month list now would
               // clobber active search results with another month's rows.
-              toast(`Receipt #${sale.number} voided`, { icon: 'ban' });
+              toast(`小票 #${sale.number} 已作废`, { icon: 'ban' });
             },
-          }, ' Void')
+          }, ' 作废')
       )
     );
     const modal = openModal({
-      title: isRefund(sale) ? `Refund #${sale.number}` : `Receipt #${sale.number}`,
+      title: isRefund(sale) ? `退款单 #${sale.number}` : `小票 #${sale.number}`,
       content: body,
     });
   }
@@ -554,8 +554,8 @@ export function receiptsView() {
      */
     let creditTo = sale.customerId ? store.customer(sale.customerId) : null;
     const noteInput = el('input.input', {
-      type: 'text', maxLength: 80, placeholder: 'e.g. wrong size',
-      'aria-label': 'Reason for the refund',
+      type: 'text', maxLength: 80, placeholder: '例如：尺码不合适',
+      'aria-label': '退款原因',
     });
 
     const body = el('div');
@@ -564,7 +564,7 @@ export function receiptsView() {
     // connection, would hand the same units back twice.
     let refunding = false;
     const modal = openModal({
-      title: `Refund receipt #${sale.number}`,
+      title: `订单退款 #${sale.number}`,
       content: body,
       canClose: () => !refunding,
     });
@@ -601,7 +601,7 @@ export function receiptsView() {
         const measuredPicker = () => {
           const input = el('input.input.refund-measure', {
             type: 'text', inputmode: 'decimal', value: String(qty),
-            'aria-label': `Amount of ${line.name} to refund, up to ${max} ${line.unit}`,
+            'aria-label': `退回 ${line.name} 的数量，最多 ${max} ${line.unit}`,
           });
           input.addEventListener('change', () => {
             const n = Number(String(input.value).trim().replace(/,/g, '.'));
@@ -617,32 +617,32 @@ export function receiptsView() {
           el('div.refund-line-main', {},
             el('span.refund-name', {}, line.name),
             el('span.refund-sub', {}, [
-              line.unit ? `${money(line.unitPrice)}/${line.unit}` : `${money(line.unitPrice)} each`,
+              line.unit ? `${money(line.unitPrice)}/${line.unit}` : `单价 ${money(line.unitPrice)}`,
               line.options?.length ? optionsLabel(line.options) : null,
-              already ? `${already}${line.unit ? ` ${line.unit}` : ''} of ${line.qty}${line.unit ? ` ${line.unit}` : ''} already refunded` : null,
+              already ? `已退 ${already}${line.unit ? ` ${line.unit}` : ''} / 共 ${line.qty}${line.unit ? ` ${line.unit}` : ''}` : null,
             ].filter(Boolean).join(' · '))
           ),
           max
             ? (line.unit ? measuredPicker() : el('div.qty-stepper.refund-stepper', {},
               el('button.icon-btn.qty-btn', {
                 type: 'button', html: icon('minus', 16, 2),
-                'aria-label': `Refund fewer ${line.name}`,
+                'aria-label': `减少 ${line.name} 退款数量`,
                 disabled: qty <= 0,
                 onclick: () => step(-1),
               }),
               el('span.refund-qty', { 'aria-live': 'polite' }, `${qty}/${max}`),
               el('button.icon-btn.qty-btn', {
                 type: 'button', html: icon('plus', 16, 2),
-                'aria-label': `Refund more ${line.name}`,
+                'aria-label': `增加 ${line.name} 退款数量`,
                 disabled: qty >= max,
                 onclick: () => step(1),
               })
             ))
-            : el('span.badge', {}, 'Refunded')
+            : el('span.badge', {}, '已退完')
         ));
       });
 
-      const seg = el('div.seg.seg-block.seg-wrap', { role: 'group', 'aria-label': 'Refund method' });
+      const seg = el('div.seg.seg-block.seg-wrap', { role: 'group', 'aria-label': '退款方式' });
       for (const m of PAYMENT_METHODS) {
         seg.append(el('button.seg-btn', {
           type: 'button',
@@ -657,25 +657,25 @@ export function receiptsView() {
          it for. Nothing is written until Refund, so picking a customer here
          only fills in this field. */
       const creditRow = method !== 'credit' ? null : el('div.field', {},
-        el('label.label', {}, 'Credit goes to'),
+        el('label.label', {}, '退回至客户储值'),
         creditTo
           ? el('div.row', {},
             el('div.grow.small', {},
               el('strong', {}, creditTo.name),
-              ` · ${fmtMoney(store.creditBalance(creditTo.id), store.settings.currency)} on the balance now`),
+              ` · 当前储值余额 ${fmtMoney(store.creditBalance(creditTo.id), store.settings.currency)}`),
             el('button.btn.btn-ghost.btn-sm', {
               type: 'button',
               onclick: () => openCustomerPicker({ onPick: (c) => { creditTo = c; render(); } }),
-            }, 'Change'))
+            }, '更换'))
           : el('button.btn.btn-ghost.btn-block', {
             type: 'button',
             html: icon('userPlus', 15, 2),
             onclick: () => openCustomerPicker({ onPick: (c) => { creditTo = c; render(); } }),
-          }, ' Choose a customer'),
+          }, ' 选择客户'),
         el('p.small.field-note', {},
           creditTo
-            ? `${money(Math.abs(plan.total))} goes onto their balance to spend on a later sale. The refund receipt prints it.`
-            : 'A balance has to belong to a customer. Attach one, or refund another way.')
+            ? `${money(Math.abs(plan.total))} 将充入该客户储值余额，可用于后续消费。退款小票将打印最新余额。`
+            : '退回门店储值必须关联具体客户，请选择客户或改用其他退款方式。')
       );
 
       const restockToggle = el('input', { type: 'checkbox', id: 'refund-restock', checked: restock });
@@ -685,27 +685,27 @@ export function receiptsView() {
       // than stringifying into the sheet.
       append(body, [
         el('p.small.muted', { style: { marginBottom: '14px' } },
-          `Sold ${formatDay(sale.date)} · ${money(sale.total)}. Pick what came back; the customer is owed what they paid, including any discount and the tax rate of that day.`),
+          `销售于 ${formatDay(sale.date)} · 实付 ${money(sale.total)}。请选择退回的商品；退款金额将按原单折扣与当日税率计算。`),
         rows,
         el('dl.totals.refund-totals', {},
-          trow('Refund subtotal', money(plan.subtotal)),
-          plan.discountTotal !== 0 && trow('Discounts', money(plan.discountTotal)),
+          trow('退款小计', money(plan.subtotal)),
+          plan.discountTotal !== 0 && trow('折扣分摊', money(plan.discountTotal)),
           ...plan.taxes.map((t) => trow(
-            `${t.name || 'Tax'} ${t.rate}%${sale.pricesIncludeTax ? ' (incl.)' : ''}`, money(t.tax))),
-          trow('Refund total', money(plan.total), true)
+            `${t.name || '税费'} ${t.rate}%${sale.pricesIncludeTax ? '（含税）' : ''}`, money(t.tax))),
+          trow('应退总额', money(plan.total), true)
         ),
         // The tip rode on the payment, not the sale, and refunds return the
         // sale. Say so, and point at the drawer's own tool for the cash.
         receiptTip(sale) > 0 && el('p.small.muted', { style: { margin: '10px 0 0' } },
-          `The ${money(receiptTip(sale))} tip isn’t included in a refund. If you hand it back in cash, record it as cash out in the drawer.`),
-        el('h3.pay-section', {}, 'Refund with'),
+          `原单包含的 ${money(receiptTip(sale))} 小费不计入商品退款。如以现金退还小费，请在钱箱管理中记录一笔现金支出。`),
+        el('h3.pay-section', {}, '退款方式'),
         seg,
         creditRow,
         tracksStock() ? el('div.field.check-field', { style: { margin: '14px 0' } },
           restockToggle,
-          el('label', { htmlFor: 'refund-restock' }, 'Put the returned items back in stock')
+          el('label', { htmlFor: 'refund-restock' }, '将退回的商品重新入库')
         ) : null,
-        el('div.field', {}, el('label.label', {}, 'Reason (optional)'), noteInput),
+        el('div.field', {}, el('label.label', {}, '退款原因（选填）'), noteInput),
         el('button.btn.btn-danger.btn-block.charge-btn', {
           type: 'button',
           // Credit with nobody to hold it is not a refund anyone can make.
@@ -729,7 +729,7 @@ export function receiptsView() {
               console.error(err);
               refunding = false;
               btn.disabled = false;
-              toast(explains(err) ? err.message : 'Couldn’t record the refund. Check your connection',
+              toast(explains(err) ? err.message : '退款失败，请检查网络连接',
                 { icon: 'wifiOff', duration: 5000 });
               return;
             }
@@ -740,16 +740,16 @@ export function receiptsView() {
             month = monthKey();
             update();
             toast(refund.creditIssued
-              ? `${money(refund.creditIssued)} added to ${refund.customerName}’s store credit · receipt #${refund.number}`
-              : `Refunded ${money(Math.abs(refund.total))} · receipt #${refund.number}`, {
+              ? `已将 ${money(refund.creditIssued)} 退回「${refund.customerName}」储值余额 · 退款单 #${refund.number}`
+              : `已退款 ${money(Math.abs(refund.total))} · 退款单 #${refund.number}`, {
               icon: refund.creditIssued ? 'ticket' : 'refund', duration: 5000,
             });
             openDetail(refund);
           },
-        }, nothing ? 'Nothing selected'
-          : method === 'credit' && !creditTo ? 'Choose who the credit is for'
-            : method === 'credit' ? `Credit ${money(Math.abs(plan.total))}`
-              : `Refund ${money(Math.abs(plan.total))}`),
+        }, nothing ? '未选择商品'
+          : method === 'credit' && !creditTo ? '请选择退回储值的客户'
+            : method === 'credit' ? `退回储值 ${money(Math.abs(plan.total))}`
+              : `确认退款 ${money(Math.abs(plan.total))}`),
       ]);
     }
     render();
@@ -761,10 +761,10 @@ export function receiptsView() {
   }
 
   const prevBtn = el('button.icon-btn', {
-    html: icon('chevL', 20), 'aria-label': 'Previous month', onclick: () => shift(-1),
+    html: icon('chevL', 20), 'aria-label': '上个月', onclick: () => shift(-1),
   });
   const nextBtn = el('button.icon-btn', {
-    html: icon('chevR', 20), 'aria-label': 'Next month', onclick: () => shift(1),
+    html: icon('chevR', 20), 'aria-label': '下个月', onclick: () => shift(1),
   });
   /**
    * aria-disabled, not disabled: the arrows keep their place in the tab order,
@@ -780,8 +780,8 @@ export function receiptsView() {
   const filterBtn = el('button.btn.btn-ghost.filter-btn', {
     type: 'button',
     html: icon('sliders', 18, 1.8),
-    'aria-label': 'Payment and date filters',
-    title: 'Payment and date filters',
+    'aria-label': '支付方式与日期筛选',
+    title: '支付方式与日期筛选',
     'aria-expanded': 'false',
     onclick: () => {
       filtersOpen = !filtersOpen;
@@ -792,8 +792,8 @@ export function receiptsView() {
   const node = el('div.view', {},
     el('header.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Receipts'),
-        el('p.view-sub', {}, 'Every completed sale · search spans months')
+        el('h1.view-title', {}, '收款收据'),
+        el('p.view-sub', {}, '全部已完成订单 · 支持跨月搜索')
       )
     ),
     monthNav,

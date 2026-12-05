@@ -1,7 +1,7 @@
 {
-  "name": "Point of Sale",
-  "short_name": "POS",
-  "description": "Catalog, checkout, receipts, discounts, taxes, and sales reports. Your data, your local storage.",
+  "name": "收银系统",
+  "short_name": "收银台",
+  "description": "集商品目录、收银结账、小票打印、折扣税费与经营报表于一体。数据保存在本地存储中。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

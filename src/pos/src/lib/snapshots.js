@@ -19,13 +19,13 @@
 
 /** Why a snapshot was taken. The reason rides in its file name and its row. */
 export const SNAPSHOT_REASONS = {
-  daily: 'Daily',
-  close: 'Day close',
-  restore: 'Before a restore',
-  wipe: 'Before wiping data',
-  import: 'Before a catalog import',
-  stocktake: 'Before posting a count',
-  manual: 'Taken by hand',
+  daily: '每日自动备份',
+  close: '日结交班',
+  restore: '恢复数据前',
+  wipe: '清空数据前',
+  import: '导入商品前',
+  stocktake: '提交盘点前',
+  manual: '手动创建',
 };
 
 /**
@@ -161,7 +161,7 @@ export function formatBytes(bytes) {
  */
 export function snapshotHolds(entry) {
   return [
-    `${entry.products.toLocaleString()} product${entry.products === 1 ? '' : 's'}`,
-    `${entry.receipts.toLocaleString()} sale${entry.receipts === 1 ? '' : 's'}`,
+    `${entry.products.toLocaleString()} 件商品`,
+    `${entry.receipts.toLocaleString()} 笔订单`,
   ].join(' · ');
 }

@@ -26,13 +26,13 @@ function showError(title, message, onRetry) {
     el('div.empty-icon', { html: icon('wifiOff', 30) }),
     el('h1.auth-title', { style: { fontSize: '22px' } }, title),
     el('p.auth-sub', {}, message),
-    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, 'Try again')
+    el('button.btn.btn-primary.auth-cta', { onclick: onRetry }, '重试')
   ));
 }
 
 async function start() {
   if (typeof puter === 'undefined') {
-    showError('Could not reach storage service', 'Local storage engine failed to load. Please reload.', () => location.reload());
+    showError('无法连接存储服务', '本地存储引擎加载失败，请刷新页面重试。', () => location.reload());
     return;
   }
 
@@ -62,12 +62,12 @@ async function boot({ freshSignIn = false } = {}) {
       applyTheme(store.settings.theme || 'system');
       mountShell(appRoot);
       startAutoSync(store);
-      toast('Offline. Selling works from this device’s copy; history and edits need a connection.', {
+      toast('当前处于离线状态。可继续使用本机缓存收银；查看历史记录或编辑设置需要联网。', {
         icon: 'wifiOff', duration: 8000,
       });
       return;
     }
-    showError('Couldn’t load your store', 'Something went wrong talking to local storage.', () => location.reload());
+    showError('无法加载门店数据', '读取本地存储时发生错误。', () => location.reload());
     return;
   }
 

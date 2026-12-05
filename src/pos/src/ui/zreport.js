@@ -35,40 +35,40 @@ export function zReportModel(day, store) {
   const sections = [
     {
       rows: [
-        row('Sales', String(close.salesCount)),
-        close.refundCount > 0 && row('Refunds', String(close.refundCount)),
-        row('Revenue', money(close.revenue)),
-        row('Tax collected', money(close.tax)),
-        row('Discounts given', money(close.discounts)),
+        row('销售笔数', String(close.salesCount)),
+        close.refundCount > 0 && row('退款笔数', String(close.refundCount)),
+        row('营业额', money(close.revenue)),
+        row('已收税额', money(close.tax)),
+        row('已享折扣', money(close.discounts)),
       ].filter(Boolean),
     },
     {
-      title: 'Takings',
+      title: '收款明细',
       rows: [
         ...(close.byMethod || []).map((m) => row(
-          `${paymentMethodInfo(m.method).label} · ${plural(m.count, 'tender')}`, money(m.amount),
+          `${paymentMethodInfo(m.method).label} · ${m.count} 笔`, money(m.amount),
         )),
-        !(close.byMethod || []).length && row('No takings', money(0)),
+        !(close.byMethod || []).length && row('无收款', money(0)),
         // Gratuities, apart from takings: revenue and the terminal batch
         // (amount + tip) both still reconcile against this slip.
         ...(close.tips || []).map((t) => row(
-          `Tips · ${paymentMethodInfo(t.method).label.toLowerCase()}`, money(t.amount),
+          `小费 · ${paymentMethodInfo(t.method).label}`, money(t.amount),
         )),
       ].filter(Boolean),
     },
     {
-      title: 'Cash drawer',
+      title: '钱箱核算',
       rows: [
-        row('Opening float', money(close.float)),
-        row('Cash sales', money(close.cashSales)),
-        close.cashTips > 0 && row('Cash tips', money(close.cashTips)),
-        close.cashRefunds > 0 && row('Cash refunds', `−${money(close.cashRefunds)}`),
-        close.paidIn > 0 && row('Paid in', money(close.paidIn)),
-        close.paidOut > 0 && row('Paid out', `−${money(close.paidOut)}`),
-        row('Expected', money(close.expected), { strong: true }),
-        row('Counted', money(close.counted)),
+        row('开班备用金', money(close.float)),
+        row('现金销售', money(close.cashSales)),
+        close.cashTips > 0 && row('现金小费', money(close.cashTips)),
+        close.cashRefunds > 0 && row('现金退款', `−${money(close.cashRefunds)}`),
+        close.paidIn > 0 && row('现金存入', money(close.paidIn)),
+        close.paidOut > 0 && row('现金支出', `−${money(close.paidOut)}`),
+        row('应有现金', money(close.expected), { strong: true }),
+        row('实盘现金', money(close.counted)),
         // Label and figure, not the label twice: "Short" / "$2.00".
-        row(diff === 0 ? 'Balanced' : diff > 0 ? 'Over' : 'Short', money(Math.abs(diff)), {
+        row(diff === 0 ? '账实相符' : diff > 0 ? '长款' : '短款', money(Math.abs(diff)), {
           strong: true,
           tone: diff === 0 ? '' : diff > 0 ? 'over' : 'short',
         }),
@@ -79,7 +79,7 @@ export function zReportModel(day, store) {
   /* Every movement, so the figures above can be checked line by line. */
   const movements = (day.movements || []).map((m) => ({
     time: formatTime(m.at),
-    reason: m.reason || (m.amount > 0 ? 'Paid in' : 'Paid out'),
+    reason: m.reason || (m.amount > 0 ? '现金存入' : '现金支出'),
     // A drawer opened for no sale moved no money; a signed zero would read
     // as one, so it says what it was instead.
     amount: m.amount === 0 ? '—' : money(m.amount),
@@ -87,14 +87,14 @@ export function zReportModel(day, store) {
 
   return {
     head: {
-      storeName: s.storeName || 'Point of Sale',
+      storeName: s.storeName || '收银系统',
       address: s.address || '',
-      kind: 'Z-REPORT',
+      kind: '日结报表 (Z-Report)',
       meta: [
         formatDayFull(day.date),
-        `Closed ${formatTime(close.at)}${day.openedAt ? ` · opened ${formatTime(day.openedAt)}` : ''}`,
+        `关账时间 ${formatTime(close.at)}${day.openedAt ? ` · 开班时间 ${formatTime(day.openedAt)}` : ''}`,
       ],
-      footer: 'Z-report · counted and closed',
+      footer: '日结报表 · 已清点并关账',
     },
     sections,
     movements,
@@ -108,7 +108,7 @@ const domRow = (r) => el(`div.rcpt-row${r.strong ? '.rcpt-total' : ''}${r.tone =
 /** The slip as the screen and the browser's print dialog show it. */
 export function zReportNode(day, store) {
   const model = zReportModel(day, store);
-  return el('div.rcpt.rcpt-z', { 'aria-label': `Z-report for ${day.date}` },
+  return el('div.rcpt.rcpt-z', { 'aria-label': `${day.date} 日结报表` },
     el('div.rcpt-head', {},
       el('div.rcpt-store', {}, model.head.storeName),
       model.head.address && el('div.rcpt-addr', {}, model.head.address)
@@ -119,7 +119,7 @@ export function zReportNode(day, store) {
       section.title && el('div.rcpt-section', {}, section.title),
       ...section.rows.map(domRow))),
     model.movements.length ? el('div.rcpt-lines', {},
-      el('div.rcpt-section', {}, 'Cash movements'),
+      el('div.rcpt-section', {}, '现金收支明细'),
       ...model.movements.map((m) => el('div.rcpt-line', {},
         el('div.rcpt-line-main', {},
           el('span.rcpt-qty', {}, m.time),
@@ -146,7 +146,7 @@ export async function printZReport(day, store) {
       rows.push(...section.rows);
     }
     if (model.movements.length) {
-      rows.push({ section: 'Cash movements' });
+      rows.push({ section: '现金收支明细' });
       for (const m of model.movements) rows.push({ label: `${m.time} ${m.reason}`, value: m.amount });
     }
     try {
@@ -154,7 +154,7 @@ export async function printZReport(day, store) {
       return true;
     } catch (err) {
       console.error(err);
-      toast(`${printerSaid(err)} — using the print dialog instead`,
+      toast(`${printerSaid(err)} — 已改用浏览器打印对话框`,
         { icon: 'alert', duration: 6000 });
     }
   }

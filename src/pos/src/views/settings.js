@@ -29,13 +29,13 @@ export async function confirmSignOut() {
   // the offline outbox - those exist only on this device until they sync.
   const pending = store.pendingSync;
   const ok = await confirmDialog({
-    title: 'Sign out?',
+    title: '确认退出登录？',
     message: pending
-      ? `${plural(pending, 'sale hasn’t', 'sales haven’t')} reached your cloud yet. `
-        + 'They stay saved on this device and finish syncing after you sign back in with this account here; '
-        + 'you can also wait for the sync bar to clear before signing out.'
-      : 'Your data stays safe in your local account and is here when you sign back in.',
-    confirmLabel: 'Sign out',
+      ? `尚有 ${pending} 笔销售记录未同步。`
+        + '这些记录将保留在本设备中，待您重新登录此账号后自动完成同步；'
+        + '您也可以等待顶部同步提示消失后再退出。'
+      : '您的数据会安全保存在本地账号中，重新登录后即可继续使用。',
+    confirmLabel: '退出登录',
     danger: pending > 0,
   });
   if (!ok) return;
@@ -69,15 +69,15 @@ export function settingsView() {
     // route changed in the meantime, the view is detached - mounting into
     // it would register a store listener nothing will ever remove (the
     // shell's destroy() reaches the *current* view, not this one).
-    const tryUnlock = () => requirePin('open Settings').then((ok) => { if (ok && wrap.isConnected) mount(); });
+    const tryUnlock = () => requirePin('打开设置').then((ok) => { if (ok && wrap.isConnected) mount(); });
     clear(wrap);
     wrap.append(el('div.view', {},
-      el('header.view-head', {}, el('div', {}, el('h1.view-title', {}, 'Settings'))),
+      el('header.view-head', {}, el('div', {}, el('h1.view-title', {}, '设置'))),
       el('div.empty', {},
         el('div.empty-icon', { html: icon('lock', 28) }),
-        el('h3', {}, 'Locked'),
-        el('p', {}, 'Settings ask for the manager PIN.'),
-        el('button.btn.btn-primary', { onclick: tryUnlock }, 'Unlock')
+        el('h3', {}, '已锁定'),
+        el('p', {}, '进入设置需要输入店长 PIN 码。'),
+        el('button.btn.btn-primary', { onclick: tryUnlock }, '解锁')
       )
     ));
     tryUnlock();
@@ -115,11 +115,11 @@ function buildSettings() {
    * touched, since it is showing the value that just went away.
    */
   const saved = (promise, after = null) => promise
-    .then(() => toast('Saved'))
+    .then(() => toast('已保存'))
     .catch((err) => {
       console.error(err);
       after?.();
-      toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
     });
 
   /* ---------- Store details ---------- */
@@ -148,13 +148,13 @@ function buildSettings() {
     const rows = [0, 1].map((i) => {
       const labelInput = el('input.input', {
         type: 'text', value: stored(i).label, maxLength: 40,
-        placeholder: i === 0 ? 'e.g. VAT No.' : 'Label',
-        'aria-label': `Registration ${i + 1} label`,
+        placeholder: i === 0 ? '例如：税号' : '标签',
+        'aria-label': `登记号 ${i + 1} 标签`,
       });
       const numberInput = el('input.input', {
         type: 'text', value: stored(i).number, maxLength: 60,
-        placeholder: 'Number as it should print',
-        'aria-label': `Registration ${i + 1} number`,
+        placeholder: '需打印在小票上的编号',
+        'aria-label': `登记号 ${i + 1} 编号`,
       });
       return { labelInput, numberInput };
     });
@@ -173,12 +173,12 @@ function buildSettings() {
       row.numberInput.addEventListener('change', commit);
     }
     return el('div.field', {},
-      el('label.label', {}, 'Registration numbers'),
+      el('label.label', {}, '税号 / 登记编号'),
       ...rows.map((row) => el('div.row', { style: { marginBottom: '8px' } },
         el('div', { style: { width: '140px' } }, row.labelInput),
         el('div.grow', {}, row.numberInput))),
       el('p.small.muted', {},
-        'A tax or registration number receipts must carry: “VAT No.”, “ABN”, “Steuernummer”. Printed under the address.')
+        '小票上需展示的税务登记号或营业执照编号（如“税号”、“统一社会信用代码”），将打印在门店地址下方。')
     );
   }
 
@@ -204,7 +204,7 @@ function buildSettings() {
         try {
           dataUrl = await logoDataUrl(file);
         } catch (err) {
-          toast(err.message || 'Couldn’t read that image', { icon: 'alert', duration: 5000 });
+          toast(err.message || '无法读取该图片', { icon: 'alert', duration: 5000 });
           return;
         }
         saved(store.updateSettings({ logo: dataUrl }), renderLogoField).then(renderLogoField);
@@ -213,35 +213,35 @@ function buildSettings() {
       input.click();
     };
     logoField.append(
-      el('label.label', {}, 'Logo'),
+      el('label.label', {}, '门店徽标'),
       el('div.row', {},
         logo
-          ? el('img.logo-preview', { src: logo, alt: 'Receipt logo' })
+          ? el('img.logo-preview', { src: logo, alt: '小票徽标' })
           : el('span.logo-preview.logo-empty', { html: icon('image', 20, 1.6) }),
         el('button.btn.btn-ghost.btn-sm', { type: 'button', onclick: pick },
-          logo ? 'Replace' : 'Add logo'),
+          logo ? '更换' : '上传徽标'),
         logo && el('button.btn.btn-ghost.btn-sm.btn-danger-ghost', {
           type: 'button',
           onclick: () => saved(store.updateSettings({ logo: null }), renderLogoField).then(renderLogoField),
-        }, 'Remove')
+        }, '移除')
       ),
       el('p.small.muted', { style: { marginTop: '6px' } },
-        'Printed at the top of receipts and on the customer’s shared copy. Small and simple prints best; it’s downscaled and stored with your settings.')
+        '打印在小票顶部及分享给顾客的电子小票上。简洁小巧的图形打印效果最佳，系统会自动压缩并随设置一同保存。')
     );
   }
   renderLogoField();
 
-  const storeCard = el('section.card', { 'aria-label': 'Store details' },
-    el('div.card-head', {}, el('h2.card-title', {}, 'Store')),
-    textSetting('Store name', 'storeName', 'Shown on receipts and in the sidebar'),
-    textSetting('Address', 'address', 'Optional, printed on receipts', { multi: true }),
-    textSetting('Receipt footer', 'receiptFooter', 'A thank-you line at the bottom of receipts'),
+  const storeCard = el('section.card', { 'aria-label': '门店信息' },
+    el('div.card-head', {}, el('h2.card-title', {}, '门店信息')),
+    textSetting('门店名称', 'storeName', '显示在小票与侧边栏中'),
+    textSetting('门店地址', 'address', '选填，将打印在小票上', { multi: true }),
+    textSetting('小票页脚', 'receiptFooter', '打印在小票底部的致谢语或提示'),
     registrationRows(),
     logoField,
     el('div.field', {},
-      el('label.label', {}, 'Currency'),
+      el('label.label', {}, '货币单位'),
       el('div.select-wrap', {}, el('select.select', {
-        'aria-label': 'Currency',
+        'aria-label': '货币单位',
         onchange: (e) => {
           const select = e.currentTarget;
           saved(store.updateSettings({ currency: select.value }),
@@ -250,13 +250,13 @@ function buildSettings() {
       }, CURRENCIES.map((c) => el('option', {
         value: c.code, selected: c.code === store.settings.currency,
       }, `${c.code} · ${c.name}`)))),
-      el('p.small.muted', {}, 'Changes how new sales are recorded and shown. Past receipts keep their currency.')
+      el('p.small.muted', {}, '仅影响后续新订单的记账与显示方式，历史小票仍保留原币种。')
     )
   );
 
   /* ---------- Appearance ---------- */
 
-  const themeSeg = el('div.seg.seg-block', { role: 'group', 'aria-label': 'Theme' });
+  const themeSeg = el('div.seg.seg-block', { role: 'group', 'aria-label': '界面主题' });
   function renderThemeSeg() {
     clear(themeSeg);
     // What this device is actually wearing (the stamp applyTheme sets), not
@@ -264,7 +264,7 @@ function buildSettings() {
     // theme active until the view was rebuilt, because the re-render runs
     // before the settings write and nothing repaints the control after it.
     const current = currentTheme();
-    for (const [v, label, ic] of [['light', 'Light', 'sun'], ['system', 'System', 'monitor'], ['dark', 'Dark', 'moon']]) {
+    for (const [v, label, ic] of [['light', '浅色', 'sun'], ['system', '跟随系统', 'monitor'], ['dark', '深色', 'moon']]) {
       themeSeg.append(el('button.seg-btn', {
         type: 'button',
         className: `seg-btn${current === v ? ' active' : ''}`,
@@ -284,8 +284,8 @@ function buildSettings() {
   }
   renderThemeSeg();
 
-  const appearanceCard = el('section.card', { 'aria-label': 'Appearance' },
-    el('div.card-head', {}, el('h2.card-title', {}, 'Appearance')),
+  const appearanceCard = el('section.card', { 'aria-label': '外观设置' },
+    el('div.card-head', {}, el('h2.card-title', {}, '外观设置')),
     themeSeg
   );
 
@@ -303,7 +303,7 @@ function buildSettings() {
     clear(taxList);
     if (!store.taxes.length) {
       taxList.append(el('p.small.muted', { style: { marginBottom: '12px' } },
-        'No tax rates yet. Without one, sales are recorded tax-free.'));
+        '暂无税率设置。未配置税率时，所有订单默认按免税记账。'));
     }
     for (const t of store.taxes) {
       const isDefault = store.settings.defaultTaxId === t.id;
@@ -312,23 +312,23 @@ function buildSettings() {
           type: 'button',
           className: `default-pick${isDefault ? ' active' : ''}`,
           'aria-pressed': isDefault ? 'true' : 'false',
-          title: isDefault ? 'Default rate' : 'Make default',
+          title: isDefault ? '默认税率' : '设为默认',
           html: icon(isDefault ? 'circleCheck' : 'check', 16, 2),
           onclick: () => saved(store.updateSettings({ defaultTaxId: t.id })),
         }),
         el('div.grow', {},
           el('div.card-title', {}, `${t.name} · ${t.rate}%`),
-          isDefault && el('div.card-sub', {}, 'Default for new products')),
+          isDefault && el('div.card-sub', {}, '新商品默认税率')),
         el('button.icon-btn', {
-          html: icon('pencil', 16, 2), 'aria-label': `Edit ${t.name}`,
+          html: icon('pencil', 16, 2), 'aria-label': `编辑 ${t.name}`,
           onclick: () => openTaxForm(t),
         }),
         el('button.icon-btn', {
-          html: icon('trash', 16, 2), 'aria-label': `Delete ${t.name}`,
+          html: icon('trash', 16, 2), 'aria-label': `删除 ${t.name}`,
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Delete tax rate?',
-              message: `Products using “${t.name}” fall back to the default rate. Past receipts are unchanged.`,
+              title: '确认删除该税率？',
+              message: `使用“${t.name}”的商品将回退至默认税率，历史小票不受影响。`,
             });
             if (ok) saved(store.deleteTax(t.id));
           },
@@ -340,14 +340,14 @@ function buildSettings() {
   function openTaxForm(existing = null) {
     // The visible .label sits beside the field, so it names nothing for a
     // screen reader; both carry their own, like the rest of the app's inputs.
-    const nameInput = el('input.input', { type: 'text', value: existing?.name || '', placeholder: 'e.g. Sales tax', maxLength: 40, 'aria-label': 'Tax name' });
-    const rateInput = el('input.input', { type: 'text', inputmode: 'decimal', value: existing?.rate ?? '', placeholder: '0', 'aria-label': 'Rate percent' });
+    const nameInput = el('input.input', { type: 'text', value: existing?.name || '', placeholder: '例如：增值税', maxLength: 40, 'aria-label': '税率名称' });
+    const rateInput = el('input.input', { type: 'text', inputmode: 'decimal', value: existing?.rate ?? '', placeholder: '0', 'aria-label': '税率百分比' });
     const form = el('form', {
       onsubmit: async (e) => {
         e.preventDefault();
         const rate = parseRate(rateInput.value);
         if (rate === null) {
-          toast('Enter a rate between 0 and 100', { icon: 'alert' });
+          toast('请输入 0 到 100 之间的税率', { icon: 'alert' });
           rateInput.focus();
           return;
         }
@@ -359,19 +359,19 @@ function buildSettings() {
           else await store.addTax({ name: nameInput.value, rate });
         } catch {
           btn.disabled = false;
-          toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         modal.close();
       },
     },
       el('div.form-grid', {},
-        el('div.field', {}, el('label.label', {}, 'Name'), nameInput),
-        el('div.field', {}, el('label.label', {}, 'Rate %'), rateInput)
+        el('div.field', {}, el('label.label', {}, '名称'), nameInput),
+        el('div.field', {}, el('label.label', {}, '税率 (%)'), rateInput)
       ),
-      el('button.btn.btn-primary.btn-block', { type: 'submit' }, existing ? 'Save changes' : 'Add tax rate')
+      el('button.btn.btn-primary.btn-block', { type: 'submit' }, existing ? '保存修改' : '添加税率')
     );
-    const modal = openModal({ title: existing ? 'Edit tax rate' : 'New tax rate', content: form });
+    const modal = openModal({ title: existing ? '编辑税率' : '新增税率', content: form });
   }
 
   const inclToggle = el('input', { type: 'checkbox', id: 'incl-tax', checked: !!store.settings.pricesIncludeTax });
@@ -382,14 +382,14 @@ function buildSettings() {
       () => { inclToggle.checked = !!store.settings.pricesIncludeTax; });
   });
 
-  const taxCard = el('section.card', { 'aria-label': 'Taxes' },
+  const taxCard = el('section.card', { 'aria-label': '税率设置' },
     el('div.card-head', {},
-      el('h2.card-title', {}, 'Taxes'),
-      el('button.btn.btn-ghost.btn-sm', { html: icon('plus', 14, 2.2), onclick: () => openTaxForm() }, ' Add rate')),
+      el('h2.card-title', {}, '税率设置'),
+      el('button.btn.btn-ghost.btn-sm', { html: icon('plus', 14, 2.2), onclick: () => openTaxForm() }, ' 添加税率')),
     taxList,
     el('div.field.check-field', { style: { marginTop: '4px' } },
       inclToggle,
-      el('label', { htmlFor: 'incl-tax' }, 'Prices include tax (tax is shown as a portion of the price, not added on top)')
+      el('label', { htmlFor: 'incl-tax' }, '商品售价已含税（税额按含税价拆算展示，不再额外加收）')
     )
   );
 
@@ -404,7 +404,7 @@ function buildSettings() {
     clear(discList);
     if (!store.discounts.length) {
       discList.append(el('p.small.muted', { style: { marginBottom: '12px' } },
-        'Presets show up as one-tap chips at checkout.'));
+        '预设折扣会以快捷标签形式显示在结账界面，点按即可应用。'));
     }
     for (const d of store.discounts) {
       discList.append(el('div.row.setting-row', {},
@@ -412,7 +412,7 @@ function buildSettings() {
         el('div.grow', {}, el('div.card-title', {},
           `${d.name} · ${d.type === 'percent' ? `${d.value}%` : money(d.value)}`)),
         el('button.icon-btn', {
-          html: icon('trash', 16, 2), 'aria-label': `Delete ${d.name}`,
+          html: icon('trash', 16, 2), 'aria-label': `删除 ${d.name}`,
           onclick: () => saved(store.deleteDiscount(d.id)),
         })
       ));
@@ -420,10 +420,10 @@ function buildSettings() {
   }
 
   function openDiscountForm() {
-    const nameInput = el('input.input', { type: 'text', placeholder: 'e.g. Staff', maxLength: 40, 'aria-label': 'Preset name' });
-    const valueInput = el('input.input', { type: 'text', inputmode: 'decimal', placeholder: '0', 'aria-label': 'Discount value' });
+    const nameInput = el('input.input', { type: 'text', placeholder: '例如：员工折扣', maxLength: 40, 'aria-label': '折扣名称' });
+    const valueInput = el('input.input', { type: 'text', inputmode: 'decimal', placeholder: '0', 'aria-label': '折扣数值' });
     let type = 'percent';
-    const typeSeg = el('div.seg', { role: 'group', 'aria-label': 'Discount type' });
+    const typeSeg = el('div.seg', { role: 'group', 'aria-label': '折扣类型' });
     const renderSeg = () => keepFocus(typeSeg, () => {
       clear(typeSeg);
       for (const { value, label, name } of discountTypeChoices(store.settings.currency)) {
@@ -444,7 +444,7 @@ function buildSettings() {
         // Same as everywhere else a figure is typed: say why the form didn't
         // move, rather than let Add look broken.
         if (!value) {
-          toast('Enter the value as a plain number above zero', { icon: 'alert' });
+          toast('请输入大于 0 的有效数字', { icon: 'alert' });
           valueInput.focus();
           return;
         }
@@ -455,26 +455,26 @@ function buildSettings() {
           await store.addDiscount({ name: nameInput.value, type, value });
         } catch {
           btn.disabled = false;
-          toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         modal.close();
       },
     },
-      el('div.field', {}, el('label.label', {}, 'Name'), nameInput),
+      el('div.field', {}, el('label.label', {}, '名称'), nameInput),
       el('div.field', {},
-        el('label.label', {}, 'Value'),
+        el('label.label', {}, '折扣数值'),
         el('div.row', {}, typeSeg, el('div.grow', {}, valueInput))),
-      el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Add preset')
+      el('button.btn.btn-primary.btn-block', { type: 'submit' }, '添加预设')
     );
-    const modal = openModal({ title: 'New discount preset', content: form });
+    const modal = openModal({ title: '新增折扣预设', content: form });
     nameInput.focus();
   }
 
-  const discCard = el('section.card', { 'aria-label': 'Discount presets' },
+  const discCard = el('section.card', { 'aria-label': '折扣预设' },
     el('div.card-head', {},
-      el('h2.card-title', {}, 'Discount presets'),
-      el('button.btn.btn-ghost.btn-sm', { html: icon('plus', 14, 2.2), onclick: openDiscountForm }, ' Add preset')),
+      el('h2.card-title', {}, '折扣预设'),
+      el('button.btn.btn-ghost.btn-sm', { html: icon('plus', 14, 2.2), onclick: openDiscountForm }, ' 添加预设')),
     discList
   );
 
@@ -486,16 +486,16 @@ function buildSettings() {
       () => { tipToggle.checked = !!store.settings.tipsEnabled; });
   });
 
-  const tipsCard = el('section.card', { 'aria-label': 'Tips' },
-    el('div.card-head', {}, el('h2.card-title', {}, 'Tips')),
+  const tipsCard = el('section.card', { 'aria-label': '小费设置' },
+    el('div.card-head', {}, el('h2.card-title', {}, '小费设置')),
     el('div.field.check-field', {},
       tipToggle,
-      el('label', { htmlFor: 'tips-on' }, 'Record tips at payment')
+      el('label', { htmlFor: 'tips-on' }, '结账时记录小费')
     ),
     el('p.small.muted', { style: { marginTop: '4px' } },
-      'A typed tip on a card payment, or one tap to keep the change on a cash overpay. '
-      + 'Tips ride on the payment, never in sales totals or tax, and report by method; '
-      + 'a cash tip kept in the drawer counts toward expected cash at day close.')
+      '支持刷卡结账时输入小费，或现金收款时一键将找零记为小费。'
+      + '小费仅随支付方式统计，不计入销售额与税额；'
+      + '留在钱箱中的现金小费会计入日结时的应有现金。')
   );
 
   /* ---------- Manager PIN ---------- */
@@ -505,22 +505,22 @@ function buildSettings() {
   function openPinForm(existingChange = false) {
     const pinInput = el('input.input', {
       type: 'password', inputmode: 'numeric', maxLength: 6, autocomplete: 'off',
-      placeholder: '4–6 digits', 'aria-label': 'New PIN',
+      placeholder: '4–6 位数字', 'aria-label': '新 PIN 码',
     });
     const confirmInput = el('input.input', {
       type: 'password', inputmode: 'numeric', maxLength: 6, autocomplete: 'off',
-      placeholder: 'Repeat it', 'aria-label': 'Confirm PIN',
+      placeholder: '再次输入', 'aria-label': '确认 PIN 码',
     });
     const form = el('form', {
       onsubmit: async (e) => {
         e.preventDefault();
         if (!validPin(pinInput.value)) {
-          toast('The PIN must be 4–6 digits', { icon: 'alert' });
+          toast('PIN 码必须为 4–6 位数字', { icon: 'alert' });
           pinInput.focus();
           return;
         }
         if (pinInput.value !== confirmInput.value) {
-          toast('The two entries don’t match', { icon: 'alert' });
+          toast('两次输入的 PIN 码不一致', { icon: 'alert' });
           confirmInput.focus();
           return;
         }
@@ -534,7 +534,7 @@ function buildSettings() {
         } catch (err) {
           console.error(err);
           btn.disabled = false;
-          toast('This browser couldn’t secure the PIN', { icon: 'alert' });
+          toast('当前浏览器无法加密保护 PIN 码', { icon: 'alert' });
           return;
         }
         try {
@@ -542,25 +542,25 @@ function buildSettings() {
         } catch (err) {
           console.error(err);
           btn.disabled = false;
-          toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         // Whoever just typed the PIN twice doesn't need it a third time.
         grantPinGrace();
         modal.close();
         renderPinCard();
-        toast(existingChange ? 'PIN changed' : 'Manager PIN set', { icon: 'lock' });
+        toast(existingChange ? 'PIN 码已修改' : '店长 PIN 码已设置', { icon: 'lock' });
       },
     },
       el('p.small.muted', { style: { marginBottom: '14px' } },
-        'Asked for on refunds, voids, cash in/out, day close, exports, and Settings. Selling never asks.'),
+        '在退款、作废、钱箱存取、日结关账、数据导出及进入设置时需要验证；日常收银开单无需输入。'),
       el('div.form-grid', {},
-        el('div.field', {}, el('label.label', {}, 'New PIN'), pinInput),
-        el('div.field', {}, el('label.label', {}, 'Confirm'), confirmInput)
+        el('div.field', {}, el('label.label', {}, '新 PIN 码'), pinInput),
+        el('div.field', {}, el('label.label', {}, '确认 PIN 码'), confirmInput)
       ),
-      el('button.btn.btn-primary.btn-block', { type: 'submit' }, existingChange ? 'Change PIN' : 'Set PIN')
+      el('button.btn.btn-primary.btn-block', { type: 'submit' }, existingChange ? '修改 PIN 码' : '设置 PIN 码')
     );
-    const modal = openModal({ title: existingChange ? 'Change manager PIN' : 'Set a manager PIN', content: form });
+    const modal = openModal({ title: existingChange ? '修改店长 PIN 码' : '设置店长 PIN 码', content: form });
     pinInput.focus();
   }
 
@@ -577,41 +577,41 @@ function buildSettings() {
     append(pinBody, [
       el('p.small.muted', { style: { marginBottom: '12px' } },
         has
-          ? 'On. Refunds, voids, cash in/out, day close, exports, and Settings ask for the PIN; a correct entry holds for 5 minutes. Selling, holds, and browsing receipts stay open.'
-          : 'Lock refunds, voids, cash in/out, day close, exports, and Settings behind a 4–6 digit code. Selling stays fast and open.'),
+          ? '已开启。退款、作废、钱箱存取、日结、导出与设置均需输入 PIN 码，验证通过后 5 分钟内免重复输入；日常收银、挂单与查看小票不受影响。'
+          : '使用 4–6 位数字 PIN 码保护退款、作废、钱箱存取、日结关账、数据导出与系统设置；日常收银开单保持畅通无阻。'),
       el('div.row.wrap', {},
         has
           ? [
             el('button.btn.btn-ghost', {
-              onclick: async () => { if (await requirePin('change the PIN')) openPinForm(true); },
-            }, 'Change PIN'),
+              onclick: async () => { if (await requirePin('修改 PIN 码')) openPinForm(true); },
+            }, '修改 PIN 码'),
             el('button.btn.btn-ghost.btn-danger-ghost', {
               onclick: async () => {
-                if (!(await requirePin('remove the PIN'))) return;
+                if (!(await requirePin('移除 PIN 码'))) return;
                 try {
                   await store.updateSettings({ pin: null });
                 } catch (err) {
                   console.error(err);
-                  toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+                  toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
                   return;
                 }
                 relockPin();
                 renderPinCard();
-                toast('PIN removed', { icon: 'lock' });
+                toast('已移除 PIN 码', { icon: 'lock' });
               },
-            }, 'Remove PIN'),
+            }, '移除 PIN 码'),
           ]
           : el('button.btn.btn-ghost', {
             html: icon('lock', 16, 2), onclick: () => openPinForm(false),
-          }, ' Set a manager PIN')),
+          }, ' 设置店长 PIN 码')),
       has && el('p.small.muted', { style: { marginTop: '12px' } },
-        'Forgot it? Signing out and back in with your local account removes the PIN. The account is the real authority; this is a counter-height barrier, not a vault.'),
+        '忘记 PIN 码？退出当前账号后重新登录即可清除 PIN 码。账号本身拥有最高权限，PIN 码仅用于门店前台日常防误操作保护。'),
     ]);
   }
   renderPinCard();
 
-  const pinCard = el('section.card', { 'aria-label': 'Manager PIN' },
-    el('div.card-head', {}, el('h2.card-title', {}, 'Manager PIN')),
+  const pinCard = el('section.card', { 'aria-label': '店长 PIN 码' },
+    el('div.card-head', {}, el('h2.card-title', {}, '店长 PIN 码')),
     pinBody
   );
 
@@ -628,10 +628,10 @@ function buildSettings() {
     btn.disabled = true;
     try {
       await downloadExport();
-      toast('Export downloaded', { icon: 'fileDown' });
+      toast('备份文件已下载', { icon: 'fileDown' });
     } catch (err) {
       console.error(err);
-      toast('Couldn’t export. Check your connection', { icon: 'wifiOff' });
+      toast('导出失败，请检查网络连接', { icon: 'wifiOff' });
     }
     btn.disabled = false;
   }
@@ -656,7 +656,7 @@ function buildSettings() {
           toast(err.message, { icon: 'alert', duration: 6000 });
         } else {
           console.error(err);
-          toast('Couldn’t read that file', { icon: 'alert' });
+          toast('无法读取该文件', { icon: 'alert' });
         }
       }
     }, { once: true });
@@ -685,8 +685,8 @@ function buildSettings() {
 
     const span = monthSpan(sum.months);
     const salesText = sum.receipts
-      ? `${plural(sum.receipts, 'receipt')} · ${plural(sum.months.length, 'month')}`
-      : 'None';
+      ? `${sum.receipts} 笔小票 · ${sum.months.length} 个月`
+      : '无';
 
     // What restoring costs *here* - an empty account has nothing to warn about.
     // Months still waiting to sync count: a restore discards them too. So do
@@ -694,48 +694,46 @@ function buildSettings() {
     const held = store.monthsWithSales().length;
     const empty = !store.products.length && !held && !store.customers.length;
     const losingParts = [
-      store.products.length ? plural(store.products.length, 'product') : null,
-      store.customers.length ? plural(store.customers.length, 'customer') : null,
-      held ? `${plural(held, 'month')} of sales` : null,
+      store.products.length ? `${store.products.length} 件商品` : null,
+      store.customers.length ? `${store.customers.length} 位客户` : null,
+      held ? `${held} 个月的销售记录` : null,
     ].filter(Boolean);
-    const losing = losingParts.length > 1
-      ? `${losingParts.slice(0, -1).join(', ')} and ${losingParts[losingParts.length - 1]}`
-      : losingParts[0];
+    const losing = losingParts.join('、');
 
     const body = el('div', {},
       el('p.small.muted', { style: { marginBottom: '14px' } },
         el('strong', {}, file.name), ` · ${formatBytes(file.size)}`),
       el('div.kv-list', { style: { marginBottom: '16px' } },
-        row('Store', sum.storeName || 'Unnamed store'),
-        row('Currency', sum.currency),
-        row('Products', String(sum.products)),
-        row('Categories', String(sum.categories)),
-        row('Tax rates', String(sum.taxes)),
-        row('Discount presets', String(sum.discounts)),
-        sum.customers > 0 && row('Customers', String(sum.customers)),
-        sum.creditEntries > 0 && row('Store credit entries', String(sum.creditEntries)),
-        row('Sales', salesText),
-        sum.drawerDays > 0 && row('Drawer days', String(sum.drawerDays)),
-        sum.stockMoves > 0 && row('Stock movements', String(sum.stockMoves)),
-        sum.stocktakes > 0 && row('Stocktakes', String(sum.stocktakes)),
-        span && row('Covering', span),
-        sum.exportedAt && row('Exported', formatDayFull(todayISO(new Date(sum.exportedAt)))),
-        sum.nextReceipt && row('Next receipt', `#${sum.nextReceipt}`)
+        row('门店名称', sum.storeName || '未命名门店'),
+        row('货币单位', sum.currency),
+        row('商品数量', String(sum.products)),
+        row('商品分类', String(sum.categories)),
+        row('税率数量', String(sum.taxes)),
+        row('折扣预设', String(sum.discounts)),
+        sum.customers > 0 && row('客户数量', String(sum.customers)),
+        sum.creditEntries > 0 && row('储值变动记录', String(sum.creditEntries)),
+        row('销售记录', salesText),
+        sum.drawerDays > 0 && row('钱箱日结天数', String(sum.drawerDays)),
+        sum.stockMoves > 0 && row('库存流水', String(sum.stockMoves)),
+        sum.stocktakes > 0 && row('盘点记录', String(sum.stocktakes)),
+        span && row('时间跨度', span),
+        sum.exportedAt && row('导出日期', formatDayFull(todayISO(new Date(sum.exportedAt)))),
+        sum.nextReceipt && row('下一小票号', `#${sum.nextReceipt}`)
       ),
       sum.sampleData && el('p.small.muted', { style: { marginBottom: '14px' } },
-        'This backup was taken while sample data was loaded, so the sample banner comes back with it.'),
+        '该备份创建于示例数据模式下，恢复后顶部示例横幅也会一并恢复。'),
       sum.photos > 0 && el('p.small.muted', { style: { marginBottom: '14px' } },
-        `Product photos aren’t inside a JSON backup (${plural(sum.photos, 'product has one', 'products have them')}). `
-        + 'Photos already in this account’s files keep working; on a different account, tiles fall back to their colors.'),
+        `JSON 备份不包含商品图片（共 ${sum.photos} 件商品配有图片）。`
+        + '若当前账号文件中已有对应图片则可正常显示；在其他账号恢复时，商品卡片将回退为纯色样式。'),
       empty
         ? el('div.callout.callout-accent', {},
           el('span.callout-ic', { html: icon('circleCheck', 16, 2) }),
-          el('span', {}, 'This account has no products, customers, or sales yet, so nothing is overwritten.'))
+          el('span', {}, '当前账号暂无商品、客户或销售记录，不会覆盖任何已有数据。'))
         : el('div.callout.callout-danger', {},
           el('span.callout-ic', { html: icon('alert', 16, 2) }),
           el('span', {},
-            el('strong', {}, 'This replaces everything in this account'), ': ',
-            `${losing} are removed and cannot be recovered.`)),
+            el('strong', {}, '此操作将替换当前账号的全部数据'), '：',
+            `现有的 ${losing} 将被清除且无法恢复。`)),
       el('div.row.form-actions', {},
         el('button.btn.btn-ghost', {
           type: 'button', html: icon('fileDown', 16, 2),
@@ -744,14 +742,14 @@ function buildSettings() {
             btn.disabled = true;
             try {
               await downloadExport();
-              toast('Current data downloaded', { icon: 'fileDown' });
+              toast('当前数据已备份下载', { icon: 'fileDown' });
             } catch (err) {
               console.error(err);
-              toast('Couldn’t export. Check your connection', { icon: 'wifiOff' });
+              toast('导出失败，请检查网络连接', { icon: 'wifiOff' });
             }
             btn.disabled = false;
           },
-        }, ' Back up current data'),
+        }, ' 备份当前数据'),
         el('button.btn.btn-danger.grow', {
           type: 'button',
           onclick: async (e) => {
@@ -769,7 +767,7 @@ function buildSettings() {
               // the settings, and a failure part-way through leaves the
               // account somewhere along that line. Running it again is the
               // way out - it replaces everything from the top.
-              toast('Couldn’t finish restoring. Check your connection and run it again',
+              toast('恢复未能完成，请检查网络连接后重试',
                 { icon: 'wifiOff', duration: 6000 });
               return;
             }
@@ -778,13 +776,13 @@ function buildSettings() {
             // land on a freshly built register rather than a stale settings view.
             applyTheme(store.settings.theme || 'system');
             modal.close();
-            toast(`Restored ${plural(sum.products, 'product')} and ${plural(sum.receipts, 'receipt')}`, { icon: 'circleCheck', duration: 5000 });
+            toast(`已恢复 ${sum.products} 件商品与 ${sum.receipts} 笔小票`, { icon: 'circleCheck', duration: 5000 });
             location.hash = '#/';
           },
-        }, 'Replace all data')
+        }, '替换全部数据')
       )
     );
-    const modal = openModal({ title: 'Restore from backup', content: body, canClose: () => !restoring });
+    const modal = openModal({ title: '从备份恢复', content: body, canClose: () => !restoring });
   }
 
   /* ---------- Loyalty ---------- */
@@ -816,12 +814,12 @@ function buildSettings() {
 
     const parts = [
       el('div.field.check-field', {}, onToggle,
-        el('label', { htmlFor: 'loyalty-on' }, 'Run a loyalty card')),
+        el('label', { htmlFor: 'loyalty-on' }, '启用会员积分/集点卡')),
     ];
 
     if (l.enabled) {
-      const typeSeg = el('div.seg.seg-block', { role: 'group', 'aria-label': 'Scheme' });
-      for (const [value, label] of [['stamps', 'Stamps'], ['spend', 'Spend']]) {
+      const typeSeg = el('div.seg.seg-block', { role: 'group', 'aria-label': '积分方案' });
+      for (const [value, label] of [['stamps', '消费集点'], ['spend', '消费返额']]) {
         typeSeg.append(el('button.seg-btn', {
           type: 'button',
           className: `seg-btn${l.type === value ? ' active' : ''}`,
@@ -829,19 +827,19 @@ function buildSettings() {
           onclick: () => saveLoyalty({ type: value }),
         }, label));
       }
-      parts.push(el('div.field', {}, el('label.label', {}, 'Scheme'), typeSeg));
+      parts.push(el('div.field', {}, el('label.label', {}, '方案类型'), typeSeg));
 
       const rewardInput = el('input.input', {
         type: 'text', value: l.rewardName || '', maxLength: 40,
-        placeholder: l.type === 'stamps' ? 'e.g. a free coffee' : 'e.g. money off',
-        'aria-label': 'What the reward is called',
+        placeholder: l.type === 'stamps' ? '例如：免费咖啡一杯' : '例如：会员满减金',
+        'aria-label': '奖励名称',
       });
       rewardInput.addEventListener('change', () => saveLoyalty({ rewardName: rewardInput.value.trim() }));
 
       if (l.type === 'stamps') {
         /* What earns a stamp: one product, or a whole category. */
         const scopeSelect = el('select.select', {
-          'aria-label': 'What earns a stamp',
+          'aria-label': '可集点商品或分类',
           onchange: (e) => {
             const [kind, id] = e.target.value.split(':');
             saveLoyalty(kind === 'cat'
@@ -849,43 +847,43 @@ function buildSettings() {
               : { productId: id, categoryId: null });
           },
         },
-          el('option', { value: '', selected: !l.productId && !l.categoryId }, 'Choose a product or category…'),
+          el('option', { value: '', selected: !l.productId && !l.categoryId }, '请选择商品或分类…'),
           ...store.categories.map((c) => el('option', {
             value: `cat:${c.id}`, selected: l.categoryId === c.id,
-          }, `Any ${c.name}`)),
+          }, `任意「${c.name}」`)),
           ...[...store.products]
             .sort((a, b) => String(a.name).localeCompare(String(b.name)))
             .map((p) => el('option', { value: `prod:${p.id}`, selected: l.productId === p.id }, p.name))
         );
         const stampsInput = el('input.input', {
           type: 'text', inputmode: 'numeric', value: l.stamps ?? 10,
-          'aria-label': 'Stamps needed',
+          'aria-label': '兑换所需点数',
         });
         stampsInput.addEventListener('change', () => {
           const n = Math.round(Number(String(stampsInput.value).trim()));
           if (!Number.isFinite(n) || n < 2 || n > 50) {
             stampsInput.value = l.stamps ?? 10;
-            toast('Enter a whole number from 2 to 50', { icon: 'alert' });
+            toast('请输入 2 到 50 之间的整数', { icon: 'alert' });
             return;
           }
           saveLoyalty({ stamps: n });
         });
         parts.push(
-          el('div.field', {}, el('label.label', {}, 'Stamped by'), el('div.select-wrap', {}, scopeSelect)),
+          el('div.field', {}, el('label.label', {}, '集点范围'), el('div.select-wrap', {}, scopeSelect)),
           el('div.form-grid', {},
-            el('div.field', {}, el('label.label', {}, 'Stamps for a reward'), stampsInput),
-            el('div.field', {}, el('label.label', {}, 'The reward'), rewardInput))
+            el('div.field', {}, el('label.label', {}, '集满点数'), stampsInput),
+            el('div.field', {}, el('label.label', {}, '奖励名称'), rewardInput))
         );
       } else {
         const percentInput = el('input.input', {
           type: 'text', inputmode: 'decimal', value: l.percent ?? 5,
-          'aria-label': 'Percent earned back',
+          'aria-label': '消费返还比例',
         });
         percentInput.addEventListener('change', () => {
           const v = parseRate(percentInput.value);
           if (v === null || v < 0.5 || v > 50) {
             percentInput.value = l.percent ?? 5;
-            toast('Enter a percentage from 0.5 to 50', { icon: 'alert' });
+            toast('请输入 0.5 到 50 之间的百分比', { icon: 'alert' });
             return;
           }
           saveLoyalty({ percent: v });
@@ -893,22 +891,22 @@ function buildSettings() {
         const thresholdInput = el('input.input', {
           type: 'text', inputmode: 'decimal', value: (l.threshold ?? 0).toFixed
             ? Number(l.threshold ?? 0).toFixed(2) : l.threshold,
-          'aria-label': 'Amount that unlocks the reward',
+          'aria-label': '满额可用门槛',
         });
         thresholdInput.addEventListener('change', () => {
           const v = parseAmount(thresholdInput.value);
           if (v === null) {
             thresholdInput.value = Number(l.threshold ?? 0).toFixed(2);
-            toast('Enter the amount as a plain number', { icon: 'alert' });
+            toast('请输入有效的数字金额', { icon: 'alert' });
             return;
           }
           saveLoyalty({ threshold: v });
         });
         parts.push(
           el('div.form-grid', {},
-            el('div.field', {}, el('label.label', {}, 'Earned back (%)'), percentInput),
-            el('div.field', {}, el('label.label', {}, 'Spendable from'), thresholdInput)),
-          el('div.field', {}, el('label.label', {}, 'The reward'), rewardInput)
+            el('div.field', {}, el('label.label', {}, '返额比例 (%)'), percentInput),
+            el('div.field', {}, el('label.label', {}, '起用门槛'), thresholdInput)),
+          el('div.field', {}, el('label.label', {}, '奖励名称'), rewardInput)
         );
       }
 
@@ -917,23 +915,22 @@ function buildSettings() {
         ? el('div.callout.callout-accent', {},
           el('span.callout-ic', { html: icon('circleCheck', 16, 2) }),
           el('span', {}, scheme.type === 'stamps'
-            ? `Every ${scheme.target} earns ${scheme.rewardName}. Attach a customer at checkout and their card shows there.`
-            : `${scheme.percent}% of each sale comes back, spendable from ${money(scheme.threshold)}.`))
+            ? `每集满 ${scheme.target} 点即可兑换「${scheme.rewardName}」。结账时关联客户即可查看进度并核销。`
+            : `每笔消费返还 ${scheme.percent}%，累计满 ${money(scheme.threshold)} 即可抵扣使用。`))
         : el('div.callout.callout-warn', {},
           el('span.callout-ic', { html: icon('alert', 16, 2) }),
-          el('span', {}, 'Not running yet: choose what earns a stamp.')));
+          el('span', {}, '尚未生效：请先选择可参与集点的商品或分类。')));
     }
 
     append(loyaltyBody, parts);
   }
 
-  const loyaltyCard = el('section.card', { 'aria-label': 'Loyalty card' },
-    el('div.card-head', {}, el('h2.card-title', {}, 'Loyalty card')),
+  const loyaltyCard = el('section.card', { 'aria-label': '会员集点卡' },
+    el('div.card-head', {}, el('h2.card-title', {}, '会员集点卡')),
     el('p.small.muted', { style: { marginBottom: '12px' } },
-      'Reward the regulars you already know. Progress is worked out from the sales '
-      + `attached to a customer — the last ${LOYALTY_MONTHS} months of them — so there is nothing to keep `
-      + 'in step, and a refunded sale takes its stamps back with it. Nothing is ever '
-      + 'applied without a tap at checkout.'),
+      '回馈老顾客的轻量化积分方案。系统会根据客户最近 '
+      + `${LOYALTY_MONTHS} 个月的关联消费自动核算进度，无需手工维护；`
+      + '订单退款后对应点数也会自动扣回，且所有奖励均需在结账时手动点按核销。'),
     loyaltyBody
   );
 
@@ -950,7 +947,7 @@ function buildSettings() {
     const notes = cleanQuickNotes(store.settings.quickNotes);
     if (!notes.length) {
       notesList.append(el('p.small.muted', { style: { marginBottom: '10px' } },
-        'Nothing yet. A note you add here becomes a one-tap chip at the register.'));
+        '暂无快捷备注。在此添加的常用短语会以快捷标签显示在收银台，一键即可填入。'));
     } else {
       const row = el('div.chip-row', {});
       for (const note of notes) {
@@ -959,7 +956,7 @@ function buildSettings() {
           el('button.chip-x', {
             type: 'button',
             html: icon('x', 13, 2.4),
-            'aria-label': `Remove the quick note ${note}`,
+            'aria-label': `移除快捷备注 ${note}`,
             onclick: () => {
               const next = notes.filter((n) => n !== note);
               saved(store.updateSettings({ quickNotes: next }), renderQuickNotes)
@@ -970,8 +967,8 @@ function buildSettings() {
       notesList.append(row);
     }
     const input = el('input.input', {
-      type: 'text', maxLength: 32, placeholder: 'e.g. to go',
-      'aria-label': 'New quick note',
+      type: 'text', maxLength: 32, placeholder: '例如：打包带走',
+      'aria-label': '新增快捷备注',
     });
     notesList.append(el('form.row', {
       style: { marginTop: '10px' },
@@ -980,16 +977,16 @@ function buildSettings() {
         const text = input.value.trim();
         if (!text) {
           input.focus();
-          toast('Type the note first', { icon: 'alert' });
+          toast('请先输入备注内容', { icon: 'alert' });
           return;
         }
         if (notes.length >= 12) {
-          toast('Twelve quick notes is the most a chip row can hold', { icon: 'alert' });
+          toast('最多可添加 12 条快捷备注', { icon: 'alert' });
           return;
         }
         if (notes.some((n) => n.toLowerCase() === text.toLowerCase())) {
           input.value = '';
-          toast('That note is already here', { icon: 'alert' });
+          toast('该快捷备注已存在', { icon: 'alert' });
           return;
         }
         saved(store.updateSettings({ quickNotes: [...notes, text] }), renderQuickNotes)
@@ -997,16 +994,15 @@ function buildSettings() {
       },
     },
       el('div.grow', {}, input),
-      el('button.btn.btn-primary', { type: 'submit' }, 'Add')
+      el('button.btn.btn-primary', { type: 'submit' }, '添加')
     ));
   }
 
-  const notesCard = el('section.card', { 'aria-label': 'Quick notes' },
-    el('div.card-head', {}, el('h2.card-title', {}, 'Quick notes')),
+  const notesCard = el('section.card', { 'aria-label': '快捷备注' },
+    el('div.card-head', {}, el('h2.card-title', {}, '快捷备注')),
     el('p.small.muted', { style: { marginBottom: '12px' } },
-      'Phrases a counter taps instead of typing: “to go”, “no ice”, “gift”. They appear '
-      + 'as chips on an item’s note and on the sale’s note at payment. Changing them '
-      + 'later never changes a receipt — notes are copied onto the sale.'),
+      '前台高频使用的备注短语（如“打包带走”、“去冰”、“礼品包装”），'
+      + '会显示在商品备注与整单备注栏中供一键点选。后续修改预设不会影响历史小票。'),
     notesList
   );
 
@@ -1035,10 +1031,9 @@ function buildSettings() {
         el('div.callout.callout-warn', {},
           el('span.callout-ic', { html: icon('alert', 16, 2) }),
           el('span', {},
-            el('strong', {}, 'This device can’t talk to a printer directly'),
-            '. Safari and iPadOS don’t allow it at all, and it needs a secure (https) '
-            + 'page everywhere else. Receipts still print through the browser’s own print '
-            + 'dialog, which works with any printer your device already has.')),
+            el('strong', {}, '当前设备不支持直连热敏打印机'),
+            '。Safari 与 iPadOS 暂不支持浏览器直连外设，其他浏览器需在 HTTPS 安全环境下使用。'
+            + '您仍可通过浏览器自带的打印弹窗打印小票，兼容设备已连接的任意打印机。')),
       ]);
       return;
     }
@@ -1046,8 +1041,7 @@ function buildSettings() {
     if (!config) {
       append(printerBody, [
         el('p.small.muted', { style: { marginBottom: '12px' } },
-          'Print straight to a thermal receipt printer — no dialog, no preview — and open '
-          + 'the cash drawer wired to it. Choose how this printer is attached:'),
+          '无需系统弹窗或预览，直接发送至热敏小票打印机，并可联动开启连接的钱箱。请选择连接方式：'),
         el('div.row.wrap', {}, TRANSPORTS.filter((t) => support[t.value]).map((t) =>
           el('button.btn.btn-ghost', {
             html: icon('printer', 16, 2),
@@ -1061,24 +1055,23 @@ function buildSettings() {
                 // Dismissing the browser's own picker is not an error.
                 if (!(err instanceof PrinterError) || !err.cancelled) {
                   console.error(err);
-                  toast(err.message || 'Couldn’t reach that printer', { icon: 'alert', duration: 6000 });
+                  toast(err.message || '无法连接该打印机', { icon: 'alert', duration: 6000 });
                 }
                 return;
               }
               renderPrinter();
-              toast('Printer connected. Try a test print', { icon: 'printer' });
+              toast('打印机已连接，可点击测试打印', { icon: 'printer' });
             },
           }, ` ${t.label}`))),
         el('p.small.muted', { style: { marginTop: '12px' } },
-          'The printer belongs to this device, not to your account — each tablet behind '
-          + 'the counter chooses its own. Until one is chosen, everything prints through '
-          + 'the browser’s print dialog as before.'),
+          '打印机配置仅保存在当前设备中，不随账号同步，方便门店不同收银台各自连接对应设备。'
+          + '未配置直连打印机时，将默认使用浏览器打印弹窗。'),
       ]);
       return;
     }
 
     const widthSelect = el('select.select', {
-      'aria-label': 'Paper width',
+      'aria-label': '打印纸宽',
       onchange: (e) => savePrinter({ columns: Number(e.target.value) }),
     }, PAPER_WIDTHS.map((w) => el('option', {
       value: String(w.columns), selected: config.columns === w.columns,
@@ -1093,16 +1086,16 @@ function buildSettings() {
       el('div.callout.callout-accent', {},
         el('span.callout-ic', { html: icon('printer', 16, 2) }),
         el('span', {},
-          el('strong', {}, config.name || 'Printer'), ' · ',
+          el('strong', {}, config.name || '热敏打印机'), ' · ',
           TRANSPORTS.find((t) => t.value === config.transport)?.label || config.transport)),
       el('div.field', { style: { marginTop: '14px' } },
-        el('label.label', {}, 'Paper width'), el('div.select-wrap', {}, widthSelect)),
+        el('label.label', {}, '打印纸宽'), el('div.select-wrap', {}, widthSelect)),
       el('div.field.check-field', {},
         autoToggle,
-        el('label', { htmlFor: 'auto-print' }, 'Print every sale as it completes')),
+        el('label', { htmlFor: 'auto-print' }, '每笔订单完成后自动打印小票')),
       el('div.field.check-field', {},
         kickToggle,
-        el('label', { htmlFor: 'kick-drawer' }, 'Open the cash drawer on cash sales')),
+        el('label', { htmlFor: 'kick-drawer' }, '现金收款时自动弹出钱箱')),
       el('div.row.wrap', {},
         el('button.btn.btn-ghost', {
           html: icon('printer', 16, 2),
@@ -1111,14 +1104,14 @@ function buildSettings() {
             btn.disabled = true;
             try {
               await printDocBytes(testDoc(store.settings.storeName, config.columns));
-              toast('Test print sent', { icon: 'printer' });
+              toast('已发送测试打印任务', { icon: 'printer' });
             } catch (err) {
               console.error(err);
-              toast(err.message || 'The printer didn’t answer', { icon: 'alert', duration: 6000 });
+              toast(err.message || '打印机未响应', { icon: 'alert', duration: 6000 });
             }
             btn.disabled = false;
           },
-        }, ' Test print'),
+        }, ' 测试打印'),
         el('button.btn.btn-ghost', {
           html: icon('coins', 16, 2),
           onclick: async (e) => {
@@ -1126,61 +1119,59 @@ function buildSettings() {
             btn.disabled = true;
             try {
               await kickDrawer();
-              toast('Drawer pulse sent', { icon: 'coins' });
+              toast('已发送开钱箱指令', { icon: 'coins' });
             } catch (err) {
               console.error(err);
-              toast(err.message || 'The printer didn’t answer', { icon: 'alert', duration: 6000 });
+              toast(err.message || '打印机未响应', { icon: 'alert', duration: 6000 });
             }
             btn.disabled = false;
           },
-        }, ' Test the drawer'),
+        }, ' 测试钱箱'),
         el('button.btn.btn-ghost.btn-danger-ghost', {
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Forget this printer?',
-              message: 'This device goes back to printing through the browser’s print dialog. Nothing else changes.',
-              confirmLabel: 'Forget it',
+              title: '确认移除此打印机？',
+              message: '移除后，本设备将恢复通过浏览器打印弹窗打印小票，其他设置不变。',
+              confirmLabel: '确认移除',
             });
             if (!ok) return;
             setPrinterConfig(null);
             renderPrinter();
-            toast('Printer forgotten', { icon: 'printer' });
+            toast('已移除打印机配置', { icon: 'printer' });
           },
-        }, 'Forget printer'),
+        }, '移除打印机'),
       ),
       el('p.small.muted', { style: { marginTop: '14px' } },
-        'Opening the drawer without a sale is on the drawer sheet, under “No sale”, and is '
-        + 'recorded in the day’s movements. If the printer doesn’t answer, receipts fall back '
-        + 'to the browser’s print dialog on their own — a sale is never held up by hardware.'),
+        '非销售场景开启钱箱可在钱箱面板中点击“无销售开箱”，系统会自动记入当日流水。'
+        + '若打印机无响应，将自动回退至浏览器打印弹窗，绝不阻塞收银流程。'),
     ]);
   }
 
-  const printerCard = el('section.card', { 'aria-label': 'Receipt printer' },
-    el('div.card-head', {}, el('h2.card-title', {}, 'Receipt printer')),
+  const printerCard = el('section.card', { 'aria-label': '小票打印机' },
+    el('div.card-head', {}, el('h2.card-title', {}, '小票打印机')),
     printerBody
   );
 
   /* ---------- Catalog (CSV in, CSV out) ---------- */
 
-  const catalogCard = el('section.card', { 'aria-label': 'Catalog' },
-    el('div.card-head', {}, el('h2.card-title', {}, 'Catalog')),
+  const catalogCard = el('section.card', { 'aria-label': '商品目录' },
+    el('div.card-head', {}, el('h2.card-title', {}, '商品目录')),
     el('p.small.muted', { style: { marginBottom: '12px' } },
-      'Bring a product list in from a spreadsheet instead of typing it out — your own '
-      + 'export, or one from another till. Products already here are matched by SKU and '
-      + 'updated, so a price change is a spreadsheet edit and a re-import.'),
+      '通过表格文件批量导入商品，省去逐条录入的繁琐——支持导入本系统导出的文件或其他收银系统清单。'
+      + '已有商品将按 SKU 自动匹配更新，批量调价只需改表重导即可。'),
     el('div.row.wrap', {},
       el('button.btn.btn-ghost', {
         html: icon('fileUp', 16, 2),
         onclick: () => openProductImport(),
-      }, ' Import products (CSV)'),
+      }, ' 导入商品 (CSV)'),
       el('button.btn.btn-ghost', {
         html: icon('fileSheet', 16, 2),
         onclick: exportCatalogCsv,
-      }, ' Export catalog (CSV)')
+      }, ' 导出目录 (CSV)')
     ),
     el('p.small.muted', { style: { marginTop: '14px' } },
-      `${plural(store.products.length, 'product')} in the catalog. The export doubles as the `
-      + 'import template; photos, option groups, and sales history aren’t part of either.')
+      `当前目录共有 ${store.products.length} 件商品。导出的 CSV 文件可直接作为导入模板使用；`
+      + '商品图片、规格选项与销售历史不包含在 CSV 导入导出范围内。')
   );
 
   /* ---------- Restore points (automatic snapshots) ---------- */
@@ -1218,22 +1209,22 @@ function buildSettings() {
         el('button.btn.btn-ghost.btn-sm', {
           type: 'button',
           onclick: () => openSnapshotRestore(entry),
-        }, 'Restore'),
+        }, '恢复'),
         el('button.icon-btn', {
           type: 'button',
           html: icon('trash', 16, 2),
-          'aria-label': `Delete the restore point from ${formatDay(todayISO(new Date(entry.at)))} at ${formatTime(entry.at)}`,
+          'aria-label': `删除 ${formatDay(todayISO(new Date(entry.at)))} ${formatTime(entry.at)} 的还原点`,
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Delete this restore point?',
-              message: 'The snapshot file is removed. Your live data isn’t touched.',
+              title: '确认删除此还原点？',
+              message: '仅删除该快照文件，不会影响当前正在使用的数据。',
             });
             if (!ok) return;
             try {
               await store.deleteSnapshot(entry.file);
             } catch (err) {
               console.error(err);
-              toast('Couldn’t delete it. Check your connection', { icon: 'wifiOff' });
+              toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
               return;
             }
             renderSnapshots();
@@ -1245,24 +1236,23 @@ function buildSettings() {
     append(snapshotBody, [
       el('div.field.check-field', {},
         toggle,
-        el('label', { htmlFor: 'auto-snapshot' }, 'Keep automatic restore points')),
+        el('label', { htmlFor: 'auto-snapshot' }, '自动保留数据还原点')),
       el('p.small.muted', { style: { margin: '-6px 0 0' } },
-        `Once a day, at every day close, and before anything destructive — a restore, `
-        + `a catalog import, a posted stocktake. The newest ${KEEP_RECENT} are kept, then one `
-        + `a week for ${KEEP_WEEKS} weeks; the rest are pruned. They live in your own Puter `
-        + 'account, under pos-data/snapshots.'),
+        `系统每天自动创建一次快照，并在每次日结关账及高风险操作（数据恢复、批量导入、盘点过账）前自动留存。`
+        + `默认保留最近 ${KEEP_RECENT} 份快照，以及过去 ${KEEP_WEEKS} 周内每周 1 份，超出部分自动清理。`
+        + '快照文件保存在本地工作区的 pos-data/snapshots 目录中。'),
       // A backup that quietly stopped working is worse than none.
       failure && el('div.callout.callout-warn', { style: { marginTop: '14px' } },
         el('span.callout-ic', { html: icon('alert', 16, 2) }),
         el('span', {},
-          el('strong', {}, 'Snapshots are failing'), ': ', failure.why,
-          ` (last tried ${formatDayFull(todayISO(new Date(failure.at)))}).`)),
+          el('strong', {}, '自动快照异常'), '：', failure.why,
+          `（上次尝试：${formatDayFull(todayISO(new Date(failure.at)))}）。`)),
       store.snapshots.length
         ? el('p.small.muted', { style: { marginTop: '14px' } },
-          `${plural(store.snapshots.length, 'restore point')} · ${formatBytes(store.snapshotBytes())} of storage`)
+          `共 ${store.snapshots.length} 个还原点 · 占用 ${formatBytes(store.snapshotBytes())} 存储空间`)
         : el('p.small.muted', { style: { marginTop: '14px' } }, on
-          ? 'None yet. The first one is taken shortly after you open the app.'
-          : 'None. Turn restore points on and one is taken shortly after each start.'),
+          ? '暂无还原点。打开应用后系统会在稍后自动创建首个快照。'
+          : '暂无还原点。开启自动保留后，每次启动应用都会按策略自动备份。'),
       store.snapshots.length ? rows : null,
       el('div.row.wrap', { style: { marginTop: '14px' } },
         el('button.btn.btn-ghost', {
@@ -1272,15 +1262,15 @@ function buildSettings() {
             btn.disabled = true;
             try {
               await store.takeSnapshot('manual');
-              toast('Restore point saved', { icon: 'circleCheck' });
+              toast('还原点已保存', { icon: 'circleCheck' });
             } catch (err) {
               console.error(err);
-              toast('Couldn’t save a restore point. Check your connection', { icon: 'wifiOff' });
+              toast('无法保存还原点，请检查网络连接', { icon: 'wifiOff' });
             }
             btn.disabled = false;
             renderSnapshots();
           },
-        }, ' Take one now')),
+        }, ' 立即创建还原点')),
     ]);
   }
 
@@ -1296,20 +1286,20 @@ function buildSettings() {
       data = await store.readSnapshot(entry.file);
     } catch (err) {
       console.error(err);
-      toast('Couldn’t read that restore point. Check your connection', { icon: 'wifiOff' });
+      toast('无法读取该还原点，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
     let summary;
     try {
       summary = summarizeBackup(data);
     } catch (err) {
-      toast(err instanceof BackupError ? err.message : 'That restore point is damaged',
+      toast(err instanceof BackupError ? err.message : '该还原点文件已损坏',
         { icon: 'alert', duration: 6000 });
       return;
     }
     openRestorePreview(
       {
-        name: `${SNAPSHOT_REASONS[entry.reason]} · ${formatDayFull(todayISO(new Date(entry.at)))} at ${formatTime(entry.at)}`,
+        name: `${SNAPSHOT_REASONS[entry.reason]} · ${formatDayFull(todayISO(new Date(entry.at)))} ${formatTime(entry.at)}`,
         size: entry.bytes,
       },
       data,
@@ -1317,42 +1307,41 @@ function buildSettings() {
     );
   }
 
-  const snapshotCard = el('section.card', { 'aria-label': 'Restore points' },
-    el('div.card-head', {}, el('h2.card-title', {}, 'Restore points')),
+  const snapshotCard = el('section.card', { 'aria-label': '数据还原点' },
+    el('div.card-head', {}, el('h2.card-title', {}, '数据还原点')),
     snapshotBody
   );
 
-  const dataCard = el('section.card', { 'aria-label': 'Your data' },
-    el('div.card-head', {}, el('h2.card-title', {}, 'Your data')),
+  const dataCard = el('section.card', { 'aria-label': '数据管理' },
+    el('div.card-head', {}, el('h2.card-title', {}, '数据管理')),
     el('p.small.muted', { style: { marginBottom: '12px' } },
-      `Everything lives in local storage. Next receipt number: #${store.settings.nextReceipt}.`),
+      `所有数据均保存在本地存储中。下一张小票编号：#${store.settings.nextReceipt}。`),
     el('div.row.wrap', {},
-      el('button.btn.btn-ghost', { html: icon('fileDown', 16, 2), onclick: exportData }, ' Export JSON'),
-      el('button.btn.btn-ghost', { html: icon('fileUp', 16, 2), onclick: pickBackup }, ' Restore backup')
+      el('button.btn.btn-ghost', { html: icon('fileDown', 16, 2), onclick: exportData }, ' 导出 JSON 备份'),
+      el('button.btn.btn-ghost', { html: icon('fileUp', 16, 2), onclick: pickBackup }, ' 恢复备份')
     ),
     el('p.small.muted', { style: { margin: '16px 0 12px' } },
-      'For a bookkeeper or a tax filing, export any date range as spreadsheet files instead.'),
+      '如需交给财务记账或用于税务申报，可按日期范围导出为 CSV 表格文件。'),
     el('div.row.wrap', {},
       el('button.btn.btn-ghost', {
         html: icon('fileSheet', 16, 2),
         onclick: () => openCsvExport({ from: `${todayISO().slice(0, 7)}-01`, to: todayISO() }),
-      }, ' Export CSV')
+      }, ' 导出 CSV 报表')
     ),
     // Inside a Puter app window the platform owns the session - no sign-out.
     !isPuterApp() && el('div.card-divider'),
     !isPuterApp() && el('div.row.wrap', {},
-      el('button.btn.btn-ghost', { html: icon('logout', 16, 2), onclick: confirmSignOut }, ' Sign out')
+      el('button.btn.btn-ghost', { html: icon('logout', 16, 2), onclick: confirmSignOut }, ' 退出登录')
     ),
     el('p.small.muted', { style: { marginTop: '14px' } },
-      'Point of Sale · Powered by ',
-      el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'))
+      '收银系统 · 本地驱动')
   );
 
   const node = el('div.view.settings', {},
     el('header.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Settings'),
-        el('p.view-sub', {}, store.user?.username ? `Signed in as ${store.user.username}` : ''))
+        el('h1.view-title', {}, '设置'),
+        el('p.view-sub', {}, store.user?.username ? `当前账号：${store.user.username}` : ''))
     ),
     storeCard, appearanceCard, taxCard, discCard, loyaltyCard, notesCard,
     tipsCard, printerCard, catalogCard, pinCard, snapshotCard, dataCard
@@ -1361,9 +1350,8 @@ function buildSettings() {
   /** The catalog count in the card's footnote follows the catalog. */
   const catalogNote = catalogCard.lastElementChild;
   const renderCatalogNote = () => {
-    catalogNote.textContent = `${plural(store.products.length, 'product')} in the catalog. `
-      + 'The export doubles as the import template; photos, option groups, and sales '
-      + 'history aren’t part of either.';
+    catalogNote.textContent = `当前目录共有 ${store.products.length} 件商品。导出的 CSV 文件可直接作为导入模板使用；`
+      + '商品图片、规格选项与销售历史不包含在 CSV 导入导出范围内。';
   };
 
   const onChange = () => {

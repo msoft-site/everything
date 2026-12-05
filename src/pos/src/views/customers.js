@@ -28,7 +28,7 @@ export function customersView() {
   const receiptMoney = (s, n) => money(n, s.currency || store.settings.currency);
 
   const searchInput = el('input.input.search-input', {
-    type: 'search', placeholder: 'Search name, phone, or email', 'aria-label': 'Search customers',
+    type: 'search', placeholder: '搜索姓名、手机号或邮箱', 'aria-label': '搜索客户',
     oninput: () => { search = searchInput.value; renderList(); },
   });
   const list = el('div.card-list');
@@ -42,14 +42,14 @@ export function customersView() {
     if (!store.customers.length) {
       list.append(el('div.empty', {},
         el('div.empty-icon', { html: icon('users', 28) }),
-        el('h3', {}, 'No customers yet'),
-        el('p', {}, 'Attach a customer at checkout, or add your regulars here. Everything stays in local storage.'),
-        el('button.btn.btn-primary', { onclick: () => openCustomerForm() }, 'Add a customer')
+        el('h3', {}, '暂无客户'),
+        el('p', {}, '可在结账时关联客户，或在此添加您的常客信息。所有数据均保存在本地存储中。'),
+        el('button.btn.btn-primary', { onclick: () => openCustomerForm() }, '添加客户')
       ));
       return;
     }
     if (!items.length) {
-      list.append(el('div.empty', {}, el('p', {}, 'Nothing matches your search.')));
+      list.append(el('div.empty', {}, el('p', {}, '没有匹配搜索条件的客户。')));
       return;
     }
 
@@ -59,13 +59,13 @@ export function customersView() {
       const balance = store.creditBalance(c.id);
       list.append(el('button.card-row', {
         type: 'button', onclick: () => openDetail(c.id),
-        'aria-label': [`Open ${c.name}`, balance ? `store credit ${money(balance)}` : null]
-          .filter(Boolean).join(', '),
+        'aria-label': [`打开 ${c.name}`, balance ? `门店储值 ${money(balance)}` : null]
+          .filter(Boolean).join('，'),
       },
         el('span.user-avatar.customer-avatar', {}, initialOf(c.name)),
         el('span.card-main', {},
           el('span.card-title', {}, c.name),
-          el('span.card-sub', {}, [c.phone, c.email].filter(Boolean).join(' · ') || c.note || 'No contact details')
+          el('span.card-sub', {}, [c.phone, c.email].filter(Boolean).join(' · ') || c.note || '暂无联系方式')
         ),
         balance ? el('span.badge.badge-credit', { html: icon('ticket', 12, 2.2) }, ` ${money(balance)}`) : null
       ));
@@ -77,10 +77,10 @@ export function customersView() {
     // The visible .label is a sibling, not a wrapper, so it names nothing for
     // a screen reader: without these, Phone and Email both announced as
     // "Optional" and the Name field as nothing at all.
-    const nameInput = el('input.input', { type: 'text', value: existing?.name || '', maxLength: 60, required: true, 'aria-label': 'Name' });
-    const phoneInput = el('input.input', { type: 'tel', value: existing?.phone || '', maxLength: 30, placeholder: 'Optional', 'aria-label': 'Phone' });
-    const emailInput = el('input.input', { type: 'email', value: existing?.email || '', maxLength: 80, placeholder: 'Optional', 'aria-label': 'Email' });
-    const noteInput = el('input.input', { type: 'text', value: existing?.note || '', maxLength: 120, placeholder: 'e.g. always the oat flat white', 'aria-label': 'Note' });
+    const nameInput = el('input.input', { type: 'text', value: existing?.name || '', maxLength: 60, required: true, 'aria-label': '姓名' });
+    const phoneInput = el('input.input', { type: 'tel', value: existing?.phone || '', maxLength: 30, placeholder: '选填', 'aria-label': '手机号' });
+    const emailInput = el('input.input', { type: 'email', value: existing?.email || '', maxLength: 80, placeholder: '选填', 'aria-label': '邮箱' });
+    const noteInput = el('input.input', { type: 'text', value: existing?.note || '', maxLength: 120, placeholder: '例如：燕麦澳白，加烫', 'aria-label': '备注' });
 
     const form = el('form', {
       onsubmit: async (e) => {
@@ -89,7 +89,7 @@ export function customersView() {
         // rather than hand the field back in silence.
         if (!nameInput.value.trim()) {
           nameInput.focus();
-          toast('Give the customer a name', { icon: 'alert' });
+          toast('请填写客户姓名', { icon: 'alert' });
           return;
         }
         const btn = e.target.querySelector('button[type=submit]');
@@ -106,20 +106,20 @@ export function customersView() {
         } catch (err) {
           console.error(err);
           btn.disabled = false;
-          toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+          toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         modal.close();
-        toast(existing ? 'Customer updated' : 'Customer added');
+        toast(existing ? '客户信息已更新' : '客户已添加');
         onSaved?.(saved);
       },
     },
-      el('div.field', {}, el('label.label', {}, 'Name'), nameInput),
+      el('div.field', {}, el('label.label', {}, '姓名'), nameInput),
       el('div.form-grid', {},
-        el('div.field', {}, el('label.label', {}, 'Phone'), phoneInput),
-        el('div.field', {}, el('label.label', {}, 'Email'), emailInput)
+        el('div.field', {}, el('label.label', {}, '手机号'), phoneInput),
+        el('div.field', {}, el('label.label', {}, '邮箱'), emailInput)
       ),
-      el('div.field', {}, el('label.label', {}, 'Note'), noteInput),
+      el('div.field', {}, el('label.label', {}, '备注'), noteInput),
       el('div.row.form-actions', {},
         existing && el('button.btn.btn-ghost.btn-danger-ghost', {
           type: 'button',
@@ -133,44 +133,44 @@ export function customersView() {
             if (held.length) {
               const balance = held.map((b) => money(b.amount, b.currency)).join(' + ');
               const ok = await confirmDialog({
-                title: 'Settle the balance first',
-                message: `“${existing.name}” still holds ${balance} in store credit. Take it off under Store credit → Adjust — the write-off stays in the ledger — and then delete them.`,
-                confirmLabel: 'Show the balance',
+                title: '请先结清储值余额',
+                message: `「${existing.name}」仍有 ${balance} 门店储值余额。请先在「门店储值 → 调整」中扣除余额（核销记录会保留在账本中），然后再删除客户。`,
+                confirmLabel: '查看余额',
                 danger: false,
               });
               if (ok) modal.close();
               return;
             }
             const ok = await confirmDialog({
-              title: 'Delete customer?',
-              message: `“${existing.name}” is removed from the directory. Past receipts keep the name they were rung up with.`,
+              title: '删除客户？',
+              message: `「${existing.name}」将从客户列表中移除，历史小票上的姓名记录不受影响。`,
             });
             if (!ok) return;
             try {
               await store.deleteCustomer(existing.id);
             } catch (err) {
               console.error(err);
-              toast(/store credit/i.test(err.message || '')
+              toast(/门店储值/.test(err.message || '')
                 ? err.message
-                : 'Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+                : '删除失败，请检查网络连接', { icon: 'wifiOff' });
               return;
             }
             modal.close();
-            toast('Customer deleted', { icon: 'trash' });
+            toast('客户已删除', { icon: 'trash' });
             onSaved?.(null);
           },
-        }, 'Delete'),
-        el('button.btn.btn-primary.grow', { type: 'submit' }, existing ? 'Save changes' : 'Add customer')
+        }, '删除'),
+        el('button.btn.btn-primary.grow', { type: 'submit' }, existing ? '保存修改' : '添加客户')
       )
     );
-    const modal = openModal({ title: existing ? 'Edit customer' : 'New customer', content: form });
+    const modal = openModal({ title: existing ? '编辑客户' : '新增客户', content: form });
     nameInput.focus();
   }
 
   /** The customer page: details plus purchase history from the month files. */
   function openDetail(customerId) {
     const body = el('div');
-    const modal = openModal({ title: store.customer(customerId)?.name || 'Customer', content: body });
+    const modal = openModal({ title: store.customer(customerId)?.name || '客户详情', content: body });
     let history = [];
     let nextMonth = 0;
     let exhausted = false;
@@ -194,7 +194,7 @@ export function customersView() {
         el('div.row', { style: { marginBottom: '14px' } },
           el('div.grow', {},
             el('p.small.muted', {},
-              [customer.phone, customer.email].filter(Boolean).join(' · ') || 'No contact details'),
+              [customer.phone, customer.email].filter(Boolean).join(' · ') || '暂无联系方式'),
             customer.note && el('p.small.muted', {}, customer.note)),
           el('button.btn.btn-ghost.btn-sm', {
             type: 'button', html: icon('pencil', 14, 2),
@@ -202,11 +202,11 @@ export function customersView() {
               if (!saved) { modal.close(); return; }
               renderHead();
             }),
-          }, ' Edit')
+          }, ' 编辑')
         ),
         creditCard(customer),
         loyaltyWrap,
-        el('h3.pay-section', {}, 'Purchases'),
+        el('h3.pay-section', {}, '消费记录'),
         historyWrap,
       ]);
     }
@@ -224,13 +224,13 @@ export function customersView() {
       if (!progress) return;
       loyaltyWrap.style.marginBottom = '16px';
       append(loyaltyWrap, [
-        el('h3.pay-section', { style: { marginTop: 0 } }, 'Loyalty card'),
+        el('h3.pay-section', { style: { marginTop: 0 } }, '会员集点卡'),
         el('p.credit-balance', {}, progressText(progress, (n) => money(n))),
         el('p.small.muted', {}, [
           progress.redeemed
-            ? `${plural(progress.redeemed, 'reward')} redeemed · ${money(progress.redeemedValue)}`
-            : 'No rewards redeemed yet',
-          exhausted ? 'from their whole history' : 'from the months searched so far',
+            ? `已兑换 ${progress.redeemed} 次 · ${money(progress.redeemedValue)}`
+            : '尚未兑换过奖励',
+          exhausted ? '统计自全部历史记录' : '统计自目前已查询的月份',
         ].join(' · ')),
       ]);
     }
@@ -242,25 +242,25 @@ export function customersView() {
     function creditCard(customer) {
       const balances = store.creditByCurrency(customer.id);
       const entries = store.creditEntries(customer.id);
-      const label = { issued: 'Issued', spent: 'Spent', adjusted: 'Adjusted' };
+      const label = { issued: '发放', spent: '消费抵扣', adjusted: '手动调整' };
       const wrap = el('div', { style: { marginBottom: '16px' } },
         el('div.row', {},
           el('div.grow', {},
-            el('h3.pay-section', { style: { marginTop: 0 } }, 'Store credit'),
+            el('h3.pay-section', { style: { marginTop: 0 } }, '门店储值'),
             el('p.credit-balance', {}, balances.length
               ? balances.map((b) => money(b.amount, b.currency)).join(' + ')
               : money(0)),
             el('p.small.muted', {}, entries.length
-              ? 'Spendable at the till when this customer is on the sale.'
-              : 'A refund to store credit, or a goodwill gesture, starts a balance here.')),
+              ? '结账时关联该客户即可直接抵扣消费。'
+              : '退款至门店储值或客情补偿后，余额将显示在此处。')),
           el('button.btn.btn-ghost.btn-sm', {
             type: 'button',
             html: icon('ticket', 14, 2),
             onclick: async () => {
               // Money the shop owes, moved by hand: the same gate as a refund.
-              if (await requirePin('adjust store credit')) openCreditForm(customer);
+              if (await requirePin('调整门店储值')) openCreditForm(customer);
             },
-          }, ' Adjust'))
+          }, ' 调整'))
       );
       if (entries.length) {
         const rows = el('div.movement-list', { style: { marginTop: '10px' } });
@@ -270,7 +270,7 @@ export function customersView() {
             // would otherwise be dated tomorrow, in UTC.
             el('span.movement-time', {}, formatDay(todayISO(new Date(e.at)))),
             el('span.grow', {}, [
-              label[e.type] || 'Adjusted',
+              label[e.type] || '手动调整',
               // Truthy, not non-null: receipt numbers start at 1001, so a 0
               // is a movement with no receipt behind it, however it got there.
               e.receiptNumber ? `#${e.receiptNumber}` : null,
@@ -284,7 +284,7 @@ export function customersView() {
         wrap.append(rows);
         if (entries.length > 6) {
           wrap.append(el('p.small.muted', { style: { marginTop: '8px' } },
-            `Showing the last 6 of ${plural(entries.length, 'movement')}.`));
+            `仅显示最近 6 条（共 ${entries.length} 条记录）。`));
         }
       }
       return wrap;
@@ -295,13 +295,13 @@ export function customersView() {
       let dir = 1;
       const amountInput = el('input.input.pay-tender', {
         type: 'text', inputmode: 'decimal', placeholder: money(0),
-        'aria-label': 'Amount',
+        'aria-label': '金额',
       });
       const noteInput = el('input.input', {
-        type: 'text', maxLength: 80, placeholder: 'e.g. goodwill for a wrong order',
-        'aria-label': 'Reason',
+        type: 'text', maxLength: 80, placeholder: '例如：客情补偿',
+        'aria-label': '原因',
       });
-      const seg = el('div.seg.seg-block', { role: 'group', 'aria-label': 'Direction' });
+      const seg = el('div.seg.seg-block', { role: 'group', 'aria-label': '调整方向' });
       const preview = el('div.pay-change', { 'aria-live': 'polite' });
       const renderPreview = () => {
         clear(preview);
@@ -309,21 +309,21 @@ export function customersView() {
         const balance = store.creditBalance(customer.id);
         if (amount === null) {
           if (amountInput.value.trim()) {
-            preview.append(el('span.pay-short', {}, 'Enter the amount as a plain number'));
+            preview.append(el('span.pay-short', {}, '请以纯数字输入金额'));
           }
           return;
         }
         const next = Math.round((balance + dir * amount) * 100) / 100;
         if (next < 0) {
           preview.append(el('span.pay-short', {},
-            `That is more than the ${money(balance)} on the balance`));
+            `超出了当前可用余额 ${money(balance)}`));
           return;
         }
-        preview.append(el('span', {}, 'Balance becomes '), el('strong', {}, money(next)));
+        preview.append(el('span', {}, '调整后余额为 '), el('strong', {}, money(next)));
       };
       const renderSeg = () => keepFocus(seg, () => {
         clear(seg);
-        for (const [value, text] of [[1, 'Add credit'], [-1, 'Take off']]) {
+        for (const [value, text] of [[1, '增加储值'], [-1, '扣减储值']]) {
           seg.append(el('button.seg-btn', {
             type: 'button',
             className: `seg-btn${dir === value ? ' active' : ''}`,
@@ -341,7 +341,7 @@ export function customersView() {
           const amount = parseAmount(amountInput.value);
           if (!amount) {
             amountInput.focus();
-            toast('Enter an amount above zero', { icon: 'alert' });
+            toast('请输入大于 0 的金额', { icon: 'alert' });
             return;
           }
           const btn = e.target.querySelector('button[type=submit]');
@@ -351,27 +351,27 @@ export function customersView() {
           } catch (err) {
             console.error(err);
             btn.disabled = false;
-            toast(/amount|balance|no longer|too large/.test(err.message || '')
+            toast(/金额|余额|已不存在/.test(err.message || '')
               ? err.message
-              : 'Couldn’t save. Check your connection', { icon: 'wifiOff' });
+              : '保存失败，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           sub.close();
           renderHead();
-          toast(dir > 0 ? `${money(amount)} added to store credit` : `${money(amount)} taken off store credit`,
+          toast(dir > 0 ? `已增加门店储值 ${money(amount)}` : `已扣减门店储值 ${money(amount)}`,
             { icon: 'ticket' });
         },
       },
         el('p.small.muted', { style: { marginBottom: '14px' } },
-          `${customer.name} has ${money(store.creditBalance(customer.id))} on the balance. `
-          + 'The movement is added to the ledger — nothing is ever edited away.'),
-        el('div.field', {}, el('label.label', {}, 'Direction'), seg),
-        el('div.field', {}, el('label.label', {}, 'Amount'), amountInput),
+          `${customer.name} 当前门店储值余额为 ${money(store.creditBalance(customer.id))}。`
+          + '本次变动将记入账本，历史记录不会被覆盖。'),
+        el('div.field', {}, el('label.label', {}, '调整类型'), seg),
+        el('div.field', {}, el('label.label', {}, '金额'), amountInput),
         preview,
-        el('div.field', {}, el('label.label', {}, 'Reason'), noteInput),
-        el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Record movement')
+        el('div.field', {}, el('label.label', {}, '原因'), noteInput),
+        el('button.btn.btn-primary.btn-block', { type: 'submit' }, '确认记录')
       );
-      const sub = openModal({ title: 'Adjust store credit', content: form });
+      const sub = openModal({ title: '调整门店储值', content: form });
       amountInput.focus();
     }
 
@@ -385,28 +385,28 @@ export function customersView() {
       clear(historyWrap);
       if (!history.length) {
         historyWrap.append(el('p.small.muted', {},
-          exhausted ? 'No purchases on record.' : 'Nothing in the months searched so far.'));
+          exhausted ? '暂无消费记录。' : '已查询的月份内暂无消费记录。'));
       } else {
         const rows = el('div.card-list');
         for (const s of history) {
           const refund = isRefund(s);
-          const pay = refund ? { icon: 'refund', label: 'Refund' } : paymentMethodInfo(paymentKindOf(s));
+          const pay = refund ? { icon: 'refund', label: '退款' } : paymentMethodInfo(paymentKindOf(s));
           rows.append(el('button.card-row', {
             type: 'button',
             className: `card-row${s.voidedAt ? ' voided' : ''}`,
             onclick: () => openReceipt(s),
             // The Void badge lives inside the row, which this label replaces.
             'aria-label': [
-              `${refund ? 'Refund' : 'Receipt'} ${s.number}`,
+              `${refund ? '退款单' : '小票'} ${s.number}`,
               receiptMoney(s, s.total),
-              s.voidedAt ? 'voided' : null,
-            ].filter(Boolean).join(', '),
+              s.voidedAt ? '已作废' : null,
+            ].filter(Boolean).join('，'),
           },
             el('span.pay-ic', { html: icon(pay.icon, 18, 1.8), title: pay.label }),
             el('span.card-main', {},
               el('span.card-title', {}, `#${s.number}`,
-                s.voidedAt && el('span.badge.badge-danger', { style: { marginLeft: '8px' } }, 'Void'),
-                refund && el('span.badge.badge-danger', { style: { marginLeft: '8px' } }, 'Refund')),
+                s.voidedAt && el('span.badge.badge-danger', { style: { marginLeft: '8px' } }, '已作废'),
+                refund && el('span.badge.badge-danger', { style: { marginLeft: '8px' } }, '退款')),
               el('span.card-sub', {}, `${formatDay(s.date)} · ${formatTime(s.at)}`)
             ),
             el('span.card-amount', {}, receiptMoney(s, s.total))
@@ -422,7 +422,7 @@ export function customersView() {
         }
         const net = [...nets].map(([cur, total]) => money(total, cur)).join(' + ') || money(0);
         historyWrap.append(el('p.small.muted', { style: { marginTop: '10px' } },
-          `${plural(history.filter((s) => !isRefund(s)).length, 'sale')} in the months searched · ${net} net`));
+          `已查询月份共 ${history.filter((s) => !isRefund(s)).length} 笔消费 · 净额 ${net}`));
       }
       if (!exhausted) {
         // aria-disabled, not disabled: the press rebuilds this row, and a
@@ -431,7 +431,7 @@ export function customersView() {
           type: 'button', style: { marginTop: '10px' },
           'aria-disabled': loading ? 'true' : 'false',
           onclick: () => { if (!loading) loadMore(); },
-        }, loading ? 'Searching…' : 'Look further back'));
+        }, loading ? '查询中…' : '查看更多历史'));
       }
     }
 
@@ -445,7 +445,7 @@ export function customersView() {
         console.error(err);
         loading = false;
         renderHistory();
-        toast('Couldn’t read older months. Check your connection', { icon: 'wifiOff' });
+        toast('无法读取更早月份的数据，请检查网络连接', { icon: 'wifiOff' });
         return;
       }
       history = [...history, ...batch.sales];
@@ -465,14 +465,14 @@ export function customersView() {
 
     function openReceipt(sale) {
       openModal({
-        title: `${isRefund(sale) ? 'Refund' : 'Receipt'} #${sale.number}`,
+        title: `${isRefund(sale) ? '退款单' : '小票'} #${sale.number}`,
         content: el('div', {},
           receiptNode(sale, store),
           el('div.row', { style: { marginTop: '16px' } },
             el('button.btn.btn-ghost.grow', {
               html: icon('printer', 16, 2),
               onclick: () => printReceipt(sale, store),
-            }, ' Print'),
+            }, ' 打印'),
             el('button.btn.btn-ghost.grow', {
               html: icon('share', 16, 2),
               onclick: (e) => handOverReceipt(sale, e.currentTarget),
@@ -490,13 +490,13 @@ export function customersView() {
   const node = el('div.view', {},
     el('header.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Customers'),
-        el('p.view-sub', {}, 'Names on sales · stored only in your account')
+        el('h1.view-title', {}, '客户'),
+        el('p.view-sub', {}, '订单关联客户 · 仅保存在您的账户中')
       ),
       el('button.btn.btn-primary', {
         html: icon('plus', 16, 2.2),
         onclick: () => openCustomerForm(),
-      }, ' New customer')
+      }, ' 新增客户')
     ),
     el('div.reg-toolbar', {}, el('div.search-wrap', { html: icon('search', 17, 2) }, searchInput)),
     list

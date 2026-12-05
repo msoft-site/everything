@@ -28,16 +28,16 @@ export function sampleDataset(store) {
 
   const catIds = { drinks: uid(), food: uid(), beans: uid(), merch: uid() };
   const categories = [
-    { id: catIds.drinks, name: 'Drinks' },
-    { id: catIds.food, name: 'Food' },
-    { id: catIds.beans, name: 'Coffee beans' },
-    { id: catIds.merch, name: 'Merch' },
+    { id: catIds.drinks, name: '饮品' },
+    { id: catIds.food, name: '餐食' },
+    { id: catIds.beans, name: '咖啡豆' },
+    { id: catIds.merch, name: '周边' },
   ];
 
   const taxIds = { sales: uid(), prepared: uid() };
   const taxes = [
-    { id: taxIds.sales, name: 'Sales tax', rate: 7.75 },
-    { id: taxIds.prepared, name: 'Prepared food', rate: 9.5 },
+    { id: taxIds.sales, name: '销售税', rate: 7.75 },
+    { id: taxIds.prepared, name: '现制食品税', rate: 9.5 },
   ];
 
   // Cost sits beside price, as it does on the form: a café's drinks carry a
@@ -55,48 +55,48 @@ export function sampleDataset(store) {
     choices: choices.map(([cName, delta]) => ({ id: uid(), name: cName, delta })),
   });
   const sizeMilk = () => [
-    group('Size', [['Small', -0.4], ['Regular', 0], ['Large', 0.7]]),
-    group('Milk', [['Whole', 0], ['Oat', 0.6], ['Almond', 0.6], ['Skim', 0]]),
-    group('Extras', [['Extra shot', 0.75], ['Vanilla syrup', 0.5], ['Decaf', 0]], { required: false, multi: true }),
+    group('杯型', [['小杯', -0.4], ['中杯', 0], ['大杯', 0.7]]),
+    group('奶底', [['全脂奶', 0], ['燕麦奶', 0.6], ['杏仁奶', 0.6], ['脱脂奶', 0]]),
+    group('加料', [['加一份浓缩', 0.75], ['香草糖浆', 0.5], ['低因咖啡', 0]], { required: false, multi: true }),
   ];
   const products = [
-    P('Espresso', 3.2, 0.45, catIds.drinks, 1, { taxId: taxIds.prepared }),
-    P('Americano', 3.8, 0.5, catIds.drinks, 1, { taxId: taxIds.prepared, options: sizeMilk() }),
-    P('Latte', 4.6, 0.9, catIds.drinks, 1, { taxId: taxIds.prepared, options: sizeMilk() }),
-    P('Cappuccino', 4.4, 0.85, catIds.drinks, 1, { taxId: taxIds.prepared, options: sizeMilk() }),
-    P('Flat white', 4.7, 0.9, catIds.drinks, 1, { taxId: taxIds.prepared, options: sizeMilk() }),
-    P('Cold brew', 4.9, 1, catIds.drinks, 2, { taxId: taxIds.prepared, options: sizeMilk() }),
-    P('Chai tea', 3.4, null, catIds.drinks, 2, { taxId: taxIds.prepared }),
-    P('Hot chocolate', 4.2, 0.8, catIds.drinks, 2, { taxId: taxIds.prepared }),
-    P('Croissant', 3.6, 1.2, catIds.food, 4, { taxId: taxIds.prepared }),
-    P('Blueberry muffin', 3.9, 1.3, catIds.food, 4, { taxId: taxIds.prepared }),
-    P('Banana bread', 4.1, 1.35, catIds.food, 4, { taxId: taxIds.prepared }),
-    P('Bagel & cream cheese', 5.2, 1.8, catIds.food, 4, { taxId: taxIds.prepared }),
-    P('Granola bowl', 6.8, 2.4, catIds.food, 5, { taxId: taxIds.prepared }),
-    P('Turkey sandwich', 8.9, 3.6, catIds.food, 5, { taxId: taxIds.prepared }),
-    P('Caprese panini', 9.4, 3.8, catIds.food, 5, { taxId: taxIds.prepared }),
-    P('Chocolate chip cookie', 2.8, 0.85, catIds.food, 4, { taxId: taxIds.prepared }),
-    P('House blend 250g', 14, 8.2, catIds.beans, 7, { stock: 24, sku: 'BEAN-HB' }),
-    P('Single origin 250g', 17.5, 10.5, catIds.beans, 7, { stock: 14, sku: 'BEAN-SO' }),
-    P('Decaf 250g', 13, 7.9, catIds.beans, 7, { stock: 9, sku: 'BEAN-DC' }),
-    P('Ceramic mug', 16, 7.5, catIds.merch, 6, { stock: 12, sku: 'MRCH-MUG' }),
-    P('Travel tumbler', 24, 13, catIds.merch, 6, { stock: 6, sku: 'MRCH-TMB' }),
-    P('Canvas tote', 18, 9.5, catIds.merch, 6, { stock: 3, sku: 'MRCH-TOTE' }),
+    P('意式浓缩', 3.2, 0.45, catIds.drinks, 1, { taxId: taxIds.prepared }),
+    P('美式咖啡', 3.8, 0.5, catIds.drinks, 1, { taxId: taxIds.prepared, options: sizeMilk() }),
+    P('拿铁', 4.6, 0.9, catIds.drinks, 1, { taxId: taxIds.prepared, options: sizeMilk() }),
+    P('卡布奇诺', 4.4, 0.85, catIds.drinks, 1, { taxId: taxIds.prepared, options: sizeMilk() }),
+    P('澳白', 4.7, 0.9, catIds.drinks, 1, { taxId: taxIds.prepared, options: sizeMilk() }),
+    P('冷萃咖啡', 4.9, 1, catIds.drinks, 2, { taxId: taxIds.prepared, options: sizeMilk() }),
+    P('印度香料茶', 3.4, null, catIds.drinks, 2, { taxId: taxIds.prepared }),
+    P('热巧克力', 4.2, 0.8, catIds.drinks, 2, { taxId: taxIds.prepared }),
+    P('牛角包', 3.6, 1.2, catIds.food, 4, { taxId: taxIds.prepared }),
+    P('蓝莓麦芬', 3.9, 1.3, catIds.food, 4, { taxId: taxIds.prepared }),
+    P('香蕉面包', 4.1, 1.35, catIds.food, 4, { taxId: taxIds.prepared }),
+    P('贝果配奶油芝士', 5.2, 1.8, catIds.food, 4, { taxId: taxIds.prepared }),
+    P('谷物酸奶碗', 6.8, 2.4, catIds.food, 5, { taxId: taxIds.prepared }),
+    P('火鸡三明治', 8.9, 3.6, catIds.food, 5, { taxId: taxIds.prepared }),
+    P('卡普雷塞帕尼尼', 9.4, 3.8, catIds.food, 5, { taxId: taxIds.prepared }),
+    P('巧克力豆曲奇', 2.8, 0.85, catIds.food, 4, { taxId: taxIds.prepared }),
+    P('招牌拼配咖啡豆 250g', 14, 8.2, catIds.beans, 7, { stock: 24, sku: 'BEAN-HB' }),
+    P('单一产地咖啡豆 250g', 17.5, 10.5, catIds.beans, 7, { stock: 14, sku: 'BEAN-SO' }),
+    P('低因咖啡豆 250g', 13, 7.9, catIds.beans, 7, { stock: 9, sku: 'BEAN-DC' }),
+    P('陶瓷马克杯', 16, 7.5, catIds.merch, 6, { stock: 12, sku: 'MRCH-MUG' }),
+    P('随行保温杯', 24, 13, catIds.merch, 6, { stock: 6, sku: 'MRCH-TMB' }),
+    P('帆布托特包', 18, 9.5, catIds.merch, 6, { stock: 3, sku: 'MRCH-TOTE' }),
   ];
 
   const discounts = [
-    { id: uid(), name: 'Staff', type: 'percent', value: 20 },
-    { id: uid(), name: 'Happy hour', type: 'percent', value: 10 },
-    { id: uid(), name: 'Loyalty card', type: 'fixed', value: 2 },
+    { id: uid(), name: '员工折扣', type: 'percent', value: 20 },
+    { id: uid(), name: '欢乐时光', type: 'percent', value: 10 },
+    { id: uid(), name: '会员卡', type: 'fixed', value: 2 },
   ];
 
   /* The regulars, so the customer directory has faces from the first tap. */
   const customers = [
-    { name: 'Maya Lindqvist', phone: '555-0142', email: 'maya@example.com', note: 'Oat flat white, extra hot' },
-    { name: 'Tom Okafor', phone: '555-0177', email: '', note: 'Beans subscription, every other week' },
-    { name: 'Priya Raman', phone: '', email: 'priya@example.com', note: '' },
-    { name: 'Sam Whitfield', phone: '555-0103', email: '', note: 'Tab on Fridays' },
-    { name: 'Elena Duarte', phone: '', email: '', note: 'Book club, big orders on Thursdays' },
+    { name: '林语嫣', phone: '138-0013-0142', email: 'lin@163.com', note: '燕麦澳白，加烫' },
+    { name: '周明轩', phone: '139-0013-0177', email: '', note: '咖啡豆订阅，每两周一次' },
+    { name: '陈思琪', phone: '', email: 'chen@qq.com', note: '' },
+    { name: '吴志远', phone: '136-0013-0103', email: '', note: '周五记账结清' },
+    { name: '张若琳', phone: '', email: '', note: '读书会，每周四量大点单' },
   ].map((c) => ({ id: uid(), createdAt: Date.now(), ...c }));
 
   /* One regular carries a balance, so store credit is visible from the first
@@ -110,7 +110,7 @@ export function sampleDataset(store) {
     currency: store.settings.currency,
     receiptId: null,
     receiptNumber: null,
-    note: 'Goodwill — wrong order',
+    note: '客情补偿 — 做错饮品',
   }];
 
   const taxById = new Map(taxes.map((t) => [t.id, t]));
@@ -270,10 +270,10 @@ export function sampleDataset(store) {
     // The odd errand paid out of the till, as any counter has.
     const movements = [];
     if (rand() < 0.3) {
-      movements.push({ id: uid(), at: at(11, 20), amount: -round2(6 + rand() * 20), reason: pick(['Milk run', 'Courier', 'Window cleaner', 'Pastry delivery']) });
+      movements.push({ id: uid(), at: at(11, 20), amount: -round2(6 + rand() * 20), reason: pick(['采购牛奶', '同城闪送', '玻璃清洁', '糕点配送']) });
     }
     if (rand() < 0.12) {
-      movements.push({ id: uid(), at: at(15, 5), amount: round2(20 + Math.floor(rand() * 4) * 10), reason: 'Float top-up' });
+      movements.push({ id: uid(), at: at(15, 5), amount: round2(20 + Math.floor(rand() * 4) * 10), reason: '补充备用金' });
     }
     const paidIn = round2(movements.filter((m) => m.amount > 0).reduce((a, m) => a + m.amount, 0));
     const paidOut = round2(-movements.filter((m) => m.amount < 0).reduce((a, m) => a + m.amount, 0));
@@ -318,9 +318,9 @@ export function sampleDataset(store) {
     drawers,
     settings: {
       ...store.settings,
-      storeName: 'Corner Roast Café',
-      address: '12 Market Lane',
-      receiptFooter: 'Thanks, see you tomorrow',
+      storeName: '街角烘焙咖啡馆',
+      address: '市集路 12 号',
+      receiptFooter: '感谢光临，欢迎明天再来',
       defaultTaxId: taxIds.sales,
       pricesIncludeTax: false,
       nextReceipt: number,
@@ -348,7 +348,7 @@ export async function wipeSampleData(store) {
       ...store.settings,
       storeName: '',
       address: '',
-      receiptFooter: 'Thank you for your purchase',
+      receiptFooter: '感谢惠顾',
       defaultTaxId: null,
       nextReceipt: 1001,
       sampleData: false,

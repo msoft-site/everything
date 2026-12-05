@@ -73,7 +73,7 @@ function isoTime(at) {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
-const statusOf = (sale) => (sale.voidedAt ? 'Voided' : 'Completed');
+const statusOf = (sale) => (sale.voidedAt ? '已作废' : '已完成');
 
 /** Oldest first: a ledger reads forwards, unlike the receipts list. */
 function chronological(sales) {
@@ -89,9 +89,9 @@ export function taxColumns(sales) {
   const cols = new Map();
   for (const sale of sales) {
     for (const t of sale.taxes || []) {
-      const name = t.name || 'Tax';
+      const name = t.name || '税费';
       const key = `${name}|${t.rate}`;
-      if (!cols.has(key)) cols.set(key, { key, name, rate: t.rate, label: `Tax: ${name} ${t.rate}%` });
+      if (!cols.has(key)) cols.set(key, { key, name, rate: t.rate, label: `税费: ${name} ${t.rate}%` });
     }
   }
   return [...cols.values()].sort((a, b) => a.name.localeCompare(b.name) || a.rate - b.rate);
@@ -102,18 +102,18 @@ export function receiptsCsv(sales) {
   const list = chronological(sales);
   const taxCols = taxColumns(list);
   const rows = [[
-    'Receipt', 'Date', 'Time', 'Type', 'Refund of', 'Status', 'Items', 'Currency',
-    'Subtotal', 'Discounts', 'Tax',
+    '小票号', '日期', '时间', '类型', '原单号', '状态', '商品件数', '币种',
+    '小计', '折扣', '税额',
     ...taxCols.map((c) => c.label),
-    'Total', 'Payment',
+    '合计', '支付方式',
     // Per-method amounts, so a split sale still reconciles against the till.
-    ...PAYMENT_METHODS.map((m) => `Paid ${m.label.toLowerCase()}`),
+    ...PAYMENT_METHODS.map((m) => `实付${m.label}`),
     // Tips ride on payments and are excluded from every money column above.
-    'Tip', 'Change', 'Customer', 'Note',
+    '小费', '找零', '客户', '备注',
   ]];
 
   for (const s of list) {
-    const byKey = new Map((s.taxes || []).map((t) => [`${t.name || 'Tax'}|${t.rate}`, t]));
+    const byKey = new Map((s.taxes || []).map((t) => [`${t.name || '税费'}|${t.rate}`, t]));
     const tenders = receiptPayments(s);
     const paid = new Map(PAYMENT_METHODS.map((m) => [m.value, 0]));
     for (const t of tenders) {
@@ -123,7 +123,7 @@ export function receiptsCsv(sales) {
       s.number,
       s.date,
       isoTime(s.at),
-      isRefund(s) ? 'Refund' : 'Sale',
+      isRefund(s) ? '退款' : '销售',
       isRefund(s) && s.refundOfNumber !== undefined ? s.refundOfNumber : '',
       statusOf(s),
       s.itemCount,
@@ -151,24 +151,24 @@ export function receiptsCsv(sales) {
  */
 export function lineItemsCsv(sales, catalog = null) {
   const rows = [[
-    'Receipt', 'Date', 'Time', 'Type', 'Status', 'Product', 'Options', 'Note', 'SKU', 'Category',
+    '小票号', '日期', '时间', '类型', '状态', '商品', '规格选项', '备注', 'SKU', '分类',
     // Unit names the measure of a decimal quantity ('kg'); empty = whole units.
-    'Quantity', 'Unit', 'Unit price', 'Line discount', 'Tax rate %', 'Tax', 'Line total',
+    '数量', '单位', '单价', '单品折扣', '税率 %', '税额', '行合计',
     // Cost is optional per line: empty means the sale recorded none, which is
     // not the same as zero and must not sum as if it were.
-    'Unit cost', 'Line cost', 'Gross profit', 'Currency',
+    '单位成本', '行成本', '毛利', '币种',
   ]];
 
   for (const s of chronological(sales)) {
     const time = isoTime(s.at);
     const status = statusOf(s);
-    const type = isRefund(s) ? 'Refund' : 'Sale';
+    const type = isRefund(s) ? '退款' : '销售';
     for (const l of s.lines || []) {
       const product = l.productId && catalog ? catalog.product(l.productId) : null;
       let category;
-      if (!l.productId) category = 'Custom item';
+      if (!l.productId) category = '自定义商品';
       else if (!product) category = '—';                       // product since deleted
-      else category = catalog.category(product.categoryId)?.name || 'Uncategorized';
+      else category = catalog.category(product.categoryId)?.name || '未分类';
 
       rows.push([
         s.number,
@@ -206,16 +206,16 @@ export function lineItemsCsv(sales, catalog = null) {
  */
 export function taxSummaryCsv(summary, { from, to, currency = '', storeName = '' } = {}) {
   const rows = [
-    ['Tax summary', storeName || ''],
-    ['From', from || ''],
-    ['To', to || ''],
-    ['Currency', currency],
+    ['税务汇总', storeName || ''],
+    ['开始日期', from || ''],
+    ['结束日期', to || ''],
+    ['币种', currency],
     [],
-    ['Rate name', 'Rate %', 'Taxable base', 'Tax collected', 'Gross'],
+    ['税率名称', '税率 %', '应税销售额', '已收税额', '含税总额'],
   ];
   for (const row of summary.rows) {
     rows.push([
-      row.kind === 'free' ? 'Tax-free' : row.name,
+      row.kind === 'free' ? '免税' : row.name,
       // A tax-free row has no rate at all; a zero-rated one has a rate of 0.
       row.kind === 'free' ? '' : row.rate,
       amount(row.base),
@@ -223,7 +223,7 @@ export function taxSummaryCsv(summary, { from, to, currency = '', storeName = ''
       amount(row.gross),
     ]);
   }
-  rows.push([], ['Total', '', amount(summary.base), amount(summary.tax), amount(summary.gross)]);
+  rows.push([], ['合计', '', amount(summary.base), amount(summary.tax), amount(summary.gross)]);
   return toCsv(rows);
 }
 

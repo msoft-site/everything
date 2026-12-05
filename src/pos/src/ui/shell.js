@@ -38,12 +38,12 @@ export function mountShell(appRoot) {
     if (!store.settings.sampleData) return;
     sampleBanner.append(el('div.sample-banner', {},
       el('span.sample-banner-ic', { html: icon('sparkle', 14, 2.2) }),
-      el('span.grow', {}, 'Sample data: explore freely, nothing here is yours'),
+      el('span.grow', {}, '示例数据模式：可自由体验，不会影响您的真实数据'),
       el('button', {
         onclick: async () => {
           const ok = await confirmDialog({
             title: '重新开始？',
-            message: 'All sample products and sales are removed and you set up your own store from scratch.',
+            message: '将清除所有示例商品与销售记录，您可以从头配置自己的门店。',
             confirmLabel: '清除示例数据',
           });
           if (!ok) return;
@@ -51,7 +51,7 @@ export function mountShell(appRoot) {
             await wipeSampleData(store);
           } catch (err) {
             console.error(err);
-            toast('Couldn’t wipe. Check your connection', { icon: 'wifiOff' });
+            toast('清除失败，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           openOnboarding();
@@ -68,12 +68,12 @@ export function mountShell(appRoot) {
   }
 
   /* Sidebar (desktop) */
-  const username = store.user?.username || 'Local user';
+  const username = store.user?.username || '本地用户';
   const sidebarNav = el('div', { style: { display: 'contents' } });
-  const sidebar = el('nav.sidebar', { 'aria-label': 'Main navigation' },
+  const sidebar = el('nav.sidebar', { 'aria-label': '主导航' },
     el('div.brand', {},
       el('img', { src: './icons/icon-192.png', width: 30, height: 30, alt: '' }),
-      el('span.brand-name', {}, store.settings.storeName || 'Point of Sale')
+      el('span.brand-name', {}, store.settings.storeName || '收银系统')
     ),
     sidebarNav,
     el('div.sidebar-spacer'),
@@ -96,7 +96,7 @@ export function mountShell(appRoot) {
    * and leave the tab on the old name until the next navigation.
    */
   function renderStoreName() {
-    const label = store.settings.storeName || 'Point of Sale';
+    const label = store.settings.storeName || '收银系统';
     const name = sidebar.querySelector('.brand-name');
     if (name) name.textContent = label;
     document.title = `${routeFor(location.hash).label} · ${label}`;
@@ -104,7 +104,7 @@ export function mountShell(appRoot) {
   store.addEventListener('change', renderStoreName);
 
   /* Tab bar (mobile) */
-  const tabbar = el('nav.tabbar', { 'aria-label': 'Main navigation' });
+  const tabbar = el('nav.tabbar', { 'aria-label': '主导航' });
 
   function renderNav() {
     const active = routeFor(location.hash);

@@ -8,15 +8,15 @@
 import { round2 } from './util.js';
 
 export const PAYMENT_METHODS = [
-  { value: 'cash', label: 'Cash', icon: 'banknote' },
-  { value: 'card', label: 'Card', icon: 'creditCard' },
-  { value: 'other', label: 'Other', icon: 'wallet' },
+  { value: 'cash', label: '现金', icon: 'banknote' },
+  { value: 'card', label: '刷卡', icon: 'creditCard' },
+  { value: 'other', label: '其他', icon: 'wallet' },
   // Store credit is a tender like any other here - it settles a balance, it
   // reconciles in reports and exports, and a receipt can be found by it. What
   // makes it different is that it needs a customer with a balance to draw on,
   // so the register offers it conditionally (see CREDIT_METHOD's users) rather
   // than as one of the three buttons a cashier always sees.
-  { value: 'credit', label: 'Store credit', icon: 'ticket' },
+  { value: 'credit', label: '门店储值', icon: 'ticket' },
 ];
 
 /** The tenders every sale can always be settled with, in the register's order. */
@@ -29,7 +29,7 @@ export const CREDIT_METHOD = PAYMENT_METHODS.find((m) => m.value === 'credit');
  * Not a method a cashier picks - the presentation for a sale settled by more
  * than one tender, so a list row or a report can label it in one glyph.
  */
-export const SPLIT_METHOD = { value: 'split', label: 'Split', icon: 'split' };
+export const SPLIT_METHOD = { value: 'split', label: '组合支付', icon: 'split' };
 
 export function paymentMethodInfo(method) {
   if (method === SPLIT_METHOD.value) return SPLIT_METHOD;

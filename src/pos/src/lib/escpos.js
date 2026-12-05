@@ -14,8 +14,8 @@
 
 /** Bytes for the two paper widths a shop actually buys. */
 export const PAPER_WIDTHS = [
-  { columns: 32, label: '58 mm · 32 characters' },
-  { columns: 48, label: '80 mm · 48 characters' },
+  { columns: 32, label: '58 mm · 32 字符' },
+  { columns: 48, label: '80 mm · 48 字符' },
 ];
 
 const ESC = 0x1b;
@@ -282,7 +282,7 @@ export function escposReceipt(doc, { columns = 48, kick = false } = {}) {
   b.bold(true).big(true).wrapped(doc.storeName, { scale: 2 }).big(false).bold(false);
   if (doc.address) b.wrapped(doc.address);
   for (const reg of doc.registrations || []) b.wrapped(reg);
-  if (doc.voided) b.feed(1).bold(true).line('*** VOID ***').bold(false);
+  if (doc.voided) b.feed(1).bold(true).line('*** 已作废 ***').bold(false);
   if (doc.kind) b.feed(1).bold(true).line(`*** ${doc.kind} ***`).bold(false);
   b.feed(1);
   for (const meta of doc.meta || []) b.wrapped(meta);

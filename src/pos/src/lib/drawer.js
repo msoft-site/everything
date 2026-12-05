@@ -110,6 +110,6 @@ export function daySummary({ date, day = null, sales = [] }) {
 /** 'Over $2.00' / 'Short $1.35' / 'Balanced' - how a close came out. */
 export function overShortLabel(diff, money) {
   const d = round2(Number(diff) || 0);
-  if (!d) return 'Balanced';
-  return d > 0 ? `Over ${money(d)}` : `Short ${money(-d)}`;
+  if (!d) return '账实相符';
+  return d > 0 ? `长款 ${money(d)}` : `短款 ${money(-d)}`;
 }

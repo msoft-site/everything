@@ -28,9 +28,9 @@ export function receiptNode(receipt, store) {
 
   return el('div.rcpt', {
     className: `rcpt${doc.refund ? ' rcpt-refund' : ''}`,
-    'aria-label': `${doc.refund ? 'Refund' : 'Receipt'} ${doc.number}`,
+    'aria-label': `${doc.refund ? '退款单' : '小票'} ${doc.number}`,
   },
-    doc.voided && el('div.rcpt-void-stamp', { role: 'img', 'aria-label': 'Voided' }, 'VOID'),
+    doc.voided && el('div.rcpt-void-stamp', { role: 'img', 'aria-label': '已作废' }, '已作废'),
     el('div.rcpt-head', {},
       doc.logo && el('img.rcpt-logo', { src: doc.logo, alt: '' }),
       el('div.rcpt-store', {}, doc.storeName),
@@ -122,7 +122,7 @@ export async function printReceipt(receipt, store, { kick = false } = {}) {
       console.error(err);
       // Say what happened, then fall back rather than leave the customer
       // waiting for a slip that isn't coming.
-      toast(`${printerSaid(err)} — using the print dialog instead`,
+      toast(`${printerSaid(err)} — 已改用浏览器打印对话框`,
         { icon: 'alert', duration: 6000 });
     }
   }

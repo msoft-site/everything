@@ -23,13 +23,13 @@ import { todayISO, formatDay, formatTime } from '../lib/dates.js';
 
 /** How a ledger entry names itself in the product's history list. */
 const MOVEMENT_LABELS = {
-  sale: 'Sale', refund: 'Refund', void: 'Void',
-  received: 'Received delivery', recount: 'Recount', damage: 'Damage / waste',
-  stocktake: 'Stocktake', other: 'Adjustment',
+  sale: '销售', refund: '退款', void: '作废',
+  received: '采购入库', recount: '盘点调整', damage: '损耗 / 报废',
+  stocktake: '库存盘点', other: '手动调整',
 };
 
 function movementLabel(m) {
-  const base = MOVEMENT_LABELS[m.reason] || 'Adjustment';
+  const base = MOVEMENT_LABELS[m.reason] || '手动调整';
   const name = m.receiptNumber ? `${base} #${m.receiptNumber}` : base;
   return m.note ? `${name} · ${m.note}` : name;
 }
@@ -51,10 +51,10 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
   // names nothing for a screen reader; every field carries its own name, as
   // the rest of the app's inputs do.
   const nameInput = el('input.input', {
-    type: 'text', value: existing?.name || '', maxLength: 60, required: true, 'aria-label': 'Name',
+    type: 'text', value: existing?.name || '', maxLength: 60, required: true, 'aria-label': '商品名称',
   });
   const priceInput = el('input.input', {
-    type: 'text', inputmode: 'decimal', 'aria-label': 'Price',
+    type: 'text', inputmode: 'decimal', 'aria-label': '售价',
     // Two decimals, like every other place this app shows money: a $3.80
     // product opened its own price field reading "3.8", the one screen where
     // a price didn't look like one - and a lost trailing digit is exactly
@@ -65,10 +65,10 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
      The margin is spelled out live under the two fields, because "is 4.20 on
      1.10 a good price?" is the question this field exists to answer. */
   const costInput = el('input.input', {
-    type: 'text', inputmode: 'decimal', 'aria-label': 'Cost',
+    type: 'text', inputmode: 'decimal', 'aria-label': '成本',
     value: existing?.cost !== null && existing?.cost !== undefined
       ? (Number(existing.cost) || 0).toFixed(2) : '',
-    placeholder: 'Optional',
+    placeholder: '选填',
   });
   const marginNote = el('p.small.field-note.margin-note', { 'aria-live': 'polite' });
   const renderMargin = () => {
@@ -79,27 +79,27 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
     clear(marginNote);
     marginNote.classList.remove('field-note-warn');
     if (!costText) {
-      marginNote.append(el('span', {}, 'Cost is optional. Fill it in and Reports can show profit and margin.'));
+      marginNote.append(el('span', {}, '成本为选填项。填写后可在「报表」中查看毛利与毛利率。'));
       return;
     }
     if (cost === null || price === null) {
       marginNote.classList.add('field-note-warn');
-      marginNote.append(el('span', {}, 'Enter the cost as a plain number, or clear the field.'));
+      marginNote.append(el('span', {}, '请以纯数字输入成本，或清空此项。'));
       return;
     }
     const pct = marginPercent(price, cost);
-    const per = soldBy === 'measure' ? ` per ${unit}` : '';
+    const per = soldBy === 'measure' ? ` / ${unit}` : '';
     if (pct === null) {
-      marginNote.append(el('span', {}, `Cost ${cash(cost)}${per}. Set a price above zero to see the margin.`));
+      marginNote.append(el('span', {}, `成本 ${cash(cost)}${per}。设置大于 0 的售价即可查看毛利率。`));
       return;
     }
     const profit = Math.round((price - cost) * 100) / 100;
     marginNote.classList.toggle('field-note-warn', profit <= 0);
     marginNote.append(el('span', {}, profit < 0
-      ? `${cash(price)} − ${cash(cost)} = −${cash(Math.abs(profit))}${per}. This sells below cost.`
+      ? `${cash(price)} − ${cash(cost)} = −${cash(Math.abs(profit))}${per}（低于成本销售）。`
       : profit === 0
-        ? `${cash(price)} − ${cash(cost)} = ${cash(0)}${per}. This sells at cost.`
-        : `${cash(price)} − ${cash(cost)} = ${cash(profit)}${per} · ${pct}% margin`));
+        ? `${cash(price)} − ${cash(cost)} = ${cash(0)}${per}（按成本平价销售）。`
+        : `${cash(price)} − ${cash(cost)} = ${cash(profit)}${per} · 毛利率 ${pct}%`));
   };
   priceInput.addEventListener('input', renderMargin);
   costInput.addEventListener('input', renderMargin);
@@ -108,8 +108,8 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
   // below applies it too - a code the store would shorten must not look
   // scannable in full here.
   const skuInput = el('input.input', {
-    type: 'text', value: existing?.sku || prefill?.sku || '', maxLength: 128, placeholder: 'Optional',
-    'aria-label': 'SKU or barcode',
+    type: 'text', value: existing?.sku || prefill?.sku || '', maxLength: 128, placeholder: '选填',
+    'aria-label': 'SKU 或条码',
   });
 
   /* SKU: warn about clashes as they happen, and offer the camera where it works. */
@@ -120,22 +120,22 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
     skuNote.classList.toggle('field-note-warn', clashes.length > 0);
     if (clashes.length) {
       skuNote.append(el('span', {},
-        `Also used by ${clashes.length === 1 ? `“${clashes[0].name}”` : `${clashes.length} other products`}. Scanning it won’t know which you mean.`));
+        `与 ${clashes.length === 1 ? `「${clashes[0].name}」` : `另外 ${clashes.length} 件商品`} 条码重复，扫码时将无法自动区分。`));
     }
   };
   skuInput.addEventListener('input', renderSkuNote);
 
   const skuField = el('div.field', {},
-    el('label.label', {}, 'SKU / barcode'),
+    el('label.label', {}, 'SKU / 条码'),
     cameraScanSupported()
       ? el('div.row', {},
         el('div.grow', {}, skuInput),
         el('button.icon-btn.input-side-btn', {
           type: 'button', html: icon('scan', 18, 1.8),
-          title: 'Scan a barcode into this field',
-          'aria-label': 'Scan a barcode into this field',
+          title: '扫描条码填入此栏',
+          'aria-label': '扫描条码填入此栏',
           onclick: () => openCameraScanner({
-            title: 'Scan SKU',
+            title: '扫描 SKU 条码',
             // Programmatic assignment bypasses maxLength; cap like the store does.
             onCode: (code) => { skuInput.value = code.slice(0, 128); renderSkuNote(); skuInput.focus(); },
           }),
@@ -147,19 +147,19 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
 
   let categoryId = existing?.categoryId || null;
   const catSelect = el('select.select', {
-    'aria-label': 'Category',
+    'aria-label': '商品分类',
     onchange: (e) => {
       if (e.target.value === '__new') {
         renderCatOptions(); // snap back while the dialog is open
-        const input = el('input.input', { type: 'text', placeholder: 'e.g. Drinks', 'aria-label': 'Category name' });
+        const input = el('input.input', { type: 'text', placeholder: '例如：饮品', 'aria-label': '分类名称' });
         const mini = openModal({
-          title: 'New category',
+          title: '新建分类',
           content: el('form', {
             onsubmit: async (ev) => {
               ev.preventDefault();
               if (!input.value.trim()) {
                 input.focus();
-                toast('Enter a category name', { icon: 'alert' });
+                toast('请输入分类名称', { icon: 'alert' });
                 return;
               }
               const btn = ev.target.querySelector('button[type=submit]');
@@ -170,7 +170,7 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
               } catch (err) {
                 console.error(err);
                 btn.disabled = false;
-                toast('Couldn’t add the category. Check your connection', { icon: 'wifiOff' });
+                toast('无法添加分类，请检查网络连接', { icon: 'wifiOff' });
                 return;   // leave the dialog up with the name still typed in
               }
               if (cat) categoryId = cat.id;
@@ -179,7 +179,7 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
             },
           },
             el('div.field', {}, input),
-            el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Add category')
+            el('button.btn.btn-primary.btn-block', { type: 'submit' }, '添加分类')
           ),
         });
         input.focus();
@@ -191,9 +191,9 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
   const renderCatOptions = () => {
     clear(catSelect);
     catSelect.append(
-      el('option', { value: '', selected: !categoryId }, 'Uncategorized'),
+      el('option', { value: '', selected: !categoryId }, '未分类'),
       ...store.categories.map((c) => el('option', { value: c.id, selected: c.id === categoryId }, c.name)),
-      el('option', { value: '__new' }, '+ New category…')
+      el('option', { value: '__new' }, '+ 新建分类…')
     );
   };
   renderCatOptions();
@@ -201,13 +201,13 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
   let taxId = existing?.taxId ?? null;
   const defaultTax = store.tax(store.settings.defaultTaxId);
   const taxSelect = el('select.select', {
-    'aria-label': 'Tax',
+    'aria-label': '税率',
     onchange: (e) => { taxId = e.target.value === 'default' ? null : e.target.value; },
   },
     el('option', { value: 'default', selected: taxId === null },
-      defaultTax ? `Default · ${defaultTax.name} ${defaultTax.rate}%` : 'Default · no tax'),
+      defaultTax ? `默认 · ${defaultTax.name} ${defaultTax.rate}%` : '默认 · 免税'),
     ...store.taxes.map((t) => el('option', { value: t.id, selected: taxId === t.id }, `${t.name} · ${t.rate}%`)),
-    el('option', { value: 'none', selected: taxId === 'none' }, 'Tax-free')
+    el('option', { value: 'none', selected: taxId === 'none' }, '免税')
   );
 
   /* Photo: picked now, written to fs only after the product itself saves -
@@ -250,7 +250,7 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
         try {
           blob = await photoBlob(file);
         } catch (err) {
-          toast(err.message || 'Couldn’t read that image', { icon: 'alert', duration: 5000 });
+          toast(err.message || '无法读取该图片', { icon: 'alert', duration: 5000 });
           return;
         }
         if (pendingPhotoUrl) URL.revokeObjectURL(pendingPhotoUrl);
@@ -262,11 +262,11 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
       input.click();
     };
     photoField.append(
-      el('label.label', {}, 'Photo'),
+      el('label.label', {}, '商品图片'),
       el('div.row', {},
         preview,
         el('button.btn.btn-ghost.btn-sm', { type: 'button', onclick: pick },
-          hasStored || hasNew ? 'Replace' : 'Add photo'),
+          hasStored || hasNew ? '更换图片' : '添加图片'),
         (hasStored || hasNew) && el('button.btn.btn-ghost.btn-sm.btn-danger-ghost', {
           type: 'button',
           onclick: () => {
@@ -275,22 +275,22 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
             pendingPhoto = existing?.photo ? null : undefined;
             renderPhotoField();
           },
-        }, 'Remove')),
+        }, '移除')),
       el('p.small.field-note', {},
-        'Shown on the register tile and in the catalog; the tile color stands in wherever the photo is missing. Photos aren’t part of JSON backups.')
+        '显示在收银台按钮与商品目录中；未上传图片时将显示色块。图片不包含在 JSON 备份中。')
     );
   }
   renderPhotoField();
 
   let slot = existing?.slot || PRODUCT_SLOTS[(store.products.length) % PRODUCT_SLOTS.length];
-  const slotRow = el('div.slot-row', { role: 'radiogroup', 'aria-label': 'Tile color' });
+  const slotRow = el('div.slot-row', { role: 'radiogroup', 'aria-label': '色块颜色' });
   const renderSlots = () => keepFocus(slotRow, () => {
     clear(slotRow);
     for (const s of PRODUCT_SLOTS) {
       slotRow.append(el('button.slot-swatch', {
         type: 'button',
         className: `slot-swatch slot-${s}${slot === s ? ' active' : ''}`,
-        role: 'radio', 'aria-checked': slot === s ? 'true' : 'false', 'aria-label': `Color ${s}`,
+        role: 'radio', 'aria-checked': slot === s ? 'true' : 'false', 'aria-label': `颜色 ${s}`,
         onclick: () => { slot = s; renderSlots(); },
       }, slot === s ? el('span', { html: icon('check', 14, 3) }) : null));
     }
@@ -304,10 +304,10 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
   const UNITS = ['kg', 'g', 'lb', 'oz', 'L', 'm'];
   let soldBy = existing?.soldBy === 'measure' ? 'measure' : 'each';
   let unit = existing?.unit || UNITS[0];
-  const soldBySeg = el('div.seg', { role: 'group', 'aria-label': 'Sold by' });
+  const soldBySeg = el('div.seg', { role: 'group', 'aria-label': '计价方式' });
   const renderSoldBy = () => keepFocus(soldBySeg, () => {
     clear(soldBySeg);
-    for (const [v, label] of [['each', 'Each'], ['measure', 'Weight / measure']]) {
+    for (const [v, label] of [['each', '按件'], ['measure', '称重 / 计量']]) {
       soldBySeg.append(el('button.seg-btn', {
         type: 'button',
         className: `seg-btn${soldBy === v ? ' active' : ''}`,
@@ -320,18 +320,18 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
 
   const customUnit = !existing || UNITS.includes(unit) ? false : soldBy === 'measure';
   const unitText = el('input.input', {
-    type: 'text', maxLength: 12, placeholder: 'e.g. yd',
-    value: customUnit ? unit : '', 'aria-label': 'Custom unit',
+    type: 'text', maxLength: 12, placeholder: '例如：斤',
+    value: customUnit ? unit : '', 'aria-label': '自定义单位',
     style: { display: customUnit ? '' : 'none' },
   });
-  unitText.addEventListener('input', () => { unit = unitText.value.trim() || 'unit'; });
+  unitText.addEventListener('input', () => { unit = unitText.value.trim() || '单位'; });
   const unitSelect = el('select.select', {
-    'aria-label': 'Unit of measure',
+    'aria-label': '计量单位',
     onchange: (e) => {
       const v = e.target.value;
       if (v === '__custom') {
         unitText.style.display = '';
-        unit = unitText.value.trim() || 'unit';
+        unit = unitText.value.trim() || '单位';
         unitText.focus();
       } else {
         unitText.style.display = 'none';
@@ -340,17 +340,17 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
     },
   },
     UNITS.map((u) => el('option', { value: u, selected: !customUnit && unit === u }, u)),
-    el('option', { value: '__custom', selected: customUnit }, 'Other…')
+    el('option', { value: '__custom', selected: customUnit }, '其他…')
   );
   const unitField = el('div.field', {},
-    el('label.label', {}, 'Unit'),
+    el('label.label', {}, '单位'),
     el('div.row', {}, el('div.select-wrap', {}, unitSelect), el('div.grow', {}, unitText)));
 
   const soldByField = el('div.field', {},
-    el('label.label', {}, 'Sold by'),
+    el('label.label', {}, '计价方式'),
     el('div.row', {}, soldBySeg),
     el('p.small.field-note', {},
-      'By measure, the register asks for the amount: 0.735 kg at the price per kg.'));
+      '按计量销售时，收银台将提示输入数量（如按每公斤单价输入 0.735 kg）。'));
 
   /* Option groups live in a dedicated editor - a menu's worth of sizes and
      add-ons needs room, and most products never open it. */
@@ -365,10 +365,10 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
     optionsBtn.append(
       el('span.options-btn-ic', { html: icon('sliders', 17, 1.9) }),
       el('span.options-btn-text', {},
-        el('span.options-btn-title', {}, options.length ? groupSummary(options) : 'Add options'),
+        el('span.options-btn-title', {}, options.length ? groupSummary(options) : '添加规格选项'),
         el('span.options-btn-sub', {}, options.length
-          ? `${plural(options.length, 'group')} · ${plural(choices, 'choice')}`
-          : 'Sizes, milks, and extras that change the price')),
+          ? `${options.length} 个选项组 · ${choices} 个选项`
+          : '杯型、奶底、加料等可加价的规格选项')),
       el('span.options-btn-go', { html: icon('chevR', 16, 2) })
     );
   };
@@ -382,18 +382,18 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
   const stockInput = el('input.input', {
     type: 'text', inputmode: 'numeric',
     value: existing?.stock ?? '', placeholder: '0',
-    'aria-label': 'Stock on hand',
+    'aria-label': '当前库存',
   });
   // Whether the human actually retyped the count. The prefill is a snapshot
   // from when the form opened; the register keeps selling while it's open,
   // and only a deliberate entry may overwrite the live level.
   let stockEdited = false;
   stockInput.addEventListener('input', () => { stockEdited = true; });
-  const stockLabel = el('label.label', {}, 'On hand');
+  const stockLabel = el('label.label', {}, '当前库存');
   const lowInput = el('input.input', {
     type: 'text', inputmode: 'numeric',
     value: existing?.lowStock ?? '', placeholder: String(DEFAULT_LOW_STOCK),
-    'aria-label': 'Low-stock alert threshold',
+    'aria-label': '低库存预警阈值',
   });
 
   /* An existing tracked product adjusts its count through the ledger, and
@@ -409,7 +409,7 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
       return;
     }
     if (!moves.length) {
-      movementsWrap.append(el('p.small.muted', {}, 'No recorded movements yet. Sales, refunds, and adjustments land here.'));
+      movementsWrap.append(el('p.small.muted', {}, '暂无库存流水记录。销售、退款与手动调整都会记录在此。'));
       return;
     }
     for (const m of moves) {
@@ -433,7 +433,7 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
             renderMovements();
           },
         }),
-      }, ' Adjust stock…'),
+      }, ' 调整库存…'),
       movementsWrap)
     : null;
   if (stockExtras) renderMovements();
@@ -441,7 +441,7 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
   const stockField = el('div', {},
     el('div.form-grid', {},
       el('div.field', {}, stockLabel, stockInput),
-      el('div.field', {}, el('label.label', {}, 'Low-stock alert at'), lowInput)
+      el('div.field', {}, el('label.label', {}, '低库存预警阈值'), lowInput)
     ),
     stockExtras);
   const syncStock = () => { stockField.style.display = trackToggle.checked ? '' : 'none'; };
@@ -449,19 +449,19 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
   syncStock();
 
   /* Everything that changes when the product is sold by measure. */
-  const priceLabel = el('label.label', {}, 'Price');
-  const costLabel = el('label.label', {}, 'Cost');
-  const optionsField = el('div.field', {}, el('label.label', {}, 'Options'), optionsBtn);
+  const priceLabel = el('label.label', {}, '售价');
+  const costLabel = el('label.label', {}, '成本');
+  const optionsField = el('div.field', {}, el('label.label', {}, '规格选项'), optionsBtn);
   const syncSoldBy = () => {
     const measured = soldBy === 'measure';
     unitField.style.display = measured ? '' : 'none';
     optionsField.style.display = measured ? 'none' : '';
-    priceLabel.textContent = measured ? `Price per ${unit}` : 'Price';
+    priceLabel.textContent = measured ? `每 ${unit} 售价` : '售价';
     priceInput.setAttribute('aria-label', priceLabel.textContent);
-    costLabel.textContent = measured ? `Cost per ${unit}` : 'Cost';
+    costLabel.textContent = measured ? `每 ${unit} 成本` : '成本';
     costInput.setAttribute('aria-label', costLabel.textContent);
     renderMargin();
-    stockLabel.textContent = measured ? `On hand (${unit})` : 'On hand';
+    stockLabel.textContent = measured ? `当前库存 (${unit})` : '当前库存';
     stockInput.inputMode = measured ? 'decimal' : 'numeric';
     lowInput.inputMode = measured ? 'decimal' : 'numeric';
   };
@@ -480,10 +480,10 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
       // button that simply doesn't work.
       if (!nameInput.value.trim()) {
         nameInput.focus();
-        toast('Give the product a name', { icon: 'alert' });
+        toast('请填写商品名称', { icon: 'alert' });
         return;
       }
-      if (price === null) { priceInput.focus(); toast('Enter a valid price', { icon: 'alert' }); return; }
+      if (price === null) { priceInput.focus(); toast('请输入有效的售价', { icon: 'alert' }); return; }
       // An empty cost field is a real answer - most shops keep no costs. A
       // figure that can't be read is not: stored as nothing, it would report
       // the product's whole price as margin and say nothing about it.
@@ -491,7 +491,7 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
       const cost = costText ? parseAmount(costText) : null;
       if (costText && cost === null) {
         costInput.focus();
-        toast('Enter the cost as a plain number, or clear the field', { icon: 'alert' });
+        toast('请以纯数字输入成本，或清空此项', { icon: 'alert' });
         return;
       }
 
@@ -500,9 +500,9 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
       const clashes = skuClashes(skuInput.value, existing?.id);
       if (clashes.length) {
         const ok = await confirmDialog({
-          title: 'SKU already in use',
-          message: `${clashes.length === 1 ? `“${clashes[0].name}” uses` : `${clashes.length} other products use`} the SKU ${skuInput.value.trim()}. Scanning it will show a filtered list instead of ringing the item up.`,
-          confirmLabel: 'Save anyway',
+          title: 'SKU 条码已被使用',
+          message: `${clashes.length === 1 ? `「${clashes[0].name}」` : `已有 ${clashes.length} 件商品`} 正在使用条码 ${skuInput.value.trim()}。扫码时将显示筛选列表而非直接加入购物车。`,
+          confirmLabel: '仍要保存',
           danger: false,
         });
         if (!ok) { skuInput.focus(); return; }
@@ -516,7 +516,7 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
       // cleared field) is re-asked, never quietly written as zero.
       if (trackToggle.checked && stockText !== '' && !Number.isFinite(typedStock)) {
         stockInput.focus();
-        toast('Enter a number for the stock on hand', { icon: 'alert' });
+        toast('请为当前库存输入有效数字', { icon: 'alert' });
         return;
       }
       // The threshold gets the same treatment as the count beside it. A
@@ -527,7 +527,7 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
       const typedLow = lowText === '' ? NaN : Number(lowText);
       if (trackToggle.checked && lowText !== '' && !(Number.isFinite(typedLow) && typedLow >= 0)) {
         lowInput.focus();
-        toast('Enter a number for the low-stock alert', { icon: 'alert' });
+        toast('请为低库存预警输入有效数字', { icon: 'alert' });
         return;
       }
       const input = {
@@ -559,7 +559,7 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
       } catch (err) {
         console.error(err);
         btn.disabled = false;
-        toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+        toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
         return;
       }
       // The picture rides after the product: a photo that fails to upload
@@ -569,7 +569,7 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
           saved = await store.setProductPhoto(saved.id, pendingPhoto);
         } catch (err) {
           console.error(err);
-          toast('Saved, but the photo couldn’t be uploaded. Try it again from the product.', { icon: 'alert', duration: 6000 });
+          toast('商品已保存，但图片上传失败，请从商品编辑页重试。', { icon: 'alert', duration: 6000 });
         }
       } else if (saved && pendingPhoto === null && existing?.photo) {
         try {
@@ -579,11 +579,11 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
         }
       }
       modal.close();
-      toast(existing ? 'Product updated' : 'Product added');
+      toast(existing ? '商品已更新' : '商品已添加');
       if (saved) onSaved?.(saved);
     },
   },
-    el('div.field', {}, el('label.label', {}, 'Name'), nameInput),
+    el('div.field', {}, el('label.label', {}, '商品名称'), nameInput),
     el('div.form-grid', {},
       el('div.field', {}, priceLabel, priceInput),
       el('div.field', {}, costLabel, costInput)
@@ -595,15 +595,15 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
       unitField
     ),
     el('div.form-grid', {},
-      el('div.field', {}, el('label.label', {}, 'Category'), el('div.select-wrap', {}, catSelect)),
-      el('div.field', {}, el('label.label', {}, 'Tax'), el('div.select-wrap', {}, taxSelect))
+      el('div.field', {}, el('label.label', {}, '分类'), el('div.select-wrap', {}, catSelect)),
+      el('div.field', {}, el('label.label', {}, '税率'), el('div.select-wrap', {}, taxSelect))
     ),
-    el('div.field', {}, el('label.label', {}, 'Tile color'), slotRow),
+    el('div.field', {}, el('label.label', {}, '色块颜色'), slotRow),
     photoField,
     optionsField,
     el('div.field.check-field', {},
       trackToggle,
-      el('label', { htmlFor: 'track-stock' }, 'Track stock for this product')
+      el('label', { htmlFor: 'track-stock' }, '开启库存追踪')
     ),
     stockField,
     el('div.row.form-actions', {},
@@ -611,8 +611,8 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
         type: 'button',
         onclick: async () => {
           const ok = await confirmDialog({
-            title: 'Delete product?',
-            message: `“${existing.name}” is removed from the catalog. Past receipts keep it.`,
+            title: '删除商品？',
+            message: `「${existing.name}」将从商品目录中移除，历史小票记录不受影响。`,
           });
           if (!ok) return;
           let undo;
@@ -620,27 +620,27 @@ export function openProductForm(existing = null, { prefill = null, onSaved = nul
             ({ undo } = await store.deleteProduct(existing.id));
           } catch (err) {
             console.error(err);
-            toast('Couldn’t delete. Check your connection', { icon: 'wifiOff' });
+            toast('删除失败，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           modal.close();
-          toast('Product deleted', {
+          toast('商品已删除', {
             icon: 'trash',
             action: {
-              label: 'Undo',
+              label: '撤销',
               onClick: () => undo().catch((err) => {
                 console.error(err);
-                toast('Couldn’t bring it back. Check your connection', { icon: 'wifiOff' });
+                toast('恢复失败，请检查网络连接', { icon: 'wifiOff' });
               }),
             },
           });
         },
-      }, 'Delete'),
-      el('button.btn.btn-primary.grow', { type: 'submit' }, existing ? 'Save changes' : 'Add product')
+      }, '删除'),
+      el('button.btn.btn-primary.grow', { type: 'submit' }, existing ? '保存修改' : '添加商品')
     )
   );
   const modal = openModal({
-    title: existing ? 'Edit product' : 'New product',
+    title: existing ? '编辑商品' : '新增商品',
     content: form,
     // The preview URL pins the picked blob in memory; the form closing (save
     // or cancel) is the last moment anything can still show it.
@@ -687,15 +687,15 @@ export function openOptionsEditor(initial, onDone) {
     if (!groups.length) {
       body.append(el('div.empty', { style: { padding: '18px 10px 10px' } },
         el('div.empty-icon', { html: icon('sliders', 24) }),
-        el('h3', {}, 'No options yet'),
-        el('p', {}, 'A group asks one question at checkout (“Size”, “Milk”, “Extras”), and each choice can change the price.')
+        el('h3', {}, '暂无规格选项'),
+        el('p', {}, '每个选项组在结账时对应一个选择项（如“杯型”、“奶底”、“加料”），每个选项均可设置加价或减价。')
       ));
     }
 
     for (const [gi, group] of groups.entries()) {
       const nameInput = el('input.input', {
-        type: 'text', value: group.name, maxLength: 30, placeholder: 'e.g. Size',
-        'aria-label': `Group ${gi + 1} name`,
+        type: 'text', value: group.name, maxLength: 30, placeholder: '例如：杯型',
+        'aria-label': `选项组 ${gi + 1} 名称`,
       });
       nameInput.addEventListener('input', () => { group.name = nameInput.value; });
 
@@ -708,13 +708,13 @@ export function openOptionsEditor(initial, onDone) {
 
       const choiceRows = group.choices.map((choice, ci) => {
         const cName = el('input.input', {
-          type: 'text', value: choice.name, maxLength: 30, placeholder: 'Choice',
-          'aria-label': `Choice ${ci + 1} name`,
+          type: 'text', value: choice.name, maxLength: 30, placeholder: '选项名称',
+          'aria-label': `选项 ${ci + 1} 名称`,
         });
         cName.addEventListener('input', () => { choice.name = cName.value; });
         const cDelta = el('input.input', {
           type: 'text', inputmode: 'decimal', value: showDelta(choice.delta),
-          placeholder: '+0.00', 'aria-label': `Choice ${ci + 1} price difference`,
+          placeholder: '+0.00', 'aria-label': `选项 ${ci + 1} 差价`,
         });
         // Signed on purpose: "-0.40" is a smaller size that costs less. The
         // magnitude still goes through parseAmount, so a delta obeys the same
@@ -731,7 +731,7 @@ export function openOptionsEditor(initial, onDone) {
           el('div.opt-delta', {}, cDelta),
           el('button.icon-btn', {
             type: 'button', html: icon('x', 16, 2),
-            'aria-label': `Remove choice ${ci + 1}`,
+            'aria-label': `移除选项 ${ci + 1}`,
             disabled: group.choices.length <= 1,
             onclick: () => { group.choices.splice(ci, 1); render(); },
           })
@@ -743,19 +743,19 @@ export function openOptionsEditor(initial, onDone) {
           el('div.grow', {}, nameInput),
           el('button.icon-btn', {
             type: 'button', html: icon('trash', 17, 2),
-            'aria-label': `Remove ${group.name || `group ${gi + 1}`}`,
+            'aria-label': `移除 ${group.name || `选项组 ${gi + 1}`}`,
             onclick: () => { groups.splice(gi, 1); render(); },
           })
         ),
         el('div.chip-row', {},
-          toggle('Required', group.required, () => { group.required = !group.required; }),
-          toggle('Choose several', group.multi, () => { group.multi = !group.multi; })
+          toggle('必选', group.required, () => { group.required = !group.required; }),
+          toggle('可多选', group.multi, () => { group.multi = !group.multi; })
         ),
         ...choiceRows,
         el('button.btn.btn-ghost.btn-sm', {
           type: 'button', html: icon('plus', 14, 2.2),
           onclick: () => { group.choices.push({ id: uid(), name: '', delta: 0 }); render(); },
-        }, ' Add choice')
+        }, ' 添加选项')
       ));
     }
 
@@ -763,35 +763,35 @@ export function openOptionsEditor(initial, onDone) {
       el('button.btn.btn-ghost.btn-block', {
         type: 'button', html: icon('plus', 16, 2.2), style: { marginTop: '4px' },
         onclick: () => { groups.push(newGroup()); render(); },
-      }, ' Add option group'),
+      }, ' 添加选项组'),
       el('button.btn.btn-primary.btn-block', {
         type: 'button', style: { marginTop: '10px' },
         onclick: () => { onDone(usable()); modal.close(); },
-      }, 'Done')
+      }, '完成')
     );
   }
 
-  const modal = openModal({ title: 'Options', content: body, wide: true });
+  const modal = openModal({ title: '规格选项', content: body, wide: true });
   render();
   return modal;
 }
 
 export function openCategoryManager() {
   const body = el('div');
-  const modal = openModal({ title: 'Categories', content: body });
+  const modal = openModal({ title: '商品分类管理', content: body });
 
   // Rejected writes are rolled back in the store, so the change never happened
   // anywhere - re-render from what the store actually holds, and say so.
   const failed = (err) => {
     console.error(err);
     render();
-    toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+    toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
   };
 
   function render() {
     clear(body);
     const rows = store.categories.map((c) => {
-      const input = el('input.input.cat-input', { type: 'text', value: c.name, 'aria-label': `Rename ${c.name}` });
+      const input = el('input.input.cat-input', { type: 'text', value: c.name, 'aria-label': `重命名 ${c.name}` });
       input.addEventListener('change', () => {
         // The store refuses a nameless category, quietly - so clearing the
         // box left it empty on screen while the category kept the name it
@@ -800,7 +800,7 @@ export function openCategoryManager() {
         // say why it wouldn't take.
         if (!input.value.trim()) {
           input.value = c.name;
-          toast('A category needs a name', { icon: 'alert' });
+          toast('分类名称不能为空', { icon: 'alert' });
           input.focus();
           return;
         }
@@ -809,11 +809,11 @@ export function openCategoryManager() {
       return el('div.row.cat-row', {},
         el('div.grow', {}, input),
         el('button.icon-btn', {
-          html: icon('trash', 17, 2), 'aria-label': `Delete ${c.name}`,
+          html: icon('trash', 17, 2), 'aria-label': `删除 ${c.name}`,
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Delete category?',
-              message: `Products in “${c.name}” become uncategorized.`,
+              title: '删除分类？',
+              message: `「${c.name}」下的商品将变为未分类状态。`,
             });
             if (!ok) return;
             try {
@@ -827,15 +827,15 @@ export function openCategoryManager() {
         })
       );
     });
-    const newInput = el('input.input', { type: 'text', placeholder: 'New category', 'aria-label': 'New category name' });
+    const newInput = el('input.input', { type: 'text', placeholder: '新分类名称', 'aria-label': '新分类名称' });
     body.append(
-      ...(rows.length ? rows : [el('p.muted.small', { style: { marginBottom: '12px' } }, 'No categories yet. They become filter chips on the register.')]),
+      ...(rows.length ? rows : [el('p.muted.small', { style: { marginBottom: '12px' } }, '暂无分类。添加后将在收银台显示为筛选标签。')]),
       el('form.row', {
         onsubmit: async (e) => {
           e.preventDefault();
           if (!newInput.value.trim()) {
             newInput.focus();
-            toast('Enter a category name', { icon: 'alert' });
+            toast('请输入分类名称', { icon: 'alert' });
             return;
           }
           const btn = e.target.querySelector('button[type=submit]');
@@ -851,7 +851,7 @@ export function openCategoryManager() {
         },
       },
         el('div.grow', {}, newInput),
-        el('button.btn.btn-primary', { type: 'submit' }, 'Add')
+        el('button.btn.btn-primary', { type: 'submit' }, '添加')
       )
     );
   }

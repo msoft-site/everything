@@ -62,7 +62,7 @@ export function loyaltyScheme(settings, catalog = null) {
       productId: scope === 'product' ? raw.productId : null,
       categoryId: scope === 'category' ? raw.categoryId : null,
       target,
-      rewardName: rewardName || 'a free one',
+      rewardName: rewardName || '免费赠饮一份',
     };
   }
 
@@ -73,7 +73,7 @@ export function loyaltyScheme(settings, catalog = null) {
     percent,
     // Below this the reward is pennies and offering it is noise.
     threshold: Math.max(0, round2(Number(raw.threshold) || 0)),
-    rewardName: rewardName || 'money off',
+    rewardName: rewardName || '消费抵扣',
   };
 }
 
@@ -172,15 +172,11 @@ export function loyaltyProgress(sales, scheme, catalog) {
 export function progressText(progress, money = (n) => String(n)) {
   if (!progress) return '';
   if (progress.type === 'stamps') {
-    // The shop names its own reward, and most of them name it with the
-    // article already in it ("a free coffee"). Prefixing another one made
-    // "A a free coffee is ready", so the name simply opens the sentence.
-    if (progress.ready) return `${sentence(progress.rewardName)} is ready`;
-    return `${progress.onCard} of ${progress.target} toward ${progress.rewardName}`;
+    if (progress.ready) return `可兑换「${progress.rewardName}」`;
+    return `已集 ${progress.onCard}/${progress.target} 个，即将兑换「${progress.rewardName}」`;
   }
-  // The money *is* the reward here, so naming it again would only repeat.
-  if (progress.ready) return `${money(progress.earned)} ready to spend`;
-  return `${money(progress.earned)} earned · ${money(progress.target)} unlocks ${progress.rewardName}`;
+  if (progress.ready) return `可用 ${money(progress.earned)} 抵扣`;
+  return `已累计 ${money(progress.earned)} · 满 ${money(progress.target)} 解锁「${progress.rewardName}」`;
 }
 
 /** A phrase that has to open a sentence: first code point upper-cased. */

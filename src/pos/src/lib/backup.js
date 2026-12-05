@@ -16,8 +16,8 @@ export const BACKUP_VERSION = 1;
 /** Sanity cap before JSON.parse - a real backup is orders of magnitude smaller. */
 const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
 
-const NOT_OURS = 'That file isn’t a Point of Sale backup.';
-const DAMAGED = 'That backup file is damaged.';
+const NOT_OURS = '该文件不是有效的收银系统备份。';
+const DAMAGED = '该备份文件已损坏。';
 
 /** A rejection with a message meant for the user, not the console. */
 export class BackupError extends Error {
@@ -41,11 +41,11 @@ export function summarizeBackup(data) {
   const version = data.version === undefined || data.version === null ? 1 : Number(data.version);
   if (!Number.isInteger(version) || version < 1) throw new BackupError(DAMAGED);
   if (version > BACKUP_VERSION) {
-    throw new BackupError('This backup is from a newer version of Point of Sale. Update the app, then restore it.');
+    throw new BackupError('此备份来自更新版本的收银系统，请先更新应用后再恢复。');
   }
 
   if (!data.settings || typeof data.settings !== 'object' || Array.isArray(data.settings)) {
-    throw new BackupError('That backup is missing its store settings.');
+    throw new BackupError('该备份缺少门店设置数据。');
   }
   for (const key of ['products', 'categories', 'taxes', 'discounts', 'customers', 'credit']) {
     if (data[key] !== undefined && data[key] !== null && !Array.isArray(data[key])) throw new BackupError(DAMAGED);
@@ -121,15 +121,15 @@ export function summarizeBackup(data) {
 
 /** Read + parse + validate a picked File. Resolves { data, summary }. */
 export async function readBackupFile(file) {
-  if (!file) throw new BackupError('No file chosen.');
-  if (!file.size) throw new BackupError('That file is empty.');
-  if (file.size > MAX_BACKUP_BYTES) throw new BackupError('That file is far too large to be a Point of Sale backup.');
+  if (!file) throw new BackupError('未选择任何文件。');
+  if (!file.size) throw new BackupError('该文件为空。');
+  if (file.size > MAX_BACKUP_BYTES) throw new BackupError('该文件过大，不是有效的收银系统备份。');
 
   let data;
   try {
     data = JSON.parse(await file.text());
   } catch {
-    throw new BackupError('That file isn’t valid JSON.');
+    throw new BackupError('该文件不是有效的 JSON 格式。');
   }
   return { data, summary: summarizeBackup(data) };
 }

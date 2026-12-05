@@ -31,17 +31,17 @@ export function openStockAdjust(product, { onDone = null } = {}) {
   let reason = 'received';
   let saving = false;
 
-  const chips = el('div.chip-row', { role: 'radiogroup', 'aria-label': 'Reason' });
+  const chips = el('div.chip-row', { role: 'radiogroup', 'aria-label': '调整原因' });
   const amountField = el('div.field');
   const preview = el('div.pay-change', { 'aria-live': 'polite' });
   const noteInput = el('input.input', {
-    type: 'text', maxLength: 80, placeholder: 'Optional note',
-    'aria-label': 'Note',
+    type: 'text', maxLength: 80, placeholder: '备注（选填）',
+    'aria-label': '备注',
   });
 
   const amountInput = el('input.input.pay-tender', {
     type: 'text', inputmode: 'decimal', placeholder: measured ? '0.000' : '0',
-    'aria-label': 'Amount',
+    'aria-label': '数量',
   });
   amountInput.addEventListener('input', renderPreview);
 
@@ -75,10 +75,10 @@ export function openStockAdjust(product, { onDone = null } = {}) {
    * button that simply didn't respond.
    */
   const ASK = {
-    received: 'Enter how many arrived, as a plain number',
-    recount: 'Enter the counted amount as a plain number',
-    damage: 'Enter how many were lost, as a plain number',
-    other: 'Enter the change as a plain number, with − to remove',
+    received: '请输入本次入库数量（正数）',
+    recount: '请输入实际盘点数量（正数）',
+    damage: '请输入损耗/报废数量（正数）',
+    other: '请输入变动数量，减少请加负号（如 -2）',
   };
 
   function renderPreview() {
@@ -92,16 +92,16 @@ export function openStockAdjust(product, { onDone = null } = {}) {
       if (parsed === null) {
         preview.append(el('span.pay-short', {}, ASK[reason] || ASK.other));
       } else if (reason === 'recount') {
-        preview.append(el('span', {}, 'Counted matches the current level, so there is nothing to record.'));
+        preview.append(el('span', {}, '实盘数量与当前库存一致，无需记录变动。'));
       } else {
-        preview.append(el('span', {}, 'Nothing to record.'));
+        preview.append(el('span', {}, '无需记录变动。'));
       }
       return;
     }
     const level = Math.round((current + delta) * 1000) / 1000;
     preview.append(
       el('span', {}, `${delta > 0 ? '+' : ''}${delta}${unit ? ` ${unit}` : ''} → `),
-      el('strong', {}, `${level}${unit ? ` ${unit}` : ''} on hand`)
+      el('strong', {}, `调整后库存 ${level}${unit ? ` ${unit}` : ''}`)
     );
   }
 
@@ -136,13 +136,13 @@ export function openStockAdjust(product, { onDone = null } = {}) {
   function paintAmount() {
     clear(amountField);
     const labels = {
-      received: amountLabel('Amount received'),
-      recount: amountLabel('Counted on the shelf'),
-      damage: amountLabel('Amount lost'),
-      other: amountLabel('Change (use − to remove)'),
+      received: amountLabel('入库数量'),
+      recount: amountLabel('实盘数量'),
+      damage: amountLabel('损耗数量'),
+      other: amountLabel('变动数量（减少请加 −）'),
     };
     amountField.append(el('label.label', {}, labels[reason]), amountInput);
-    noteInput.placeholder = reason === 'other' ? 'What happened?' : 'Optional note';
+    noteInput.placeholder = reason === 'other' ? '请简述原因' : '备注（选填）';
   }
 
   const form = el('form', {
@@ -152,7 +152,7 @@ export function openStockAdjust(product, { onDone = null } = {}) {
       if (delta === null) {
         // The preview already names the problem for anything typed; an
         // untouched field has nothing to name, so say what's missing.
-        if (!String(amountInput.value).trim()) toast('Enter an amount', { icon: 'alert' });
+        if (!String(amountInput.value).trim()) toast('请输入数量', { icon: 'alert' });
         renderPreview();
         amountInput.focus();
         return;
@@ -167,30 +167,30 @@ export function openStockAdjust(product, { onDone = null } = {}) {
         console.error(err);
         saving = false;
         btn.disabled = false;
-        toast(/amount|track|no longer/.test(err.message || '')
+        toast(/数量|库存追踪|已不存在/.test(err.message || '')
           ? err.message
-          : 'Couldn’t record it. Check your connection', { icon: 'wifiOff' });
+          : '无法保存记录，请检查网络连接', { icon: 'wifiOff' });
         return;
       }
       saving = false;
       modal.close();
-      toast(`Stock adjusted · ${entry.delta > 0 ? '+' : ''}${entry.delta}${unit ? ` ${unit}` : ''}`, { icon: 'package' });
+      toast(`库存已调整 · ${entry.delta > 0 ? '+' : ''}${entry.delta}${unit ? ` ${unit}` : ''}`, { icon: 'package' });
       onDone?.(entry);
     },
   },
     el('p.small.muted', { style: { marginBottom: '14px' } },
-      `${product.name} · ${product.stock}${unit ? ` ${unit}` : ''} on hand. `
-      + 'The change and its reason go in the movement ledger.'),
+      `${product.name} · 当前库存 ${product.stock}${unit ? ` ${unit}` : ''}。`
+      + '本次变动及原因将记入库存流水账。'),
     chips,
     amountField,
     preview,
-    el('div.field', {}, el('label.label', {}, 'Note'), noteInput),
-    el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Record movement')
+    el('div.field', {}, el('label.label', {}, '备注'), noteInput),
+    el('button.btn.btn-primary.btn-block', { type: 'submit' }, '记录库存变动')
   );
 
   renderChips();
   renderAmount();
-  const modal = openModal({ title: 'Adjust stock', content: form, canClose: () => !saving });
+  const modal = openModal({ title: '调整库存', content: form, canClose: () => !saving });
   amountInput.focus();
   return modal;
 }

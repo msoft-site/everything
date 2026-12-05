@@ -19,20 +19,20 @@ import { todayISO, daysAgoISO, monthKey, monthKeyOf, datesInRange, formatDay, fo
 import { round2, plural } from '../lib/util.js';
 
 const RANGES = [
-  { id: 'today', label: 'Today' },
-  { id: '7d', label: '7 days' },
-  { id: '30d', label: '30 days' },
-  { id: 'month', label: 'This month' },
+  { id: 'today', label: '今天' },
+  { id: '7d', label: '近 7 天' },
+  { id: '30d', label: '近 30 天' },
+  { id: 'month', label: '本月' },
   // The ranges a filing actually uses, beside the ones a counter does.
-  { id: 'quarter', label: 'This quarter' },
-  { id: 'year', label: 'This year' },
+  { id: 'quarter', label: '本季度' },
+  { id: 'year', label: '今年' },
 ];
 
 /** Past this many days the chart buckets by week, so columns stay readable. */
 const WEEKLY_PAST_DAYS = 90;
 
-const CHIP_DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-const CHIP_DAY_YEAR = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+const CHIP_DAY = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' });
+const CHIP_DAY_YEAR = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** 'Jan 1 – Aug 5' (year shown when it isn't this year) - the custom chip's label. */
 function customChipLabel({ from, to }) {
@@ -98,7 +98,7 @@ function summarize(sales) {
 /** 'cost known for 82% of sales' - never a margin quoted as if it were whole. */
 function coverageNote(p) {
   if (p.coverage >= 0.995) return null;
-  return `cost known for ${Math.max(1, Math.round(p.coverage * 100))}% of sales`;
+  return `仅 ${Math.max(1, Math.round(p.coverage * 100))}% 销售额有成本记录`;
 }
 
 export function reportsView() {
@@ -113,7 +113,7 @@ export function reportsView() {
   /** The bounds of whatever chip is active, custom included. */
   const bounds = () => (range === 'custom' && custom ? { ...custom } : rangeBounds(range));
 
-  const chipRow = el('div.chip-row', { role: 'group', 'aria-label': 'Date range' });
+  const chipRow = el('div.chip-row', { role: 'group', 'aria-label': '日期范围' });
   const content = el('div');
 
   /**
@@ -157,7 +157,7 @@ export function reportsView() {
       className: `chip${active ? ' active' : ''}`,
       'aria-pressed': active ? 'true' : 'false',
       onclick: openRangePicker,
-    }, active && custom ? customChipLabel(custom) : 'Custom…'));
+    }, active && custom ? customChipLabel(custom) : '自定义…'));
   }
 
   /**
@@ -167,10 +167,10 @@ export function reportsView() {
    */
   function openRangePicker() {
     const current = bounds();
-    const fromInput = el('input.input', { type: 'date', value: current.from, max: '2999-12-31', 'aria-label': 'From date' });
-    const toInput = el('input.input', { type: 'date', value: current.to, max: '2999-12-31', 'aria-label': 'To date' });
+    const fromInput = el('input.input', { type: 'date', value: current.from, max: '2999-12-31', 'aria-label': '开始日期' });
+    const toInput = el('input.input', { type: 'date', value: current.to, max: '2999-12-31', 'aria-label': '结束日期' });
     const warn = el('div.export-summary', { 'aria-live': 'polite' });
-    const applyBtn = el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Show this range');
+    const applyBtn = el('button.btn.btn-primary.btn-block', { type: 'submit' }, '查看该时段');
 
     const check = () => {
       const from = fromInput.value;
@@ -179,8 +179,8 @@ export function reportsView() {
       clear(warn);
       if (bad) {
         warn.append(el('span.export-warn', {}, !from || !to
-          ? 'Pick a start and an end date.'
-          : 'The start date is after the end date.'));
+          ? '请选择开始日期和结束日期。'
+          : '开始日期不能晚于结束日期。'));
       }
       applyBtn.disabled = bad;
       return bad ? null : { from, to };
@@ -191,23 +191,23 @@ export function reportsView() {
     const today = new Date();
     const quarterStart = new Date(today.getFullYear(), Math.floor(today.getMonth() / 3) * 3, 1);
     const quick = [
-      ['Last month', () => {
+      ['上月', () => {
         const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
         const end = new Date(today.getFullYear(), today.getMonth(), 0);
         return [todayISO(start), todayISO(end)];
       }],
-      ['This quarter', () => [todayISO(quarterStart), todayISO()]],
+      ['本季度', () => [todayISO(quarterStart), todayISO()]],
       // The range a quarterly return is actually filed for: the last one
       // that finished, start to end, not the one still running.
-      ['Previous quarter', () => {
+      ['上季度', () => {
         const start = new Date(quarterStart);
         start.setMonth(start.getMonth() - 3);
         const end = new Date(quarterStart);
         end.setDate(0);
         return [todayISO(start), todayISO(end)];
       }],
-      ['This year', () => [`${today.getFullYear()}-01-01`, todayISO()]],
-      ['Last year', () => [`${today.getFullYear() - 1}-01-01`, `${today.getFullYear() - 1}-12-31`]],
+      ['今年', () => [`${today.getFullYear()}-01-01`, todayISO()]],
+      ['去年', () => [`${today.getFullYear() - 1}-01-01`, `${today.getFullYear() - 1}-12-31`]],
     ];
 
     const form = el('form', {
@@ -226,8 +226,8 @@ export function reportsView() {
       },
     },
       el('div.form-grid', {},
-        el('div.field', {}, el('label.label', {}, 'From'), fromInput),
-        el('div.field', {}, el('label.label', {}, 'To'), toInput)
+        el('div.field', {}, el('label.label', {}, '开始日期'), fromInput),
+        el('div.field', {}, el('label.label', {}, '结束日期'), toInput)
       ),
       el('div.chip-row', {}, quick.map(([label, get]) => el('button.chip', {
         type: 'button',
@@ -241,7 +241,7 @@ export function reportsView() {
       warn,
       applyBtn
     );
-    const modal = openModal({ title: 'Custom date range', content: form });
+    const modal = openModal({ title: '自定义日期范围', content: form });
     check();
   }
 
@@ -250,7 +250,7 @@ export function reportsView() {
     const current = () => mine === generation;
     dropChart();
     clear(content);
-    content.append(el('div.loading', {}, 'Loading…'));
+    content.append(el('div.loading', {}, '加载中…'));
     const period = bounds();
     let sales, prevSales;
     try {
@@ -262,7 +262,7 @@ export function reportsView() {
       console.error(err);
       if (!current()) return;
       clear(content);
-      content.append(el('div.empty', {}, el('p', {}, 'Couldn’t load report data. Check your connection.')));
+      content.append(el('div.empty', {}, el('p', {}, '无法加载报表数据，请检查网络连接。')));
       return;
     }
     if (!current()) return;
@@ -274,55 +274,55 @@ export function reportsView() {
 
     /* ---- KPI row ---- */
     content.append(el('div.stat-grid', {},
-      statTile('Revenue', money(cur.revenue), delta(cur.revenue, prev.revenue)),
-      statTile('Sales', String(cur.count), delta(cur.count, prev.count)),
-      statTile('Average sale', money(cur.avg)),
+      statTile('净营业额', money(cur.revenue), delta(cur.revenue, prev.revenue)),
+      statTile('销售笔数', String(cur.count), delta(cur.count, prev.count)),
+      statTile('客单价', money(cur.avg)),
       // Only shown when there were any: a clean row for shops with no returns.
-      cur.refundCount > 0 && statTile('Refunds', `−${money(cur.refunded)}`, null,
-        `${plural(cur.refundCount, 'refund')} · revenue is net`),
-      statTile('Tax collected', money(cur.tax)),
-      statTile('Discounts given', money(cur.discounts)),
+      cur.refundCount > 0 && statTile('退款额', `−${money(cur.refunded)}`, null,
+        `${cur.refundCount} 笔退款 · 营业额已扣除`),
+      statTile('已收税额', money(cur.tax)),
+      statTile('已享折扣', money(cur.discounts)),
       // Only for shops that record costs. Profit is measured on revenue net
       // of tax - tax was never the shop's money - and only over the lines
       // whose cost is known, which the note says out loud.
-      cur.profit.any && statTile('Gross profit', money(cur.profit.profit),
+      cur.profit.any && statTile('毛利', money(cur.profit.profit),
         delta(cur.profit.profit, prev.profit.profit), coverageNote(cur.profit)),
       cur.profit.any && cur.profit.margin !== null
-        && statTile('Margin', `${cur.profit.margin}%`, null, 'of sales net of tax'),
+        && statTile('毛利率', `${cur.profit.margin}%`, null, '占不含税销售额比例'),
       // Only for shops that record any: tips are not revenue, and the tile
       // says so rather than let the two figures look addable.
-      cur.tips > 0 && statTile('Tips', money(cur.tips), null, 'not counted in revenue'),
+      cur.tips > 0 && statTile('小费', money(cur.tips), null, '不计入营业额'),
       // Only for shops running a card. It is part of Discounts given above;
       // the tile says what share of it the card accounted for.
-      cur.rewards > 0 && statTile('Loyalty rewards', money(cur.rewards),
+      cur.rewards > 0 && statTile('会员奖励抵扣', money(cur.rewards),
         delta(cur.rewards, prev.rewards),
-        `${plural(cur.rewardCount, 'reward')} given · inside discounts`),
+        `已兑换 ${cur.rewardCount} 次 · 含在折扣总额内`),
       // Not a figure about this period at all: it is what the shop owes right
       // now, and it says so. Credit is a liability moving, never revenue -
       // issuing it is a refund and spending it is a tender, and both are
       // already counted above.
-      outstanding > 0 && statTile('Store credit out', money(outstanding), null,
-        `owed to ${plural(holders, 'customer')} now`)
+      outstanding > 0 && statTile('未核销门店储值', money(outstanding), null,
+        `当前共有 ${holders} 位客户持有余额`)
     ));
 
     if (!cur.count && !cur.refundCount) {
       content.append(el('div.empty', {},
         el('div.empty-icon', { html: icon('chart', 28) }),
-        el('h3', {}, 'No sales in this period'),
-        el('p', {}, 'Ring up a sale on the register and it lands here instantly.')
+        el('h3', {}, '该时段暂无销售数据'),
+        el('p', {}, '在收银台完成开单后，数据将实时汇总至此。')
       ));
       return;
     }
 
     /* ---- Revenue chart (single series → one validated hue) ---- */
     const { unit, buckets } = bucketize(cur.live, period);
-    const card = el('section.card.chart-card', { 'aria-label': 'Revenue over time' });
+    const card = el('section.card.chart-card', { 'aria-label': '营业额趋势' });
     const head = el('div.card-head', {},
-      el('h2.card-title', {}, { hour: 'Revenue by hour', day: 'Revenue by day', week: 'Revenue by week' }[unit]),
+      el('h2.card-title', {}, { hour: '分时营业额', day: '每日营业额', week: '每周营业额' }[unit]),
       el('button.icon-btn', {
         html: icon(showTable ? 'chart' : 'table', 18, 1.8),
-        'aria-label': showTable ? 'Show chart' : 'Show as table',
-        title: showTable ? 'Show chart' : 'Show as table',
+        'aria-label': showTable ? '切换为图表' : '切换为表格',
+        title: showTable ? '切换为图表' : '切换为表格',
         onclick: async () => {
           showTable = !showTable;
           // The rebuild replaces this very button; without a hand-back a
@@ -366,43 +366,43 @@ export function reportsView() {
     const inclusive = summary.inclusive;
     const table = el('div.table-scroll', {},
       el('table.data-table', {},
-        el('caption.sr-only', {}, 'Tax collected by rate'),
+        el('caption.sr-only', {}, '按税率分列已收税额'),
         el('thead', {}, el('tr', {},
-          el('th', { scope: 'col' }, 'Rate'),
-          el('th.num', { scope: 'col' }, 'Taxable'),
-          el('th.num', { scope: 'col' }, 'Tax'),
+          el('th', { scope: 'col' }, '税率'),
+          el('th.num', { scope: 'col' }, '应税销售额'),
+          el('th.num', { scope: 'col' }, '税额'),
           // A tax-inclusive shop reads its return off the gross it took, so
           // that column leads for them and is a check for everyone else.
-          el('th.num', { scope: 'col' }, inclusive ? 'Gross taken' : 'Gross'))),
+          el('th.num', { scope: 'col' }, inclusive ? '含税实收' : '含税总额'))),
         el('tbody', {}, summary.rows.map((r) => el('tr', {},
           el('td', {}, taxRowLabel(r)),
           el('td.num', {}, money(r.base)),
           el('td.num', {}, money(r.tax)),
           el('td.num', {}, money(r.gross))))),
         el('tfoot', {}, el('tr', {},
-          el('th', { scope: 'row' }, 'Total'),
+          el('th', { scope: 'row' }, '合计'),
           el('td.num', {}, money(summary.base)),
           el('td.num', {}, money(summary.tax)),
           el('td.num', {}, money(summary.gross))))
       )
     );
 
-    return el('section.card', { 'aria-label': 'Tax summary' },
+    return el('section.card', { 'aria-label': '税务汇总' },
       el('div.card-head', {},
-        el('h2.card-title', {}, 'Tax summary'),
+        el('h2.card-title', {}, '税务汇总'),
         el('div.row', { style: { flex: 'none' } },
           el('button.icon-btn', {
             html: icon('printer', 17, 1.9),
-            'aria-label': 'Print the tax summary',
-            title: 'Print the tax summary',
+            'aria-label': '打印税务汇总',
+            title: '打印税务汇总',
             onclick: () => printTaxDoc(summary, period, store),
           }),
           el('button.icon-btn', {
             html: icon('fileSheet', 17, 1.9),
-            'aria-label': 'Export the tax summary as CSV',
-            title: 'Export the tax summary as CSV',
+            'aria-label': '导出税务汇总 CSV',
+            title: '导出税务汇总 CSV',
             onclick: async () => {
-              if (!(await requirePin('export data'))) return;
+              if (!(await requirePin('导出数据'))) return;
               const text = taxSummaryCsv(summary, {
                 from: period.from,
                 to: period.to,
@@ -410,37 +410,37 @@ export function reportsView() {
                 storeName: store.settings.storeName,
               });
               downloadBlob(csvBlob(text), `tax-summary-${period.from}_${period.to}.csv`);
-              toast('Tax summary CSV downloaded', { icon: 'fileSheet' });
+              toast('税务汇总 CSV 已下载', { icon: 'fileSheet' });
             },
           }))),
       table,
       el('p.small.muted', { style: { marginTop: '10px' } },
         [
           inclusive
-            ? 'Prices include tax, so Gross taken is what customers paid and Tax is the portion within it.'
-            : 'Tax is added at the till, so Gross is Taxable plus Tax.',
-          'Refunds are netted out at the rate their sale was rung up at, and voided sales are excluded.',
-          summary.mixed ? 'Tax-inclusive pricing changed during this period; each sale is counted as it was rung up.' : null,
+            ? '当前采用含税定价，因此「含税实收」为顾客实际支付金额，「税额」为其中包含的税款部分。'
+            : '税费在结账时另行加收，因此「含税总额」等于「应税销售额」加上「税额」。',
+          '退款已按原单开单时的税率净额扣除，已作废订单不计入内。',
+          summary.mixed ? '该时段内修改过含税定价设置，每笔订单均按开单时的设置计算。' : null,
         ].filter(Boolean).join(' '))
     );
   }
 
   function closesCard(closes, money) {
-    return el('section.card', { 'aria-label': 'Day closes' },
+    return el('section.card', { 'aria-label': '日结记录' },
       el('div.card-head', {},
-        el('h2.card-title', {}, 'Day closes'),
-        el('span.card-sub', {}, 'Counted against expected')),
+        el('h2.card-title', {}, '日结记录'),
+        el('span.card-sub', {}, '实盘与应有现金核对')),
       el('div.card-list', { style: { margin: 0, border: 0 } }, closes.map((day) => {
         const diff = day.close.diff || 0;
         return el('button.card-row', {
           type: 'button',
           onclick: () => openZReport(day),
-          'aria-label': `Z-report for ${formatDay(day.date)}, ${overShortLabel(diff, money)}`,
+          'aria-label': `${formatDay(day.date)} 日结报表，${overShortLabel(diff, money)}`,
         },
           el('span.pay-ic', { html: icon('coins', 18, 1.8) }),
           el('span.card-main', {},
             el('span.card-title', {}, formatDay(day.date)),
-            el('span.card-sub', {}, `Expected ${money(day.close.expected)} · counted ${money(day.close.counted)}`)
+            el('span.card-sub', {}, `应有 ${money(day.close.expected)} · 实盘 ${money(day.close.counted)}`)
           ),
           el('span.card-amount', {
             className: `card-amount${diff === 0 ? '' : diff > 0 ? ' over' : ' short'}`,
@@ -471,7 +471,7 @@ export function reportsView() {
       el('span.stat-value', {}, value),
       d && el('span.stat-delta', {
         className: `stat-delta ${d.up ? 'up' : 'down'}`,
-      }, `${d.up ? '↑' : '↓'} ${Math.abs(d.pct)}% vs previous period`),
+      }, `${d.up ? '↑' : '↓'} ${Math.abs(d.pct)}% 较上一周期`),
       note && el('span.stat-note', {}, note)
     );
   }
@@ -486,7 +486,7 @@ export function reportsView() {
       const max = Math.max(18, ...hours);
       const out = [];
       for (let h = min; h <= max; h++) {
-        const label = new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' });
+        const label = new Date(2000, 0, 1, h).toLocaleTimeString('zh-CN', { hour: 'numeric' });
         out.push({ label, long: label, value: round2(byHour.get(h) || 0) });
       }
       return { unit: 'hour', buckets: out };
@@ -549,7 +549,7 @@ export function reportsView() {
       // and a keyboard user tabbed through a column per day hearing nothing.
       const svg = svgEl('svg', {
         width, height, viewBox: `0 0 ${width} ${height}`,
-        role: 'group', 'aria-label': 'Revenue chart, one column per period. The table view lists the same figures.',
+        role: 'group', 'aria-label': '营业额柱状图，每柱代表一个统计周期，表格视图列出了相同数据。',
       });
 
       // Gridlines + ticks (recessive hairlines; baseline slightly stronger).
@@ -635,10 +635,10 @@ export function reportsView() {
   function bucketTable(buckets, money) {
     return el('div.table-scroll', {},
       el('table.data-table', {},
-        el('caption.sr-only', {}, 'Revenue by period'),
+        el('caption.sr-only', {}, '各时段营业额'),
         el('thead', {}, el('tr', {},
-          el('th', { scope: 'col' }, 'Period'),
-          el('th.num', { scope: 'col' }, 'Revenue'))),
+          el('th', { scope: 'col' }, '时段'),
+          el('th.num', { scope: 'col' }, '营业额'))),
         el('tbody', {}, buckets.map((b) => el('tr', {},
           el('td', {}, b.long),
           el('td.num', {}, money(b.value)))))
@@ -678,11 +678,11 @@ export function reportsView() {
     const top = [...rows].sort((a, b) => value(b) - value(a)).slice(0, 6);
     const max = Math.max(...top.map((p) => Math.abs(value(p))), 1);
     // Measured products sell by amount, not count: '12.4 kg sold'.
-    const soldLabel = (p) => `${Math.round(p.qty * 1000) / 1000}${p.unit ? ` ${p.unit}` : ''} sold`;
+    const soldLabel = (p) => `售出 ${Math.round(p.qty * 1000) / 1000}${p.unit ? ` ${p.unit}` : ' 件'}`;
     /** The figure the bar isn't showing, so both are always on the row. */
     const otherLabel = (p) => {
-      if (!byProfit) return p.profit === null ? null : `${money(p.profit)} profit`;
-      return `${money(p.revenue)} revenue`;
+      if (!byProfit) return p.profit === null ? null : `毛利 ${money(p.profit)}`;
+      return `销售额 ${money(p.revenue)}`;
     };
 
     const sortChip = (id, label) => el('button.chip.chip-sm', {
@@ -697,12 +697,12 @@ export function reportsView() {
       },
     }, label);
 
-    return el('section.card', { 'aria-label': 'Top products' },
+    return el('section.card', { 'aria-label': '热销商品排行' },
       el('div.card-head', {},
-        el('h2.card-title', {}, 'Top products'),
+        el('h2.card-title', {}, '热销商品'),
         anyProfit
-          ? el('div.chip-row.rank-sort', { role: 'group', 'aria-label': 'Rank top products by' },
-            sortChip('revenue', 'Revenue'), sortChip('profit', 'Profit'))
+          ? el('div.chip-row.rank-sort', { role: 'group', 'aria-label': '热销商品排序方式' },
+            sortChip('revenue', '销售额'), sortChip('profit', '毛利'))
           : null),
       el('div.rank-list', {}, top.map((p) => el('div.rank-row', {},
         el('div.rank-meta', {},
@@ -727,10 +727,10 @@ export function reportsView() {
    * export has always kept the two apart; this now agrees with it.
    */
   const bucketOf = (line) => {
-    if (!line.productId) return 'Custom items';
+    if (!line.productId) return '自定义商品';
     const product = store.product(line.productId);
-    if (!product) return 'Removed products';
-    return store.category(product.categoryId)?.name || 'Uncategorized';
+    if (!product) return '已删除商品';
+    return store.category(product.categoryId)?.name || '未分类';
   };
 
   function categoriesCard(live, money) {
@@ -742,8 +742,8 @@ export function reportsView() {
       }
     }
     const rows = [...agg.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-    return el('section.card', { 'aria-label': 'Sales by category' },
-      el('div.card-head', {}, el('h2.card-title', {}, 'By category')),
+    return el('section.card', { 'aria-label': '按分类统计销售额' },
+      el('div.card-head', {}, el('h2.card-title', {}, '分类销售')),
       el('div.kv-list', {}, rows.map(([name, v]) => el('div.kv-row', {},
         el('span', {}, name), el('span.kv-value', {}, money(v))
       )))
@@ -766,39 +766,39 @@ export function reportsView() {
       }
     }
     const splits = live.filter((s) => receiptPayments(s).length > 1).length;
-    return el('section.card', { 'aria-label': 'Payment methods' },
-      el('div.card-head', {}, el('h2.card-title', {}, 'Payments')),
+    return el('section.card', { 'aria-label': '收款方式统计' },
+      el('div.card-head', {}, el('h2.card-title', {}, '收款方式')),
       el('div.kv-list', {}, PAYMENT_METHODS.filter((m) => agg.has(m.value)).map((m) => {
         const row = agg.get(m.value);
         return el('div.kv-row', {},
           el('span.kv-ic', { html: icon(m.icon, 16, 1.8) }, ` ${m.label}`),
-          el('span.kv-sub', {}, `${row.count}×`),
+          el('span.kv-sub', {}, `${row.count} 笔`),
           el('span.kv-value', {}, money(row.total))
         );
       }),
       // Tips per method, apart from takings, so a card batch that includes
       // gratuities still checks out against this card.
       [...tips.entries()].map(([method, amount]) => el('div.kv-row', {},
-        el('span', {}, `Tips · ${paymentMethodInfo(method).label.toLowerCase()}`),
+        el('span', {}, `小费 · ${paymentMethodInfo(method).label}`),
         el('span.kv-value', {}, money(amount))
       ))),
       splits > 0 && el('p.small.muted', { style: { marginTop: '10px' } },
-        `Includes ${plural(splits, 'sale')} settled across more than one tender.`)
+        `包含 ${splits} 笔组合支付订单。`)
     );
   }
 
   const node = el('div.view', {},
     el('header.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Reports'),
-        el('p.view-sub', {}, 'Net of refunds · voided sales excluded')
+        el('h1.view-title', {}, '报表'),
+        el('p.view-sub', {}, '已扣除退款 · 不含已作废订单')
       ),
       el('button.btn.btn-ghost', {
         html: icon('fileSheet', 16, 2),
-        title: 'Export this range as CSV',
+        title: '将该时段导出为 CSV',
         // Opens on the range currently on screen; the dialog can widen it.
-        onclick: async () => { if (await requirePin('export data')) openCsvExport(bounds()); },
-      }, ' Export CSV')
+        onclick: async () => { if (await requirePin('导出数据')) openCsvExport(bounds()); },
+      }, ' 导出 CSV')
     ),
     chipRow,
     content

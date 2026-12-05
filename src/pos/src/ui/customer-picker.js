@@ -20,8 +20,8 @@ export function openCustomerPicker({ onPick }) {
   let creating = false;
 
   const searchInput = el('input.input.search-input', {
-    type: 'search', placeholder: 'Name, phone, or email',
-    'aria-label': 'Search or add a customer',
+    type: 'search', placeholder: '姓名、手机号或邮箱',
+    'aria-label': '搜索或新增客户',
     oninput: () => { query = searchInput.value; render(); },
   });
   const results = el('div.card-list', { style: { marginTop: '12px' } });
@@ -42,12 +42,12 @@ export function openCustomerPicker({ onPick }) {
     } catch (err) {
       console.error(err);
       creating = false;
-      toast(err.message === 'A customer needs a name.' ? err.message
-        : 'Couldn’t add the customer. Check your connection', { icon: 'wifiOff' });
+      toast(err.message === '请填写客户姓名。' ? err.message
+        : '无法添加客户，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
     creating = false;
-    toast(`${customer.name} added`, { icon: 'circleCheck' });
+    toast(`已添加客户「${customer.name}」`, { icon: 'circleCheck' });
     pick(customer);
   }
 
@@ -75,8 +75,8 @@ export function openCustomerPicker({ onPick }) {
       const balance = store.creditBalance(c.id);
       results.append(el('button.card-row', {
         type: 'button', onclick: () => pick(c),
-        'aria-label': [`Attach ${c.name}`, balance ? `store credit ${formatMoney(balance, store.settings.currency)}` : null]
-          .filter(Boolean).join(', '),
+        'aria-label': [`关联客户 ${c.name}`, balance ? `门店储值 ${formatMoney(balance, store.settings.currency)}` : null]
+          .filter(Boolean).join('，'),
       },
         el('span.user-avatar.customer-avatar', {}, initialOf(c.name)),
         el('span.card-main', {},
@@ -92,8 +92,8 @@ export function openCustomerPicker({ onPick }) {
     if (!found.length && !q) {
       results.append(el('p.small.muted', { style: { padding: '10px 4px' } },
         store.customers.length
-          ? 'Type to search your customers.'
-          : 'No customers yet. Type a name to add the first one.'));
+          ? '输入关键词搜索客户。'
+          : '暂无客户。输入姓名即可添加第一位客户。'));
     }
 
     // The create action rides under the results whenever there's a name
@@ -105,8 +105,8 @@ export function openCustomerPicker({ onPick }) {
       },
         el('span.pay-ic', { html: icon('plus', 18, 2) }),
         el('span.card-main', {},
-          el('span.card-title', {}, `Add “${q}” as a new customer`),
-          el('span.card-sub', {}, 'Phone and email can be filled in later'))
+          el('span.card-title', {}, `添加「${q}」为新客户`),
+          el('span.card-sub', {}, '手机号和邮箱可稍后补充'))
       ));
     }
 
@@ -115,13 +115,13 @@ export function openCustomerPicker({ onPick }) {
     // typed the eight are a starting page of the directory, not matches.
     if (all.length > found.length) {
       foot.append(el('span', {}, q
-        ? `${found.length} of ${all.length} matches shown. Keep typing to narrow it down.`
-        : `First ${found.length} of ${plural(all.length, 'customer')}. Type to find someone.`));
+        ? `显示前 ${found.length} 条（共 ${all.length} 条匹配），继续输入以缩小范围。`
+        : `显示前 ${found.length} 位（共 ${all.length} 位客户），输入关键词查找。`));
     }
   }
 
   const modal = openModal({
-    title: 'Attach a customer',
+    title: '关联客户',
     content: el('div', {},
       el('div.search-wrap', { html: icon('search', 17, 2) }, searchInput),
       results,

@@ -20,7 +20,7 @@ async function decode(file) {
     await img.decode();
   } catch {
     URL.revokeObjectURL(url);
-    throw new Error('That file couldn’t be read as an image.');
+    throw new Error('无法将该文件读取为图片。');
   }
   return { img, release: () => URL.revokeObjectURL(url) };
 }
@@ -57,7 +57,7 @@ export async function logoDataUrl(file) {
       const jpeg = draw(img, maxDim, '#ffffff').toDataURL('image/jpeg', 0.85);
       if (jpeg.length <= LOGO_MAX_CHARS) return jpeg;
     }
-    throw new Error('That image is too detailed for a receipt logo. Try a simpler or smaller one.');
+    throw new Error('该图片细节过多，不适合作为小票徽标，请换用更简洁或更小的图片。');
   } finally {
     release();
   }
@@ -73,7 +73,7 @@ export async function photoBlob(file) {
   try {
     const canvas = draw(img, 256, '#ffffff');
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
-    if (!blob) throw new Error('That image couldn’t be processed.');
+    if (!blob) throw new Error('无法处理该图片。');
     return blob;
   } finally {
     release();

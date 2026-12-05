@@ -70,7 +70,7 @@ export function taxSummary(sales) {
         key,
         kind,
         rate,
-        name: kind === 'free' ? 'Tax-free' : name || 'Tax',
+        name: kind === 'free' ? '免税' : name || '税费',
         base: 0,
         tax: 0,
         gross: 0,
@@ -105,7 +105,7 @@ export function taxSummary(sales) {
 export function taxRowLabel(row) {
   if (row.kind === 'rate') return `${row.name} ${row.rate}%`;
   if (row.kind === 'zero') return `${row.name} 0%`;
-  return 'Tax-free';
+  return '免税';
 }
 
 /**

@@ -36,26 +36,26 @@ export function syncStatusBar() {
     let action = null;
 
     if (off && pending) {
-      message = `Offline · ${plural(pending, 'sale')} waiting to sync`;
+      message = `离线 · ${pending} 笔订单等待同步`;
     } else if (off) {
       // An offline *boot* runs on the device's copy of the store - say so.
       message = store.offlineBoot
-        ? 'Offline. The register opened from this device’s copy; history and edits need a connection'
-        : 'Offline. Sales are saved on this device and sync when you’re back';
+        ? '当前离线。收银台已使用本机缓存启动，查看历史或编辑需要联网'
+        : '当前离线。订单已保存在本机，联网后将自动同步';
     } else if (syncing) {
       tone = 'accent';
       name = 'cloudUp';
-      message = `Syncing ${plural(pending, 'sale')}…`;
+      message = `正在同步 ${pending} 笔订单…`;
     } else if (store.syncFailed) {
       tone = 'danger';
       name = 'alert';
-      message = `${plural(pending, 'sale')} couldn’t sync`;
-      action = 'Try again';
+      message = `${pending} 笔订单同步失败`;
+      action = '重试';
     } else {
       tone = 'accent';
       name = 'cloudUp';
-      message = `${plural(pending, 'sale')} waiting to sync`;
-      action = 'Sync now';
+      message = `${pending} 笔订单等待同步`;
+      action = '立即同步';
     }
 
     bar.className = `sync-bar shown sync-${tone}`;

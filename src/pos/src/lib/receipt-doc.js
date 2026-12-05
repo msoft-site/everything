@@ -47,14 +47,14 @@ export function receiptDoc(receipt, settings = {}) {
     .map((r) => (r.label ? `${r.label} ${r.number}` : r.number))
     .slice(0, 2);
 
-  const meta = [`${refund ? 'Refund' : 'Receipt'} #${receipt.number}`];
+  const meta = [`${refund ? '退款单' : '小票'} #${receipt.number}`];
   if (refund && receipt.refundOfNumber !== undefined) {
-    meta.push(`for receipt #${receipt.refundOfNumber}${receipt.refundOfDate ? ` · ${formatDayFull(receipt.refundOfDate)}` : ''}`);
+    meta.push(`关联原单 #${receipt.refundOfNumber}${receipt.refundOfDate ? ` · ${formatDayFull(receipt.refundOfDate)}` : ''}`);
   }
   meta.push(`${formatDayFull(receipt.date)} · ${formatTime(receipt.at)}`);
   // The snapshotted name, never a directory lookup: history must read the
   // same after the customer is renamed or deleted.
-  if (receipt.customerName) meta.push(`For ${receipt.customerName}`);
+  if (receipt.customerName) meta.push(`客户：${receipt.customerName}`);
 
   const items = (receipt.lines || []).map((l) => {
     const subs = [];
@@ -62,10 +62,10 @@ export function receiptDoc(receipt, settings = {}) {
     // A measured line always names its per-unit price ('$12.00/kg') - the
     // quantity alone doesn't say what was charged the way '2×' does.
     if (l.unit) subs.push({ text: `${money(l.unitPrice)}/${l.unit}`, kind: 'unit' });
-    else if (Math.abs(l.qty) > 1) subs.push({ text: `${money(l.unitPrice)} each`, kind: 'unit' });
+    else if (Math.abs(l.qty) > 1) subs.push({ text: `单价 ${money(l.unitPrice)}`, kind: 'unit' });
     if (l.discountAmount) {
       subs.push({
-        text: refund ? `Discount ${money(l.discountAmount)}` : `Discount −${money(l.discountAmount)}`,
+        text: refund ? `折扣 ${money(l.discountAmount)}` : `折扣 −${money(l.discountAmount)}`,
         kind: 'discount',
       });
     }
@@ -75,20 +75,20 @@ export function receiptDoc(receipt, settings = {}) {
     return { qty: qtyText(l), name: l.name, amount: money(l.subtotal), subs };
   });
 
-  const totals = [{ label: 'Subtotal', value: money(receipt.subtotal) }];
+  const totals = [{ label: '小计', value: money(receipt.subtotal) }];
   if (receipt.discountTotal) {
     totals.push({
-      label: 'Discounts',
+      label: '折扣',
       value: refund ? money(receipt.discountTotal) : `−${money(receipt.discountTotal)}`,
     });
   }
   for (const t of receipt.taxes || []) {
     totals.push({
-      label: `${t.name || 'Tax'} ${t.rate}%${receipt.pricesIncludeTax ? ' (included)' : ''}`,
+      label: `${t.name || '税费'} ${t.rate}%${receipt.pricesIncludeTax ? '（含税）' : ''}`,
       value: money(t.tax),
     });
   }
-  totals.push({ label: 'Total', value: money(receipt.total), strong: true });
+  totals.push({ label: '合计', value: money(receipt.total), strong: true });
 
   // A gratuity is its own labelled line, never folded into the sale's
   // totals; each tender then shows what actually moved on it - cash shows
@@ -96,33 +96,33 @@ export function receiptDoc(receipt, settings = {}) {
   const tip = receiptTip(receipt);
   const change = receiptChange(receipt);
   const payments = [];
-  if (tip > 0) payments.push({ label: 'Tip', value: money(tip) });
+  if (tip > 0) payments.push({ label: '小费', value: money(tip) });
   for (const t of receiptPayments(receipt)) {
     // Money going onto a balance is not money going back over the counter:
     // the balance *rises*, so the row says what it says and carries what the
     // customer gained, not the sale's own negative.
     const issued = refund && t.method === 'credit';
     payments.push({
-      label: issued ? 'Store credit issued' : `${paymentMethodInfo(t.method).label}${refund ? ' refunded' : ''}`,
+      label: issued ? '退回门店储值' : `${paymentMethodInfo(t.method).label}${refund ? '退款' : ''}`,
       value: money(issued
         ? Math.abs(Number(t.amount) || 0)
         : t.tendered ?? round2((Number(t.amount) || 0) + Math.max(0, Number(t.tip) || 0))),
     });
   }
-  if (change > 0) payments.push({ label: 'Change', value: money(change) });
+  if (change > 0) payments.push({ label: '找零', value: money(change) });
   // The balance is what a customer keeps this copy for - proof that the money
   // stayed in the shop, and of how much of it is theirs to spend. Snapshotted
   // at the time, so a reprint says what the slip said.
   if (receipt.creditBalance !== undefined && receipt.creditBalance !== null) {
-    payments.push({ label: 'Store credit balance', value: money(receipt.creditBalance), strong: true });
+    payments.push({ label: '门店储值余额', value: money(receipt.creditBalance), strong: true });
   }
 
   return {
     number: receipt.number,
     refund,
     voided: !!receipt.voidedAt,
-    kind: refund ? 'REFUND' : null,
-    storeName: settings.storeName || 'Point of Sale',
+    kind: refund ? '退款' : null,
+    storeName: settings.storeName || '收银系统',
     address: settings.address || '',
     // Current, not snapshotted: inline images would bloat every month file,
     // and a reprint wearing the store's current mark is what a reprint is.

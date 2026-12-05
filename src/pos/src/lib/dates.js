@@ -54,11 +54,11 @@ export function datesInRange(fromISO, toISO) {
   return out;
 }
 
-const DAY_FMT = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-const DAY_SHORT_FMT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-const DAY_FULL_FMT = new Intl.DateTimeFormat(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-const TIME_FMT = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-const MONTH_FMT = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
+const DAY_FMT = new Intl.DateTimeFormat('zh-CN', { weekday: 'short', month: 'short', day: 'numeric' });
+const DAY_SHORT_FMT = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' });
+const DAY_FULL_FMT = new Intl.DateTimeFormat('zh-CN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+const TIME_FMT = new Intl.DateTimeFormat('zh-CN', { hour: 'numeric', minute: '2-digit' });
+const MONTH_FMT = new Intl.DateTimeFormat('zh-CN', { month: 'long', year: 'numeric' });
 
 /** 'Tue, Aug 4' for an ISO date. */
 export function formatDay(iso) {
@@ -86,13 +86,13 @@ export function formatTime(at) {
  */
 export function formatAgo(at, now = Date.now()) {
   const sec = Math.max(0, Math.round((now - at) / 1000));
-  if (sec < 45) return 'just now';
+  if (sec < 45) return '刚刚';
   const min = Math.round(sec / 60);
-  if (min < 60) return `${min} min ago`;
+  if (min < 60) return `${min} 分钟前`;
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr} h ago`;
+  if (hr < 24) return `${hr} 小时前`;
   const days = Math.floor(hr / 24);
-  return days === 1 ? 'yesterday' : `${days} days ago`;
+  return days === 1 ? '昨天' : `${days} 天前`;
 }
 
 /** 'August 2026' for a 'YYYY-MM' key. */

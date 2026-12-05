@@ -96,14 +96,14 @@ export class Outbox {
   /** Queue a receipt. Throws if it cannot be made durable. */
   add(receipt, monthKey) {
     if (this.entries.length >= MAX_ENTRIES) {
-      throw new Error('Too many sales are waiting to sync.');
+      throw new Error('待同步的销售订单过多。');
     }
     if (this.has(receipt.id)) return receipt;
     const previous = this.entries;
     this.entries = [...previous, { monthKey, queuedAt: Date.now(), receipt }];
     if (!this.#write()) {
       this.entries = previous;
-      throw new Error('Couldn’t save the sale on this device.');
+      throw new Error('无法将订单保存到本机设备。');
     }
     return receipt;
   }

@@ -17,11 +17,11 @@ export async function handOverReceipt(receipt, button = null) {
   if (button) button.disabled = true;
   try {
     const how = await shareReceipt(receipt, store);
-    if (how === 'downloaded') toast('Receipt saved as an image', { icon: 'fileDown' });
-    else if (how === 'shared') toast('Receipt shared', { icon: 'share' });
+    if (how === 'downloaded') toast('小票已保存为图片', { icon: 'fileDown' });
+    else if (how === 'shared') toast('小票已分享', { icon: 'share' });
   } catch (err) {
     console.error(err);
-    toast('Couldn’t make a copy of the receipt', { icon: 'alert' });
+    toast('无法生成小票图片', { icon: 'alert' });
   } finally {
     if (button) button.disabled = false;
   }

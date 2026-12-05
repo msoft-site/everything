@@ -41,7 +41,7 @@ export function canShareFiles() {
 
 /** 'Share' where a file can be handed off, 'Download' otherwise. */
 export function shareActionLabel() {
-  return canShareFiles() ? 'Share' : 'Download';
+  return canShareFiles() ? '分享' : '下载';
 }
 
 export function receiptFilename(receipt) {
@@ -166,7 +166,7 @@ function paint(doc, ctx, { measureOnly, logo = null }) {
     ctx.font = font(800, 12);
     ctx.fillStyle = DANGER;
     ctx.textAlign = 'center';
-    ctx.fillText(spaced('VOID'), 0, 3);
+    ctx.fillText(spaced('已作废'), 0, 3);
     ctx.restore();
   }
 
@@ -283,7 +283,7 @@ export async function receiptPng(receipt, store) {
   paint(doc, ctx, { measureOnly: false, logo });
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('Couldn’t render the receipt.');
+  if (!blob) throw new Error('无法生成小票图片。');
   return blob;
 }
 
@@ -302,7 +302,7 @@ export async function shareReceipt(receipt, store) {
     try {
       await navigator.share({
         files: [file],
-        title: `${receipt.number ? `Receipt #${receipt.number}` : 'Receipt'}`,
+        title: `${receipt.number ? `小票 #${receipt.number}` : '小票'}`,
       });
       return 'shared';
     } catch (err) {

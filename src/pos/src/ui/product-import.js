@@ -29,8 +29,8 @@ export function exportCatalogCsv() {
   const text = catalogCsv(store.products, store);
   downloadBlob(csvBlob(text), `catalog-${todayISO()}.csv`);
   toast(store.products.length
-    ? `Catalog CSV downloaded · ${plural(store.products.length, 'product')}`
-    : 'Empty catalog CSV downloaded — use it as your import template',
+    ? `商品目录 CSV 已下载 · 共 ${store.products.length} 件商品`
+    : '已下载空白商品目录 CSV — 可作为导入模板填写',
   { icon: 'fileSheet' });
 }
 
@@ -46,7 +46,7 @@ export function openProductImport({ onDone = null } = {}) {
 
   const body = el('div');
   const modal = openModal({
-    title: 'Import products', content: body, wide: true, canClose: () => !importing,
+    title: '批量导入商品', content: body, wide: true, canClose: () => !importing,
   });
 
   const header = () => (hasHeader ? rows[0] : null);
@@ -56,7 +56,7 @@ export function openProductImport({ onDone = null } = {}) {
     const width = rows.reduce((a, r) => Math.max(a, r.length), 0);
     return Array.from({ length: width }, (_, i) => ({
       index: i,
-      label: header()?.[i]?.trim() ? `${header()[i].trim()}` : `Column ${i + 1}`,
+      label: header()?.[i]?.trim() ? `${header()[i].trim()}` : `第 ${i + 1} 列`,
       sample: dataRows().find((r) => String(r[i] ?? '').trim())?.[i] ?? '',
     }));
   };
@@ -92,7 +92,7 @@ export function openProductImport({ onDone = null } = {}) {
             toast(err.message, { icon: 'alert', duration: 7000 });
           } else {
             console.error(err);
-            toast('Couldn’t read that file', { icon: 'alert' });
+            toast('无法读取该文件', { icon: 'alert' });
           }
           return;
         }
@@ -106,16 +106,14 @@ export function openProductImport({ onDone = null } = {}) {
 
     append(body, [
       el('p.small.muted', { style: { marginBottom: '16px' } },
-        'A CSV with one product per row. Anything with a Name and a Price column works — '
-        + 'your own export, or one from another till. Nothing is written until you’ve seen '
-        + 'what it will do.'),
+        '每行一件商品的 CSV 文件。只要包含「商品名称」和「售价」两列即可导入——无论是本系统导出的文件，还是其他收银系统的表格。在您确认预览结果前，不会写入任何数据。'),
       el('button.export-opt.primary', {
         type: 'button', onclick: pick,
       },
         el('span.export-opt-ic', { html: icon('fileUp', 18, 1.8) }),
         el('span.export-opt-text', {},
-          el('span.export-opt-title', {}, 'Choose a CSV file'),
-          el('span.export-opt-sub', {}, 'Name, price, cost, SKU, category, tax, stock')),
+          el('span.export-opt-title', {}, '选择 CSV 文件'),
+          el('span.export-opt-sub', {}, '商品名称、售价、成本、SKU、分类、税率、库存')),
         el('span.export-opt-go', { html: icon('chevR', 16, 2) })
       ),
       el('button.export-opt', {
@@ -123,16 +121,14 @@ export function openProductImport({ onDone = null } = {}) {
       },
         el('span.export-opt-ic', { html: icon('fileSheet', 18, 1.8) }),
         el('span.export-opt-text', {},
-          el('span.export-opt-title', {}, store.products.length ? 'Export your catalog first' : 'Download a blank template'),
+          el('span.export-opt-title', {}, store.products.length ? '先导出当前商品目录' : '下载空白模板'),
           el('span.export-opt-sub', {}, store.products.length
-            ? 'Edit the prices in a spreadsheet and import it back'
-            : 'The columns this import reads, ready to fill in')),
+            ? '在表格软件中批量调价后重新导入更新'
+            : '包含系统支持的所有字段列，填好即可导入')),
         el('span.export-opt-go', { html: icon('fileDown', 16, 2) })
       ),
       el('p.small.muted', { style: { marginTop: '14px' } },
-        'Products already in your catalog are matched by SKU (or by name, where there '
-        + 'is no SKU) and updated rather than duplicated. Photos, option groups, and '
-        + 'sales history aren’t part of an import.'),
+        '目录中已有的商品将按 SKU（无 SKU 则按名称）自动匹配并更新，不会重复创建。图片、规格选项组与历史销售记录不参与导入。'),
     ]);
   }
 
@@ -140,7 +136,7 @@ export function openProductImport({ onDone = null } = {}) {
 
   const mapWrap = el('div');
   const mapSummary = el('div.export-summary', { 'aria-live': 'polite' });
-  const reviewBtn = el('button.btn.btn-primary.btn-block', { type: 'button' }, 'Review import');
+  const reviewBtn = el('button.btn.btn-primary.btn-block', { type: 'button' }, '预览导入结果');
 
   function paintMap() {
     clear(body);
@@ -156,11 +152,11 @@ export function openProductImport({ onDone = null } = {}) {
 
     append(body, [
       el('p.small.muted', { style: { marginBottom: '14px' } },
-        el('strong', {}, fileName), ` · ${plural(rows.length, 'row')} read`,
-        truncated ? `, the first ${MAX_IMPORT_ROWS.toLocaleString()} of a longer file` : ''),
+        el('strong', {}, fileName), ` · 已读取 ${rows.length} 行`,
+        truncated ? `（文件较长，仅截取前 ${MAX_IMPORT_ROWS.toLocaleString()} 行）` : ''),
       el('div.field.check-field', {},
         headToggle,
-        el('label', { htmlFor: 'csv-has-header' }, 'The first row is a header, not a product')
+        el('label', { htmlFor: 'csv-has-header' }, '首行为表头，不作为商品导入')
       ),
       mapWrap,
       mapSummary,
@@ -168,7 +164,7 @@ export function openProductImport({ onDone = null } = {}) {
       el('button.btn.btn-ghost.btn-block', {
         type: 'button', style: { marginTop: '10px' },
         onclick: () => { rows = null; paintPick(); },
-      }, 'Choose a different file'),
+      }, '重新选择文件'),
     ]);
     renderMap();
     renderMapSummary();
@@ -188,7 +184,7 @@ export function openProductImport({ onDone = null } = {}) {
     for (const field of IMPORT_FIELDS) {
       const chosen = mapping[field.key];
       const select = el('select.select', {
-        'aria-label': `Column for ${field.label}`,
+        'aria-label': `${field.label} 对应列`,
         onchange: (e) => {
           const v = e.target.value;
           if (v === '') delete mapping[field.key];
@@ -198,19 +194,19 @@ export function openProductImport({ onDone = null } = {}) {
         },
       },
         el('option', { value: '', selected: chosen === undefined },
-          field.required ? 'Not mapped — required' : 'Not in this file'),
+          field.required ? '未映射 — 必填' : '文件中无此列'),
         // A column already pointed at another field is hidden rather than
         // offered: two fields reading one column is never what anyone means.
         ...cols
           .filter((c) => c.index === chosen || !used.has(c.index))
           .map((c) => el('option', { value: String(c.index), selected: c.index === chosen },
-            c.sample ? `${c.label} — e.g. ${String(c.sample).slice(0, 24)}` : c.label))
+            c.sample ? `${c.label} — 例如：${String(c.sample).slice(0, 24)}` : c.label))
       );
       mapWrap.append(el('div.map-row', {},
         el('div.map-field', {},
           el('span.map-name', {},
             field.label,
-            field.required && el('span.map-req', {}, 'required')),
+            field.required && el('span.map-req', {}, '必填')),
           el('span.map-hint', {}, field.hint || '')),
         el('div.select-wrap.map-select', {}, select)
       ));
@@ -224,18 +220,18 @@ export function openProductImport({ onDone = null } = {}) {
     if (missing.length) {
       reviewBtn.disabled = true;
       mapSummary.append(el('span.export-warn', {},
-        `Point a column at ${missing.map((f) => f.label).join(' and ')} to continue.`));
+        `请先为「${missing.map((f) => f.label).join('」和「')}」指定对应列。`));
       return;
     }
     reviewBtn.disabled = false;
     const p = plan();
     const parts = [];
-    if (p.creates.length) parts.push(`${plural(p.creates.length, 'new product')}`);
-    if (p.updates.length) parts.push(`${p.updates.length} matched and updated`);
-    if (p.skipped.length) parts.push(`${plural(p.skipped.length, 'row')} skipped`);
+    if (p.creates.length) parts.push(`新增 ${p.creates.length} 件商品`);
+    if (p.updates.length) parts.push(`匹配更新 ${p.updates.length} 件`);
+    if (p.skipped.length) parts.push(`跳过 ${p.skipped.length} 行`);
     mapSummary.append(parts.length
       ? el('span', {}, parts.join(' · '))
-      : el('span.export-warn', {}, 'Nothing in this file can be imported with these columns.'));
+      : el('span.export-warn', {}, '当前列映射下没有可导入的数据。'));
   }
 
   /* ---------- Pane 3: what will happen ---------- */
@@ -248,26 +244,26 @@ export function openProductImport({ onDone = null } = {}) {
       el('span', {}, label), el('span.kv-value', {}, value));
 
     /** Up to a handful of names, so the counts above are recognizable. */
-    const names = (list, get) => list.slice(0, 4).map(get).filter(Boolean).join(', ')
-      + (list.length > 4 ? `, and ${list.length - 4} more` : '');
+    const names = (list, get) => list.slice(0, 4).map(get).filter(Boolean).join('、')
+      + (list.length > 4 ? ` 等 ${list.length} 件` : '');
 
     const skippedList = p.skipped.length ? el('div.import-skipped', {},
       ...p.skipped.slice(0, SKIPPED_SHOWN).map((sk) => el('div.import-skip-row', {},
-        el('span.import-skip-row-n', {}, `Row ${sk.rowNumber}`),
-        el('span.grow', {}, sk.name || '(no name)'),
+        el('span.import-skip-row-n', {}, `第 ${sk.rowNumber} 行`),
+        el('span.grow', {}, sk.name || '（无名称）'),
         el('span.import-skip-why', {}, sk.reason))),
       p.skipped.length > SKIPPED_SHOWN && el('p.small.muted', { style: { marginTop: '8px' } },
-        `and ${p.skipped.length - SKIPPED_SHOWN} more.`)
+        `另有 ${p.skipped.length - SKIPPED_SHOWN} 行被跳过。`)
     ) : null;
 
     append(body, [
       el('p.small.muted', { style: { marginBottom: '14px' } },
-        el('strong', {}, fileName), ' · nothing has been written yet.'),
+        el('strong', {}, fileName), ' · 尚未写入任何数据。'),
       el('div.kv-list', { style: { marginBottom: '16px' } },
-        row('New products', String(p.creates.length)),
-        p.updates.length > 0 && row('Updated', String(p.updates.length)),
-        p.newCategories.length > 0 && row('Categories created', String(p.newCategories.length)),
-        p.skipped.length > 0 && row('Rows skipped', String(p.skipped.length))
+        row('新增商品', String(p.creates.length)),
+        p.updates.length > 0 && row('更新商品', String(p.updates.length)),
+        p.newCategories.length > 0 && row('新建分类', String(p.newCategories.length)),
+        p.skipped.length > 0 && row('跳过行数', String(p.skipped.length))
       ),
       // How each match was made, because "updated" is a claim about the
       // shopkeeper's own catalog and they should know what it was based on.
@@ -275,32 +271,32 @@ export function openProductImport({ onDone = null } = {}) {
         ['sku', 'id', 'name']
           .map((kind) => {
             const hits = p.updates.filter((u) => u.matchedBy === kind);
-            return hits.length ? `${plural(hits.length, 'product')} ${matchLabel(kind)} (${names(hits, (u) => u.before.name)})` : null;
+            return hits.length ? `${hits.length} 件商品${matchLabel(kind)}（${names(hits, (u) => u.before.name)}）` : null;
           })
           .filter(Boolean)
-          .join('; ') + '. Their prices and any other mapped columns are overwritten; photos, options, and history are untouched.'),
+          .join('；') + '。这些商品的价格及其他已映射列将被覆盖；图片、规格选项与销售历史保持不变。'),
       p.newCategories.length > 0 && el('p.small.muted', { style: { marginBottom: '12px' } },
-        `New categories: ${p.newCategories.slice(0, 8).join(', ')}${p.newCategories.length > 8 ? `, and ${p.newCategories.length - 8} more` : ''}.`),
+        `将新建分类：${p.newCategories.slice(0, 8).join('、')}${p.newCategories.length > 8 ? ` 等 ${p.newCategories.length} 个` : ''}。`),
       // Never silently defaulted: an unmatched tax name is said out loud.
       p.unknownTaxes.length > 0 && el('div.callout.callout-warn', { style: { marginBottom: '12px' } },
         el('span.callout-ic', { html: icon('alert', 16, 2) }),
         el('span', {},
-          el('strong', {}, `${p.unknownTaxes.length === 1 ? 'A tax name' : 'Tax names'} not in your rates`),
-          `: ${p.unknownTaxes.slice(0, 6).join(', ')}. Those products use your default rate — add the rates in Settings and import again to assign them.`)),
+          el('strong', {}, '部分税率名称未在设置中找到'),
+          `：${p.unknownTaxes.slice(0, 6).join('、')}。这些商品将暂时使用门店默认税率——您可在设置中添加对应税率后重新导入。`)),
       skippedList,
       p.creates.length || p.updates.length
         ? el('div.callout.callout-accent', { style: { marginTop: '14px' } },
           el('span.callout-ic', { html: icon('circleCheck', 16, 2) }),
           el('span', {}, p.updates.length
-            ? 'Existing products keep their photos, option groups, and sales history. Nothing is deleted.'
-            : 'Nothing already in your catalog is changed or deleted.'))
+            ? '现有商品的图片、规格选项组和销售历史将被保留，不会删除任何数据。'
+            : '目录中现有商品不会被修改或删除。'))
         : el('div.callout.callout-warn', { style: { marginTop: '14px' } },
           el('span.callout-ic', { html: icon('alert', 16, 2) }),
-          el('span', {}, 'There is nothing to import. Go back and check the columns.')),
+          el('span', {}, '没有可导入的商品，请返回检查列映射。')),
       el('div.row.form-actions', {},
         el('button.btn.btn-ghost', {
           type: 'button', onclick: paintMap,
-        }, 'Back to columns'),
+        }, '返回调整列'),
         el('button.btn.btn-primary.grow', {
           type: 'button',
           disabled: !p.creates.length && !p.updates.length,
@@ -315,24 +311,24 @@ export function openProductImport({ onDone = null } = {}) {
               console.error(err);
               importing = false;
               btn.disabled = false;
-              toast(/catalog holds|Nothing to import/.test(err.message || '')
+              toast(/最多支持|没有可导入/.test(err.message || '')
                 ? err.message
-                : 'Couldn’t import. Check your connection and try again', { icon: 'wifiOff', duration: 6000 });
+                : '导入失败，请检查网络连接后重试', { icon: 'wifiOff', duration: 6000 });
               return;
             }
             importing = false;
             modal.close();
             const said = [
-              result.created ? `${plural(result.created, 'product')} added` : null,
-              result.updated ? `${result.updated} updated` : null,
+              result.created ? `已新增 ${result.created} 件商品` : null,
+              result.updated ? `已更新 ${result.updated} 件` : null,
             ].filter(Boolean).join(' · ');
-            toast(said || 'Catalog imported', { icon: 'circleCheck', duration: 5000 });
+            toast(said || '商品目录已导入', { icon: 'circleCheck', duration: 5000 });
             onDone?.(result);
           },
         }, p.creates.length && p.updates.length
-          ? `Import ${p.creates.length} and update ${p.updates.length}`
-          : p.updates.length ? `Update ${plural(p.updates.length, 'product')}`
-            : `Import ${plural(p.creates.length, 'product')}`)
+          ? `导入 ${p.creates.length} 件并更新 ${p.updates.length} 件`
+          : p.updates.length ? `更新 ${p.updates.length} 件商品`
+            : `导入 ${p.creates.length} 件商品`)
       ),
     ]);
   }

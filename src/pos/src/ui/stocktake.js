@@ -56,7 +56,7 @@ export function openStocktake() {
   /** Listeners this sheet owns; run when it closes, however it closes. */
   const teardown = [];
   const modal = openModal({
-    title: 'Stocktake',
+    title: '库存盘点',
     content: body,
     wide: true,
     canClose: () => !posting,
@@ -79,8 +79,8 @@ export function openStocktake() {
     if (!tracked.length) {
       body.append(el('div.empty', {},
         el('div.empty-icon', { html: icon('package', 26) }),
-        el('h3', {}, 'Nothing tracks stock yet'),
-        el('p', {}, 'Turn on stock tracking for a product and it can be counted here.')));
+        el('h3', {}, '暂无开启库存追踪的商品'),
+        el('p', {}, '为商品开启库存追踪后，即可在此进行盘点。')));
       return;
     }
 
@@ -88,14 +88,14 @@ export function openStocktake() {
     let blind = false;
 
     const catSelect = el('select.select', {
-      'aria-label': 'What to count',
+      'aria-label': '盘点范围',
       onchange: (e) => { categoryId = e.target.value || null; },
     },
-      el('option', { value: '' }, `Everything tracked · ${plural(tracked.length, 'product')}`),
+      el('option', { value: '' }, `全部追踪库存的商品 · ${tracked.length} 件`),
       ...store.categories
         .map((c) => ({ c, n: tracked.filter((p) => p.categoryId === c.id).length }))
         .filter(({ n }) => n > 0)
-        .map(({ c, n }) => el('option', { value: c.id }, `${c.name} · ${plural(n, 'product')}`))
+        .map(({ c, n }) => el('option', { value: c.id }, `${c.name} · ${n} 件`))
     );
 
     const blindToggle = el('input', { type: 'checkbox', id: 'stocktake-blind' });
@@ -103,15 +103,14 @@ export function openStocktake() {
 
     append(body, [
       el('p.small.muted', { style: { marginBottom: '14px' } },
-        'Work down the sheet typing what is actually on the shelf. Nothing moves until you post '
-        + 'the count, and the sheet is saved as you go — you can close it and come back.'),
-      el('div.field', {}, el('label.label', {}, 'Count'), el('div.select-wrap', {}, catSelect)),
+        '依次输入货架上的实际清点数量。提交过账前不会改动任何库存，进度会实时保存，可随时关闭稍后继续。'),
+      el('div.field', {}, el('label.label', {}, '盘点范围'), el('div.select-wrap', {}, catSelect)),
       el('div.field.check-field', {},
         blindToggle,
-        el('label', { htmlFor: 'stocktake-blind' }, 'Blind count — hide the expected figure')
+        el('label', { htmlFor: 'stocktake-blind' }, '盲盘模式 — 隐藏系统账面库存')
       ),
       el('p.small.muted', { style: { margin: '-8px 0 16px' } },
-        'A number on the screen is a number people talk themselves into. The variance is shown at the end either way.'),
+        '避免账面数字先入为主影响清点结果。无论是否盲盘，最后都会展示盘盈盘亏明细。'),
       el('button.btn.btn-primary.btn-block', {
         type: 'button',
         onclick: async (e) => {
@@ -122,13 +121,13 @@ export function openStocktake() {
           } catch (err) {
             console.error(err);
             btn.disabled = false;
-            toast(err.message === 'A count is already open.' ? err.message
-              : 'Couldn’t start the count. Check your connection', { icon: 'wifiOff' });
+            toast(err.message === '当前已有进行中的盘点。' ? err.message
+              : '无法开始盘点，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           paintCount();
         },
-      }, 'Start counting'),
+      }, '开始盘点'),
       pastCounts(),
     ]);
   }
@@ -137,27 +136,27 @@ export function openStocktake() {
   function pastCounts() {
     const wrap = el('div', { style: { marginTop: '18px' } });
     if (!store.stocktakeMonths.length) return wrap;
-    wrap.append(el('h3.pay-section', {}, 'Past counts'), el('div.loading', {}, 'Loading…'));
+    wrap.append(el('h3.pay-section', {}, '历史盘点记录'), el('div.loading', {}, '加载中…'));
     store.recentStocktakes({ limit: 8 }).then((records) => {
       if (!wrap.isConnected) return;
       clear(wrap);
       if (!records.length) return;
-      wrap.append(el('h3.pay-section', {}, 'Past counts'));
+      wrap.append(el('h3.pay-section', {}, '历史盘点记录'));
       const list = el('div.card-list');
       for (const r of records) {
         const cur = (n) => formatMoney(n, r.currency || store.settings.currency);
         list.append(el('button.card-row', {
           type: 'button',
           onclick: () => openPastCount(r),
-          'aria-label': `Count of ${formatDay(r.date)}, ${plural(r.varianceCount, 'variance')}`,
+          'aria-label': `${formatDay(r.date)} 盘点，${r.varianceCount} 项差异`,
         },
           el('span.pay-ic', { html: icon('clipboard', 18, 1.8) }),
           el('span.card-main', {},
             el('span.card-title', {}, `${formatDay(r.date)}${r.categoryName ? ` · ${r.categoryName}` : ''}`),
             el('span.card-sub', {}, [
-              `${plural(r.counted, 'product')} counted`,
-              r.varianceCount ? `${plural(r.varianceCount, 'variance')}` : 'no variances',
-              r.blind ? 'blind' : null,
+              `已盘点 ${r.counted} 件`,
+              r.varianceCount ? `${r.varianceCount} 项差异` : '无差异',
+              r.blind ? '盲盘' : null,
             ].filter(Boolean).join(' · '))),
           el('span.card-amount', {
             className: `card-amount${r.value < 0 ? ' short' : r.value > 0 ? ' over' : ''}`,
@@ -169,8 +168,8 @@ export function openStocktake() {
       console.error(err);
       if (!wrap.isConnected) return;
       clear(wrap);
-      wrap.append(el('h3.pay-section', {}, 'Past counts'),
-        el('p.small.muted', {}, 'Couldn’t read past counts. Check your connection.'));
+      wrap.append(el('h3.pay-section', {}, '历史盘点记录'),
+        el('p.small.muted', {}, '无法读取历史盘点记录，请检查网络连接。'));
     });
     return wrap;
   }
@@ -188,8 +187,8 @@ export function openStocktake() {
     const category = session.categoryId ? store.category(session.categoryId) : null;
 
     const searchInput = el('input.input.search-input', {
-      type: 'search', placeholder: 'Search or scan to jump to a product',
-      'aria-label': 'Search the count sheet, or scan a barcode',
+      type: 'search', placeholder: '搜索商品或扫码定位',
+      'aria-label': '搜索盘点清单或扫描条码',
       value: search,
       oninput: (e) => { search = e.target.value; renderRows(); },
       onkeydown: (e) => {
@@ -202,15 +201,15 @@ export function openStocktake() {
 
     append(body, [
       el('p.small.muted', { style: { marginBottom: '12px' } },
-        `Counting ${category ? category.name : 'everything tracked'} · started ${formatAgo(session.startedAt)}`,
-        session.blind ? ' · blind' : ''),
+        `正在盘点：${category ? category.name : '全部追踪商品'} · 开始于 ${formatAgo(session.startedAt)}`,
+        session.blind ? ' · 盲盘' : ''),
       el('div.reg-toolbar', {},
         el('div.search-wrap', { html: icon('search', 17, 2) }, searchInput),
         cameraScanSupported() && el('button.btn.btn-ghost.scan-btn', {
           type: 'button',
           html: icon('scan', 18, 1.8),
-          'aria-label': 'Scan a barcode with the camera',
-          title: 'Scan a barcode with the camera',
+          'aria-label': '使用摄像头扫描条码',
+          title: '使用摄像头扫描条码',
           onclick: () => openCameraScanner({ onCode: handleScan }),
         })),
       progress,
@@ -220,30 +219,30 @@ export function openStocktake() {
           type: 'button',
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Discard this count?',
-              message: 'Everything counted so far is thrown away. No stock level has been changed yet.',
-              confirmLabel: 'Discard the count',
+              title: '放弃本次盘点？',
+              message: '已清点的数量将全部丢弃，不会修改任何商品库存。',
+              confirmLabel: '放弃盘点',
             });
             if (!ok) return;
             try {
               await store.cancelStocktake();
             } catch (err) {
               console.error(err);
-              toast('Couldn’t discard. Check your connection', { icon: 'wifiOff' });
+              toast('放弃失败，请检查网络连接', { icon: 'wifiOff' });
               return;
             }
-            toast('Count discarded', { icon: 'trash' });
+            toast('已放弃本次盘点', { icon: 'trash' });
             paintStart();
           },
-        }, 'Discard'),
+        }, '放弃'),
         el('button.btn.btn-ghost', {
           type: 'button',
-          onclick: () => { store.flushStocktake(); modal.close(); toast('Count saved. Pick it up from Products', { icon: 'clipboard' }); },
-        }, 'Save and close'),
+          onclick: () => { store.flushStocktake(); modal.close(); toast('盘点进度已保存，可在「商品档案」继续', { icon: 'clipboard' }); },
+        }, '保存并关闭'),
         el('button.btn.btn-primary.grow', {
           type: 'button',
           onclick: paintReview,
-        }, 'Review the count')
+        }, '核对盘点结果')
       ),
     ]);
     renderRows();
@@ -255,15 +254,15 @@ export function openStocktake() {
     const found = findBySku(scope, code);
     if (found.length === 1) { jumpTo(found[0].id); return; }
     if (found.length > 1) {
-      toast(`${found.length} products in this count share the code ${code}`, { icon: 'alert' });
+      toast(`本次盘点中有 ${found.length} 件商品共用条码 ${code}`, { icon: 'alert' });
       return;
     }
     // Off-sheet, not unknown: saying "no such product" would be wrong when
     // the product exists but this count doesn't cover it.
     const anywhere = findBySku(store.products, code);
     toast(anywhere.length
-      ? `${anywhere[0].name} isn’t in this count`
-      : `No product uses the code ${code}`, { icon: 'alert' });
+      ? `「${anywhere[0].name}」不在本次盘点范围内`
+      : `未找到条码为 ${code} 的商品`, { icon: 'alert' });
   }
 
   /** Show a product's row, clear whatever is hiding it, and focus its field. */
@@ -299,12 +298,12 @@ export function openStocktake() {
 
     clear(progress);
     progress.append(el('span', {},
-      `${done} of ${scope.length} counted`,
-      done < scope.length ? ' · uncounted products are left exactly as they are' : ' · every product on the sheet has a count'));
+      `已盘点 ${done} / ${scope.length} 件`,
+      done < scope.length ? ' · 未盘点的商品将保持原库存不变' : ' · 清单上的商品已全部盘点'));
 
     if (!shown.length) {
       rowsWrap.append(el('div.empty', { style: { padding: '20px 10px' } },
-        el('p', {}, scope.length ? 'Nothing on this sheet matches your search.' : 'Nothing in this count tracks stock any more.')));
+        el('p', {}, scope.length ? '没有匹配搜索条件的商品。' : '当前盘点范围内已无追踪库存的商品。')));
       return;
     }
 
@@ -317,14 +316,14 @@ export function openStocktake() {
         inputmode: measured ? 'decimal' : 'numeric',
         value: entry ? String(entry.counted) : '',
         placeholder: measured ? '0.000' : '0',
-        'aria-label': `Counted ${p.name}${unit ? ` in ${unit}` : ''}`,
+        'aria-label': `实盘数量 ${p.name}${unit ? `（${unit}）` : ''}`,
       });
       // Committed on change/blur, not per keystroke: a half-typed "1" of 12
       // would otherwise be saved as a variance of −11 and shown as one.
       input.addEventListener('change', () => {
         const counted = parseCount(input.value, { measured });
         if (Number.isNaN(counted)) {
-          toast(`Enter what you counted of ${p.name} as a plain number`, { icon: 'alert' });
+          toast(`请以纯数字输入「${p.name}」的实盘数量`, { icon: 'alert' });
           input.value = entry ? String(entry.counted) : '';
           input.focus();
           return;
@@ -342,9 +341,9 @@ export function openStocktake() {
           el('span.count-name', {}, p.name),
           el('span.count-sub', {}, [
             // Hidden while blind: the whole point is not to see it.
-            session.blind ? null : `${p.stock}${unit ? ` ${unit}` : ''} expected`,
+            session.blind ? null : `账面 ${p.stock}${unit ? ` ${unit}` : ''}`,
             p.sku || null,
-          ].filter(Boolean).join(' · ') || 'On the sheet')
+          ].filter(Boolean).join(' · ') || '待盘点')
         ),
         el('div.count-entry', {},
           input,
@@ -352,15 +351,15 @@ export function openStocktake() {
           entry && el('button.icon-btn', {
             type: 'button',
             html: icon('x', 15, 2),
-            title: `Clear the count for ${p.name}`,
-            'aria-label': `Clear the count for ${p.name}`,
+            title: `清除「${p.name}」的盘点数量`,
+            'aria-label': `清除「${p.name}」的盘点数量`,
             onclick: () => { store.queueStocktakeCount(p.id, null); renderRows(); },
           })
         ),
         // Live, and never while blind - it would give the expected away.
         el('span.count-delta', {
           className: `count-delta${delta === null || session.blind ? ' none' : delta === 0 ? ' ok' : delta < 0 ? ' short' : ' over'}`,
-        }, delta === null || session.blind ? '' : delta === 0 ? 'Matches' : signed(delta, unit))
+        }, delta === null || session.blind ? '' : delta === 0 ? '相符' : signed(delta, unit))
       ));
     }
     flashId = null;
@@ -379,13 +378,13 @@ export function openStocktake() {
     const varianceRows = plan.variances.length
       ? el('div.table-scroll', {},
         el('table.data-table', {},
-          el('caption.sr-only', {}, 'Variances to post'),
+          el('caption.sr-only', {}, '待过账的盘点差异'),
           el('thead', {}, el('tr', {},
-            el('th', { scope: 'col' }, 'Product'),
-            el('th.num', { scope: 'col' }, 'Expected'),
-            el('th.num', { scope: 'col' }, 'Counted'),
-            el('th.num', { scope: 'col' }, 'Variance'),
-            el('th.num', { scope: 'col' }, 'Value'))),
+            el('th', { scope: 'col' }, '商品'),
+            el('th.num', { scope: 'col' }, '账面'),
+            el('th.num', { scope: 'col' }, '实盘'),
+            el('th.num', { scope: 'col' }, '差异'),
+            el('th.num', { scope: 'col' }, '差异金额'))),
           el('tbody', {}, plan.variances.map((l) => el('tr', {},
             el('td', {}, l.name),
             el('td.num', {}, `${l.expected}${l.unit ? ` ${l.unit}` : ''}`),
@@ -397,7 +396,7 @@ export function openStocktake() {
             // the honest answer - not a zero that would sum.
             el('td.num', {}, l.value === null ? '—' : money(l.value))))),
           el('tfoot', {}, el('tr', {},
-            el('th', { scope: 'row' }, 'Net'),
+            el('th', { scope: 'row' }, '净差异'),
             el('td.num', {}, ''),
             el('td.num', {}, ''),
             el('td.num', {}, `${plan.unitsOver ? `+${plan.unitsOver}` : ''}${plan.unitsOver && plan.unitsShort ? ' / ' : ''}${plan.unitsShort ? `−${plan.unitsShort}` : ''}` || '0'),
@@ -407,27 +406,26 @@ export function openStocktake() {
 
     append(body, [
       el('p.small.muted', { style: { marginBottom: '14px' } },
-        'Nothing has moved yet. Posting records every variance below in the movement ledger, '
-        + 'against the level as it stands now — a sale rung up while you were counting stays counted.'),
+        '尚未修改任何库存。提交过账后，下方所有差异将按当前实时库存记入库存流水——盘点期间售出的商品已自动扣减。'),
       el('div.kv-list', { style: { marginBottom: '16px' } },
-        kv('Counted', plural(plan.counted, 'product')),
-        plan.skipped > 0 && kv('Not counted', `${plural(plan.skipped, 'product')} · left as they are`),
-        kv('Variances', plan.variances.length ? plural(plan.variances.length, 'product') : 'None — the shelf matches'),
-        plan.variances.length > 0 && kv('Worth', money(plan.value))
+        kv('已盘点', `${plan.counted} 件商品`),
+        plan.skipped > 0 && kv('未盘点', `${plan.skipped} 件商品 · 保持原库存不变`),
+        kv('差异项', plan.variances.length ? `${plan.variances.length} 件商品` : '无差异 — 账实完全相符'),
+        plan.variances.length > 0 && kv('差异总值', money(plan.value))
       ),
       varianceRows,
       plan.unknownCost > 0 && el('p.small.muted', { style: { marginTop: '10px' } },
-        `${plural(plan.unknownCost, 'product')} with a variance ${plan.unknownCost === 1 ? 'has' : 'have'} no cost recorded, so ${plan.unknownCost === 1 ? 'it is' : 'they are'} not in the value above.`),
+        `有 ${plan.unknownCost} 件存在差异的商品未填写成本，因此未计入上方的差异总值。`),
       !plan.variances.length && el('div.callout.callout-accent', { style: { marginTop: '10px' } },
         el('span.callout-ic', { html: icon('circleCheck', 16, 2) }),
-        el('span', {}, 'Every count matches what the app expected. Posting files the count itself, so there is a record that the shop was counted.')),
+        el('span', {}, '所有实盘数量均与系统账面一致。提交过账将归档本次盘点记录以备查验。')),
       el('div.row.form-actions', {},
-        el('button.btn.btn-ghost', { type: 'button', onclick: paintCount }, 'Back to the sheet'),
+        el('button.btn.btn-ghost', { type: 'button', onclick: paintCount }, '返回盘点单'),
         el('button.btn.btn-primary.grow', {
           type: 'button',
           onclick: async (e) => {
             const btn = e.currentTarget;
-            if (!(await requirePin('post a stocktake'))) return;
+            if (!(await requirePin('提交盘点过账'))) return;
             btn.disabled = true;
             posting = true;
             let record;
@@ -437,21 +435,21 @@ export function openStocktake() {
               console.error(err);
               posting = false;
               btn.disabled = false;
-              toast(/already been posted|open count|counted yet/.test(err.message || '')
+              toast(/已提交过账|没有进行中的盘点|尚未盘点/.test(err.message || '')
                 ? err.message
-                : 'Couldn’t post the count. Check your connection and try again',
+                : '提交盘点失败，请检查网络连接后重试',
               { icon: 'wifiOff', duration: 6000 });
               return;
             }
             posting = false;
             modal.close();
             toast(record.varianceCount
-              ? `Count posted · ${plural(record.varianceCount, 'variance')} recorded`
-              : 'Count posted · nothing to correct', { icon: 'circleCheck', duration: 5000 });
+              ? `盘点已过账 · 已记录 ${record.varianceCount} 项差异`
+              : '盘点已过账 · 账实相符无需调整', { icon: 'circleCheck', duration: 5000 });
           },
         }, plan.variances.length
-          ? `Post ${plural(plan.variances.length, 'variance')}`
-          : 'Post the count')
+          ? `提交过账（${plan.variances.length} 项差异）`
+          : '提交盘点过账')
       ),
     ]);
   }
@@ -495,23 +493,23 @@ export function openPastCount(record) {
   const body = el('div', {},
     el('p.small.muted', { style: { marginBottom: '14px' } },
       `${formatDay(record.date)} · ${formatTime(record.at)}`
-      + `${record.categoryName ? ` · ${record.categoryName}` : ' · everything tracked'}`
-      + `${record.blind ? ' · blind count' : ''}`),
+      + `${record.categoryName ? ` · ${record.categoryName}` : ' · 全部追踪商品'}`
+      + `${record.blind ? ' · 盲盘' : ''}`),
     el('div.kv-list', { style: { marginBottom: '16px' } },
-      kv('Counted', plural(record.counted, 'product')),
-      record.skipped > 0 && kv('Not counted', plural(record.skipped, 'product')),
-      kv('Variances', variances.length ? plural(variances.length, 'product') : 'None'),
-      variances.length > 0 && kv('Worth', money(record.value))
+      kv('已盘点', `${record.counted} 件商品`),
+      record.skipped > 0 && kv('未盘点', `${record.skipped} 件商品`),
+      kv('差异项', variances.length ? `${variances.length} 件商品` : '无'),
+      variances.length > 0 && kv('差异总值', money(record.value))
     ),
     variances.length ? el('div.table-scroll', {},
       el('table.data-table', {},
-        el('caption.sr-only', {}, 'Variances posted by this count'),
+        el('caption.sr-only', {}, '本次盘点提交的差异明细'),
         el('thead', {}, el('tr', {},
-          el('th', { scope: 'col' }, 'Product'),
-          el('th.num', { scope: 'col' }, 'Expected'),
-          el('th.num', { scope: 'col' }, 'Counted'),
-          el('th.num', { scope: 'col' }, 'Variance'),
-          el('th.num', { scope: 'col' }, 'Value'))),
+          el('th', { scope: 'col' }, '商品'),
+          el('th.num', { scope: 'col' }, '账面'),
+          el('th.num', { scope: 'col' }, '实盘'),
+          el('th.num', { scope: 'col' }, '差异'),
+          el('th.num', { scope: 'col' }, '差异金额'))),
         el('tbody', {}, variances.map((l) => el('tr', {},
           el('td', {}, l.name),
           el('td.num', {}, `${l.expected}${l.unit ? ` ${l.unit}` : ''}`),
@@ -521,9 +519,9 @@ export function openPastCount(record) {
           }, signed(l.delta, l.unit)),
           el('td.num', {}, l.value === null ? '—' : money(l.value)))))
       )
-    ) : el('p.small.muted', {}, 'Every count matched what the app expected.')
+    ) : el('p.small.muted', {}, '所有实盘数量均与系统账面一致。')
   );
-  return openModal({ title: `Count · ${formatDay(record.date)}`, content: body, wide: true });
+  return openModal({ title: `盘点记录 · ${formatDay(record.date)}`, content: body, wide: true });
 }
 
 /** 'Counting · 12 of 34' - what the Products view says about an open session. */
@@ -532,7 +530,7 @@ export function openSessionLabel() {
   if (!session) return null;
   const scope = store.stocktakeScope(session);
   const done = scope.filter((p) => session.counts[p.id]).length;
-  return `${done} of ${scope.length} counted${session.startedAt ? ` · started ${formatAgo(session.startedAt)}` : ''}`;
+  return `已盘点 ${done} / ${scope.length} 件${session.startedAt ? ` · 开始于 ${formatAgo(session.startedAt)}` : ''}`;
 }
 
 /** True when today already holds a posted count - a nicety for the button. */

@@ -103,53 +103,53 @@ export function parseCsv(text, delimiter = ',') {
  */
 export const IMPORT_FIELDS = [
   {
-    key: 'name', label: 'Name', required: true,
-    hint: 'Required. A row without one is skipped.',
+    key: 'name', label: '商品名称', required: true,
+    hint: '必填。缺少名称的行将被跳过。',
     aliases: ['name', 'productname', 'itemname', 'item', 'product', 'title', 'description', 'variantname'],
   },
   {
-    key: 'price', label: 'Price', required: true,
-    hint: 'Required. What the customer pays.',
+    key: 'price', label: '售价', required: true,
+    hint: '必填。顾客实际支付的价格。',
     aliases: ['price', 'unitprice', 'saleprice', 'retailprice', 'amount', 'sellprice', 'priceusd'],
   },
   {
-    key: 'cost', label: 'Cost',
-    hint: 'What you pay. Optional; drives profit and margin.',
+    key: 'cost', label: '成本',
+    hint: '进货成本。选填，用于计算利润与毛利率。',
     aliases: ['cost', 'unitcost', 'costprice', 'purchaseprice', 'wholesale', 'wholesaleprice', 'buyprice'],
   },
   {
-    key: 'sku', label: 'SKU / barcode',
-    hint: 'How a re-import knows this is the same product.',
+    key: 'sku', label: 'SKU / 条码',
+    hint: '用于再次导入时识别同一商品。',
     aliases: ['sku', 'barcode', 'code', 'upc', 'ean', 'gtin', 'itemcode', 'productcode', 'reference', 'ref'],
   },
   {
-    key: 'category', label: 'Category',
-    hint: 'Categories not in your list are created.',
+    key: 'category', label: '分类',
+    hint: '列表中不存在的分类将自动创建。',
     aliases: ['category', 'categoryname', 'group', 'department', 'type', 'section'],
   },
   {
-    key: 'tax', label: 'Tax',
-    hint: 'Matched by the name of one of your rates.',
+    key: 'tax', label: '税率',
+    hint: '按门店已设置的税率名称匹配。',
     aliases: ['tax', 'taxname', 'taxrate', 'vat', 'gst', 'taxclass'],
   },
   {
-    key: 'stock', label: 'Stock on hand',
-    hint: 'A number here turns on stock tracking.',
+    key: 'stock', label: '当前库存',
+    hint: '填写数字将自动开启库存追踪。',
     aliases: ['stock', 'stockonhand', 'quantity', 'qty', 'onhand', 'inventory', 'currentquantity', 'newquantity'],
   },
   {
-    key: 'lowStock', label: 'Low-stock alert at',
-    hint: 'Optional threshold for the reorder list.',
+    key: 'lowStock', label: '低库存预警阈值',
+    hint: '补货清单的可选预警阈值。',
     aliases: ['lowstock', 'lowstockalert', 'reorderpoint', 'reorderlevel', 'alertat', 'minimumstock', 'min'],
   },
   {
-    key: 'unit', label: 'Unit of measure',
-    hint: 'A unit (kg, L) makes the product sold by measure.',
+    key: 'unit', label: '计量单位',
+    hint: '填写单位（如 kg、L）将按计量方式销售。',
     aliases: ['unit', 'unitofmeasure', 'uom', 'measure', 'soldby'],
   },
   {
-    key: 'id', label: 'Product id',
-    hint: 'Only in this app’s own export. Matched first.',
+    key: 'id', label: '商品 ID',
+    hint: '仅本应用导出的表格包含此列，优先匹配。',
     aliases: ['id', 'productid', 'posid'],
   },
 ];
@@ -278,16 +278,16 @@ export function planImport(rows, mapping, { products = [], categories = [], taxe
     const name = cell(row, 'name');
     const priceText = cell(row, 'price');
     if (!name) {
-      skipped.push({ rowNumber, name: '', reason: 'no name' });
+      skipped.push({ rowNumber, name: '', reason: '缺少商品名称' });
       return;
     }
     const price = parseAmount(priceText);
     if (!priceText) {
-      skipped.push({ rowNumber, name, reason: 'no price' });
+      skipped.push({ rowNumber, name, reason: '缺少售价' });
       return;
     }
     if (price === null) {
-      skipped.push({ rowNumber, name, reason: `price “${priceText}” isn’t a number` });
+      skipped.push({ rowNumber, name, reason: `售价“${priceText}”不是有效数字` });
       return;
     }
 
@@ -306,7 +306,7 @@ export function planImport(rows, mapping, { products = [], categories = [], taxe
       matchedBy = 'name';
     }
     if (existing && claimed.has(existing.id)) {
-      skipped.push({ rowNumber, name, reason: 'a row above already updates this product' });
+      skipped.push({ rowNumber, name, reason: '上方已有行更新了此商品' });
       return;
     }
 
@@ -318,7 +318,7 @@ export function planImport(rows, mapping, { products = [], categories = [], taxe
       if (costText) {
         const cost = parseAmount(costText);
         if (cost === null) {
-          skipped.push({ rowNumber, name, reason: `cost “${costText}” isn’t a number` });
+          skipped.push({ rowNumber, name, reason: `成本“${costText}”不是有效数字` });
           return;
         }
         patch.cost = cost;
@@ -376,7 +376,7 @@ export function planImport(rows, mapping, { products = [], categories = [], taxe
     if (mapping.stock !== undefined) {
       const stock = parseCount(cell(row, 'stock'));
       if (Number.isNaN(stock)) {
-        skipped.push({ rowNumber, name, reason: `stock “${cell(row, 'stock')}” isn’t a number` });
+        skipped.push({ rowNumber, name, reason: `库存“${cell(row, 'stock')}”不是有效数字` });
         return;
       }
       if (stock !== null) {
@@ -402,9 +402,9 @@ export function planImport(rows, mapping, { products = [], categories = [], taxe
 
 /** 'matched by SKU' / 'matched by name' - how the preview explains an update. */
 export function matchLabel(matchedBy) {
-  if (matchedBy === 'sku') return 'matched by SKU';
-  if (matchedBy === 'id') return 'matched by product id';
-  return 'matched by name';
+  if (matchedBy === 'sku') return '按 SKU 匹配';
+  if (matchedBy === 'id') return '按商品 ID 匹配';
+  return '按名称匹配';
 }
 
 /**
@@ -414,15 +414,15 @@ export function matchLabel(matchedBy) {
  */
 export function catalogCsv(products, catalog = null) {
   const rows = [[
-    'Id', 'Name', 'Price', 'Cost', 'SKU', 'Category', 'Tax', 'Unit',
-    'Stock on hand', 'Low-stock alert at',
+    'ID', '商品名称', '售价', '成本', 'SKU', '分类', '税率', '单位',
+    '当前库存', '低库存预警阈值',
   ]];
   const amount = (n) => (Number(n) || 0).toFixed(2);
   const sorted = [...products].sort((a, b) => String(a.name).localeCompare(String(b.name)));
   for (const p of sorted) {
     const category = p.categoryId && catalog ? catalog.category(p.categoryId)?.name || '' : '';
     let tax = '';
-    if (p.taxId === 'none') tax = 'None';
+    if (p.taxId === 'none') tax = '免税';
     else if (p.taxId && catalog) tax = catalog.tax(p.taxId)?.name || '';
     rows.push([
       p.id,
@@ -447,19 +447,19 @@ export function catalogCsv(products, catalog = null) {
  * likely mistake, and "couldn't read that file" would not explain it.
  */
 export async function readCatalogFile(file) {
-  if (!file) throw new ImportError('No file chosen.');
-  if (!file.size) throw new ImportError('That file is empty.');
+  if (!file) throw new ImportError('未选择任何文件。');
+  if (!file.size) throw new ImportError('该文件为空。');
   if (file.size > MAX_IMPORT_BYTES) {
-    throw new ImportError('That file is far too large to be a product list.');
+    throw new ImportError('该文件过大，不是有效的商品列表。');
   }
   const text = await file.text();
   // ZIP magic: every .xlsx / .ods is a zip archive, and its bytes are not CSV.
   if (text.startsWith('PK') || /\.(xlsx|xls|ods|numbers)$/i.test(file.name || '')) {
-    throw new ImportError('That’s a spreadsheet file. In your spreadsheet app choose “Save as” or “Export” and pick CSV, then try again.');
+    throw new ImportError('这是电子表格文件。请在表格软件中选择“另存为”或“导出”为 CSV 格式后再试。');
   }
   const delimiter = sniffDelimiter(text);
   const rows = parseCsv(text, delimiter);
-  if (!rows.length) throw new ImportError('That file has no rows in it.');
+  if (!rows.length) throw new ImportError('该文件中没有任何数据行。');
   const truncated = rows.length > MAX_IMPORT_ROWS + 1;
   return {
     rows: truncated ? rows.slice(0, MAX_IMPORT_ROWS + 1) : rows,

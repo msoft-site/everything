@@ -34,11 +34,11 @@ export async function unclosedDaysBefore(date) {
 export function openDrawerSheet({ date = todayISO() } = {}) {
   const money = (n) => formatMoney(n, store.settings.currency);
   const body = el('div');
-  const modal = openModal({ title: 'Cash drawer', content: body });
+  const modal = openModal({ title: '钱箱管理', content: body });
 
   async function render() {
     clear(body);
-    body.append(el('div.loading', {}, 'Loading…'));
+    body.append(el('div.loading', {}, '加载中…'));
 
     let summary;
     let stale = [];
@@ -50,13 +50,13 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
     } catch (err) {
       console.error(err);
       clear(body);
-      body.append(el('div.empty', {}, el('p', {}, 'Couldn’t read the drawer. Check your connection.')));
+      body.append(el('div.empty', {}, el('p', {}, '无法读取钱箱状态，请检查网络连接。')));
       return;
     }
 
     clear(body);
     const isToday = date === todayISO();
-    const heading = isToday ? 'Today' : formatDay(date);
+    const heading = isToday ? '今日' : formatDay(date);
 
     /* ---- A day left open earlier: offer to close it from here ---- */
     const staleRows = stale.map((day) => el('button.callout.callout-warn.callout-btn', {
@@ -65,20 +65,20 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
     },
       el('span.callout-ic', { html: icon('alert', 16, 2) }),
       el('span', {},
-        el('strong', {}, `${formatDay(day.date)} was never closed`),
-        '. Count it now so its takings reconcile.')
+        el('strong', {}, `${formatDay(day.date)} 尚未日结关账`),
+        '，请先清点并关账以核对营收。')
     ));
 
     /* ---- Not started ---- */
     if (!summary.opened) {
       const floatInput = el('input.input.pay-tender', {
         type: 'text', inputmode: 'decimal', placeholder: money(0),
-        'aria-label': 'Opening float',
+        'aria-label': '开班备用金',
       });
       append(body, [
         ...staleRows,
         el('p.small.muted', { style: { margin: '4px 0 14px' } },
-          `${heading} hasn’t been started. Enter the cash you put in the drawer and the day’s expected total is tracked from there.`),
+          `${heading}尚未开班启用钱箱。输入放入钱箱的备用金后，系统将据此自动追踪当日应有现金。`),
         el('form', {
           onsubmit: async (e) => {
             e.preventDefault();
@@ -91,7 +91,7 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
             const float = typed ? parseAmount(typed) : 0;
             if (float === null) {
               floatInput.focus();
-              toast('Enter the opening float as a plain number, or leave it empty', { icon: 'alert' });
+              toast('请以纯数字输入备用金金额，或留空表示零元', { icon: 'alert' });
               return;
             }
             const btn = e.target.querySelector('button[type=submit]');
@@ -101,16 +101,16 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
             } catch (err) {
               console.error(err);
               btn.disabled = false;
-              toast(err.message === 'That day is already started.' ? err.message
-                : 'Couldn’t start the day. Check your connection', { icon: 'wifiOff' });
+              toast(err.message === '今日钱箱已开班。' ? err.message
+                : '开班失败，请检查网络连接', { icon: 'wifiOff' });
               return;
             }
-            toast('Day started', { icon: 'coins' });
+            toast('今日钱箱已开班', { icon: 'coins' });
             render();
           },
         },
-          el('div.field', {}, el('label.label', {}, 'Opening float'), floatInput),
-          el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Start the day')
+          el('div.field', {}, el('label.label', {}, '开班备用金'), floatInput),
+          el('button.btn.btn-primary.btn-block', { type: 'submit' }, '确认开班')
         ),
       ]);
       floatInput.focus();
@@ -124,13 +124,13 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
         el('div.callout.callout-accent', {},
           el('span.callout-ic', { html: icon('circleCheck', 16, 2) }),
           el('span', {},
-            el('strong', {}, `${heading} is closed`), ': ',
-            `${overShortLabel(summary.close.diff, money).toLowerCase()} on ${money(summary.close.expected)} expected.`)),
+            el('strong', {}, `${heading}已日结关账`), '：',
+            `应有 ${money(summary.close.expected)}，${overShortLabel(summary.close.diff, money)}。`)),
         el('div.zreport-wrap', {}, zReportNode(day, store)),
         el('button.btn.btn-ghost.btn-block', {
           type: 'button', html: icon('printer', 16, 2), style: { marginTop: '14px' },
           onclick: () => printZReport(day, store),
-        }, ' Print Z-report'),
+        }, ' 打印日结报表'),
       ]);
       return;
     }
@@ -142,7 +142,7 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
     const movements = summary.movements.length
       ? el('div.movement-list', {}, summary.movements.map((m) => el('div.movement-row', {},
         el('span.movement-time', {}, formatTime(m.at)),
-        el('span.grow', {}, m.reason || (m.amount > 0 ? 'Paid in' : 'Paid out')),
+        el('span.grow', {}, m.reason || (m.amount > 0 ? '现金存入' : '现金支出')),
         el('span.movement-amount', {
           className: `movement-amount${m.amount < 0 ? ' out' : ''}`,
           // A drawer opened for no sale moved no money: a signed zero would
@@ -154,39 +154,39 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
     append(body, [
       ...staleRows,
       el('dl.totals.drawer-totals', {},
-        line('Opening float', money(summary.float)),
-        line('Cash sales', money(summary.cashSales)),
-        summary.cashTips > 0 && line('Cash tips', money(summary.cashTips)),
-        summary.cashRefunds > 0 && line('Cash refunds', `−${money(summary.cashRefunds)}`),
-        summary.paidIn > 0 && line('Paid in', money(summary.paidIn)),
-        summary.paidOut > 0 && line('Paid out', `−${money(summary.paidOut)}`),
-        line('Expected in drawer', money(summary.expected), true)
+        line('开班备用金', money(summary.float)),
+        line('现金销售', money(summary.cashSales)),
+        summary.cashTips > 0 && line('现金小费', money(summary.cashTips)),
+        summary.cashRefunds > 0 && line('现金退款', `−${money(summary.cashRefunds)}`),
+        summary.paidIn > 0 && line('现金存入', money(summary.paidIn)),
+        summary.paidOut > 0 && line('现金支出', `−${money(summary.paidOut)}`),
+        line('钱箱应有现金', money(summary.expected), true)
       ),
       movements,
       el('div.row.wrap', { style: { marginBottom: '14px' } },
         el('button.btn.btn-ghost.grow', {
           type: 'button', html: icon('plus', 15, 2.2),
-          onclick: async () => { if (await requirePin('record cash in')) openMovement(+1); },
-        }, ' Cash in'),
+          onclick: async () => { if (await requirePin('记录现金存入')) openMovement(+1); },
+        }, ' 现金存入'),
         el('button.btn.btn-ghost.grow', {
           type: 'button', html: icon('minus', 15, 2.2),
-          onclick: async () => { if (await requirePin('record cash out')) openMovement(-1); },
-        }, ' Cash out'),
+          onclick: async () => { if (await requirePin('记录现金支出')) openMovement(-1); },
+        }, ' 现金支出'),
         // Only where the drawer can actually be opened from here. Without a
         // printer wired to it there is nothing to pulse, and a button that
         // did nothing would be worse than none.
         hasPrinter() && el('button.btn.btn-ghost.grow', {
           type: 'button', html: icon('coins', 15, 2.2),
-          title: 'Open the drawer without a sale',
-          onclick: async () => { if (await requirePin('open the drawer')) openNoSale(); },
-        }, ' No sale')
+          title: '无销售直接打开钱箱',
+          onclick: async () => { if (await requirePin('打开钱箱')) openNoSale(); },
+        }, ' 开钱箱')
       ),
       el('p.small.muted', { style: { marginBottom: '10px' } },
-        `${plural(summary.salesCount, 'sale')} today${summary.refundCount ? ` · ${plural(summary.refundCount, 'refund')}` : ''}.`),
+        `今日 ${summary.salesCount} 笔销售${summary.refundCount ? ` · ${summary.refundCount} 笔退款` : ''}。`),
       el('button.btn.btn-primary.btn-block.charge-btn', {
         type: 'button',
-        onclick: async () => { if (await requirePin('close the day')) openClose(); },
-      }, 'Close the day'),
+        onclick: async () => { if (await requirePin('日结关账')) openClose(); },
+      }, '日结关账'),
     ]);
   }
 
@@ -198,8 +198,8 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
    */
   function openNoSale() {
     const reasonInput = el('input.input', {
-      type: 'text', maxLength: 60, placeholder: 'e.g. change for a twenty',
-      'aria-label': 'Why the drawer was opened',
+      type: 'text', maxLength: 60, placeholder: '例如：换零钱',
+      'aria-label': '开箱原因',
     });
     const form = el('form', {
       onsubmit: async (e) => {
@@ -211,9 +211,9 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
         } catch (err) {
           console.error(err);
           btn.disabled = false;
-          toast(/closed|Start the day/.test(err.message || '')
+          toast(/已日结关账|请先开班/.test(err.message || '')
             ? err.message
-            : 'Couldn’t record it. Check your connection', { icon: 'wifiOff' });
+            : '无法记录操作，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         try {
@@ -223,23 +223,23 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
           // Recorded either way: the note explains an opening that may have
           // been done by hand, which is better than no note at all.
           sub.close();
-          toast(`${printerSaid(err)} — the opening is recorded`,
+          toast(`${printerSaid(err)} — 开箱操作已记录`,
             { icon: 'alert', duration: 6000 });
           render();
           return;
         }
         sub.close();
-        toast('Drawer opened · recorded as no sale', { icon: 'coins' });
+        toast('钱箱已打开 · 已记录为无销售开箱', { icon: 'coins' });
         render();
       },
     },
       el('p.small.muted', { style: { marginBottom: '14px' } },
-        'Opens the drawer through the receipt printer without recording a sale. '
-        + 'The opening goes in the day’s movements, so the count still explains itself.'),
-      el('div.field', {}, el('label.label', {}, 'Reason'), reasonInput),
-      el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Open the drawer')
+        '通过小票打印机触发打开钱箱，不产生销售订单。'
+        + '本次开箱将记入当日钱箱流水，便于日结核对。'),
+      el('div.field', {}, el('label.label', {}, '原因'), reasonInput),
+      el('button.btn.btn-primary.btn-block', { type: 'submit' }, '打开钱箱')
     );
-    const sub = openModal({ title: 'No sale', content: form });
+    const sub = openModal({ title: '无销售开箱', content: form });
     reasonInput.focus();
   }
 
@@ -247,18 +247,18 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
   function openMovement(dir) {
     const amountInput = el('input.input.pay-tender', {
       type: 'text', inputmode: 'decimal', placeholder: money(0),
-      'aria-label': dir > 0 ? 'Amount paid in' : 'Amount paid out',
+      'aria-label': dir > 0 ? '存入金额' : '支出金额',
     });
     const reasonInput = el('input.input', {
       type: 'text', maxLength: 60,
-      placeholder: dir > 0 ? 'e.g. float top-up' : 'e.g. paid the courier',
-      'aria-label': 'Reason',
+      placeholder: dir > 0 ? '例如：补充备用金' : '例如：支付同城快递费',
+      'aria-label': '原因',
     });
     const form = el('form', {
       onsubmit: async (e) => {
         e.preventDefault();
         const amount = parseAmount(amountInput.value);
-        if (!amount) { amountInput.focus(); toast('Enter an amount', { icon: 'alert' }); return; }
+        if (!amount) { amountInput.focus(); toast('请输入金额', { icon: 'alert' }); return; }
         const btn = e.target.querySelector('button[type=submit]');
         btn.disabled = true;
         try {
@@ -266,25 +266,25 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
         } catch (err) {
           console.error(err);
           btn.disabled = false;
-          toast(/closed|Start the day|amount/.test(err.message || '')
+          toast(/已日结关账|请先开班|请输入金额/.test(err.message || '')
             ? err.message
-            : 'Couldn’t record it. Check your connection', { icon: 'wifiOff' });
+            : '无法记录操作，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         sub.close();
-        toast(dir > 0 ? 'Cash in recorded' : 'Cash out recorded', { icon: 'coins' });
+        toast(dir > 0 ? '现金存入已记录' : '现金支出已记录', { icon: 'coins' });
         render();
       },
     },
       el('p.small.muted', { style: { marginBottom: '14px' } },
         dir > 0
-          ? 'Money added to the drawer that isn’t a sale.'
-          : 'Money taken out of the drawer that isn’t a refund. A mistake is corrected with an offsetting entry.'),
-      el('div.field', {}, el('label.label', {}, 'Amount'), amountInput),
-      el('div.field', {}, el('label.label', {}, 'Reason'), reasonInput),
-      el('button.btn.btn-primary.btn-block', { type: 'submit' }, dir > 0 ? 'Record cash in' : 'Record cash out')
+          ? '非销售原因放入钱箱的现金。'
+          : '非退款原因从钱箱支出的现金。若录入有误，请添加一笔反向记录进行冲销。'),
+      el('div.field', {}, el('label.label', {}, '金额'), amountInput),
+      el('div.field', {}, el('label.label', {}, '原因'), reasonInput),
+      el('button.btn.btn-primary.btn-block', { type: 'submit' }, dir > 0 ? '记录现金存入' : '记录现金支出')
     );
-    const sub = openModal({ title: dir > 0 ? 'Cash in' : 'Cash out', content: form });
+    const sub = openModal({ title: dir > 0 ? '现金存入' : '现金支出', content: form });
     amountInput.focus();
   }
 
@@ -295,13 +295,13 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
       summary = await store.drawerSummary(date);
     } catch (err) {
       console.error(err);
-      toast('Couldn’t read the drawer. Check your connection', { icon: 'wifiOff' });
+      toast('无法读取钱箱状态，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
 
     const countedInput = el('input.input.pay-tender', {
       type: 'text', inputmode: 'decimal', placeholder: money(summary.expected),
-      'aria-label': 'Counted cash',
+      'aria-label': '实盘现金',
     });
     const diffRow = el('div.pay-change', { 'aria-live': 'polite' });
     const renderDiff = () => {
@@ -311,7 +311,7 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
       const diff = Math.round((counted - summary.expected) * 100) / 100;
       diffRow.append(el('span', {
         className: `drawer-diff${diff === 0 ? ' ok' : diff > 0 ? ' over' : ' short'}`,
-      }, diff === 0 ? 'Balanced' : `${overShortLabel(diff, money)}`));
+      }, diff === 0 ? '账实相符' : `${overShortLabel(diff, money)}`));
     };
     countedInput.addEventListener('input', renderDiff);
 
@@ -319,7 +319,7 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
       onsubmit: async (e) => {
         e.preventDefault();
         const counted = parseAmount(countedInput.value);
-        if (counted === null) { countedInput.focus(); toast('Enter the counted cash', { icon: 'alert' }); return; }
+        if (counted === null) { countedInput.focus(); toast('请输入实盘现金额', { icon: 'alert' }); return; }
         const btn = e.target.querySelector('button[type=submit]');
         btn.disabled = true;
         let day;
@@ -328,32 +328,32 @@ export function openDrawerSheet({ date = todayISO() } = {}) {
         } catch (err) {
           console.error(err);
           btn.disabled = false;
-          toast(/closed|never started/.test(err.message || '')
+          toast(/已日结关账|尚未开班/.test(err.message || '')
             ? err.message
-            : 'Couldn’t close the day. Check your connection', { icon: 'wifiOff' });
+            : '日结关账失败，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         sub.close();
-        toast(`Day closed · ${overShortLabel(day.close.diff, money).toLowerCase()}`, {
+        toast(`已日结关账 · ${overShortLabel(day.close.diff, money)}`, {
           icon: 'coins', duration: 5000,
         });
         render();
       },
     },
       el('dl.totals.drawer-totals', {},
-        el('div.trow', {}, el('dt', {}, 'Opening float'), el('dd', {}, money(summary.float))),
-        el('div.trow', {}, el('dt', {}, 'Cash sales'), el('dd', {}, money(summary.cashSales))),
-        summary.cashTips > 0 && el('div.trow', {}, el('dt', {}, 'Cash tips'), el('dd', {}, money(summary.cashTips))),
-        summary.cashRefunds > 0 && el('div.trow', {}, el('dt', {}, 'Cash refunds'), el('dd', {}, `−${money(summary.cashRefunds)}`)),
-        summary.paidIn > 0 && el('div.trow', {}, el('dt', {}, 'Paid in'), el('dd', {}, money(summary.paidIn))),
-        summary.paidOut > 0 && el('div.trow', {}, el('dt', {}, 'Paid out'), el('dd', {}, `−${money(summary.paidOut)}`)),
-        el('div.trow.trow-total', {}, el('dt', {}, 'Expected in drawer'), el('dd', {}, money(summary.expected)))
+        el('div.trow', {}, el('dt', {}, '开班备用金'), el('dd', {}, money(summary.float))),
+        el('div.trow', {}, el('dt', {}, '现金销售'), el('dd', {}, money(summary.cashSales))),
+        summary.cashTips > 0 && el('div.trow', {}, el('dt', {}, '现金小费'), el('dd', {}, money(summary.cashTips))),
+        summary.cashRefunds > 0 && el('div.trow', {}, el('dt', {}, '现金退款'), el('dd', {}, `−${money(summary.cashRefunds)}`)),
+        summary.paidIn > 0 && el('div.trow', {}, el('dt', {}, '现金存入'), el('dd', {}, money(summary.paidIn))),
+        summary.paidOut > 0 && el('div.trow', {}, el('dt', {}, '现金支出'), el('dd', {}, `−${money(summary.paidOut)}`)),
+        el('div.trow.trow-total', {}, el('dt', {}, '钱箱应有现金'), el('dd', {}, money(summary.expected)))
       ),
-      el('div.field', {}, el('label.label', {}, 'Counted in the drawer'), countedInput),
+      el('div.field', {}, el('label.label', {}, '钱箱实盘现金'), countedInput),
       diffRow,
-      el('button.btn.btn-primary.btn-block.charge-btn', { type: 'submit' }, 'Close the day')
+      el('button.btn.btn-primary.btn-block.charge-btn', { type: 'submit' }, '确认日结关账')
     );
-    const sub = openModal({ title: `Close ${date === todayISO() ? 'today' : formatDay(date)}`, content: form });
+    const sub = openModal({ title: `${date === todayISO() ? '今日' : formatDay(date)}日结关账`, content: form });
     countedInput.focus();
   }
 
@@ -376,9 +376,9 @@ export function openZReport(day) {
     el('button.btn.btn-ghost.btn-block', {
       type: 'button', html: icon('printer', 16, 2), style: { marginTop: '14px' },
       onclick: () => printZReport(day, store),
-    }, ' Print Z-report')
+    }, ' 打印日结报表')
   );
-  return openModal({ title: `Z-report · ${formatDay(day.date)}`, content: body, wide: true });
+  return openModal({ title: `日结报表 · ${formatDay(day.date)}`, content: body, wide: true });
 }
 
 /** Whether a date's drawer has been started (for the register's badge). */

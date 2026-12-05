@@ -25,19 +25,19 @@ export function productsView() {
   const money = (n) => formatMoney(n, store.settings.currency);
 
   const searchInput = el('input.input.search-input', {
-    type: 'search', placeholder: 'Search name or SKU', 'aria-label': 'Search products',
+    type: 'search', placeholder: '搜索商品名称或 SKU', 'aria-label': '搜索商品',
     oninput: () => { search = searchInput.value; renderList(); },
   });
-  const chipRow = el('div.chip-row', { role: 'group', 'aria-label': 'Filter by category' });
+  const chipRow = el('div.chip-row', { role: 'group', 'aria-label': '按分类筛选' });
   const list = el('div.card-list');
 
   function stockBadge(p) {
     if (p.stock === null || p.stock === undefined) return null;
     // Measured products count their stock in their own unit ('2.4 kg').
     const amount = p.soldBy === 'measure' && p.unit ? `${p.stock} ${p.unit}` : String(p.stock);
-    if (p.stock <= 0) return el('span.badge.badge-danger', {}, 'Out of stock');
-    if (isLowStock(p)) return el('span.badge.badge-warn', {}, `Low · ${amount}`);
-    return el('span.badge', {}, `${amount} in stock`);
+    if (p.stock <= 0) return el('span.badge.badge-danger', {}, '已售罄');
+    if (isLowStock(p)) return el('span.badge.badge-warn', {}, `库存不足 · ${amount}`);
+    return el('span.badge', {}, `库存 ${amount}`);
   }
 
   /**
@@ -47,8 +47,8 @@ export function productsView() {
    */
   function costBadge(p) {
     if (!hasCost(p) || !(p.price > 0)) return null;
-    if (p.cost > p.price) return el('span.badge.badge-danger', {}, 'Below cost');
-    if (p.cost === p.price) return el('span.badge.badge-warn', {}, 'At cost');
+    if (p.cost > p.price) return el('span.badge.badge-danger', {}, '低于成本');
+    if (p.cost === p.price) return el('span.badge.badge-warn', {}, '平价销售');
     return null;
   }
 
@@ -58,7 +58,7 @@ export function productsView() {
     if (activeCat !== 'all' && !store.category(activeCat)) activeCat = 'all';
     keepFocus(chipRow, () => {
       clear(chipRow);
-      const chips = [{ id: 'all', name: 'All' }, ...store.categories];
+      const chips = [{ id: 'all', name: '全部' }, ...store.categories];
       for (const c of chips) {
         chipRow.append(el('button.chip', {
           type: 'button',
@@ -70,7 +70,7 @@ export function productsView() {
       chipRow.append(el('button.chip.chip-ghost', {
         type: 'button', html: icon('squarePen', 13, 2),
         onclick: openCategoryManager,
-      }, ' Edit categories'));
+      }, ' 管理分类'));
       // The reorder list: tracked products at or below their threshold. Only
       // offered when something is tracked - shops without stock never see it.
       const low = store.products.filter(isLowStock).length;
@@ -80,7 +80,7 @@ export function productsView() {
           className: `chip${lowOnly ? ' active' : ''}`,
           'aria-pressed': lowOnly ? 'true' : 'false',
           onclick: () => { lowOnly = !lowOnly; renderChips(); renderList(); },
-        }, `Low stock · ${low}`));
+        }, `低库存 · ${low}`));
       }
     });
   }
@@ -96,14 +96,14 @@ export function productsView() {
     if (!store.products.length) {
       list.append(el('div.empty', {},
         el('div.empty-icon', { html: icon('packageOpen', 28) }),
-        el('h3', {}, 'Build your catalog'),
-        el('p', {}, 'Products you add here become tappable tiles on the register.'),
-        el('button.btn.btn-primary', { onclick: () => openProductForm() }, 'Add your first product')
+        el('h3', {}, '创建您的商品目录'),
+        el('p', {}, '在此添加的商品将显示为收银台的快捷点单按钮。'),
+        el('button.btn.btn-primary', { onclick: () => openProductForm() }, '添加第一件商品')
       ));
       return;
     }
     if (!items.length) {
-      list.append(el('div.empty', {}, el('p', {}, 'Nothing matches your filters.')));
+      list.append(el('div.empty', {}, el('p', {}, '没有符合筛选条件的商品。')));
       return;
     }
 
@@ -115,15 +115,15 @@ export function productsView() {
       const badge = stockBadge(p);
       const cost = costBadge(p);
       const margin = hasCost(p) ? marginPercent(p.price, p.cost) : null;
-      const price = p.soldBy === 'measure' ? `${money(p.price)} per ${p.unit}` : money(p.price);
+      const price = p.soldBy === 'measure' ? `每 ${p.unit} ${money(p.price)}` : money(p.price);
       list.append(el('button.card-row', {
         type: 'button', onclick: () => openProductForm(p),
         // An aria-label replaces the row's contents outright, so the price and
         // the stock badge beside the name were announced to nobody: the
         // catalog read as a list of bare names, and the reorder list - the
         // whole point of the Low stock filter - said nothing at all.
-        'aria-label': [`Edit ${p.name}`, price, cost?.textContent, badge?.textContent]
-          .filter(Boolean).join(', '),
+        'aria-label': [`编辑 ${p.name}`, price, cost?.textContent, badge?.textContent]
+          .filter(Boolean).join('，'),
       },
         dot,
         el('span.card-main', {},
@@ -134,9 +134,9 @@ export function productsView() {
             p.options?.length ? groupSummary(p.options) : null,
             // Only where a cost is kept, and never where it is the warning
             // the badge beside it already carries.
-            margin !== null && margin > 0 ? `${margin}% margin` : null,
-            p.taxId === 'none' ? 'Tax-free' : tax ? `${tax.name} ${tax.rate}%` : null,
-          ].filter(Boolean).join(' · ') || 'Uncategorized')
+            margin !== null && margin > 0 ? `毛利率 ${margin}%` : null,
+            p.taxId === 'none' ? '免税' : tax ? `${tax.name} ${tax.rate}%` : null,
+          ].filter(Boolean).join(' · ') || '未分类')
         ),
         cost,
         badge,
@@ -154,12 +154,12 @@ export function productsView() {
    * it had to leave out.
    */
   function headerSub() {
-    const parts = [`${store.products.length} in catalog`];
+    const parts = [`共 ${store.products.length} 件商品`];
     const { value, counted, unknown } = stockAtCost(store.products);
     if (counted) {
       parts.push(unknown
-        ? `stock at cost ${money(value)} (${plural(unknown, 'tracked product')} without a cost)`
-        : `stock at cost ${money(value)}`);
+        ? `库存成本总值 ${money(value)}（另有 ${unknown} 件追踪库存商品未填成本）`
+        : `库存成本总值 ${money(value)}`);
     }
     return parts.join(' · ');
   }
@@ -179,8 +179,8 @@ export function productsView() {
     },
       el('span.callout-ic', { html: icon('clipboard', 16, 2) }),
       el('span', {},
-        el('strong', {}, 'A stocktake is open'), ': ', openSessionLabel(),
-        '. Pick it back up — nothing has moved yet.')
+        el('strong', {}, '有未完成的库存盘点'), '：', openSessionLabel(),
+        '。点击继续盘点——提交前不会改动库存。')
     ));
   }
   renderStocktakeRow();
@@ -189,7 +189,7 @@ export function productsView() {
   const stocktakeBtn = el('button.btn.btn-ghost', {
     html: icon('clipboard', 16, 2),
     onclick: () => openStocktake(),
-  }, ' Stocktake');
+  }, ' 库存盘点');
   const renderStocktakeBtn = () => {
     stocktakeBtn.classList.toggle('hidden', !trackedProducts().length && !store.stocktake);
   };
@@ -198,7 +198,7 @@ export function productsView() {
   const node = el('div.view', {},
     el('header.view-head', {},
       el('div', {},
-        el('h1.view-title', {}, 'Products'),
+        el('h1.view-title', {}, '商品档案'),
         el('p.view-sub', {}, headerSub())
       ),
       el('div.row.wrap', { style: { flex: 'none' } },
@@ -206,7 +206,7 @@ export function productsView() {
         el('button.btn.btn-primary', {
           html: icon('plus', 16, 2.2),
           onclick: () => openProductForm(),
-        }, ' New product'))
+        }, ' 新增商品'))
     ),
     stocktakeRow,
     el('div.reg-toolbar', {}, el('div.search-wrap', { html: icon('search', 17, 2) }, searchInput)),

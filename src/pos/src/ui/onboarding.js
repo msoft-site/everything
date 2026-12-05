@@ -80,47 +80,47 @@ export function openOnboarding() {
     } catch (err) {
       console.error(err);
       installing = false;
-      toast('Couldn’t load the sample data. Check your connection', { icon: 'wifiOff' });
+      toast('无法加载示例数据，请检查网络连接', { icon: 'wifiOff' });
       btn.disabled = false;
       return;
     }
     installing = false;
     modal.close();
-    toast('Sample data loaded. Wipe it anytime from the banner', { icon: 'sparkle' });
+    toast('已加载示例数据，可随时在顶部横幅清除', { icon: 'sparkle' });
   }
 
   /* Step 1 - store details, then straight to the register */
   function renderSetup() {
     clear(body);
     const nameInput = el('input.input', {
-      type: 'text', placeholder: 'e.g. Corner Roast Café', maxLength: STORE_TEXT_MAX.storeName,
-      autocomplete: 'organization', 'aria-label': 'Store name',
+      type: 'text', placeholder: '例如：街角烘焙咖啡馆', maxLength: STORE_TEXT_MAX.storeName,
+      autocomplete: 'organization', 'aria-label': '门店名称',
     });
     let picked = store.settings.currency;
-    const taxName = el('input.input', { type: 'text', value: 'Sales tax', maxLength: 40, 'aria-label': 'Tax name' });
+    const taxName = el('input.input', { type: 'text', value: '销售税', maxLength: 40, 'aria-label': '税率名称' });
     const taxRate = el('input.input', {
-      type: 'text', inputmode: 'decimal', placeholder: '0', 'aria-label': 'Tax rate percent',
+      type: 'text', inputmode: 'decimal', placeholder: '0', 'aria-label': '税率百分比',
     });
     // Remembered across retries: if the rate landed but the settings write
     // behind it failed, tapping the button again must not add it twice.
     let taxAdded = false;
 
     append(body, [
-      el('h3.onboard-h', {}, 'Tell us about your store'),
-      el('p.onboard-p', {}, 'The name appears on receipts. Add products and more tax rates later, whenever you like.'),
-      el('div.field', {}, el('label.label', {}, 'Store name'), nameInput),
+      el('h3.onboard-h', {}, '介绍您的门店'),
+      el('p.onboard-p', {}, '门店名称将显示在小票上。商品和更多税率可随时在之后添加。'),
+      el('div.field', {}, el('label.label', {}, '门店名称'), nameInput),
       el('div.field', {},
-        el('label.label', {}, 'Currency'),
+        el('label.label', {}, '结算币种'),
         el('div.select-wrap', {},
           el('select.select', {
-            'aria-label': 'Currency',
+            'aria-label': '结算币种',
             onchange: (ev) => { picked = ev.target.value; },
           }, CURRENCIES.map((c) =>
             el('option', { value: c.code, selected: c.code === picked }, `${c.code} · ${c.name}`)))
         )
       ),
       el('div.field', {},
-        el('label.label', {}, 'Tax rate (optional)'),
+        el('label.label', {}, '税率（选填）'),
         el('div.row', {},
           el('div.grow', {}, taxName),
           el('div', { style: { width: '110px', position: 'relative' } },
@@ -139,14 +139,14 @@ export function openOnboarding() {
           // not be skipped in silence - the register would ring up every
           // sale tax-free and nobody would know why.
           if (taxRate.value.trim() && rate === null) {
-            toast('Enter a tax rate between 0 and 100', { icon: 'alert' });
+            toast('请输入 0 到 100 之间的税率', { icon: 'alert' });
             taxRate.focus();
             return;
           }
           btn.disabled = true;
           try {
             if (rate && !taxAdded) {
-              await store.addTax({ name: taxName.value || 'Sales tax', rate });
+              await store.addTax({ name: taxName.value || '销售税', rate });
               taxAdded = true;
             }
             await store.updateSettings({
@@ -157,12 +157,12 @@ export function openOnboarding() {
           } catch (err) {
             console.error(err);
             btn.disabled = false;
-            toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+            toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
             return;
           }
           renderProducts();
         },
-      }, 'Next'),
+      }, '下一步'),
       skipBtn()
     ]);
     nameInput.focus();
@@ -175,8 +175,8 @@ export function openOnboarding() {
   function renderProducts() {
     clear(body);
     append(body, [
-      el('h3.onboard-h', {}, 'Bring your products in'),
-      el('p.onboard-p', {}, 'Already have your catalog in a spreadsheet? Import it now — a name and a price per row is all it needs. You can also add products one at a time later.'),
+      el('h3.onboard-h', {}, '导入您的商品'),
+      el('p.onboard-p', {}, '已有电子表格商品清单？现在即可批量导入——每行只需包含名称和售价即可。您也可以稍后逐个添加商品。'),
       el('button.btn.btn-primary.btn-block', {
         type: 'button', style: { padding: '13px', marginTop: '6px' },
         html: icon('fileUp', 16, 2),
@@ -185,15 +185,15 @@ export function openOnboarding() {
           // the shopkeeper lands on a register that already has their tiles.
           openProductImport({ onDone: () => { markDone(); modal.close(); } });
         },
-      }, ' Import a CSV file'),
+      }, ' 导入 CSV 文件'),
       el('button.btn.btn-ghost.btn-block', {
         type: 'button', style: { marginTop: '10px' },
         onclick: () => {
           markDone();
           modal.close();
-          toast('You’re set. Add your first product from the Products tab', { icon: 'circleCheck' });
+          toast('设置完成！可在「商品档案」页添加您的第一件商品', { icon: 'circleCheck' });
         },
-      }, 'Open the register'),
+      }, '进入收银台'),
     ]);
   }
 

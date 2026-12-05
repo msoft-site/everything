@@ -1,28 +1,28 @@
 export const CURRENCIES = [
-  { code: 'USD', name: 'US Dollar' },
-  { code: 'EUR', name: 'Euro' },
-  { code: 'GBP', name: 'British Pound' },
-  { code: 'JPY', name: 'Japanese Yen' },
-  { code: 'CAD', name: 'Canadian Dollar' },
-  { code: 'AUD', name: 'Australian Dollar' },
-  { code: 'NZD', name: 'New Zealand Dollar' },
-  { code: 'CHF', name: 'Swiss Franc' },
-  { code: 'SEK', name: 'Swedish Krona' },
-  { code: 'NOK', name: 'Norwegian Krone' },
-  { code: 'DKK', name: 'Danish Krone' },
-  { code: 'PLN', name: 'Polish Zloty' },
-  { code: 'CZK', name: 'Czech Koruna' },
-  { code: 'INR', name: 'Indian Rupee' },
-  { code: 'CNY', name: 'Chinese Yuan' },
-  { code: 'KRW', name: 'South Korean Won' },
-  { code: 'SGD', name: 'Singapore Dollar' },
-  { code: 'HKD', name: 'Hong Kong Dollar' },
-  { code: 'AED', name: 'UAE Dirham' },
-  { code: 'SAR', name: 'Saudi Riyal' },
-  { code: 'BRL', name: 'Brazilian Real' },
-  { code: 'MXN', name: 'Mexican Peso' },
-  { code: 'ZAR', name: 'South African Rand' },
-  { code: 'TRY', name: 'Turkish Lira' },
+  { code: 'USD', name: '美元' },
+  { code: 'EUR', name: '欧元' },
+  { code: 'GBP', name: '英镑' },
+  { code: 'JPY', name: '日元' },
+  { code: 'CAD', name: '加元' },
+  { code: 'AUD', name: '澳元' },
+  { code: 'NZD', name: '新西兰元' },
+  { code: 'CHF', name: '瑞士法郎' },
+  { code: 'SEK', name: '瑞典克朗' },
+  { code: 'NOK', name: '挪威克朗' },
+  { code: 'DKK', name: '丹麦克朗' },
+  { code: 'PLN', name: '波兰兹罗提' },
+  { code: 'CZK', name: '捷克克朗' },
+  { code: 'INR', name: '印度卢比' },
+  { code: 'CNY', name: '人民币' },
+  { code: 'KRW', name: '韩元' },
+  { code: 'SGD', name: '新加坡元' },
+  { code: 'HKD', name: '港元' },
+  { code: 'AED', name: '阿联酋迪拉姆' },
+  { code: 'SAR', name: '沙特里亚尔' },
+  { code: 'BRL', name: '巴西雷亚尔' },
+  { code: 'MXN', name: '墨西哥比索' },
+  { code: 'ZAR', name: '南非兰特' },
+  { code: 'TRY', name: '土耳其里拉' },
 ];
 
 /** U+2212. The one mark this app writes a negative amount with. */
@@ -104,8 +104,8 @@ export function currencySymbol(currency = 'USD') {
  */
 export function discountTypeChoices(currency) {
   return [
-    { value: 'percent', label: '%', name: 'Percentage' },
-    { value: 'fixed', label: currencySymbol(currency), name: 'Fixed amount' },
+    { value: 'percent', label: '%', name: '百分比' },
+    { value: 'fixed', label: currencySymbol(currency), name: '固定金额' },
   ];
 }
 

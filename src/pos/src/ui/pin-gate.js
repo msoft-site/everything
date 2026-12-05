@@ -55,7 +55,7 @@ export function relockPin() {
  * Ask for the PIN unless the gate is already open. Resolves true to
  * proceed, false when the dialog is dismissed.
  */
-export function requirePin(action = 'continue') {
+export function requirePin(action = '继续操作') {
   if (pinUnlocked()) return Promise.resolve(true);
 
   return new Promise((resolve) => {
@@ -64,10 +64,10 @@ export function requirePin(action = 'continue') {
 
     const input = el('input.input.pay-tender.pin-input', {
       type: 'password', inputmode: 'numeric', autocomplete: 'off',
-      maxLength: 6, placeholder: '••••', 'aria-label': 'Manager PIN',
+      maxLength: 6, placeholder: '••••', 'aria-label': '店长 PIN 码',
     });
     const note = el('div.pay-change', { 'aria-live': 'polite' });
-    const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Unlock');
+    const submit = el('button.btn.btn-primary.btn-block', { type: 'submit' }, '解锁');
 
     /** Reflect the current lockout, ticking down while one is active. */
     const renderLock = () => {
@@ -90,7 +90,7 @@ export function requirePin(action = 'continue') {
         submit.disabled = true;
         input.disabled = true;
         clear(note);
-        note.append(el('span.pay-short', {}, `Too many tries. Wait ${left}s`));
+        note.append(el('span.pay-short', {}, `尝试次数过多，请等待 ${left} 秒`));
       };
       if (lockUntil > Date.now()) {
         timer = setInterval(tick, 250);
@@ -127,20 +127,20 @@ export function requirePin(action = 'continue') {
         input.value = '';
         submit.disabled = false;
         clear(note);
-        note.append(el('span.pay-short', {}, 'Wrong PIN'));
+        note.append(el('span.pay-short', {}, 'PIN 码错误'));
         renderLock();
         input.focus();
       },
     },
       el('p.small.muted', { style: { marginBottom: '14px' } },
-        `Enter the manager PIN to ${action}.`),
+        `请输入店长 PIN 码以${action}。`),
       el('div.field', {}, input),
       note,
       submit
     );
 
     const modal = openModal({
-      title: 'Manager PIN',
+      title: '店长 PIN 码',
       content: form,
       onClose: () => {
         clearInterval(timer);

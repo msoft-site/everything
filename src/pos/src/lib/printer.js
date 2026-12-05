@@ -21,9 +21,9 @@ export { PAPER_WIDTHS };
 const CONFIG_KEY = 'pos:printer:v1';
 
 export const TRANSPORTS = [
-  { value: 'bluetooth', label: 'Bluetooth' },
-  { value: 'serial', label: 'USB / serial' },
-  { value: 'usb', label: 'USB (direct)' },
+  { value: 'bluetooth', label: '蓝牙' },
+  { value: 'serial', label: 'USB / 串口' },
+  { value: 'usb', label: 'USB（直连）' },
 ];
 
 /**
@@ -109,7 +109,7 @@ export function disconnectPrinter() {
  * colliding in the middle of it.
  */
 export function printerSaid(err) {
-  return String(err?.message || 'The printer didn’t answer').replace(/\.$/, '');
+  return String(err?.message || '打印机未响应').replace(/[。.]$/, '');
 }
 
 /** A message the shopkeeper can act on, rather than a DOMException. */
@@ -135,7 +135,7 @@ async function openBluetooth({ pick = false, name = '' } = {}) {
     device = known.find((d) => !name || d.name === name) || null;
   }
   if (!device) {
-    if (!pick) throw new PrinterError('The printer needs to be chosen again on this device.');
+    if (!pick) throw new PrinterError('需要在此设备上重新选择打印机。');
     device = await bt.requestDevice({ acceptAllDevices: true, optionalServices: BT_SERVICES });
   }
   const server = await device.gatt.connect();
@@ -146,7 +146,7 @@ async function openBluetooth({ pick = false, name = '' } = {}) {
     if (!writable) continue;
     return {
       transport: 'bluetooth',
-      name: device.name || 'Bluetooth printer',
+      name: device.name || '蓝牙打印机',
       // BLE writes are capped per packet; 180 bytes is inside every
       // implementation's MTU and a receipt is only a few kilobytes.
       chunk: 180,
@@ -156,7 +156,7 @@ async function openBluetooth({ pick = false, name = '' } = {}) {
       close: async () => device.gatt?.disconnect(),
     };
   }
-  throw new PrinterError('That Bluetooth device has nothing this app can print to.');
+  throw new PrinterError('该蓝牙设备不支持打印功能。');
 }
 
 /* ---------- Web Serial ---------- */
@@ -167,7 +167,7 @@ async function openSerial({ pick = false } = {}) {
   if (!pick) {
     const known = await serial.getPorts().catch(() => []);
     port = known[0] || null;
-    if (!port) throw new PrinterError('The printer needs to be chosen again on this device.');
+    if (!port) throw new PrinterError('需要在此设备上重新选择打印机。');
   } else {
     port = await serial.requestPort();
   }
@@ -175,7 +175,7 @@ async function openSerial({ pick = false } = {}) {
   const writer = port.writable.getWriter();
   return {
     transport: 'serial',
-    name: 'Serial printer',
+    name: '串口打印机',
     chunk: 0,
     write: (bytes) => writer.write(bytes),
     close: async () => {
@@ -196,7 +196,7 @@ async function openUsb({ pick = false } = {}) {
   if (!pick) {
     const known = await usb.getDevices().catch(() => []);
     device = known[0] || null;
-    if (!device) throw new PrinterError('The printer needs to be chosen again on this device.');
+    if (!device) throw new PrinterError('需要在此设备上重新选择打印机。');
   } else {
     // Class 7 is the USB printer class - what a till printer presents.
     device = await usb.requestDevice({ filters: [{ classCode: 7 }] });
@@ -205,14 +205,14 @@ async function openUsb({ pick = false } = {}) {
   if (!device.configuration) await device.selectConfiguration(1);
   const iface = device.configuration.interfaces.find((i) => i.alternates
     .some((a) => a.interfaceClass === 7));
-  if (!iface) throw new PrinterError('That USB device isn’t a printer this app can use.');
+  if (!iface) throw new PrinterError('该 USB 设备不是本应用可用的打印机。');
   await device.claimInterface(iface.interfaceNumber);
   const alternate = iface.alternates.find((a) => a.interfaceClass === 7);
   const endpoint = alternate.endpoints.find((e) => e.direction === 'out');
-  if (!endpoint) throw new PrinterError('That printer has no channel to send to.');
+  if (!endpoint) throw new PrinterError('该打印机没有可用的数据输出通道。');
   return {
     transport: 'usb',
-    name: device.productName || 'USB printer',
+    name: device.productName || 'USB 打印机',
     chunk: 0,
     write: (bytes) => device.transferOut(endpoint.endpointNumber, bytes),
     close: async () => {
@@ -233,18 +233,18 @@ async function connection({ transport, name = '', pick = false } = {}) {
   if (live && !pick && live.transport === transport) return live;
   if (pick) disconnectPrinter();
   const open = OPENERS[transport];
-  if (!open) throw new PrinterError('This device can’t reach that kind of printer.');
+  if (!open) throw new PrinterError('此设备不支持该类型的打印机。');
   if (!printerSupport()[transport]) {
-    throw new PrinterError('This browser can’t reach that kind of printer.');
+    throw new PrinterError('当前浏览器不支持连接该类型的打印机。');
   }
   try {
     live = await open({ pick, name });
   } catch (err) {
     live = null;
     if (err instanceof PrinterError) throw err;
-    if (cancelled(err)) throw new PrinterError('No printer chosen.', { cancelled: true });
+    if (cancelled(err)) throw new PrinterError('未选择打印机。', { cancelled: true });
     console.error(err);
-    throw new PrinterError('Couldn’t reach the printer. Check it’s on and paired.');
+    throw new PrinterError('无法连接打印机，请检查电源是否开启并已配对。');
   }
   return live;
 }
@@ -274,7 +274,7 @@ export async function choosePrinter(transport) {
  */
 export async function sendToPrinter(bytes) {
   const config = printerConfig();
-  if (!config) throw new PrinterError('No printer is set up on this device.');
+  if (!config) throw new PrinterError('此设备尚未设置打印机。');
   let held;
   try {
     held = await connection({ transport: config.transport, name: config.name });
@@ -293,7 +293,7 @@ export async function sendToPrinter(bytes) {
       await writeAll(again, bytes);
     } catch {
       console.error(err);
-      throw new PrinterError('The printer didn’t take the job. Check paper and power.');
+      throw new PrinterError('打印机未接收任务，请检查纸张与电源。');
     }
   }
 }
@@ -332,23 +332,23 @@ export async function kickDrawer() {
  */
 export function testDoc(storeName, columns) {
   return {
-    storeName: storeName || 'Point of Sale',
+    storeName: storeName || '收银系统',
     address: '',
     registrations: [],
-    kind: 'TEST PRINT',
-    meta: [`${columns} characters per line`, 'If this reads straight, the width is right'],
+    kind: '测试打印',
+    meta: [`每行 ${columns} 字符`, '若排版对齐正常，说明纸张宽度设置正确'],
     items: [
-      { qty: '1', name: 'Sample item', amount: '9.99', subs: [{ text: 'a note under the item', kind: 'note' }] },
-      { qty: '2', name: 'A name long enough to need shortening on narrow paper', amount: '24.00', subs: [] },
+      { qty: '1', name: '示例商品', amount: '9.99', subs: [{ text: '商品下方的备注说明', kind: 'note' }] },
+      { qty: '2', name: '这是一段较长的商品名称用于测试窄纸换行或截断效果', amount: '24.00', subs: [] },
     ],
     totals: [
-      { label: 'Subtotal', value: '33.99' },
-      { label: 'Total', value: '33.99', strong: true },
+      { label: '小计', value: '33.99' },
+      { label: '合计', value: '33.99', strong: true },
     ],
-    payments: [{ label: 'Cash', value: '40.00' }, { label: 'Change', value: '6.01' }],
+    payments: [{ label: '现金', value: '40.00' }, { label: '找零', value: '6.01' }],
     note: '',
     loyalty: '',
     reward: '',
-    footer: 'Test print · nothing was recorded',
+    footer: '测试打印 · 不会记录任何交易',
   };
 }

@@ -143,10 +143,10 @@ const STOCKTAKE_MIN_INTERVAL_MS = 900;
 
 /** Reasons a human can pick for a manual stock adjustment. */
 export const ADJUST_REASONS = [
-  { value: 'received', label: 'Received delivery' },
-  { value: 'recount', label: 'Recount' },
-  { value: 'damage', label: 'Damage / waste' },
-  { value: 'other', label: 'Other' },
+  { value: 'received', label: '采购入库' },
+  { value: 'recount', label: '盘点调整' },
+  { value: 'damage', label: '损耗 / 报废' },
+  { value: 'other', label: '其他' },
 ];
 
 // Re-exported so the many call sites that reach for payment helpers through
@@ -165,12 +165,12 @@ export const PRODUCT_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
  * both write the month file, which deliberately excludes queued sales, so the
  * change would have nowhere durable to live. Shown to the cashier verbatim.
  */
-export const PENDING_SYNC_MESSAGE = 'This sale hasn’t reached your cloud yet. It syncs on its own; try again in a moment.';
+export const PENDING_SYNC_MESSAGE = '该订单尚未同步到云端。系统会自动同步，请稍后再试。';
 
 const DEFAULT_SETTINGS = {
   storeName: '',
   address: '',
-  receiptFooter: 'Thank you for your purchase',
+  receiptFooter: '感谢惠顾',
   // Label + number pairs a receipt must carry in much of the world
   // ("VAT No. GB…", "ABN …"), printed under the address.
   registrations: [],
@@ -836,7 +836,7 @@ class Store extends EventTarget {
     const slots = [];
     ordered.forEach((p, i) => { if (moving.has(p.id)) slots.push(i); });
     // A caller that named a product twice would leave a hole in the order.
-    if (slots.length !== wanted.length) throw new Error('That arrangement doesn’t match the catalog.');
+    if (slots.length !== wanted.length) throw new Error('该排序与商品目录不匹配。');
     const next = [...ordered];
     wanted.forEach((id, k) => { next[slots[k]] = this.product(id); });
 
@@ -936,7 +936,7 @@ class Store extends EventTarget {
       taxId: input.taxId ?? null,   // null = default tax, 'none' = tax-free
       slot: PRODUCT_SLOTS.includes(input.slot) ? input.slot : 1,
       soldBy,
-      unit: soldBy === 'measure' ? (String(input.unit || '').trim().slice(0, 12) || 'unit') : '',
+      unit: soldBy === 'measure' ? (String(input.unit || '').trim().slice(0, 12) || '单位') : '',
       // The photo's version stamp (set by setProductPhoto); the file itself
       // lives in fs. Callers pass the current value through on edits.
       photo: Number(input.photo) || null,
@@ -990,12 +990,12 @@ class Store extends EventTarget {
    * and the shopkeeper would have no way to tell which half landed.
    */
   async importProducts({ creates = [], updates = [], newCategories = [] } = {}) {
-    if (!creates.length && !updates.length) throw new Error('Nothing to import.');
+    if (!creates.length && !updates.length) throw new Error('没有可导入的数据。');
     // A bulk price change that turns out wrong is exactly what a restore
     // point is for; taken before the catalog is touched.
     await this.autoSnapshot('import');
     if (this.products.length + creates.length > MAX_PRODUCTS) {
-      throw new Error(`A catalog holds up to ${MAX_PRODUCTS.toLocaleString()} products.`);
+      throw new Error(`商品目录最多支持 ${MAX_PRODUCTS.toLocaleString()} 件商品。`);
     }
     const before = this.#snapshot();
     const keys = [KV.products];
@@ -1113,9 +1113,9 @@ class Store extends EventTarget {
    */
   async setProductPhoto(id, blob) {
     const product = this.product(id);
-    if (!product) throw new Error('That product is no longer here.');
+    if (!product) throw new Error('该商品已不存在。');
     const path = photoPath(id);
-    if (!path) throw new Error('This product can’t hold a photo.');
+    if (!path) throw new Error('该商品无法保存图片。');
     await puter.fs.write(path, blob, { createMissingParents: true });
     const before = this.#snapshot();
     this.products = this.products.map((p) => (p.id === id ? { ...p, photo: Date.now() } : p));
@@ -1196,7 +1196,7 @@ class Store extends EventTarget {
   }
 
   async addTax({ name, rate }) {
-    const tax = { id: uid(), name: String(name || '').trim() || 'Tax', rate: Store.#cleanRate(rate) };
+    const tax = { id: uid(), name: String(name || '').trim() || '税费', rate: Store.#cleanRate(rate) };
     const before = this.#snapshot();
     this.taxes = [...this.taxes, tax];
     const keys = [KV.taxes];
@@ -1254,7 +1254,7 @@ class Store extends EventTarget {
     const v = Math.abs(Number(value) || 0);
     const d = {
       id: uid(),
-      name: String(name || '').trim() || 'Discount',
+      name: String(name || '').trim() || '折扣',
       type: type === 'fixed' ? 'fixed' : 'percent',
       value: type === 'percent' ? Math.min(100, v) : round2(v),
     };
@@ -1289,7 +1289,7 @@ class Store extends EventTarget {
 
   async addCustomer(input) {
     const clean = Store.#cleanCustomer(input);
-    if (!clean.name) throw new Error('A customer needs a name.');
+    if (!clean.name) throw new Error('请填写客户姓名。');
     const customer = { id: uid(), createdAt: Date.now(), ...clean };
     const before = this.#snapshot();
     this.customers = [...this.customers, customer];
@@ -1302,7 +1302,7 @@ class Store extends EventTarget {
     const existing = this.customer(id);
     if (!existing) return null;
     const clean = Store.#cleanCustomer(input);
-    if (!clean.name) throw new Error('A customer needs a name.');
+    if (!clean.name) throw new Error('请填写客户姓名。');
     const before = this.#snapshot();
     const next = { ...existing, ...clean };
     this.customers = this.customers.map((c) => (c.id === id ? next : c));
@@ -1325,7 +1325,7 @@ class Store extends EventTarget {
    */
   async deleteCustomer(id) {
     if (this.creditByCurrency(id).length) {
-      throw new Error('That customer still holds store credit. Take the balance off first.');
+      throw new Error('该客户仍有门店储值余额，请先清零余额后再删除。');
     }
     const before = this.#snapshot();
     this.customers = this.customers.filter((c) => c.id !== id);
@@ -1452,15 +1452,15 @@ class Store extends EventTarget {
    */
   async adjustCredit({ customerId, amount, note = '' }) {
     const customer = this.customer(customerId);
-    if (!customer) throw new Error('That customer is no longer here.');
+    if (!customer) throw new Error('该客户已不存在。');
     const value = round2(Number(amount) || 0);
-    if (!value) throw new Error('Enter an amount.');
-    if (Math.abs(value) > MAX_AMOUNT) throw new Error('That amount is too large.');
+    if (!value) throw new Error('请输入金额。');
+    if (Math.abs(value) > MAX_AMOUNT) throw new Error('金额过大。');
     // Nothing stops a balance going negative in the ledger's arithmetic, but
     // a manual deduction that overdraws is a mistake being made out loud.
     const balance = this.creditBalance(customerId);
     if (value < 0 && toCents(-value) > toCents(balance)) {
-      throw new Error('That is more than the balance.');
+      throw new Error('扣除金额超过了当前可用余额。');
     }
     return this.#appendCredit({
       id: uid(),
@@ -1487,8 +1487,8 @@ class Store extends EventTarget {
    * price or tax edit in between can't corrupt it.
    */
   async addHold({ label = '', name = '', lines, orderDiscount = null }) {
-    if (!Array.isArray(lines) || !lines.length) throw new Error('Nothing to hold.');
-    if (this.holds.length >= MAX_HOLDS) throw new Error('Too many held sales.');
+    if (!Array.isArray(lines) || !lines.length) throw new Error('没有可挂单的商品。');
+    if (this.holds.length >= MAX_HOLDS) throw new Error('挂单数量已达上限。');
     const hold = {
       id: uid(),
       label: String(label || '').trim(),
@@ -1848,7 +1848,7 @@ class Store extends EventTarget {
     /** What's left of the cash handed over after the sale's share and the tip. */
     const cashChange = (amount, tendered, tip = 0) => {
       const change = changeDue(round2(amount + tip), tendered);
-      if (change === null) throw new Error('Cash tendered doesn’t cover the total.');
+      if (change === null) throw new Error('实收现金不足以支付总额。');
       return change;
     };
 
@@ -1886,8 +1886,8 @@ class Store extends EventTarget {
     const paid = out.reduce((a, t) => a + toCents(t.amount), 0);
     if (paid !== totalCents) {
       throw new Error(paid < totalCents
-        ? 'Payments don’t cover the total.'
-        : 'Payments exceed the total.');
+        ? '实付金额不足以支付总额。'
+        : '实付金额超过了应付总额。');
     }
     return out;
   }
@@ -1905,7 +1905,7 @@ class Store extends EventTarget {
       orderDiscount,
       pricesIncludeTax: this.settings.pricesIncludeTax,
     });
-    if (!cart.lines.length || cart.itemCount <= 0) throw new Error('Nothing to charge.');
+    if (!cart.lines.length || cart.itemCount <= 0) throw new Error('没有可结算的商品。');
 
     const tenders = Store.#resolveTenders({ payments, payment }, cart.total);
 
@@ -1917,9 +1917,9 @@ class Store extends EventTarget {
       .reduce((a, t) => a + toCents(t.amount), 0);
     const creditCustomer = customerId ? this.customer(customerId) : null;
     if (creditCents > 0) {
-      if (!creditCustomer) throw new Error('Attach the customer whose store credit this is.');
+      if (!creditCustomer) throw new Error('请先关联使用该门店储值的客户。');
       const available = toCents(this.creditBalance(creditCustomer.id));
-      if (creditCents > available) throw new Error('That is more store credit than the balance holds.');
+      if (creditCents > available) throw new Error('使用的储值金额超过了客户可用余额。');
     }
 
     const now = Date.now();
@@ -2097,7 +2097,7 @@ class Store extends EventTarget {
       } catch (err) {
         this.credit = prevCredit;
         console.error(err);
-        throw new Error('Store credit needs a connection. Take the balance another way, or try again in a moment.');
+        throw new Error('使用门店储值需要联网，请改用其他支付方式或稍后再试。');
       }
       receipt.creditSpent = fromCents(creditCents);
       receipt.creditBalance = this.creditBalance(creditCustomer.id, receipt.currency);
@@ -2318,9 +2318,9 @@ class Store extends EventTarget {
     const originalKey = monthKeyOf(date);
     const originalMonth = await this.loadMonth(originalKey);
     const original = originalMonth.find((s) => s.id === receiptId);
-    if (!original) throw new Error('That receipt is no longer here.');
-    if (original.voidedAt) throw new Error('A voided sale can’t be refunded.');
-    if (isRefund(original)) throw new Error('A refund can’t be refunded.');
+    if (!original) throw new Error('该小票已不存在。');
+    if (original.voidedAt) throw new Error('已作废的订单无法退款。');
+    if (isRefund(original)) throw new Error('退款单无法再次退款。');
     // The refund would land in the cloud while the note of how much of the sale
     // has come back stayed on this device only - a reload would then let the
     // same units be refunded a second time.
@@ -2341,8 +2341,8 @@ class Store extends EventTarget {
     const plan = refundPlan(original, picks);
     if (!plan.lines.length) {
       throw new Error(refundState(original) === 'full'
-        ? 'This sale has already been refunded in full.'
-        : 'Nothing selected to refund.');
+        ? '该订单已全额退款。'
+        : '未选择任何需要退款的商品。');
     }
     this.#reserveNumberAbove(originalMonth);
     this.#reserveNumberAbove(refundMonth);
@@ -2382,7 +2382,7 @@ class Store extends EventTarget {
       ? this.customer(customerId || original.customerId)
       : null;
     if (method === 'credit' && !creditTo) {
-      throw new Error('Store credit needs a customer to belong to.');
+      throw new Error('退回门店储值需要关联具体客户。');
     }
     if (creditTo) {
       receipt.customerId = creditTo.id;
@@ -2502,8 +2502,8 @@ class Store extends EventTarget {
     const sale = sales.find((s) => s.id === id);
     if (!sale || sale.voidedAt) return null;
     // Voiding either of these would double-count the money that came back.
-    if (isRefund(sale)) throw new Error('A refund can’t be voided.');
-    if (sale.refunds?.length) throw new Error('This sale has a refund against it.');
+    if (isRefund(sale)) throw new Error('退款单无法作废。');
+    if (sale.refunds?.length) throw new Error('该订单已有退款记录，无法作废。');
     // Queued sales are excluded from month writes, so the void would have
     // nowhere to be recorded and would vanish on the next reload.
     if (sale.pendingSync) throw new Error(PENDING_SYNC_MESSAGE);
@@ -2618,7 +2618,7 @@ class Store extends EventTarget {
 
   /** Start a day with the cash put in the drawer. */
   async openDrawer({ date = todayISO(), float = 0 } = {}) {
-    if (await this.drawerDay(date)) throw new Error('That day is already started.');
+    if (await this.drawerDay(date)) throw new Error('今日钱箱已开班。');
     return this.#writeDrawerDay({
       date,
       openedAt: Date.now(),
@@ -2633,10 +2633,10 @@ class Store extends EventTarget {
    */
   async addCashMovement({ date = todayISO(), amount, reason = '' } = {}) {
     const day = await this.drawerDay(date);
-    if (!day) throw new Error('Start the day before recording cash movements.');
-    if (day.close) throw new Error('That day is already closed.');
+    if (!day) throw new Error('请先开班启用钱箱，再记录现金收支。');
+    if (day.close) throw new Error('当日已日结关账。');
     const amt = round2(Number(amount) || 0);
-    if (!amt) throw new Error('Enter an amount.');
+    if (!amt) throw new Error('请输入金额。');
     return this.#writeDrawerDay({
       ...day,
       movements: [...day.movements, { id: uid(), at: Date.now(), amount: amt, reason: String(reason).trim() }],
@@ -2651,8 +2651,8 @@ class Store extends EventTarget {
    */
   async recordNoSale({ date = todayISO(), reason = '' } = {}) {
     const day = await this.drawerDay(date);
-    if (!day) throw new Error('Start the day before opening the drawer.');
-    if (day.close) throw new Error('That day is already closed.');
+    if (!day) throw new Error('请先开班启用钱箱，再打开钱箱。');
+    if (day.close) throw new Error('当日已日结关账。');
     return this.#writeDrawerDay({
       ...day,
       movements: [...day.movements, {
@@ -2660,7 +2660,7 @@ class Store extends EventTarget {
         at: Date.now(),
         amount: 0,
         noSale: true,
-        reason: String(reason || '').trim().slice(0, 60) || 'No sale — drawer opened',
+        reason: String(reason || '').trim().slice(0, 60) || '无销售开箱',
       }],
     });
   }
@@ -2678,8 +2678,8 @@ class Store extends EventTarget {
    */
   async closeDrawer({ date = todayISO(), counted } = {}) {
     const day = await this.drawerDay(date);
-    if (!day) throw new Error('That day was never started.');
-    if (day.close) throw new Error('That day is already closed.');
+    if (!day) throw new Error('当日尚未开班启用钱箱。');
+    if (day.close) throw new Error('当日已日结关账。');
     const summary = await this.drawerSummary(date);
     const count = round2(Math.max(0, Number(counted) || 0));
     const closed = await this.#writeDrawerDay({
@@ -2803,12 +2803,12 @@ class Store extends EventTarget {
    */
   async adjustStock({ productId, delta, reason = 'other', note = '' }) {
     const product = this.product(productId);
-    if (!product) throw new Error('That product is no longer here.');
+    if (!product) throw new Error('该商品已不存在。');
     if (product.stock === null || product.stock === undefined) {
-      throw new Error('This product doesn’t track stock.');
+      throw new Error('该商品未开启库存追踪。');
     }
     const amount = Math.round((Number(delta) || 0) * 1000) / 1000;
-    if (!amount) throw new Error('Enter an amount.');
+    if (!amount) throw new Error('请输入金额。');
 
     const entry = {
       id: uid(),
@@ -2840,11 +2840,11 @@ class Store extends EventTarget {
     const current = this.product(productId);
     if (!current) {
       removeLedgerLine();
-      throw new Error('That product is no longer here.');
+      throw new Error('该商品已不存在。');
     }
     if (current.stock === null || current.stock === undefined) {
       removeLedgerLine();
-      throw new Error('This product doesn’t track stock.');
+      throw new Error('该商品未开启库存追踪。');
     }
     const landed = Math.round((current.stock + amount) * 1000) / 1000;
     if (landed !== entry.level) {
@@ -2930,7 +2930,7 @@ class Store extends EventTarget {
 
   /** Start a count. Refuses to bury one already open. */
   async startStocktake({ categoryId = null, blind = false } = {}) {
-    if (this.stocktake) throw new Error('A count is already open.');
+    if (this.stocktake) throw new Error('当前已有进行中的盘点。');
     const session = {
       id: uid(),
       startedAt: Date.now(),
@@ -3137,9 +3137,9 @@ class Store extends EventTarget {
    */
   async postStocktake() {
     const session = this.stocktake;
-    if (!session) throw new Error('There’s no open count.');
+    if (!session) throw new Error('当前没有进行中的盘点。');
     const plan = this.stocktakePlan(session);
-    if (!plan.counted) throw new Error('Nothing has been counted yet.');
+    if (!plan.counted) throw new Error('尚未盘点任何商品。');
 
     // A mis-posted count moves every level at once; the way back is taken
     // first, while the levels are still what they were.
@@ -3152,7 +3152,7 @@ class Store extends EventTarget {
     // would apply every variance twice.
     if (filed.some((r) => r.id === session.id)) {
       this.#markStocktakePosted(session.id);
-      throw new Error('That count has already been posted.');
+      throw new Error('该盘点单已提交过账。');
     }
 
     const at = Date.now();
@@ -3319,7 +3319,7 @@ class Store extends EventTarget {
     const at = Date.now();
     const file = snapshotName(at, reason);
     const path = snapshotPath(file);
-    if (!path) throw new Error('Couldn’t name that snapshot.');
+    if (!path) throw new Error('无法命名该快照。');
     const data = await this.exportAll();
     const json = JSON.stringify(data);
     const bytes = new TextEncoder().encode(json).length;
@@ -3405,7 +3405,7 @@ class Store extends EventTarget {
   /** Read a snapshot back, for the restore preview to validate and show. */
   async readSnapshot(file) {
     const path = snapshotPath(file);
-    if (!path) throw new Error('That restore point is no longer here.');
+    if (!path) throw new Error('该恢复点已不存在。');
     const blob = await puter.fs.read(path);
     return JSON.parse(await blob.text());
   }
@@ -3505,7 +3505,7 @@ class Store extends EventTarget {
    * run through here so there's exactly one hardened path.
    */
   async importAll(data, { snapshotReason = 'restore' } = {}) {
-    if (data?.app !== 'point-of-sale' || !data.settings) throw new Error('Not a Point of Sale export.');
+    if (data?.app !== 'point-of-sale' || !data.settings) throw new Error('不是有效的收银系统导出文件。');
     // The one moment a shop most needs a way back is the moment it is least
     // likely to have made one. Best effort by design: a restore must not be
     // refused because the snapshot in front of it couldn't be written.
@@ -3515,7 +3515,7 @@ class Store extends EventTarget {
     // Month keys name the files written below - refuse anything else rather
     // than writing a path this app didn't design.
     if (newMonths.some((k) => !isMonthKey(k) || !Array.isArray(incoming[k]))) {
-      throw new Error('Sales history in this export is damaged.');
+      throw new Error('此导出文件中的销售记录已损坏。');
     }
     const staleMonths = this.months.filter((k) => !newMonths.includes(k));
     // Restoring is landing this history for good, so nothing may arrive still
@@ -3574,14 +3574,14 @@ class Store extends EventTarget {
       .map((c) => ({ id: c.id, name: String(c.name || '').trim() }));
     const taxes = (Array.isArray(data.taxes) ? data.taxes : [])
       .filter((t) => t && t.id)
-      .map((t) => ({ id: t.id, name: String(t.name || '').trim() || 'Tax', rate: Store.#cleanRate(t.rate) }));
+      .map((t) => ({ id: t.id, name: String(t.name || '').trim() || '税费', rate: Store.#cleanRate(t.rate) }));
     const discounts = (Array.isArray(data.discounts) ? data.discounts : [])
       .filter((d) => d && d.id)
       .map((d) => {
         const v = Math.abs(Number(d.value) || 0);
         return {
           id: d.id,
-          name: String(d.name || '').trim() || 'Discount',
+          name: String(d.name || '').trim() || '折扣',
           type: d.type === 'fixed' ? 'fixed' : 'percent',
           value: d.type === 'fixed' ? round2(v) : Math.min(100, v),
         };
@@ -3599,7 +3599,7 @@ class Store extends EventTarget {
     const incomingDrawers = data.drawers || {};
     const newDrawerMonths = Object.keys(incomingDrawers).sort().reverse();
     if (newDrawerMonths.some((k) => !isMonthKey(k) || !Array.isArray(incomingDrawers[k]))) {
-      throw new Error('Drawer history in this export is damaged.');
+      throw new Error('此导出文件中的钱箱记录已损坏。');
     }
     const staleDrawerMonths = this.drawerMonths.filter((k) => !newDrawerMonths.includes(k));
     // Same hygiene the month loaders apply on read, so the files land clean.
@@ -3610,7 +3610,7 @@ class Store extends EventTarget {
     const incomingStock = data.stockMovements || {};
     const newStockMonths = Object.keys(incomingStock).sort().reverse();
     if (newStockMonths.some((k) => !isMonthKey(k) || !Array.isArray(incomingStock[k]))) {
-      throw new Error('Stock history in this export is damaged.');
+      throw new Error('此导出文件中的库存流水已损坏。');
     }
     const staleStockMonths = this.stockMonths.filter((k) => !newStockMonths.includes(k));
     const restoredStock = Object.fromEntries(newStockMonths.map((k) =>
@@ -3620,7 +3620,7 @@ class Store extends EventTarget {
     const incomingCounts = data.stocktakes || {};
     const newCountMonths = Object.keys(incomingCounts).sort().reverse();
     if (newCountMonths.some((k) => !isMonthKey(k) || !Array.isArray(incomingCounts[k]))) {
-      throw new Error('Stocktake history in this export is damaged.');
+      throw new Error('此导出文件中的盘点记录已损坏。');
     }
     const staleCountMonths = this.stocktakeMonths.filter((k) => !newCountMonths.includes(k));
     const restoredCounts = Object.fromEntries(newCountMonths.map((k) =>

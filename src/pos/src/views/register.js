@@ -198,7 +198,7 @@ export function registerView() {
     // whatever a hand-edited backup put there.
     const notes = cleanQuickNotes(store.settings.quickNotes);
     if (!notes.length) return null;
-    const row = el('div.chip-row', { role: 'group', 'aria-label': 'Quick notes' });
+    const row = el('div.chip-row', { role: 'group', 'aria-label': '快捷备注' });
     const parts = () => input.value.split(',').map((s) => s.trim()).filter(Boolean);
     const paint = () => keepFocus(row, () => {
       clear(row);
@@ -226,14 +226,14 @@ export function registerView() {
 
   /** Say so and hand the field back, rather than save a discount that isn't. */
   const rejectDiscount = (input) => {
-    toast('Enter the discount as a plain number, or clear the field', { icon: 'alert' });
+    toast('请输入有效的数字折扣，或清空此栏', { icon: 'alert' });
     input.focus();
   };
 
   /* ---------- Catalog side ---------- */
 
   const searchInput = el('input.input.search-input', {
-    type: 'search', placeholder: 'Search or scan', 'aria-label': 'Search products or scan a barcode',
+    type: 'search', placeholder: '搜索商品或扫码', 'aria-label': '搜索商品或扫描条码',
     oninput: () => { search = searchInput.value; renderGrid(); },
     onkeydown: (e) => {
       if (e.key !== 'Enter') return;
@@ -241,7 +241,7 @@ export function registerView() {
       submitSearch();
     },
   });
-  const chipRow = el('div.chip-row', { role: 'group', 'aria-label': 'Filter by category' });
+  const chipRow = el('div.chip-row', { role: 'group', 'aria-label': '按分类筛选' });
   const grid = el('div.product-grid');
   const arrangeBar = el('div.arrange-bar');
 
@@ -258,8 +258,8 @@ export function registerView() {
       clear(chipRow);
       const chips = [
         // First in the row, because it is the page a counter lives on.
-        ...(favorites().length || activeCat === 'fav' ? [{ id: 'fav', name: 'Favorites' }] : []),
-        { id: 'all', name: 'All' },
+        ...(favorites().length || activeCat === 'fav' ? [{ id: 'fav', name: '常用' }] : []),
+        { id: 'all', name: '全部' },
         ...store.categories,
       ];
       for (const c of chips) {
@@ -280,7 +280,7 @@ export function registerView() {
           'aria-pressed': arranging ? 'true' : 'false',
           html: icon('arrange', 13, 2),
           onclick: () => (arranging ? stopArranging() : startArranging()),
-        }, arranging ? ' Done' : ' Arrange'));
+        }, arranging ? ' 完成' : ' 整理'));
       }
     });
   }
@@ -298,7 +298,7 @@ export function registerView() {
     // Behind the same PIN as Settings, when one is set: the layout belongs to
     // the shop, and a cashier reshuffling it mid-shift is exactly what a
     // manager PIN is for.
-    if (!(await requirePin('arrange the register'))) {
+    if (!(await requirePin('整理收银台布局'))) {
       renderChips();
       return;
     }
@@ -348,7 +348,7 @@ export function registerView() {
       await store.reorderProducts(ids);
     } catch (err) {
       console.error(err);
-      toast('Couldn’t save the arrangement. Check your connection', { icon: 'wifiOff' });
+      toast('保存布局失败，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
     renderGrid();
@@ -362,7 +362,7 @@ export function registerView() {
       await store.setFavorite(product.id, !product.favorite);
     } catch (err) {
       console.error(err);
-      toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
+      toast('保存失败，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
     renderChips();
@@ -415,7 +415,7 @@ export function registerView() {
       await store.reorderProducts(ids);
     } catch (err) {
       console.error(err);
-      toast('Couldn’t save the arrangement. Check your connection', { icon: 'wifiOff' });
+      toast('保存布局失败，请检查网络连接', { icon: 'wifiOff' });
       renderGrid();   // back to the order the cloud actually holds
       return;
     }
@@ -428,9 +428,9 @@ export function registerView() {
    */
   async function sortByBestSelling(btn) {
     const ok = await confirmDialog({
-      title: 'Sort by best-selling?',
-      message: 'The grid is arranged by what actually sold over the last 30 days, best first. This replaces the arrangement you have now.',
-      confirmLabel: 'Sort the grid',
+      title: '按近 30 天销量排序？',
+      message: '将按照最近 30 天的实际销量从高到低重新排列商品网格，这将覆盖当前排序。',
+      confirmLabel: '确认排序',
       danger: false,
     });
     if (!ok) return;
@@ -441,7 +441,7 @@ export function registerView() {
     } catch (err) {
       console.error(err);
       btn.disabled = false;
-      toast('Couldn’t read your sales. Check your connection', { icon: 'wifiOff' });
+      toast('读取销售数据失败，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
     const sold = new Map();
@@ -465,12 +465,12 @@ export function registerView() {
     } catch (err) {
       console.error(err);
       btn.disabled = false;
-      toast('Couldn’t save the arrangement. Check your connection', { icon: 'wifiOff' });
+      toast('保存布局失败，请检查网络连接', { icon: 'wifiOff' });
       return;
     }
     btn.disabled = false;
     renderGrid();
-    toast(sold.size ? 'Grid sorted by best-selling' : 'No sales in the last 30 days, so nothing moved',
+    toast(sold.size ? '已按畅销程度重新排序' : '近 30 天暂无销售记录，排序未变动',
       { icon: sold.size ? 'circleCheck' : 'alert' });
   }
 
@@ -481,14 +481,14 @@ export function registerView() {
     const sortBtn = el('button.btn.btn-ghost.btn-sm', {
       type: 'button', html: icon('chart', 14, 2),
       onclick: (e) => sortByBestSelling(e.currentTarget),
-    }, ' Sort by best-selling');
+    }, ' 按畅销排序');
     arrangeBar.append(
       el('span.arrange-say', {},
-        el('strong', {}, 'Arranging'),
-        ' — drag a tile, or use its arrows. Tap the star to pin it to Favorites.'),
+        el('strong', {}, '布局整理中'),
+        ' — 拖动商品卡片或点击箭头调整顺序，点按星标可固定到「常用」。'),
       el('div.row', { style: { flex: 'none' } },
         sortBtn,
-        el('button.btn.btn-primary.btn-sm', { type: 'button', onclick: stopArranging }, 'Done'))
+        el('button.btn.btn-primary.btn-sm', { type: 'button', onclick: stopArranging }, '完成'))
     );
   }
 
@@ -503,9 +503,9 @@ export function registerView() {
     if (!store.products.length) {
       grid.append(el('div.empty.grid-empty', {},
         el('div.empty-icon', { html: icon('packageOpen', 28) }),
-        el('h3', {}, 'No products yet'),
-        el('p', {}, 'Add your catalog in the Products tab, or ring up a one-off item below.'),
-        el('a.btn.btn-primary', { href: '#/products', style: { marginTop: '4px' } }, 'Add products')
+        el('h3', {}, '暂无商品'),
+        el('p', {}, '请先在「商品档案」中添加商品，或直接点击下方添加临时商品。'),
+        el('a.btn.btn-primary', { href: '#/products', style: { marginTop: '4px' } }, '去添加商品')
       ));
     } else if (!list.length) {
       grid.append(emptyGrid());
@@ -520,10 +520,10 @@ export function registerView() {
     if (!arranging) {
       grid.append(el('button.product-tile.tile-custom', {
         type: 'button', onclick: openCustomItem,
-        'aria-label': 'Add a custom item',
+        'aria-label': '添加临时商品',
       },
         el('span.tile-plus', { html: icon('plus', 20, 2) }),
-        el('span.tile-name', {}, 'Custom item')
+        el('span.tile-name', {}, '临时商品')
       ));
     }
   }
@@ -538,22 +538,22 @@ export function registerView() {
     if (activeCat === 'fav' && !search) {
       return el('div.empty.grid-empty', {},
         el('div.empty-icon', { html: icon('star', 26) }),
-        el('h3', {}, 'No favorites yet'),
-        el('p', {}, 'Arrange the grid and tap a tile’s star to pin the things you sell all day.'),
-        el('button.btn.btn-ghost', { onclick: startArranging, style: { marginTop: '4px' } }, 'Arrange the grid'));
+        el('h3', {}, '暂无常用商品'),
+        el('p', {}, '点击「整理」并点亮商品星标，即可将高频商品固定到常用页。'),
+        el('button.btn.btn-ghost', { onclick: startArranging, style: { marginTop: '4px' } }, '整理商品布局'));
     }
     const elsewhere = search
       ? store.products.filter((p) => matches(p.name, search) || matches(p.sku, search)).length
       : 0;
     if (!elsewhere) {
-      return el('div.empty.grid-empty', {}, el('p', {}, 'Nothing matches your search.'));
+      return el('div.empty.grid-empty', {}, el('p', {}, '未找到匹配的商品。'));
     }
     return el('div.empty.grid-empty', {},
-      el('p', {}, `Nothing here matches, but ${plural(elsewhere, 'product')} elsewhere in your catalog ${elsewhere === 1 ? 'does' : 'do'}.`),
+      el('p', {}, `当前分类下无匹配商品，但全部目录中有 ${elsewhere} 件符合条件。`),
       el('button.btn.btn-ghost', {
         style: { marginTop: '4px' },
         onclick: () => { activeCat = 'all'; renderChips(); renderGrid(); },
-      }, 'Search all products'));
+      }, '在全部商品中查找'));
   }
 
   /** The tile as a cashier uses it: one tap, one line in the sale. */
@@ -564,16 +564,16 @@ export function registerView() {
     // announced "Add Ceramic mug, $16.00" over a tile that said, in red,
     // that there were none left.
     const action = isMeasured(p)
-      ? `Weigh ${p.name}, ${money(p.price)} per ${p.unit}`
+      ? `称重 ${p.name}，每${p.unit} ${money(p.price)}`
       : hasOptions(p)
-        ? `Choose options for ${p.name}, from ${money(p.price)}`
-        : `Add ${p.name}, ${money(p.price)}`;
+        ? `选择 ${p.name} 规格，${money(p.price)} 起`
+        : `添加 ${p.name}，${money(p.price)}`;
     const tile = el('button.product-tile', {
       type: 'button',
       className: `product-tile slot-${p.slot || 1}${out ? ' out' : ''}`,
       dataset: { id: p.id },
       onclick: () => pickProduct(p),
-      'aria-label': out ? `${action}, out of stock` : action,
+      'aria-label': out ? `${action}（已售罄）` : action,
     },
       el('span.tile-name', {}, p.name),
       el('span.tile-foot', {},
@@ -581,7 +581,7 @@ export function registerView() {
         hasOptions(p) && el('span.tile-opts', {
           html: icon('sliders', 13, 2), title: groupSummary(p.options),
         })),
-      out && el('span.tile-badge', {}, 'Out of stock')
+      out && el('span.tile-badge', {}, '已售罄')
     );
     // The photo arrives when it arrives; the colored tile stands until then.
     dressTile(tile, p);
@@ -616,8 +616,8 @@ export function registerView() {
         type: 'button',
         className: `icon-btn tile-star${p.favorite ? ' on' : ''}`,
         html: icon('star', 16, 2),
-        title: p.favorite ? 'Unpin from Favorites' : 'Pin to Favorites',
-        'aria-label': `${p.favorite ? 'Unpin' : 'Pin'} ${p.name} ${p.favorite ? 'from' : 'to'} Favorites`,
+        title: p.favorite ? '取消常用固定' : '固定到常用',
+        'aria-label': `${p.favorite ? '将' : '将'} ${p.name} ${p.favorite ? '移出常用' : '固定到常用'}`,
         'aria-pressed': p.favorite ? 'true' : 'false',
         onclick: () => toggleFavorite(p),
       }),
@@ -626,8 +626,8 @@ export function registerView() {
         el('button.icon-btn.tile-move.tile-move-earlier', {
           type: 'button',
           html: icon('chevL', 16, 2.4),
-          title: 'Move earlier',
-          'aria-label': `Move ${p.name} earlier in the grid`,
+          title: '向前移动',
+          'aria-label': `将 ${p.name} 向前移动`,
           disabled: at <= 0,
           onclick: () => nudge(p, -1),
         }),
@@ -635,8 +635,8 @@ export function registerView() {
         el('button.icon-btn.tile-move.tile-move-later', {
           type: 'button',
           html: icon('chevR', 16, 2.4),
-          title: 'Move later',
-          'aria-label': `Move ${p.name} later in the grid`,
+          title: '向后移动',
+          'aria-label': `将 ${p.name} 向后移动`,
           disabled: at >= count - 1,
           onclick: () => nudge(p, 1),
         }))
@@ -690,24 +690,24 @@ export function registerView() {
    */
   function openQuantityPad(product) {
     const tax = store.taxFor(product);
-    const unit = product.unit || 'unit';
+    const unit = product.unit || '单位';
     const qtyInput = el('input.input.pay-tender', {
       type: 'text', inputmode: 'decimal', placeholder: '0.000',
-      'aria-label': `Quantity in ${unit}`,
+      'aria-label': `数量（${unit}）`,
     });
     const totalRow = el('div.pay-change', { 'aria-live': 'polite' });
-    const addBtn = el('button.btn.btn-primary.btn-block.charge-btn', { type: 'submit' }, 'Add');
+    const addBtn = el('button.btn.btn-primary.btn-block.charge-btn', { type: 'submit' }, '加入订单');
     const renderTotal = () => {
       const qty = parseQty(qtyInput.value);
       addBtn.disabled = qty === null;
       clear(totalRow);
       if (qty === null) {
-        addBtn.textContent = 'Add';
+        addBtn.textContent = '加入订单';
         return;
       }
       const total = fromCents(Math.round(toCents(product.price) * qty));
       totalRow.append(el('span', {}, `${qty} ${unit} × ${money(product.price)}/${unit} = `), el('strong', {}, money(total)));
-      addBtn.textContent = `Add · ${money(total)}`;
+      addBtn.textContent = `加入订单 · ${money(total)}`;
     };
     qtyInput.addEventListener('input', renderTotal);
 
@@ -726,8 +726,8 @@ export function registerView() {
       },
     },
       el('p.small.muted', { style: { marginBottom: '14px' } },
-        `${money(product.price)} per ${unit}. Type the amount from the scale.`),
-      el('div.field', {}, el('label.label', {}, `Quantity (${unit})`), qtyInput),
+        `单价 ${money(product.price)}/${unit}，请输入称重或计量数值。`),
+      el('div.field', {}, el('label.label', {}, `数量 (${unit})`), qtyInput),
       totalRow,
       addBtn
     );
@@ -764,7 +764,7 @@ export function registerView() {
             className: `chip${picked.length ? '' : ' active'}`,
             role: 'radio', 'aria-checked': picked.length ? 'false' : 'true',
             onclick: () => { selection[group.id] = []; render(); },
-          }, 'None'));
+          }, '无'));
         }
 
         for (const choice of group.choices) {
@@ -792,8 +792,8 @@ export function registerView() {
           el('div.opt-head', {},
             el('span.opt-name', {}, group.name),
             el('span.opt-rule', {}, [
-              group.required ? 'Required' : 'Optional',
-              group.multi ? 'choose any' : 'choose one',
+              group.required ? '必选' : '可选',
+              group.multi ? '可多选' : '单选',
             ].join(' · '))
           ),
           chips
@@ -806,7 +806,7 @@ export function registerView() {
       body.append(
         options.length
           ? el('p.opt-picked', {}, optionsLabel(options))
-          : el('p.opt-picked.muted', {}, 'No options chosen'),
+          : el('p.opt-picked.muted', {}, '未选择规格'),
         el('button.btn.btn-primary.btn-block.charge-btn', {
           type: 'button',
           disabled: !valid,
@@ -815,7 +815,7 @@ export function registerView() {
             if (onPick) onPick(options, unitPrice);
             else addToCart(product, options);
           },
-        }, valid ? `${onPick ? 'Save' : 'Add'} · ${money(unitPrice)}` : 'Choose the required options')
+        }, valid ? `${onPick ? '保存' : '加入订单'} · ${money(unitPrice)}` : '请先选择必选规格')
       );
     }
     render();
@@ -847,7 +847,7 @@ export function registerView() {
       // worth blocking - the item is in the customer's hand either way.
       const tracked = product.stock !== null && product.stock !== undefined;
       const short = tracked && line.qty > product.stock;
-      toast(`${product.name} · ${line.qty} in cart${short ? ' · over stock' : ''}`, {
+      toast(`${product.name} · 购物车已加 ${line.qty} 件${short ? ' · 超出库存' : ''}`, {
         icon: short ? 'alert' : 'scan',
         duration: 1600,
       });
@@ -866,7 +866,7 @@ export function registerView() {
         renderChips();
       }
       renderGrid();
-      toast(`${found.length} products share the code ${code}`, { icon: 'alert' });
+      toast(`有 ${found.length} 件商品共用条码 ${code}`, { icon: 'alert' });
       return;
     }
 
@@ -898,7 +898,7 @@ export function registerView() {
         return;
       }
       const line = addToCart(shown[0]);
-      toast(`${shown[0].name} · ${line.qty} in cart`, { icon: 'scan', duration: 1600 });
+      toast(`${shown[0].name} · 购物车已加 ${line.qty} 件`, { icon: 'scan', duration: 1600 });
       clearSearch();
       return;
     }
@@ -909,7 +909,7 @@ export function registerView() {
     const body = el('div', {},
       el('div.scan-code', {}, code),
       el('p.small.muted', { style: { marginBottom: '16px' } },
-        'No product in your catalog uses this code.'),
+        '商品目录中未找到使用此条码的商品。'),
       el('button.btn.btn-primary.btn-block', {
         type: 'button',
         html: icon('package', 16, 2),
@@ -928,25 +928,25 @@ export function registerView() {
                 return;
               }
               const line = addToCart(product);
-              toast(`${product.name} · ${line.qty} in cart`, { icon: 'scan', duration: 1600 });
+              toast(`${product.name} · 购物车已加 ${line.qty} 件`, { icon: 'scan', duration: 1600 });
             },
           });
         },
-      }, ' Add a product with this SKU'),
+      }, ' 使用此 SKU 新建商品'),
       el('button.btn.btn-ghost.btn-block', {
         type: 'button', style: { marginTop: '10px' },
         html: icon('plus', 16, 2),
         onclick: () => { modal.close(); clearSearch(); openCustomItem(); },
-      }, ' Ring up as a one-off item')
+      }, ' 按临时商品收银')
     );
-    const modal = openModal({ title: 'Unknown barcode', content: body });
+    const modal = openModal({ title: '未识别的条码', content: body });
   }
 
   function openCustomItem() {
     // The visible .label is a sibling, not a wrapper: without these the field
     // announces as its placeholder, or as nothing at all.
-    const nameInput = el('input.input', { type: 'text', placeholder: 'Custom item', maxLength: 60, 'aria-label': 'Name' });
-    const priceInput = el('input.input', { type: 'text', inputmode: 'decimal', placeholder: '0.00', required: true, 'aria-label': 'Price' });
+    const nameInput = el('input.input', { type: 'text', placeholder: '临时商品', maxLength: 60, 'aria-label': '商品名称' });
+    const priceInput = el('input.input', { type: 'text', inputmode: 'decimal', placeholder: '0.00', required: true, 'aria-label': '单价' });
     const defaultTax = store.tax(store.settings.defaultTaxId);
     let taxChoice = defaultTax?.id || 'none';
 
@@ -958,13 +958,13 @@ export function registerView() {
         // which is a thousand on one keyboard and one on another - otherwise
         // left the cashier tapping "Add to sale" at a sheet that just sat there.
         if (price === null) {
-          toast('Enter the price as a plain number', { icon: 'alert' });
+          toast('请输入有效的数字单价', { icon: 'alert' });
           priceInput.focus();
           return;
         }
         const tax = taxChoice === 'none' ? null : store.tax(taxChoice);
         cart.push({
-          productId: null, name: nameInput.value.trim() || 'Custom item',
+          productId: null, name: nameInput.value.trim() || '临时商品',
           unitPrice: price, qty: 1,
           taxRate: tax?.rate || 0, taxName: tax?.name || '', discount: null,
         });
@@ -972,23 +972,23 @@ export function registerView() {
         renderCart();
       },
     },
-      el('div.field', {}, el('label.label', {}, 'Name'), nameInput),
-      el('div.field', {}, el('label.label', {}, 'Price'), priceInput),
+      el('div.field', {}, el('label.label', {}, '名称'), nameInput),
+      el('div.field', {}, el('label.label', {}, '单价'), priceInput),
       store.taxes.length ? el('div.field', {},
-        el('label.label', {}, 'Tax'),
+        el('label.label', {}, '税率'),
         el('div.select-wrap', {}, el('select.select', {
-          'aria-label': 'Tax rate',
+          'aria-label': '税率',
           onchange: (e) => { taxChoice = e.target.value; },
         },
           store.taxes.map((t) => el('option', {
             value: t.id, selected: t.id === taxChoice,
           }, `${t.name} · ${t.rate}%`)),
-          el('option', { value: 'none', selected: taxChoice === 'none' }, 'Tax-free')
+          el('option', { value: 'none', selected: taxChoice === 'none' }, '免税')
         ))
       ) : null,
-      el('button.btn.btn-primary.btn-block', { type: 'submit', style: { marginTop: '6px' } }, 'Add to sale')
+      el('button.btn.btn-primary.btn-block', { type: 'submit', style: { marginTop: '6px' } }, '加入订单')
     );
-    const modal = openModal({ title: 'Custom item', content: form });
+    const modal = openModal({ title: '添加临时商品', content: form });
     priceInput.focus();
   }
 
@@ -1007,10 +1007,10 @@ export function registerView() {
       const prevCustomer = customer;
       cart = []; orderDiscount = null; redeeming = null; redeemingOn = null; customer = null;
       renderCart();
-      toast('Sale cleared', {
+      toast('已清空当前订单', {
         icon: 'trash',
         action: {
-          label: 'Undo',
+          label: '撤销',
           onClick: () => {
             // Only restore while nothing new was rung up - undo must
             // never eat a sale that started in the meantime.
@@ -1025,19 +1025,19 @@ export function registerView() {
         },
       });
     },
-  }, 'Clear');
+  }, '清空');
 
   const holdBtn = el('button.btn.btn-ghost.btn-sm', {
     html: icon('pause', 14, 2.2),
-    title: 'Park this sale and serve the next customer',
+    title: '暂存当前订单，先接待下一位顾客',
     onclick: openHoldForm,
-  }, ' Hold');
+  }, ' 挂单');
 
-  const cartPanel = el('aside.reg-cart', { 'aria-label': 'Current sale' },
+  const cartPanel = el('aside.reg-cart', { 'aria-label': '当前订单' },
     el('div.cart-head', {},
-      el('h2.cart-title', {}, 'Current sale'),
+      el('h2.cart-title', {}, '当前订单'),
       el('button.icon-btn.cart-close', {
-        html: icon('chevD', 20), 'aria-label': 'Close cart', onclick: () => toggleSheet(false),
+        html: icon('chevD', 20), 'aria-label': '收起购物车', onclick: () => toggleSheet(false),
       }),
       holdBtn,
       clearBtn
@@ -1133,7 +1133,7 @@ export function registerView() {
 
     const qtyInput = el(measured ? 'input.input' : 'input.qty-input', {
       type: 'text', inputmode: measured ? 'decimal' : 'numeric',
-      value: String(l.qty), 'aria-label': measured ? `Quantity in ${l.unit}` : 'Quantity',
+      value: String(l.qty), 'aria-label': measured ? `数量（${l.unit}）` : '数量',
     });
     // Typed values commit on change/blur and before every save or step;
     // anything unusable snaps back to the last good quantity.
@@ -1151,10 +1151,10 @@ export function registerView() {
 
     const discValue = el('input.input', {
       type: 'text', inputmode: 'decimal', placeholder: '0',
-      value: discount?.value ?? '', 'aria-label': 'Discount value',
+      value: discount?.value ?? '', 'aria-label': '折扣数值',
     });
     let discType = discount?.type || 'percent';
-    const typeBtns = el('div.seg', { role: 'group', 'aria-label': 'Discount type' });
+    const typeBtns = el('div.seg', { role: 'group', 'aria-label': '折扣类型' });
     const renderTypes = () => keepFocus(typeBtns, () => {
       clear(typeBtns);
       for (const { value, label, name } of discountTypeChoices(store.settings.currency)) {
@@ -1185,10 +1185,10 @@ export function registerView() {
     const product = l.productId ? store.product(l.productId) : null;
     const optionsField = l.options?.length || hasOptions(product)
       ? el('div.field', {},
-        el('label.label', {}, 'Options'),
+        el('label.label', {}, '规格选项'),
         el('div.row', {},
           el('span.grow.small', { className: `grow small${l.options?.length ? '' : ' muted'}` },
-            l.options?.length ? optionsLabel(l.options) : 'None chosen'),
+            l.options?.length ? optionsLabel(l.options) : '未选择'),
           hasOptions(product) && el('button.btn.btn-ghost.btn-sm', {
             type: 'button',
             onclick: () => {
@@ -1219,7 +1219,7 @@ export function registerView() {
                 },
               });
             },
-          }, 'Change'))
+          }, '修改'))
       )
       : null;
 
@@ -1227,8 +1227,8 @@ export function registerView() {
        It follows the line onto the receipt and the customer's copy. */
     const noteInput = el('input.input', {
       type: 'text', maxLength: MAX_NOTE, value: l.note || '',
-      placeholder: 'e.g. no ice, extra hot',
-      'aria-label': `Note for ${l.name}`,
+      placeholder: '例如：去冰、少糖、热饮',
+      'aria-label': `${l.name} 的备注`,
     });
 
     const form = el('form', {
@@ -1247,28 +1247,28 @@ export function registerView() {
       },
     },
       el('div.field', {},
-        el('label.label', {}, measured ? `Quantity (${l.unit})` : 'Quantity'),
+        el('label.label', {}, measured ? `数量 (${l.unit})` : '数量'),
         // Steppers count things; a weighed line takes the scale's figure.
         measured ? qtyInput : el('div.qty-stepper', {},
           el('button.icon-btn.qty-btn', {
-            type: 'button', html: icon('minus', 18, 2), 'aria-label': 'Decrease quantity',
+            type: 'button', html: icon('minus', 18, 2), 'aria-label': '减少数量',
             onclick: () => { commitQty(); qty = Math.max(1, qty - 1); qtyInput.value = String(qty); },
           }),
           qtyInput,
           el('button.icon-btn.qty-btn', {
-            type: 'button', html: icon('plus', 18, 2), 'aria-label': 'Increase quantity',
+            type: 'button', html: icon('plus', 18, 2), 'aria-label': '增加数量',
             onclick: () => { commitQty(); qty = Math.min(9999, qty + 1); qtyInput.value = String(qty); },
           })
         )
       ),
       el('div.field', {},
-        el('label.label', {}, 'Line discount'),
+        el('label.label', {}, '单品折扣'),
         el('div.row', {}, typeBtns, el('div.grow', {}, discValue))
       ),
       presetRow,
       optionsField,
       el('div.field', {},
-        el('label.label', {}, 'Note'),
+        el('label.label', {}, '备注'),
         noteInput,
         quickNoteChips(noteInput)),
       el('div.row.form-actions', {},
@@ -1281,8 +1281,8 @@ export function registerView() {
             modal.close();
             renderCart();
           },
-        }, 'Remove item'),
-        el('button.btn.btn-primary.grow', { type: 'submit' }, 'Save')
+        }, '移除商品'),
+        el('button.btn.btn-primary.grow', { type: 'submit' }, '保存')
       )
     );
     const modal = openModal({ title: l.name, content: form });
@@ -1307,8 +1307,8 @@ export function registerView() {
     // it did. The sheet holds still until the write settles.
     let holding = false;
     const nameInput = el('input.input', {
-      type: 'text', maxLength: 40, placeholder: 'e.g. blue jacket lady',
-      'aria-label': 'Name for this held sale',
+      type: 'text', maxLength: 40, placeholder: '例如：3 号桌 / 蓝外套顾客',
+      'aria-label': '挂单备注名称',
     });
 
     const form = el('form', {
@@ -1328,9 +1328,9 @@ export function registerView() {
           console.error(err);
           holding = false;
           btn.disabled = false;
-          toast(err.message === 'Too many held sales.'
-            ? 'Too many sales on hold. Resume or discard one first'
-            : 'Couldn’t hold the sale. Check your connection', { icon: 'wifiOff' });
+          toast(err.message === '挂单数量已达上限。'
+            ? '挂单数量已达上限，请先取单或作废一笔挂单'
+            : '挂单失败，请检查网络连接', { icon: 'wifiOff' });
           return;
         }
         holding = false;
@@ -1344,15 +1344,15 @@ export function registerView() {
         customer = null;
         modal.close();
         renderCart();
-        toast('Sale held. Resume it from Held sales', { icon: 'pause' });
+        toast('已挂单，可随时在「挂单列表」中取单', { icon: 'pause' });
       },
     },
       el('p.small.muted', { style: { marginBottom: '14px' } },
-        `${plural(totals.itemCount, 'item')} · ${money(totals.total)}, parked until you pick it back up. The register clears for the next customer.`),
-      el('div.field', {}, el('label.label', {}, 'Name (optional)'), nameInput),
-      el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Hold sale')
+        `共 ${totals.itemCount} 件商品 · ${money(totals.total)}，挂单后收银台将清空以便接待下一位顾客。`),
+      el('div.field', {}, el('label.label', {}, '挂单名称（选填）'), nameInput),
+      el('button.btn.btn-primary.btn-block', { type: 'submit' }, '确认挂单')
     );
-    const modal = openModal({ title: 'Hold this sale', content: form, canClose: () => !holding });
+    const modal = openModal({ title: '挂起当前订单', content: form, canClose: () => !holding });
     nameInput.focus();
   }
 
@@ -1367,11 +1367,11 @@ export function registerView() {
       // Two carts, one register: the cashier decides, nothing is merged or
       // dropped behind their back.
       const choice = await chooseDialog({
-        title: 'A sale is already open',
-        message: `The register has ${plural(cartTotals().itemCount, 'item')} in it. What should happen to them?`,
+        title: '当前收银台已有未结订单',
+        message: `当前购物车中还有 ${cartTotals().itemCount} 件商品，您希望如何处理？`,
         options: [
-          { value: 'hold', label: 'Hold it too, then resume', primary: true, hint: 'Both sales stay available' },
-          { value: 'discard', label: 'Discard it and resume', danger: true, hint: 'The open sale is lost' },
+          { value: 'hold', label: '先挂起当前订单，再取单', primary: true, hint: '两笔订单均会保留' },
+          { value: 'discard', label: '放弃当前订单并取单', danger: true, hint: '当前未结订单将被清空' },
         ],
       });
       if (!choice) return;
@@ -1380,7 +1380,7 @@ export function registerView() {
           await holdCurrentSilently();
         } catch (err) {
           console.error(err);
-          toast('Couldn’t hold the open sale. Nothing was changed', { icon: 'wifiOff' });
+          toast('无法挂起当前订单，未做任何更改', { icon: 'wifiOff' });
           return;
         }
       }
@@ -1398,15 +1398,15 @@ export function registerView() {
       await store.removeHold(hold.id);
     } catch (err) {
       console.error(err);
-      toast('Resumed, but the held copy couldn’t be cleared', { icon: 'alert' });
+      toast('已取单，但原挂单记录未能自动清除', { icon: 'alert' });
       return;
     }
-    toast(`Resumed ${hold.name || hold.label}`, { icon: 'play' });
+    toast(`已恢复挂单：${hold.name || hold.label}`, { icon: 'play' });
   }
 
   function openHeldSales() {
     const body = el('div');
-    const modal = openModal({ title: 'Held sales', content: body });
+    const modal = openModal({ title: '挂单列表', content: body });
 
     // Discarding a hold rebuilds the list the discard button lives in.
     const render = () => keepFocus(body, paint);
@@ -1416,8 +1416,8 @@ export function registerView() {
       if (!store.holds.length) {
         body.append(el('div.empty', {},
           el('div.empty-icon', { html: icon('pause', 24) }),
-          el('h3', {}, 'Nothing on hold'),
-          el('p', {}, 'Park a sale with Hold when a customer steps away, and it waits here.')));
+          el('h3', {}, '暂无挂单'),
+          el('p', {}, '当顾客暂时离开时点击「挂单」，订单将保存在此处等待取单。')));
         return;
       }
       const list = el('div.card-list');
@@ -1427,13 +1427,13 @@ export function registerView() {
           el('button.hold-main', {
             type: 'button',
             onclick: () => { modal.close(); resumeHold(hold); },
-            'aria-label': `Resume ${hold.name || hold.label}, ${money(totals.total)}`,
+            'aria-label': `恢复挂单 ${hold.name || hold.label}，合计 ${money(totals.total)}`,
           },
             el('span.card-main', {},
               el('span.card-title', {}, hold.name || hold.label),
               el('span.card-sub', {}, [
                 hold.name ? hold.label : null,
-                plural(totals.itemCount, 'item'),
+                `共 ${totals.itemCount} 件`,
                 formatAgo(hold.createdAt),
               ].filter(Boolean).join(' · '))
             ),
@@ -1442,21 +1442,21 @@ export function registerView() {
           el('button.icon-btn', {
             type: 'button',
             html: icon('trash', 17, 2),
-            'aria-label': `Discard ${hold.name || hold.label}`,
-            title: 'Discard this held sale',
+            'aria-label': `作废挂单 ${hold.name || hold.label}`,
+            title: '作废此挂单',
             onclick: async () => {
               const ok = await confirmDialog({
                 // The auto label already carries the total; don't say it twice.
-                title: 'Discard held sale?',
-                message: `${hold.name ? `${hold.name} · ${money(totals.total)}` : hold.label} is thrown away, along with its ${plural(totals.itemCount, 'item')}. This can’t be undone.`,
-                confirmLabel: 'Discard',
+                title: '确认作废此挂单？',
+                message: `将永久删除「${hold.name ? `${hold.name} · ${money(totals.total)}` : hold.label}」及其中的 ${totals.itemCount} 件商品，此操作无法撤销。`,
+                confirmLabel: '确认作废',
               });
               if (!ok) return;
               try {
                 await store.removeHold(hold.id);
               } catch (err) {
                 console.error(err);
-                toast('Couldn’t discard. Check your connection', { icon: 'wifiOff' });
+                toast('作废失败，请检查网络连接', { icon: 'wifiOff' });
                 return;
               }
               render();
@@ -1486,8 +1486,8 @@ export function registerView() {
   const drawerBtn = el('button.btn.btn-ghost.drawer-btn', {
     type: 'button',
     html: icon('coins', 18, 1.8),
-    'aria-label': 'Cash drawer',
-    title: 'Cash drawer',
+    'aria-label': '钱箱',
+    title: '钱箱',
     onclick: () => openDrawerSheet(),
   });
 
@@ -1512,10 +1512,10 @@ export function registerView() {
     // quiet moment (the flag isn't spent, so the next check shows it).
     if (document.querySelector('.modal-root:not(.closing)')) return;
     promptedForFloat = true;
-    toast('Start the day with an opening float to reconcile the drawer tonight', {
+    toast('请先录入今日钱箱备用金，方便晚间关账对账', {
       icon: 'coins',
       duration: 8000,
-      action: { label: 'Start', onClick: () => openDrawerSheet() },
+      action: { label: '去开班', onClick: () => openDrawerSheet() },
     });
   }
 
@@ -1528,8 +1528,8 @@ export function registerView() {
       el('span.held-ic', { html: icon('pause', 18, 1.8) }),
       el('span.held-count', {}, String(n))
     );
-    heldBtn.title = `${plural(n, 'sale')} on hold`;
-    heldBtn.setAttribute('aria-label', `Held sales, ${plural(n, 'sale')} on hold`);
+    heldBtn.title = `当前有 ${n} 笔挂单`;
+    heldBtn.setAttribute('aria-label', `挂单列表，当前有 ${n} 笔挂单`);
     // No holds, no button: the Hold action in the cart is what teaches this.
     heldBtn.classList.toggle('hidden', n === 0);
   }
@@ -1538,9 +1538,9 @@ export function registerView() {
     let discType = orderDiscount?.type || 'percent';
     const discValue = el('input.input', {
       type: 'text', inputmode: 'decimal', placeholder: '0',
-      value: orderDiscount?.value ?? '', 'aria-label': 'Discount value',
+      value: orderDiscount?.value ?? '', 'aria-label': '折扣数值',
     });
-    const typeBtns = el('div.seg', { role: 'group', 'aria-label': 'Discount type' });
+    const typeBtns = el('div.seg', { role: 'group', 'aria-label': '折扣类型' });
     const renderTypes = () => keepFocus(typeBtns, () => {
       clear(typeBtns);
       for (const { value, label, name } of discountTypeChoices(store.settings.currency)) {
@@ -1566,7 +1566,7 @@ export function registerView() {
       },
     },
       store.discounts.length ? el('div.field', {},
-        el('label.label', {}, 'Presets'),
+        el('label.label', {}, '预设折扣'),
         el('div.chip-row', {}, store.discounts.map((d) => el('button.chip', {
           type: 'button',
           onclick: () => {
@@ -1577,18 +1577,18 @@ export function registerView() {
         }, `${d.name} · ${d.type === 'percent' ? `${d.value}%` : money(d.value)}`)))
       ) : null,
       el('div.field', {},
-        el('label.label', {}, 'Custom discount'),
+        el('label.label', {}, '自定义折扣'),
         el('div.row', {}, typeBtns, el('div.grow', {}, discValue))
       ),
       el('div.row.form-actions', {},
         orderDiscount && el('button.btn.btn-ghost.btn-danger-ghost', {
           type: 'button',
           onclick: () => { orderDiscount = null; modal.close(); renderCart(); },
-        }, 'Remove'),
-        el('button.btn.btn-primary.grow', { type: 'submit' }, 'Apply')
+        }, '移除折扣'),
+        el('button.btn.btn-primary.grow', { type: 'submit' }, '应用')
       )
     );
-    const modal = openModal({ title: 'Discount on sale', content: form });
+    const modal = openModal({ title: '整单折扣', content: form });
     discValue.focus();
   }
 
@@ -1601,7 +1601,7 @@ export function registerView() {
     if (!cart.length) {
       cartLines.append(el('div.cart-empty', {},
         el('span', { html: icon('cart', 24, 1.6) }),
-        el('p', {}, 'Tap products to start a sale')));
+        el('p', {}, '点选商品开始开单')));
     }
     cart.forEach((l, i) => {
       const computed = totals.lines[i];
@@ -1620,10 +1620,10 @@ export function registerView() {
         // lines of the same product differ only by their options - without
         // them the sale read as "Latte" twice, at no stated price.
         'aria-label': [
-          `Edit ${l.name}`,
+          `编辑 ${l.name}`,
           l.options?.length ? optionsLabel(l.options) : null,
           l.note || null,
-          `quantity ${l.qty}${l.unit ? ` ${l.unit}` : ''}`,
+          `数量 ${l.qty}${l.unit ? ` ${l.unit}` : ''}`,
           money(computed.subtotal - ownDiscount),
         ].filter(Boolean).join(', '),
       },
@@ -1650,16 +1650,16 @@ export function registerView() {
     }, orderDiscount
       // Same rule as the line badges: the chip names what actually comes
       // off, which for a fixed discount is capped at the discounted lines.
-      ? ` ${orderDiscount.name || 'Discount'} · ${orderDiscount.type === 'percent' ? `${orderDiscount.value}%` : money(totals.orderDiscountAmount)}`
-      : ' Add discount');
+      ? ` ${orderDiscount.name || '整单折扣'} · ${orderDiscount.type === 'percent' ? `${orderDiscount.value}%` : money(totals.orderDiscountAmount)}`
+      : ' 添加折扣');
 
     const rows = el('dl.totals', {},
-      trow('Subtotal', money(totals.subtotal)),
-      totals.discountTotal > 0 && trow('Discounts', `−${money(totals.discountTotal)}`),
+      trow('小计', money(totals.subtotal)),
+      totals.discountTotal > 0 && trow('折扣优惠', `−${money(totals.discountTotal)}`),
       ...totals.taxes.map((t) => trow(
-        `${t.name || 'Tax'} ${t.rate}%${store.settings.pricesIncludeTax ? ' (incl.)' : ''}`,
+        `${t.name || '税费'} ${t.rate}%${store.settings.pricesIncludeTax ? '（含税）' : ''}`,
         money(t.tax))),
-      trow('Total', money(totals.total), true)
+      trow('合计', money(totals.total), true)
     );
 
     if (cart.length) cartFoot.append(discountBtn);
@@ -1669,13 +1669,13 @@ export function registerView() {
         type: 'button',
         disabled: !cart.length,
         onclick: () => openPayment(totals),
-      }, cart.length ? `Charge ${money(totals.total)}` : 'Charge')
+      }, cart.length ? `收款 ${money(totals.total)}` : '收款')
     );
 
     clear(cartBar);
     cartBar.append(
       el('span.cart-bar-count', {}, String(totals.itemCount)),
-      el('span.grow', {}, totals.itemCount === 1 ? '1 item' : `${totals.itemCount} items`),
+      el('span.grow', {}, `共 ${totals.itemCount} 件商品`),
       el('span.cart-bar-total', {}, money(totals.total))
     );
     cartBar.classList.toggle('hidden', !cart.length);
@@ -1844,7 +1844,7 @@ export function registerView() {
           el('span.loyalty-say', { html: icon('star', 13, 2.2) },
             // The shop names its own reward, often starting with an article;
             // here it opens the sentence, so it is capitalized like one.
-            ` ${sentence(redeeming.name)} — applied to this sale`),
+            ` 已应用「${sentence(redeeming.name)}」`),
           el('button.btn.btn-ghost.btn-sm', {
             type: 'button',
             onclick: () => {
@@ -1854,10 +1854,10 @@ export function registerView() {
               renderCart();
               openPayment(cartTotals(), { note: saleNote });
             },
-          }, 'Undo'));
+          }, '撤销'));
       }
       if (loyaltyFor !== customer.id) {
-        return el('p.small.field-note', {}, 'Checking their loyalty card…');
+        return el('p.small.field-note', {}, '正在查询会员集点卡…');
       }
       if (!progress) return null;
       const offer = rewardForCart(cart, progress, scheme, store);
@@ -1867,8 +1867,8 @@ export function registerView() {
       );
       if (progress.ready && !(takesOff > 0)) {
         row.append(el('span.small.muted', {}, scheme.type === 'stamps'
-          ? `Add ${scheme.rewardName} to the sale to use it`
-          : 'Nothing to take it off yet'));
+          ? `请先将「${scheme.rewardName}」加入订单后再核销`
+          : '当前无可抵扣商品'));
       } else if (offer) {
         row.append(el('button.btn.btn-ghost.btn-sm', {
           type: 'button',
@@ -1881,7 +1881,7 @@ export function registerView() {
             renderCart();
             openPayment(cartTotals(), { note: saleNote });
           },
-        }, `Use it · −${money(takesOff)}`));
+        }, `立即核销 · −${money(takesOff)}`));
       }
       return row;
     };
@@ -1895,7 +1895,7 @@ export function registerView() {
     function applyReward(offer) {
       if (offer.kind === 'spend') {
         if (orderDiscount) {
-          toast('Remove the discount on this sale first, then use the reward', { icon: 'alert' });
+          toast('请先移除整单折扣，再核销会员奖励', { icon: 'alert' });
           return false;
         }
         orderDiscount = { type: 'fixed', value: offer.amount, name: offer.name };
@@ -1906,7 +1906,7 @@ export function registerView() {
       const line = cart[offer.lineIndex];
       if (!line) return false;
       if (line.discount) {
-        toast('That line already has a discount. Remove it to use the reward', { icon: 'alert' });
+        toast('该商品已有单品折扣，请先移除折扣后再核销奖励', { icon: 'alert' });
         return false;
       }
       // One unit free: a fixed discount of its unit price leaves the rest of
@@ -1944,8 +1944,8 @@ export function registerView() {
         // taking the ✕ - the only way back off this sale - with it.
         ? el('button.chip.active.pay-customer-chip', {
           type: 'button',
-          title: 'Remove the customer from this sale',
-          'aria-label': `Remove ${customer.name} from this sale`,
+          title: '取消关联该客户',
+          'aria-label': `取消关联客户 ${customer.name}`,
           onclick: () => { customer = null; rerender(); },
         },
           el('span.pay-customer-name', {}, customer.name),
@@ -1954,7 +1954,7 @@ export function registerView() {
           type: 'button',
           html: icon('userPlus', 13, 2),
           onclick: () => openCustomerPicker({ onPick: (c) => { customer = c; rerender(); } }),
-        }, ' Customer')
+        }, ' 关联客户')
     );
     /**
      * While the sale is being written the sheet must not be dismissable:
@@ -1965,7 +1965,7 @@ export function registerView() {
     let completing = false;
 
     const body = el('div');
-    const modal = openModal({ title: 'Payment', content: body, canClose: () => !completing });
+    const modal = openModal({ title: '收款结账', content: body, canClose: () => !completing });
 
     const paidCents = () => tenders.reduce((a, t) => a + toCents(t.amount), 0);
     const remainingCents = () => Math.max(0, totalCents - paidCents());
@@ -1976,7 +1976,7 @@ export function registerView() {
       const shown = methodsNow();
       const seg = el('div.seg.seg-block', {
         role: 'group',
-        'aria-label': 'Payment method',
+        'aria-label': '支付方式',
         className: `seg seg-block${shown.length > 3 ? ' seg-wrap' : ''}`,
       });
       for (const m of shown) {
@@ -1998,15 +1998,15 @@ export function registerView() {
     const noteField = (rerender) => {
       const input = el('input.input', {
         type: 'text', maxLength: MAX_NOTE, value: saleNote,
-        placeholder: 'e.g. for Sam, gift wrap',
-        'aria-label': 'Note on this sale',
+        placeholder: '例如：打包带走、礼品包装',
+        'aria-label': '整单备注',
         oninput: (e) => { saleNote = e.target.value; },
       });
       // A chip changes the field's value, which the rebuild has to see.
       const chips = quickNoteChips(input);
       if (chips) input.addEventListener('input', () => { saleNote = input.value; });
       return el('div.field', { style: { marginTop: '4px' } },
-        el('label.label', {}, 'Note (optional)'), input, chips);
+        el('label.label', {}, '订单备注（选填）'), input, chips);
     };
 
     /** 'Store credit — $18.40 available', the moment a customer is attached. */
@@ -2015,7 +2015,7 @@ export function registerView() {
       if (!available) return null;
       return el('p.small.field-note.credit-note', {},
         el('span', { html: icon('ticket', 13, 2) }),
-        ` Store credit — ${money(fromCents(available))} available`);
+        ` 储值余额 — 可用 ${money(fromCents(available))}`);
     };
 
     /** Record one tender against the balance. Cash may overshoot into change. */
@@ -2028,13 +2028,13 @@ export function registerView() {
       // on the other method - the typed cash already on the counter gone
       // from the receipt, and from the drawer it has to reconcile against.
       if (forMethod !== method && (String(typed).trim() || String(tipTyped).trim())) {
-        toast(`Add the ${paymentMethodInfo(method).label.toLowerCase()} tender you typed first, or clear it`,
+        toast(`请先添加已输入的${paymentMethodInfo(method).label}收款金额，或清空输入框`,
           { icon: 'alert' });
         return false;
       }
       const entered = parseAmount(amountText);
       if (entered === null || entered <= 0) {
-        toast('Enter an amount for this tender', { icon: 'alert' });
+        toast('请输入本笔收款金额', { icon: 'alert' });
         return false;
       }
       if (forMethod === 'cash') {
@@ -2050,18 +2050,18 @@ export function registerView() {
         tenders.push(tender);
       } else {
         if (toCents(entered) > remainingCents()) {
-          toast(`A ${paymentMethodInfo(forMethod).label.toLowerCase()} tender can’t exceed the ${money(due)} still due`, { icon: 'alert' });
+          toast(`${paymentMethodInfo(forMethod).label}收款金额不能超过剩余应收 ${money(due)}`, { icon: 'alert' });
           return false;
         }
         // Credit can only spend what the balance holds - and the balance
         // shrinks as tenders are added, so it is re-read here.
         if (forMethod === 'credit' && toCents(entered) > creditAvailable()) {
-          toast(`Store credit has ${money(fromCents(creditAvailable()))} available`, { icon: 'alert' });
+          toast(`当前可用储值余额为 ${money(fromCents(creditAvailable()))}`, { icon: 'alert' });
           return false;
         }
         const tip = parseAmount(tipTyped);
         if (tipTyped.trim() && (tip === null || tip < 0)) {
-          toast('Enter a valid tip amount', { icon: 'alert' });
+          toast('请输入有效的小费金额', { icon: 'alert' });
           return false;
         }
         const tender = { method: forMethod, amount: entered };
@@ -2078,7 +2078,7 @@ export function registerView() {
       btn.disabled = true;
       completing = true;
       const label = btn.textContent;
-      btn.textContent = 'Recording…';
+      btn.textContent = '正在记账…';
       try {
         const receipt = await store.completeSale({
           lines: cart,
@@ -2110,7 +2110,7 @@ export function registerView() {
         btn.disabled = false;
         btn.textContent = label;
         const said = explains(err);
-        toast(said ? err.message : 'Couldn’t record the sale. Check your connection',
+        toast(said ? err.message : '记账失败，请检查网络连接',
           { icon: said ? 'alert' : 'wifiOff', duration: said ? 6000 : undefined });
       }
     }
@@ -2121,11 +2121,11 @@ export function registerView() {
         label survives any re-render (picking a customer rebuilds the sheet
         while the tip field still holds its value). */
     const completeLabel = () => {
-      if (method === 'credit' && creditAvailable() < totalCents) return 'Not enough store credit';
+      if (method === 'credit' && creditAvailable() < totalCents) return '储值余额不足';
       const tip = method !== 'cash' && method !== 'credit' ? parseAmount(tipTyped) : null;
       return tip > 0
-        ? `Complete sale · ${money(round2(totals.total + tip))} incl. tip`
-        : `Complete sale · ${money(totals.total)}`;
+        ? `完成收款 · ${money(round2(totals.total + tip))}（含小费）`
+        : `完成收款 · ${money(totals.total)}`;
     };
 
     // Both modes rebuild the whole sheet on every method tap, tender added,
@@ -2139,7 +2139,7 @@ export function registerView() {
       clear(body);
       const parts = [
         el('div.pay-total', {},
-          el('span.pay-total-label', {}, 'Total due'),
+          el('span.pay-total-label', {}, '应收总额'),
           el('span.pay-total-value', {}, money(totals.total))),
         customerRow(renderSingle),
         loyaltyRow(renderSingle),
@@ -2150,7 +2150,7 @@ export function registerView() {
       if (method === 'cash') {
         const tenderInput = el('input.input.pay-tender', {
           type: 'text', inputmode: 'decimal', placeholder: money(totals.total),
-          value: typed, 'aria-label': 'Cash received',
+          value: typed, 'aria-label': '实收现金',
           oninput: () => { typed = tenderInput.value; renderChange(); },
         });
         const changeRow = el('div.pay-change', { 'aria-live': 'polite' });
@@ -2162,13 +2162,13 @@ export function registerView() {
           clear(changeRow);
           if (typed && amt !== null && change === null) {
             changeRow.append(el('span.pay-short', {},
-              `Short ${money(totals.total - amt)}`));
+              `还差 ${money(totals.total - amt)}`));
           } else if (change !== null && typed) {
             // append() (not changeRow.append) so the tip chip drops out when
             // the shop doesn't record tips, instead of stringifying into the
             // line the cashier reads the change off.
             append(changeRow, [
-              el('span', {}, keepChange && change > 0 ? 'Tip ' : 'Change '),
+              el('span', {}, keepChange && change > 0 ? '小费 ' : '找零 '),
               el('strong', {}, money(change)),
               // "Keep the change" is a sentence said across every counter;
               // one tap records it truthfully instead of corrupting the count.
@@ -2177,13 +2177,13 @@ export function registerView() {
                 className: `chip tip-keep-chip${keepChange ? ' active' : ''}`,
                 'aria-pressed': keepChange ? 'true' : 'false',
                 onclick: () => { keepChange = !keepChange; renderChange(); },
-              }, keepChange ? 'Kept as tip' : 'Keep as tip'),
+              }, keepChange ? '已记为小费' : '找零记为小费'),
             ]);
           }
         });
         parts.push(
           el('div.field', {},
-            el('label.label', {}, 'Cash received'),
+            el('label.label', {}, '实收现金'),
             tenderInput,
             el('div.chip-row', {}, tenderSuggestions(totals.total).map((v) =>
               el('button.chip', {
@@ -2197,26 +2197,26 @@ export function registerView() {
       } else if (method === 'credit') {
         const available = creditAvailable();
         parts.push(el('div.field', {},
-          el('label.label', {}, 'Store credit'),
+          el('label.label', {}, '储值支付'),
           el('div.pay-change', {},
             available >= totalCents
-              ? el('span', {}, `${money(totals.total)} comes off ${customer.name}’s balance, leaving `,
+              ? el('span', {}, `将从 ${customer.name} 的储值余额中扣除 ${money(totals.total)}，剩余 `,
                 el('strong', {}, money(fromCents(available - totalCents))))
               : el('span.pay-short', {},
-                `Store credit covers ${money(fromCents(available))} of ${money(totals.total)}. Split the payment to take the rest another way.`))
+                `储值余额仅可抵扣 ${money(fromCents(available))}（应收 ${money(totals.total)}），请使用组合支付结清余款。`))
         ));
       } else if (tipsOn) {
         // "The terminal slip says +2.00" - recorded where it happened, on
         // this tender, without touching the sale's own totals.
         const tipInput = el('input.input', {
           type: 'text', inputmode: 'decimal', placeholder: money(0),
-          value: tipTyped, 'aria-label': 'Tip',
+          value: tipTyped, 'aria-label': '小费',
           oninput: () => {
             tipTyped = tipInput.value;
             completeBtn.textContent = completeLabel();
           },
         });
-        parts.push(el('div.field', {}, el('label.label', {}, 'Tip (optional)'), tipInput));
+        parts.push(el('div.field', {}, el('label.label', {}, '小费（选填）'), tipInput));
       }
 
       const shortOfCredit = method === 'credit' && creditAvailable() < totalCents;
@@ -2236,12 +2236,12 @@ export function registerView() {
               // parseAmount won't guess at - was told the two twenties in
               // their hand weren't enough.
               if (amt === null) {
-                toast('Enter the cash received as a plain number, or clear the field', { icon: 'alert' });
+                toast('请输入有效的实收现金数字，或清空此栏', { icon: 'alert' });
                 body.querySelector('.pay-tender')?.focus();
                 return;
               }
               if (toCents(amt) < totalCents) {
-                toast('Cash received doesn’t cover the total', { icon: 'alert' });
+                toast('实收现金不足以支付订单总额', { icon: 'alert' });
                 return;
               }
             }
@@ -2252,7 +2252,7 @@ export function registerView() {
           } else {
             const tip = parseAmount(tipTyped);
             if (tipTyped.trim() && (tip === null || tip < 0)) {
-              toast('Enter a valid tip amount', { icon: 'alert' });
+              toast('请输入有效的小费金额', { icon: 'alert' });
               return;
             }
             if (tip > 0) tender.tip = tip;
@@ -2270,7 +2270,7 @@ export function registerView() {
           // A typed partial amount carries over: it's usually why the cashier
           // reached for this in the first place.
           onclick: () => { paintSplit(); focusNextStep(); },
-        }, ' Split payment')
+        }, ' 组合支付')
       );
 
       body.append(...parts.filter(Boolean));
@@ -2312,13 +2312,13 @@ export function registerView() {
           el('span.tender-main', {},
             el('span.tender-label', {}, info.label),
             t.change > 0 && el('span.tender-sub', {},
-              `${money(t.tendered)} received · ${money(t.change)} change`),
+              `实收 ${money(t.tendered)} · 找零 ${money(t.change)}`),
             t.tip > 0 && el('span.tender-sub', {},
-              t.tendered !== undefined ? `${money(t.tendered)} received · ${money(t.tip)} kept as tip` : `+${money(t.tip)} tip`)),
+              t.tendered !== undefined ? `实收 ${money(t.tendered)} · 小费 ${money(t.tip)}` : `+${money(t.tip)} 小费`)),
           el('span.tender-amount', {}, money(t.amount)),
           el('button.icon-btn', {
             type: 'button', html: icon('x', 16, 2),
-            'aria-label': `Remove ${info.label} tender of ${money(t.amount)}`,
+            'aria-label': `移除 ${info.label} 收款 ${money(t.amount)}`,
             onclick: () => { tenders.splice(i, 1); refreshSplit(); },
           })
         ));
@@ -2326,11 +2326,11 @@ export function registerView() {
 
       const parts = [
         el('div.pay-total', {},
-          el('span.pay-total-label', {}, settled ? 'Fully covered' : 'Remaining'),
+          el('span.pay-total-label', {}, settled ? '已全额收齐' : '剩余应收'),
           el('span.pay-total-value', {
             className: `pay-total-value${settled ? ' settled' : ''}`,
           }, money(due)),
-          el('span.pay-total-sub', {}, `of ${money(totals.total)} total`)),
+          el('span.pay-total-sub', {}, `订单总额 ${money(totals.total)}`)),
         customerRow(renderSplit),
         loyaltyRow(renderSplit),
         tenders.length ? list : null,
@@ -2339,7 +2339,7 @@ export function registerView() {
       if (!settled) {
         const amountInput = el('input.input.pay-tender', {
           type: 'text', inputmode: 'decimal', placeholder: money(due),
-          value: typed, 'aria-label': method === 'cash' ? 'Cash received' : 'Amount',
+          value: typed, 'aria-label': method === 'cash' ? '实收现金' : '收款金额',
           oninput: () => { typed = amountInput.value; renderHint(); },
           onkeydown: (e) => {
             if (e.key !== 'Enter') return;
@@ -2363,36 +2363,36 @@ export function registerView() {
           // The button names the figure a tap will actually add, so it has to
           // follow the typing - a stale "Add $9.96" over a typed $5 lies.
           addBtn.innerHTML = icon('plus', 15, 2.2);
-          addBtn.append(unreadable ? ' Add tender' : ` Add ${money(amt ?? due)}`);
+          addBtn.append(unreadable ? ' 添加收款' : ` 添加 ${money(amt ?? due)}`);
           clear(hint);
           if (unreadable) {
-            hint.append(el('span.pay-short', {}, 'Enter the amount as a plain number'));
+            hint.append(el('span.pay-short', {}, '请输入有效的数字金额'));
             return;
           }
           if (amt === null) return;
           if (method === 'cash' && toCents(amt) > remainingCents()) {
             // append() (not hint.append), same as the single-tender row.
             append(hint, [
-              el('span', {}, keepChange ? 'Tip ' : 'Change '),
+              el('span', {}, keepChange ? '小费 ' : '找零 '),
               el('strong', {}, money(amt - due)),
               tipsOn && el('button.chip.tip-keep-chip', {
                 type: 'button',
                 className: `chip tip-keep-chip${keepChange ? ' active' : ''}`,
                 'aria-pressed': keepChange ? 'true' : 'false',
                 onclick: () => { keepChange = !keepChange; renderHint(); },
-              }, keepChange ? 'Kept as tip' : 'Keep as tip'),
+              }, keepChange ? '已记为小费' : '找零记为小费'),
             ]);
           } else if (toCents(amt) < remainingCents()) {
-            hint.append(el('span', {}, `${money(due - amt)} would still be due`));
+            hint.append(el('span', {}, `还差 ${money(due - amt)} 未收`));
           }
         });
 
         parts.push(
-          el('h3.pay-section', {}, 'Add a tender'),
+          el('h3.pay-section', {}, '添加一笔收款'),
           methodSeg(renderSplit),
           creditNote(),
           el('div.field', {},
-            el('label.label', {}, method === 'cash' ? 'Cash received' : 'Amount'),
+            el('label.label', {}, method === 'cash' ? '实收现金' : '收款金额'),
             amountInput,
             method === 'cash' && el('div.chip-row', {}, tenderSuggestions(due).map((v) =>
               el('button.chip', {
@@ -2401,10 +2401,10 @@ export function registerView() {
               }, money(v))))
           ),
           method !== 'cash' && method !== 'credit' && tipsOn && el('div.field', {},
-            el('label.label', {}, 'Tip (optional)'),
+            el('label.label', {}, '小费（选填）'),
             el('input.input', {
               type: 'text', inputmode: 'decimal', placeholder: money(0),
-              value: tipTyped, 'aria-label': 'Tip on this tender',
+              value: tipTyped, 'aria-label': '本笔收款小费',
               oninput: (e) => { tipTyped = e.target.value; },
             })
           ),
@@ -2424,8 +2424,8 @@ export function registerView() {
                 type: 'button',
                 onclick: () => { if (addTender(m.value, String(fromCents(offer)))) refreshSplit(); },
               }, m.value === 'credit' && offer < remainingCents()
-                ? `Credit ${money(fromCents(offer))}`
-                : `Rest on ${m.label.toLowerCase()}`);
+                ? `储值抵扣 ${money(fromCents(offer))}`
+                : `余款用${m.label}支付`);
             })
             .filter(Boolean))
         );
@@ -2438,13 +2438,13 @@ export function registerView() {
           type: 'button',
           disabled: !settled,
           onclick: (e) => complete(e.currentTarget, tenders),
-        }, settled ? `Complete sale · ${money(totals.total)}` : `${money(due)} still to cover`));
+        }, settled ? `完成收款 · ${money(totals.total)}` : `还差 ${money(due)} 未收齐`));
 
       if (!tenders.length) {
         parts.push(el('button.btn.btn-ghost.btn-block.pay-split-btn', {
           type: 'button',
           onclick: () => { paintSingle(); focusNextStep(); },
-        }, 'One payment instead'));
+        }, '改为单一方式支付'));
       }
 
       body.append(...parts.filter(Boolean));
@@ -2474,7 +2474,7 @@ export function registerView() {
     if (kick) {
       kickDrawer().catch((err) => {
         console.error(err);
-        toast(err.message || 'Couldn’t open the drawer', { icon: 'alert' });
+        toast(err.message || '无法打开钱箱', { icon: 'alert' });
       });
     }
   }
@@ -2484,14 +2484,14 @@ export function registerView() {
     const tip = receiptTip(receipt);
     const body = el('div.sale-done', {},
       el('div.sale-done-icon', { html: icon('circleCheck', 34, 1.8) }),
-      el('h3.sale-done-title', {}, `Sale complete · ${money(receipt.total)}`),
+      el('h3.sale-done-title', {}, `收款成功 · ${money(receipt.total)}`),
       change > 0
-        ? el('p.sale-done-change', {}, 'Change due ', el('strong', {}, money(change)))
-        : el('p.sale-done-sub', {}, `Receipt #${receipt.number}`),
-      tip > 0 && el('p.sale-done-sub', {}, `Tip ${money(tip)} recorded`),
+        ? el('p.sale-done-change', {}, '应找零 ', el('strong', {}, money(change)))
+        : el('p.sale-done-sub', {}, `小票 #${receipt.number}`),
+      tip > 0 && el('p.sale-done-sub', {}, `已记录小费 ${money(tip)}`),
       // The sale is recorded either way; say where it is rather than pretend.
       receipt.pendingSync && el('p.sale-done-sub', {},
-        'Saved on this device. It syncs when you’re back online'),
+        '已保存在本设备中，恢复联网后将自动同步'),
       // Wrapping, like the same three actions in the receipt detail sheet.
       // Held to one line, the middle button was 82px wide around a 86px
       // "Download" - the label a browser without file sharing shows - and
@@ -2500,7 +2500,7 @@ export function registerView() {
         el('button.btn.btn-ghost.grow', {
           html: icon('printer', 16, 2),
           onclick: () => printReceipt(receipt, store),
-        }, ' Print'),
+        }, ' 打印'),
         // The customer's copy, for the many counters with no printer at all.
         el('button.btn.btn-ghost.grow', {
           html: icon('share', 16, 2),
@@ -2509,16 +2509,16 @@ export function registerView() {
         el('button.btn.btn-ghost.grow', {
           html: icon('receipt', 16, 2),
           onclick: () => {
-            openModal({ title: `Receipt #${receipt.number}`, content: receiptNode(receipt, store) });
+            openModal({ title: `小票 #${receipt.number}`, content: receiptNode(receipt, store) });
           },
-        }, ' View')
+        }, ' 查看')
       ),
       el('button.btn.btn-primary.btn-block', {
         style: { marginTop: '10px' },
         onclick: () => modal.close(),
-      }, 'New sale')
+      }, '开始新订单')
     );
-    const modal = openModal({ title: 'Done', content: body });
+    const modal = openModal({ title: '结账完成', content: body });
   }
 
   /* ---------- Assemble ---------- */
@@ -2533,8 +2533,8 @@ export function registerView() {
     // title all already say Register to anyone who can see them, and the
     // grid keeps every pixel it had. Out of flow, so the two-column grid
     // beside it is untouched.
-    el('h1.sr-only', {}, 'Register'),
-    el('section.reg-catalog', { 'aria-label': 'Product catalog' },
+    el('h1.sr-only', {}, '收银开单'),
+    el('section.reg-catalog', { 'aria-label': '商品目录' },
       el('div.reg-toolbar', {},
         el('div.search-wrap', { html: icon('search', 17, 2) }, searchInput),
         drawerBtn,
@@ -2544,8 +2544,8 @@ export function registerView() {
         cameraScanSupported() && el('button.btn.btn-ghost.scan-btn', {
           type: 'button',
           html: icon('scan', 18, 1.8),
-          'aria-label': 'Scan a barcode with the camera',
-          title: 'Scan a barcode with the camera',
+          'aria-label': '使用摄像头扫描条码',
+          title: '使用摄像头扫描条码',
           onclick: () => openCameraScanner({ onCode: handleScan }),
         })
       ),
@@ -2599,7 +2599,7 @@ export function registerView() {
     // can give: it comes off the cart rather than being handed over free.
     if (!customer) undoReward();
     if (store.consumeRestoredDraft()) {
-      toast('Picked up where you left off', { icon: 'cart', duration: 3200 });
+      toast('已恢复上次未结账的订单', { icon: 'cart', duration: 3200 });
     }
   }
 

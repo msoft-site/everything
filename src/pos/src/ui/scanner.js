@@ -21,8 +21,8 @@ const DETECT_INTERVAL_MS = 220;
  * onCode(rawValue) runs after the dialog closes and the camera is released.
  */
 export function openCameraScanner({
-  title = 'Scan barcode',
-  hint = 'Hold the barcode inside the frame',
+  title = '扫描条码',
+  hint = '请将条码置于取景框内',
   onCode,
 } = {}) {
   const video = el('video.scan-video', {
@@ -67,7 +67,7 @@ export function openCameraScanner({
       detector = formats.length ? new window.BarcodeDetector({ formats }) : new window.BarcodeDetector();
     } catch (err) {
       console.error(err);
-      fail('This browser can’t scan barcodes. Type the SKU instead.');
+      fail('当前浏览器不支持条码扫描，请手动输入 SKU。');
       return;
     }
 
@@ -78,8 +78,8 @@ export function openCameraScanner({
     } catch (err) {
       console.error(err);
       fail(err?.name === 'NotAllowedError'
-        ? 'Camera access was blocked. Allow it in your browser settings to scan.'
-        : 'No camera available. Type the SKU instead.');
+        ? '相机权限已被拒绝，请在浏览器设置中允许访问相机后再扫码。'
+        : '未检测到可用摄像头，请手动输入 SKU。');
       return;
     }
 
