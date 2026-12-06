@@ -19,7 +19,7 @@ export function render(ctx) {
   const isWO = ctx.route.path.startsWith('/work-orders');
   const coll = isWO ? 'workOrders' : 'serviceEntries';
   const existing = ctx.params.id ? store.get(coll, ctx.params.id) : null;
-  if (ctx.params.id && !existing) return emptyPage(isWO ? 'Work order not found' : 'Service entry not found', 'It may have been deleted.');
+  if (ctx.params.id && !existing) return emptyPage(isWO ? '未找到该维修工单' : '未找到该维保记录', '可能已被删除。');
   const today = app.today();
   const fromIssue = ctx.query.issue ? store.get('issues', ctx.query.issue) : null;
   const fromReminder = ctx.query.reminder ? store.get('reminders', ctx.query.reminder) : null;
@@ -51,47 +51,47 @@ export function render(ctx) {
 
   const detailFields = isWO
     ? [
-        { id: 'vehicleId', label: 'Vehicle', type: 'picker', required: true, options: options.vehicles({ keep: rec.vehicleId }), span: 2 },
-        { id: 'status', label: 'Status', type: 'select', required: true, options: () => WORK_ORDER_STATUSES.filter((s) => s.id !== 'completed' || existing?.status === 'completed').map((s) => ({ value: s.id, label: s.label })) },
-        { id: 'repairClass', label: 'Repair priority class', type: 'select', required: true, options: () => REPAIR_CLASSES.map((c) => ({ value: c.id, label: c.label })), hint: 'Scheduled, non-scheduled, or emergency work.' },
-        { id: 'issueDate', label: 'Issue date', type: 'date', required: true },
-        { id: 'startDate', label: 'Scheduled start', type: 'date' },
-        { id: 'dueDate', label: 'Expected completion', type: 'date', validate: (v, all) => (v && all.startDate && v < all.startDate ? 'Must be on or after the start.' : null) },
-        { id: 'meter', label: 'Meter', type: 'number', min: 0, unit },
-        { id: 'assigneeId', label: 'Assigned to', type: 'picker', options: options.contacts(null, rec.assigneeId), placeholder: 'Unassigned' },
-        { id: 'vendorId', label: 'Vendor', type: 'picker', options: options.vendors('service', rec.vendorId), placeholder: 'In-house', hint: 'Choose a shop if the work is sent out.' },
-        { id: 'invoiceNumber', label: 'Invoice or PO number' },
-        { id: 'notes', label: 'Instructions and notes', type: 'textarea', span: 2, rows: 3 },
+        { id: 'vehicleId', label: '车辆', type: 'picker', required: true, options: options.vehicles({ keep: rec.vehicleId }), span: 2 },
+        { id: 'status', label: '状态', type: 'select', required: true, options: () => WORK_ORDER_STATUSES.filter((s) => s.id !== 'completed' || existing?.status === 'completed').map((s) => ({ value: s.id, label: s.label })) },
+        { id: 'repairClass', label: '维修类别', type: 'select', required: true, options: () => REPAIR_CLASSES.map((c) => ({ value: c.id, label: c.label })), hint: '计划保养、非计划维修或紧急抢修。' },
+        { id: 'issueDate', label: '开单日期', type: 'date', required: true },
+        { id: 'startDate', label: '计划开始日期', type: 'date' },
+        { id: 'dueDate', label: '预计完成日期', type: 'date', validate: (v, all) => (v && all.startDate && v < all.startDate ? '不能早于计划开始日期。' : null) },
+        { id: 'meter', label: '里程读数', type: 'number', min: 0, unit },
+        { id: 'assigneeId', label: '指派给', type: 'picker', options: options.contacts(null, rec.assigneeId), placeholder: '未指派' },
+        { id: 'vendorId', label: '供应商', type: 'picker', options: options.vendors('service', rec.vendorId), placeholder: '内部车间', hint: '如需外协维修，请选择供应商。' },
+        { id: 'invoiceNumber', label: '发票号或采购单号' },
+        { id: 'notes', label: '维修说明与备注', type: 'textarea', span: 2, rows: 3 },
       ]
     : [
-        { id: 'vehicleId', label: 'Vehicle', type: 'picker', required: true, options: options.vehicles({ keep: rec.vehicleId }), span: 2 },
-        { id: 'date', label: 'Completion date', type: 'date', required: true, validate: (v) => (v > today ? 'Service in the future belongs on a work order.' : null) },
-        { id: 'startDate', label: 'Start date', type: 'date', validate: (v, all) => (v && all.date && v > all.date ? 'Must be on or before the completion date.' : null) },
-        { id: 'meter', label: 'Meter at service', type: 'number', min: 0, unit },
-        { id: 'repairClass', label: 'Repair priority class', type: 'select', required: true, options: () => REPAIR_CLASSES.map((c) => ({ value: c.id, label: c.label })) },
-        { id: 'vendorId', label: 'Vendor', type: 'picker', options: options.vendors('service', rec.vendorId), placeholder: 'In-house' },
-        { id: 'reference', label: 'Reference', placeholder: 'Invoice number' },
-        { id: 'notes', label: 'Notes', type: 'textarea', span: 2, rows: 3 },
+        { id: 'vehicleId', label: '车辆', type: 'picker', required: true, options: options.vehicles({ keep: rec.vehicleId }), span: 2 },
+        { id: 'date', label: '完成日期', type: 'date', required: true, validate: (v) => (v > today ? '未来的计划维保请使用“维修工单”。' : null) },
+        { id: 'startDate', label: '开始日期', type: 'date', validate: (v, all) => (v && all.date && v > all.date ? '不能晚于完成日期。' : null) },
+        { id: 'meter', label: '维保时里程', type: 'number', min: 0, unit },
+        { id: 'repairClass', label: '维修类别', type: 'select', required: true, options: () => REPAIR_CLASSES.map((c) => ({ value: c.id, label: c.label })) },
+        { id: 'vendorId', label: '供应商', type: 'picker', options: options.vendors('service', rec.vendorId), placeholder: '内部车间' },
+        { id: 'reference', label: '单据号/参考号', placeholder: '发票号或工单号' },
+        { id: 'notes', label: '备注', type: 'textarea', span: 2, rows: 3 },
       ];
 
-  const label = isWO ? (existing ? `Work order #${existing.number}` : 'New work order') : existing ? 'Edit service entry' : 'New service entry';
+  const label = isWO ? (existing ? `工单 #${existing.number}` : '新建维修工单') : existing ? '编辑维保记录' : '新增维保记录';
   const page = formPage({
-    title: existing && isWO ? `Edit work order #${existing.number}` : label,
-    crumbs: [isWO ? { label: 'Work orders', href: '#/work-orders' } : { label: 'Service history', href: '#/service' }, existing ? { label: isWO ? `#${existing.number}` : vehicleName(lookup.vehicle(existing.vehicleId)), href: `#/${isWO ? 'work-orders' : 'service'}/${existing.id}` } : { label: 'New' }],
+    title: existing && isWO ? `编辑工单 #${existing.number}` : label,
+    crumbs: [isWO ? { label: '维修工单', href: '#/work-orders' } : { label: '维保记录', href: '#/service' }, existing ? { label: isWO ? `#${existing.number}` : vehicleName(lookup.vehicle(existing.vehicleId)), href: `#/${isWO ? 'work-orders' : 'service'}/${existing.id}` } : { label: '新建' }],
     record: rec,
-    saveLabel: isWO ? (existing ? 'Save work order' : 'Create work order') : 'Save service entry',
+    saveLabel: isWO ? (existing ? '保存工单' : '创建工单') : '保存维保记录',
     sections: [
-      { id: 'details', title: 'Details', icon: 'file', fields: detailFields, after: warn },
+      { id: 'details', title: '基本信息', icon: 'file', fields: detailFields, after: warn },
       {
         id: 'items',
-        title: 'Line items',
+        title: '维保明细',
         icon: 'list',
         fields: [
-          { id: 'lineItems', label: 'Line items', type: 'custom', noLabel: true, span: 2, render: () => items, get: () => null },
-          { id: 'totals', label: 'Totals', type: 'custom', noLabel: true, span: 2, render: () => totals, get: () => null },
+          { id: 'lineItems', label: '维保明细', type: 'custom', noLabel: true, span: 2, render: () => items, get: () => null },
+          { id: 'totals', label: '费用汇总', type: 'custom', noLabel: true, span: 2, render: () => totals, get: () => null },
         ],
       },
-      { id: 'links', title: 'Issues and reminders', icon: 'check-check', fields: [{ id: 'links', label: 'Resolves', type: 'custom', noLabel: true, span: 2, render: () => links, get: () => null }] },
+      { id: 'links', title: '关联故障与提醒', icon: 'check-check', fields: [{ id: 'links', label: '关联解决', type: 'custom', noLabel: true, span: 2, render: () => links, get: () => null }] },
     ],
     onChange: (vals, fid) => {
       if (fid === 'vehicleId') {
@@ -111,7 +111,7 @@ export function render(ctx) {
       // and other changes may have arrived meanwhile.
       const cur = existing && store.get(coll, existing.id);
       if (existing && !cur) {
-        toast(`This ${isWO ? 'work order' : 'service entry'} was deleted, so the changes were not saved.`, { type: 'error' });
+        toast(`该${isWO ? '维修工单' : '维保记录'}已被删除，更改未保存。`, { type: 'error' });
         return false;
       }
       const lineItems = items.value;
@@ -123,7 +123,7 @@ export function render(ctx) {
       if (!isWO) {
         const saved = saveServiceEntry(store, { attachments: [], ...(cur || {}), ...base, startDate: v.startDate || v.date }, app.settings());
         page.form.markClean();
-        toast(existing ? 'Service entry saved' : 'Service entry added');
+        toast(existing ? '维保记录已保存' : '维保记录已添加');
         navigate(`/service/${saved.id}`, { replace: !existing });
         return;
       }
@@ -141,7 +141,7 @@ export function render(ctx) {
         if (shop && veh && veh.status === 'active' && !existing) store.patch('vehicles', veh.id, { status: 'in_shop' });
       }
       page.form.markClean();
-      toast(existing ? 'Work order saved' : `Work order #${wo.number} created`);
+      toast(existing ? '工单已保存' : `工单 #${wo.number} 已创建`);
       navigate(`/work-orders/${wo.id}`, { replace: !existing });
     },
   });
@@ -170,36 +170,36 @@ export function completeDialog(wo) {
   const short = [...partsUsed(wo)]
     .map(([pid, qty]) => ({ part: lookup.part(pid), need: qty - (before[pid] || 0) }))
     .filter((x) => x.part && x.need > 0 && x.need > stockOnHand(x.part))
-    .map((x) => h('p', `${x.part.description || x.part.number}: ${formatDecimal(x.need, 2)} needed, ${formatDecimal(stockOnHand(x.part), 2)} in stock.`));
+    .map((x) => h('p', `${x.part.description || x.part.number}：需要 ${formatDecimal(x.need, 2)}，当前库存 ${formatDecimal(stockOnHand(x.part), 2)}。`));
   const meterWarn = h('div.form-warning', { role: 'status', 'aria-live': 'polite' });
   return openFormDialog({
-    title: `Complete work order #${wo.number}`,
-    intro: 'This adds the work to the vehicle service history, resolves the linked issues and reminders, and takes the parts out of inventory.',
+    title: `完工工单 #${wo.number}`,
+    intro: '完工后将自动生成车辆维保记录、解决关联的故障与提醒，并从库存中扣减所用配件。',
     record: { date: app.today(), meter: completionMeter(wo, v), active: v?.status === 'in_shop', ...Object.fromEntries(candidates.map((r) => [`rem_${r.id}`, true])) },
     fields: [
-      { id: 'date', label: 'Completed on', type: 'date', required: true, validate: (d) => (d > app.today() ? 'The completion date cannot be in the future.' : null) },
-      { id: 'meter', label: 'Meter', type: 'number', min: 0, unit: meterUnitLabel(v) },
-      v?.status === 'in_shop' ? { id: 'active', label: 'Back in service', type: 'checkbox', checkLabel: 'Set the vehicle back to Active', span: 2 } : null,
-      ...candidates.map((r) => ({ id: `rem_${r.id}`, label: 'Reminder', type: 'checkbox', checkLabel: `Complete the ${lookup.taskName(r.taskId) || 'service'} reminder`, span: 2 })),
+      { id: 'date', label: '完工日期', type: 'date', required: true, validate: (d) => (d > app.today() ? '完工日期不能晚于今天。' : null) },
+      { id: 'meter', label: '完工里程', type: 'number', min: 0, unit: meterUnitLabel(v) },
+      v?.status === 'in_shop' ? { id: 'active', label: '恢复运营', type: 'checkbox', checkLabel: '将车辆状态恢复为“运营中”', span: 2 } : null,
+      ...candidates.map((r) => ({ id: `rem_${r.id}`, label: '维保提醒', type: 'checkbox', checkLabel: `同时完成“${lookup.taskName(r.taskId) || '维保'}”提醒`, span: 2 })),
     ].filter(Boolean),
-    after: [short.length ? h('div.form-warning', { role: 'status' }, h('p', h('strong', 'Not enough in stock. Completing takes these parts below zero.')), short) : null, meterWarn],
+    after: [short.length ? h('div.form-warning', { role: 'status' }, h('p', h('strong', '库存不足：完工后以下配件库存将变为负数。')), short) : null, meterWarn],
     // A meter out of line with the vehicle's other readings, as the service form warns.
     onChange: (vals, fid) => {
       if (fid !== 'meter' && fid !== 'date') return;
       const w = meterWarnings(store, { vehicleId: wo.vehicleId, value: vals.meter, date: vals.date || app.today(), ignoreSource: wo.serviceEntryId ? { type: 'service', id: wo.serviceEntryId } : null });
       meterWarn.replaceChildren(...w.map((t) => h('p', t)));
     },
-    saveLabel: 'Complete',
+    saveLabel: '确认完工',
     onSave: (vals) => {
       const current = store.get('workOrders', wo.id);
       if (!current) {
-        toast('This work order was deleted.', { type: 'error' });
+        toast('该工单已被删除。', { type: 'error' });
         return null;
       }
       const reminderIds = candidates.filter((r) => vals[`rem_${r.id}`]).map((r) => r.id);
       const entry = completeWorkOrder(store, { ...current, reminderIds }, vals, app.settings());
       if (vals.active) store.patch('vehicles', wo.vehicleId, { status: 'active' });
-      toast(`Work order #${wo.number} completed`);
+      toast(`工单 #${wo.number} 已完工`);
       return entry;
     },
   });

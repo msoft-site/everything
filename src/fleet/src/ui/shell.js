@@ -33,10 +33,10 @@ export const NAV = [
     icon: 'truck',
     key: 'v',
     children: [
-      { id: 'vehicles', label: 'Vehicle list', href: '#/vehicles', match: ['vehicles'] },
-      { id: 'assignments', label: 'Assignments', href: '#/assignments', match: ['assignments'] },
-      { id: 'meters', label: 'Meter history', href: '#/meters', match: ['meters'] },
-      { id: 'expenses', label: 'Expense history', href: '#/expenses', match: ['expenses'] },
+      { id: 'vehicles', label: '车辆列表', href: '#/vehicles', match: ['vehicles'] },
+      { id: 'assignments', label: '车辆分配', href: '#/assignments', match: ['assignments'] },
+      { id: 'meters', label: '里程记录', href: '#/meters', match: ['meters'] },
+      { id: 'expenses', label: '费用记录', href: '#/expenses', match: ['expenses'] },
     ],
   },
   {
@@ -45,49 +45,49 @@ export const NAV = [
     icon: 'clipboard-check',
     key: 'i',
     children: [
-      { id: 'inspections', label: 'Inspection history', href: '#/inspections', match: ['inspections'] },
-      { id: 'failures', label: 'Item failures', href: '#/failures', match: ['failures'] },
-      { id: 'inspection-forms', label: 'Forms', href: '#/inspection-forms', match: ['inspection-forms'] },
+      { id: 'inspections', label: '巡检记录', href: '#/inspections', match: ['inspections'] },
+      { id: 'failures', label: '不合格项', href: '#/failures', match: ['failures'] },
+      { id: 'inspection-forms', label: '点检表单', href: '#/inspection-forms', match: ['inspection-forms'] },
     ],
   },
-  { id: 'issues', label: 'Issues', icon: 'warning', href: '#/issues', key: 'u', badge: 'issues', match: ['issues'] },
+  { id: 'issues', label: '故障问题', icon: 'warning', href: '#/issues', key: 'u', badge: 'issues', match: ['issues'] },
   {
     id: 'reminders-group',
-    label: 'Reminders',
+    label: '到期提醒',
     icon: 'bell',
     key: 'r',
     badge: 'reminders',
     children: [
-      { id: 'reminders', label: 'Service reminders', href: '#/reminders', match: ['reminders'] },
-      { id: 'renewals', label: 'Vehicle renewals', href: '#/renewals', match: ['renewals'] },
-      { id: 'contact-renewals', label: 'Contact renewals', href: '#/contact-renewals', match: ['contact-renewals'] },
+      { id: 'reminders', label: '维保提醒', href: '#/reminders', match: ['reminders'] },
+      { id: 'renewals', label: '车辆证件续期', href: '#/renewals', match: ['renewals'] },
+      { id: 'contact-renewals', label: '人员证件续期', href: '#/contact-renewals', match: ['contact-renewals'] },
     ],
   },
   {
     id: 'service-group',
-    label: 'Service',
+    label: '维修保养',
     icon: 'wrench',
     key: 's',
     children: [
-      { id: 'service', label: 'Service history', href: '#/service', match: ['service'] },
-      { id: 'work-orders', label: 'Work orders', href: '#/work-orders', match: ['work-orders'] },
-      { id: 'service-tasks', label: 'Service tasks', href: '#/service-tasks', match: ['service-tasks'] },
-      { id: 'service-programs', label: 'Service programs', href: '#/service-programs', match: ['service-programs'] },
+      { id: 'service', label: '维保记录', href: '#/service', match: ['service'] },
+      { id: 'work-orders', label: '维修工单', href: '#/work-orders', match: ['work-orders'] },
+      { id: 'service-tasks', label: '维保项目', href: '#/service-tasks', match: ['service-tasks'] },
+      { id: 'service-programs', label: '维保方案', href: '#/service-programs', match: ['service-programs'] },
     ],
   },
   { id: 'contacts', label: '联系人', icon: 'users', href: '#/contacts', key: 'c', match: ['contacts'] },
   { id: 'vendors', label: '供应商', icon: 'store', href: '#/vendors', key: 'e', match: ['vendors'] },
   {
     id: 'parts-group',
-    label: 'Parts and inventory',
+    label: '配件与库存',
     icon: 'package',
     key: 'p',
     children: [
-      { id: 'parts', label: 'Parts list', href: '#/parts', match: ['parts'] },
-      { id: 'purchase-orders', label: 'Purchase orders', href: '#/purchase-orders', match: ['purchase-orders'] },
+      { id: 'parts', label: '配件列表', href: '#/parts', match: ['parts'] },
+      { id: 'purchase-orders', label: '采购订单', href: '#/purchase-orders', match: ['purchase-orders'] },
     ],
   },
-  { id: 'fuel', label: 'Fuel and energy', icon: 'fuel', href: '#/fuel', key: 'f', match: ['fuel'] },
+  { id: 'fuel', label: '油耗与能耗', icon: 'fuel', href: '#/fuel', key: 'f', match: ['fuel'] },
   { id: 'documents', label: '文档', icon: 'folder', href: '#/documents', key: 'o', match: ['documents'] },
   { id: 'reports', label: '报表', icon: 'chart', href: '#/reports', key: 't', match: ['reports'] },
 ];
@@ -96,8 +96,8 @@ const LEAVES = NAV.flatMap((n) => (n.children ? n.children.map((c) => ({ ...c, p
 const TABBAR = [
   { id: 'dashboard', label: '首页', icon: 'dashboard', href: '#/' },
   { id: 'vehicles', label: '车辆资产', icon: 'truck', href: '#/vehicles' },
-  { id: 'inspect', label: 'Inspect', icon: 'clipboard-check', href: '#/inspections/start' },
-  { id: 'issues', label: 'Issues', icon: 'warning', href: '#/issues' },
+  { id: 'inspect', label: '点检', icon: 'clipboard-check', href: '#/inspections/start' },
+  { id: 'issues', label: '故障', icon: 'warning', href: '#/issues' },
 ];
 
 /** The nav leaf a route belongs to. */
@@ -140,7 +140,7 @@ export function buildShell({ onSignIn } = {}) {
 
   const nav = h(
     'nav.rail-nav',
-    { 'aria-label': 'Main' },
+    { 'aria-label': '主导航' },
     h(
       'ul.nav-list',
       NAV.map((item) => {
@@ -210,7 +210,7 @@ export function buildShell({ onSignIn } = {}) {
 
   const rail = h(
     'aside.rail',
-    { 'aria-label': 'Sidebar' },
+    { 'aria-label': '侧边栏' },
     h('a.rail-brand', { href: '#/', 'aria-label': '仪表盘' }, h('img.brand-mark', { src: './icons/icon-192.png', alt: '' }), h('span.brand-text', fleetName, fleetSub)),
     nav,
     h(
@@ -220,10 +220,10 @@ export function buildShell({ onSignIn } = {}) {
         'div.rail-foot-row',
         h(
           'a.icon-btn.nav-icon-btn',
-          { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Source code on GitHub (opens in a new tab)', title: 'Source code on GitHub' },
+          { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'GitHub 源码（在新标签页中打开）', title: 'GitHub 源码' },
           icon('github', 17),
         ),
-        h('span.powered.grow', 'Built on ', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, 'Puter')),
+        h('span.powered.grow', '基于 ', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, 'Puter'), ' 构建'),
         railToggle,
       ),
     ),
@@ -233,10 +233,10 @@ export function buildShell({ onSignIn } = {}) {
   // ---- Top bar ------------------------------------------------------------
 
   const syncEl = h('span.sync-status', { role: 'status', 'aria-live': 'polite' });
-  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': 'Account and appearance', title: 'Account' });
+  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': '账户与外观', title: '账户' });
   const alertCount = h('span.alert-count', { hidden: true });
-  const alertBtn = h('button.icon-btn.alert-btn', { type: 'button', 'aria-label': 'Needs attention', title: 'Needs attention', onClick: (e) => openAlerts(e.currentTarget) }, icon('bell', 19), alertCount);
-  const addBtn = h('button.btn.primary.add-btn', { type: 'button', title: 'Add (N)', 'aria-label': 'Add new', onClick: (e) => openCreateMenu(e.currentTarget) }, icon('plus', 18), h('span.label', 'Add'));
+  const alertBtn = h('button.icon-btn.alert-btn', { type: 'button', 'aria-label': '待办提醒', title: '待办提醒', onClick: (e) => openAlerts(e.currentTarget) }, icon('bell', 19), alertCount);
+  const addBtn = h('button.btn.primary.add-btn', { type: 'button', title: '新增 (N)', 'aria-label': '新增', onClick: (e) => openCreateMenu(e.currentTarget) }, icon('plus', 18), h('span.label', '新增'));
   const pageTitle = h('span.mobile-title.truncate');
 
   const topbar = h(
@@ -245,14 +245,14 @@ export function buildShell({ onSignIn } = {}) {
     pageTitle,
     h(
       'button.search-trigger',
-      { type: 'button', onClick: () => openSearch(), 'aria-label': 'Search', 'aria-keyshortcuts': '/' },
+      { type: 'button', onClick: () => openSearch(), 'aria-label': '搜索', 'aria-keyshortcuts': '/' },
       icon('search', 17),
-      h('span.label', 'Search vehicles, issues, parts...'),
+      h('span.label', '搜索车辆、故障、配件...'),
       h('span.kbd', '/'),
     ),
     h('div.spacer'),
     syncEl,
-    h('button.icon-btn.desktop-only', { type: 'button', 'aria-label': 'Keyboard shortcuts', title: 'Keyboard shortcuts (?)', onClick: () => showShortcuts() }, icon('keyboard', 19)),
+    h('button.icon-btn.desktop-only', { type: 'button', 'aria-label': '快捷键', title: '快捷键 (?)', onClick: () => showShortcuts() }, icon('keyboard', 19)),
     alertBtn,
     addBtn,
     accountBtn,
@@ -262,16 +262,16 @@ export function buildShell({ onSignIn } = {}) {
   const banner = app.demo
     ? h(
         'section.demo-banner',
-        { 'aria-label': 'Demo mode' },
+        { 'aria-label': '演示模式' },
         icon('info', 16),
-        h('span.grow', h('span.long', 'You are exploring a sample fleet. Changes stay in this tab and disappear when you leave.'), h('span.short', 'Sample fleet. Changes are not saved.')),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', 'Sign in to start your fleet'), h('span.short', 'Sign in')),
+        h('span.grow', h('span.long', '您正在浏览示例车队。所有更改仅保留在当前标签页，离开后不会保存。'), h('span.short', '示例车队，更改不会保存。')),
+        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', '登录并创建您的车队'), h('span.short', '登录')),
       )
     : null;
 
   const tabbar = h(
     'nav.tabbar',
-    { 'aria-label': 'Main' },
+    { 'aria-label': '主导航' },
     TABBAR.map((t) => {
       const a = h('a', { href: t.href }, icon(t.icon, 22), h('span', t.label));
       tabLinks.set(t.id, a);
@@ -293,8 +293,8 @@ export function buildShell({ onSignIn } = {}) {
     railMode = mode;
     root.dataset.rail = mode;
     railToggle.replaceChildren(icon(mode === 'expanded' ? 'panel-close' : 'panel-open', 17));
-    railToggle.setAttribute('aria-label', mode === 'expanded' ? 'Collapse sidebar' : 'Expand sidebar');
-    railToggle.title = `${mode === 'expanded' ? 'Collapse' : 'Expand'} sidebar ([)`;
+    railToggle.setAttribute('aria-label', mode === 'expanded' ? '收起侧边栏' : '展开侧边栏');
+    railToggle.title = `${mode === 'expanded' ? '收起' : '展开'}侧边栏 ([)`;
     try {
       localStorage.setItem(RAIL_KEY, mode);
     } catch {}
@@ -319,14 +319,15 @@ export function buildShell({ onSignIn } = {}) {
       if (id === tabId) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
-    pageTitle.textContent = route.path.startsWith('/inspections/start') ? 'Inspect' : leaf?.label || (route.path.startsWith('/settings') ? '设置' : 'Fleet');
+    pageTitle.textContent = route.path.startsWith('/inspections/start') ? '点检' : leaf?.label || (route.path.startsWith('/settings') ? '设置' : '车队管理');
   }
 
   function updateBrand() {
     const s = store.state.settings;
-    fleetName.textContent = s.company.name || 'My fleet';
+    fleetName.textContent = s.company.name || '我的车队';
     const r = role();
-    fleetSub.textContent = app.demo ? 'Sample fleet' : r !== 'owner' ? `${r[0].toUpperCase()}${r.slice(1)}${app.user ? ' · ' + app.user.username : ''}` : app.user?.username || '';
+    const roleMap = { admin: '管理员', member: '成员', driver: '驾驶员' };
+    fleetSub.textContent = app.demo ? '示例车队' : r !== 'owner' ? `${roleMap[r] || r}${app.user ? ' · ' + app.user.username : ''}` : app.user?.username || '';
   }
 
   function setBadge(key, n, label, alert = false) {
@@ -344,13 +345,13 @@ export function buildShell({ onSignIn } = {}) {
 
   function updateBadges() {
     const a = computeAlerts();
-    setBadge('issues', a.openIssues, `${a.openIssues} open`, a.overdueIssues > 0);
+    setBadge('issues', a.openIssues, `${a.openIssues} 个未解决`, a.overdueIssues > 0);
     const rem = a.overdueReminders + a.overdueRenewals;
-    setBadge('reminders', rem, `${rem} overdue`, true);
+    setBadge('reminders', rem, `${rem} 项已逾期`, true);
     const n = a.items.length;
     alertCount.hidden = !n;
     alertCount.textContent = n > 99 ? '99+' : String(n);
-    alertBtn.setAttribute('aria-label', n ? `Needs attention, ${n} items` : 'Needs attention');
+    alertBtn.setAttribute('aria-label', n ? `待办提醒，${n} 项` : '待办提醒');
   }
 
   function updateSync() {
@@ -358,22 +359,22 @@ export function buildShell({ onSignIn } = {}) {
     const pending = store.pendingCount();
     let cls = '';
     let ic = 'cloud-check';
-    let text = 'Saved';
+    let text = '已保存';
     if (app.demo) {
       cls = 'demo';
       ic = 'eye';
-      text = 'Demo';
+      text = '演示';
     } else if (!st.online) {
       cls = 'offline';
       ic = 'cloud-off';
-      text = pending ? `Offline, ${pending} unsaved` : 'Offline';
+      text = pending ? `离线，${pending} 项未保存` : '离线';
     } else if (st.error && !pending) {
       cls = 'offline';
       ic = 'alert';
-      text = 'Not saved';
+      text = '未保存';
     } else if (pending || st.syncing) {
       ic = 'refresh';
-      text = pending ? 'Saving' : 'Syncing';
+      text = pending ? '正在保存' : '正在同步';
     }
     // It is a live region: rewriting the same status re-announces it.
     const shown = `${cls}|${ic}|${text}`;
@@ -382,11 +383,11 @@ export function buildShell({ onSignIn } = {}) {
       syncEl.className = `sync-status ${cls}`;
       syncEl.replaceChildren(icon(ic, 15), h('span.label', text));
     }
-    syncEl.title = st.error ? (st.online ? st.error : `Changes are kept on this device and will sync when the connection returns. (${st.error})`) : text;
+    syncEl.title = st.error ? (st.online ? st.error : `更改已保存在本地设备，恢复网络后将自动同步。（${st.error}）`) : text;
   }
 
   function updateAccount() {
-    const name = app.user?.username || 'Guest';
+    const name = app.user?.username || '访客';
     accountBtn.replaceChildren(avatar(name, { color: '#55606e', img: app.avatarUrl }));
   }
 
@@ -430,7 +431,7 @@ export function openCreateMenu(anchor) {
     }
     groups.push({ label: a.label, icon: a.icon, run: a.run, href: a.href });
   }
-  openMenu(anchor, groups, { label: 'Add new', align: 'end' });
+  openMenu(anchor, groups, { label: '新增', align: 'end' });
 }
 
 function openAlerts(anchor) {
@@ -453,10 +454,10 @@ function openAlerts(anchor) {
               ),
             ),
           )
-        : h('div.alert-empty', icon('circle-check', 22), h('p', 'Nothing needs attention right now.'));
-      return h('div.alerts-pop', h('div.alerts-head', h('h2', 'Needs attention'), a.items.length ? h('span.subtle', String(a.items.length)) : null), body);
+        : h('div.alert-empty', icon('circle-check', 22), h('p', '当前暂无待处理事项。'));
+      return h('div.alerts-pop', h('div.alerts-head', h('h2', '待办提醒'), a.items.length ? h('span.subtle', String(a.items.length)) : null), body);
     },
-    { align: 'end', label: 'Needs attention', width: 380 },
+    { align: 'end', label: '待办提醒', width: 380 },
   );
 }
 
@@ -467,20 +468,20 @@ function openAccountMenu(anchor, onSignIn) {
       const link = (label, ic, attrs) => h(attrs.href ? 'a.menu-item' : 'button.menu-item', { type: attrs.href ? null : 'button', ...attrs }, icon(ic, 16), h('span.grow', label));
       const items = [
         link('设置', 'settings', { href: '#/settings', onClick: () => close() }),
-        link('Keyboard shortcuts', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
-        link('Source code on GitHub', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
+        link('快捷键', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
+        link('GitHub 源码', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
       ];
       let footer = null;
-      if (app.demo) footer = link('Sign in', 'log-in', { onClick: () => (close(), onSignIn?.()) });
+      if (app.demo) footer = link('登录', 'log-in', { onClick: () => (close(), onSignIn?.()) });
       else if (canSignOut())
         footer = link('退出登录', 'log-out', {
           onClick: async () => {
             close();
             if (app.store.pendingCount()) {
               const ok = await confirmDialog({
-                title: 'Sign out with unsaved changes?',
-                message: 'Some changes have not reached the cloud yet. Signing out now discards them.',
-                confirmLabel: 'Sign out anyway',
+                title: '仍有未保存的更改，确认退出登录？',
+                message: '部分更改尚未同步到云端，现在退出登录将会丢失这些更改。',
+                confirmLabel: '仍要退出',
                 danger: true,
               });
               if (!ok) return;
@@ -504,31 +505,31 @@ function openAccountMenu(anchor, onSignIn) {
         'div.account-pop',
         h(
           'div.row.account-head',
-          avatar(app.user?.username || 'Guest', { color: '#55606e', img: app.avatarUrl, size: 'lg' }),
-          h('div.grow', h('div.account-name', app.demo ? 'Demo mode' : app.user?.username || ''), h('div.subtle.account-sub', app.demo ? 'Nothing is saved' : 'Signed in')),
+          avatar(app.user?.username || '访客', { color: '#55606e', img: app.avatarUrl, size: 'lg' }),
+          h('div.grow', h('div.account-name', app.demo ? '演示模式' : app.user?.username || ''), h('div.subtle.account-sub', app.demo ? '数据不会保存' : '已登录')),
         ),
         h('div.menu-sep'),
         h(
           'div.account-theme',
-          h('div.menu-label', 'Appearance'),
+          h('div.menu-label', '外观'),
           segmented({
-            label: 'Theme',
+            label: '主题',
             value: getThemeMode(),
             items: [
-              { value: 'system', label: 'System', icon: 'monitor' },
-              { value: 'light', label: 'Light', icon: 'sun' },
-              { value: 'dark', label: 'Dark', icon: 'moon' },
+              { value: 'system', label: '跟随系统', icon: 'monitor' },
+              { value: 'light', label: '浅色', icon: 'sun' },
+              { value: 'dark', label: '深色', icon: 'moon' },
             ],
             onChange: (v) => setThemeMode(v),
           }),
         ),
         fleetSwitcher(close),
         h('div.menu-sep'),
-        h('nav', { 'aria-label': 'Account' }, items),
+        h('nav', { 'aria-label': '账户' }, items),
         footer ? [h('div.menu-sep'), footer] : null,
       );
     },
-    { align: 'end', label: 'Account and appearance', role: 'dialog' },
+    { align: 'end', label: '账户与外观', role: 'dialog' },
   );
 }
 
@@ -538,15 +539,15 @@ function fleetSwitcher(close) {
   if (app.demo || !ws || !ws.joined?.length) return null;
   const current = app.team && app.team.role !== 'owner' ? app.team.url : 'own';
   const options = [
-    { id: 'own', label: 'My fleet', sub: current === 'own' ? app.store.state.settings.company.name || '' : '' },
-    ...ws.joined.map((j) => ({ id: j.url, label: j.business || 'Shared fleet', sub: j.role === 'admin' ? 'Admin' : j.role === 'driver' ? 'Driver' : 'Member' })),
+    { id: 'own', label: '我的车队', sub: current === 'own' ? app.store.state.settings.company.name || '' : '' },
+    ...ws.joined.map((j) => ({ id: j.url, label: j.business || '共享车队', sub: j.role === 'admin' ? '管理员' : j.role === 'driver' ? '驾驶员' : '成员' })),
   ];
   return [
     h('div.menu-sep'),
-    h('div.menu-label', 'Fleet'),
+    h('div.menu-label', '车队'),
     h(
       'div',
-      { role: 'group', 'aria-label': 'Switch fleet' },
+      { role: 'group', 'aria-label': '切换车队' },
       options.map((o) =>
         h(
           'button.menu-item',
@@ -569,18 +570,18 @@ function fleetSwitcher(close) {
 
 function openMoreSheet() {
   openDialog({
-    title: 'Menu',
+    title: '菜单',
     body: ({ close }) =>
       h(
         'nav.more-nav',
-        { 'aria-label': 'All sections' },
+        { 'aria-label': '所有功能分区' },
         NAV.map((n) =>
           n.children
             ? h('section', h('h3.more-head', icon(n.icon, 16), n.label), h('ul.list', n.children.map((c) => h('li', h('a.list-item', { href: c.href, onClick: () => close() }, h('span.title.grow', c.label), icon('chevron-right', 16))))))
             : h('a.list-item.more-top', { href: n.href, onClick: () => close() }, icon(n.icon, 18), h('span.title.grow', n.label), icon('chevron-right', 16)),
         ),
         h('a.list-item.more-top', { href: '#/settings', onClick: () => close() }, icon('settings', 18), h('span.title.grow', '设置'), icon('chevron-right', 16)),
-        h('a.list-item.more-top', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 18), h('span.title.grow', 'Source code on GitHub'), icon('external', 16)),
+        h('a.list-item.more-top', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 18), h('span.title.grow', 'GitHub 源码'), icon('external', 16)),
       ),
   });
 }
@@ -588,19 +589,19 @@ function openMoreSheet() {
 // ---- Keyboard shortcuts ---------------------------------------------------
 
 export const SHORTCUTS = [
-  { keys: ['/'], label: 'Search' },
-  { keys: ['N'], label: 'Add new' },
-  { keys: ['?'], label: 'Show keyboard shortcuts' },
-  { keys: ['['], label: 'Collapse or expand the sidebar' },
-  ...NAV.map((n) => ({ keys: ['G', n.key.toUpperCase()], label: `Go to ${n.label}` })),
-  { keys: ['G', ','], label: 'Go to Settings' },
-  { keys: ['J', 'K'], label: 'Move through list rows', joiner: 'or' },
-  { keys: ['Esc'], label: 'Close dialog or menu' },
+  { keys: ['/'], label: '全局搜索' },
+  { keys: ['N'], label: '快速新建' },
+  { keys: ['?'], label: '显示快捷键列表' },
+  { keys: ['['], label: '收起或展开侧边栏' },
+  ...NAV.map((n) => ({ keys: ['G', n.key.toUpperCase()], label: `前往${n.label}` })),
+  { keys: ['G', ','], label: '前往设置' },
+  { keys: ['J', 'K'], label: '在列表行间移动', joiner: '或' },
+  { keys: ['Esc'], label: '关闭弹窗或菜单' },
 ];
 
 export function showShortcuts() {
   openDialog({
-    title: 'Keyboard shortcuts',
+    title: '快捷键',
     body: h(
       'dl.kv.shortcuts',
       SHORTCUTS.map((s) => [
@@ -609,7 +610,7 @@ export function showShortcuts() {
           h(
             'span.row',
             { style: { gap: '4px' } },
-            s.keys.map((k, i) => [i ? h('span.subtle', s.joiner || 'then') : null, h('kbd', k)]),
+            s.keys.map((k, i) => [i ? h('span.subtle', s.joiner || '然后按') : null, h('kbd', k)]),
           ),
         ),
         h('dd', s.label),

@@ -15,9 +15,9 @@ let index = null;
 // Built lazily: shell.js and this module import each other.
 const JUMPS = () => [
   ...NAV.flatMap((n) => (n.children ? n.children.map((c) => ({ label: c.label, href: c.href, icon: n.icon })) : [{ label: n.label, href: n.href, icon: n.icon }])),
-  { label: 'Settings', href: '#/settings', icon: 'settings' },
-  { label: 'Team access', href: '#/settings/team', icon: 'users' },
-  { label: 'Vehicle statuses and types', href: '#/settings/vehicles', icon: 'truck' },
+  { label: '系统设置', href: '#/settings', icon: 'settings' },
+  { label: '团队协作与权限', href: '#/settings/team', icon: 'users' },
+  { label: '车辆状态与类型', href: '#/settings/vehicles', icon: 'truck' },
 ];
 
 export function openSearch(initial = '') {
@@ -30,19 +30,19 @@ export function openSearch(initial = '') {
     'aria-expanded': 'true',
     'aria-controls': listId,
     'aria-autocomplete': 'list',
-    'aria-label': 'Search',
-    placeholder: 'Search vehicles, issues, work orders, parts, contacts, or jump to a page',
+    'aria-label': '搜索',
+    placeholder: '搜索车辆、故障、工单、配件、联系人，或跳转到页面',
     autocomplete: 'off',
     spellcheck: 'false',
     value: initial,
   });
-  const results = h('div.palette-results', { id: listId, role: 'listbox', 'aria-label': 'Results' });
+  const results = h('div.palette-results', { id: listId, role: 'listbox', 'aria-label': '搜索结果' });
   const live = h('div.sr-only', { role: 'status', 'aria-live': 'polite' });
   let options = [];
   let active = 0;
 
   const api = openDialog({
-    label: 'Search',
+    label: '搜索',
     size: 'wide',
     body: () => h('div.palette', h('div.input-affix.palette-input', icon('search', 18), input), results, live),
   });
@@ -84,17 +84,17 @@ export function openSearch(initial = '') {
     }
     const nq = normalize(q);
     const jumps = JUMPS().filter((j) => !nq || normalize(j.label).includes(nq));
-    const creates = createActions().filter((a) => canEdit(a.coll) && (!nq || normalize(`add new ${a.label}`).includes(nq)));
+    const creates = createActions().filter((a) => canEdit(a.coll) && (!nq || normalize(`新增 ${a.label}`).includes(nq) || normalize(`add new ${a.label}`).includes(nq)));
     if (creates.length && (q || !groups.length)) {
-      results.append(h('div.palette-group', { role: 'presentation' }, 'Add new'));
+      results.append(h('div.palette-group', { role: 'presentation' }, '快捷新建'));
       for (const a of creates.slice(0, q ? 4 : 8)) results.append(option({ title: a.label, ic: a.icon, run: a.run }));
     }
     if (jumps.length) {
-      results.append(h('div.palette-group', { role: 'presentation' }, 'Go to'));
+      results.append(h('div.palette-group', { role: 'presentation' }, '跳转至'));
       for (const j of jumps.slice(0, q ? 5 : 14)) results.append(option({ title: j.label, href: j.href, ic: j.icon }));
     }
-    if (!options.length) results.append(h('div.palette-empty', `No results for "${q}"`));
-    live.textContent = q ? `${count} matching records` : '';
+    if (!options.length) results.append(h('div.palette-empty', `未找到“${q}”的相关结果`));
+    live.textContent = q ? `找到 ${count} 条匹配记录` : '';
     setActive(0);
   }
 

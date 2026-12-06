@@ -26,11 +26,11 @@ export function render(ctx) {
   const activeVehicle = (r) => lookup.vehicle(r.vehicleId) && !lookup.vehicle(r.vehicleId).archived && !r.archived;
   const list = renderList(ctx, {
     key: 'reminders',
-    title: 'Service reminders',
+    title: '维保提醒',
     coll: 'reminders',
     watch: ['vehicles', 'serviceTasks', 'meters'],
     csvName: 'service-reminders',
-    actions: editable ? [h('a.btn', { href: '#/service-programs' }, icon('layers', 15), 'Service programs'), h('a.btn.primary', { href: '#/reminders/new' }, icon('plus', 16), 'Add reminder')] : [],
+    actions: editable ? [h('a.btn', { href: '#/service-programs' }, icon('layers', 15), '维保方案'), h('a.btn.primary', { href: '#/reminders/new' }, icon('plus', 16), '新增提醒')] : [],
     stats: () =>
       ctx.live(() => {
         const rows = store.all('reminders').filter(activeVehicle);
@@ -40,54 +40,54 @@ export function render(ctx) {
         const comp = hist.length ? Math.round((hist.filter((x) => x.onTime).length / hist.length) * 100) : null;
         return h(
           'div.metric-row.card.stat-strip',
-          metricBox('Overdue vehicles', new Set(over.map((r) => r.vehicleId)).size, 'red'),
-          metricBox('Due soon vehicles', new Set(soon.map((r) => r.vehicleId)).size, 'orange'),
-          metricBox('Snoozed', rows.filter((r) => st(r).status === 'snoozed').length),
-          metricBox('On-time compliance', comp === null ? '-' : `${comp}%`),
+          metricBox('逾期车辆数', new Set(over.map((r) => r.vehicleId)).size, 'red'),
+          metricBox('即将到期车辆数', new Set(soon.map((r) => r.vehicleId)).size, 'orange'),
+          metricBox('已推迟', rows.filter((r) => st(r).status === 'snoozed').length),
+          metricBox('按期维保率', comp === null ? '-' : `${comp}%`),
         );
       }, ['reminders', 'vehicles']),
     tabs: [
-      { id: 'all', label: 'All', filter: activeVehicle },
-      { id: 'due_soon', label: 'Due soon', dot: 'orange', filter: (r) => activeVehicle(r) && st(r).status === 'due_soon' },
-      { id: 'overdue', label: 'Overdue', dot: 'red', filter: (r) => activeVehicle(r) && st(r).status === 'overdue' },
-      { id: 'snoozed', label: 'Snoozed', filter: (r) => activeVehicle(r) && st(r).status === 'snoozed' },
+      { id: 'all', label: '全部', filter: activeVehicle },
+      { id: 'due_soon', label: '即将到期', dot: 'orange', filter: (r) => activeVehicle(r) && st(r).status === 'due_soon' },
+      { id: 'overdue', label: '已逾期', dot: 'red', filter: (r) => activeVehicle(r) && st(r).status === 'overdue' },
+      { id: 'snoozed', label: '已推迟', filter: (r) => activeVehicle(r) && st(r).status === 'snoozed' },
     ],
     filters: [
-      fieldFilter('vehicle', 'Vehicle', 'vehicleId', options.vehicles()),
-      fieldFilter('task', 'Service task', 'taskId', options.tasks()),
-      fieldFilter('group', 'Vehicle group', (r) => lookup.vehicle(r.vehicleId)?.groupId || '', () => (app.settings().groups || []).map((g) => ({ value: g.id, label: g.name }))),
-      fieldFilter('program', 'Program', (r) => r.programId || '', () => [{ value: '', label: 'No program' }, ...store.all('servicePrograms').map((p) => ({ value: p.id, label: p.name }))]),
+      fieldFilter('vehicle', '车辆', 'vehicleId', options.vehicles()),
+      fieldFilter('task', '维保项目', 'taskId', options.tasks()),
+      fieldFilter('group', '车辆分组', (r) => lookup.vehicle(r.vehicleId)?.groupId || '', () => (app.settings().groups || []).map((g) => ({ value: g.id, label: g.name }))),
+      fieldFilter('program', '维保方案', (r) => r.programId || '', () => [{ value: '', label: '无方案' }, ...store.all('servicePrograms').map((p) => ({ value: p.id, label: p.name }))]),
     ],
     defaultSort: { id: 'status', dir: 'asc' },
     search: (r) => [vehicleName(lookup.vehicle(r.vehicleId)), lookup.taskName(r.taskId)].join(' '),
     rowHref: (r) => `#/reminders/${r.id}`,
     columns: [
-      { id: 'vehicle', label: 'Vehicle', render: (r) => vehicleCell(r.vehicleId, { sub: false }), sort: (r) => vehicleName(lookup.vehicle(r.vehicleId)), csv: (r) => vehicleName(lookup.vehicle(r.vehicleId)) },
-      { id: 'task', label: 'Service task', render: (r) => h('span.cell-text', h('span.cell-title', lookup.taskName(r.taskId) || 'Service'), h('span.cell-sub', describeSchedule(r, lookup.vehicle(r.vehicleId)?.meterUnit))), sort: (r) => lookup.taskName(r.taskId), csv: (r) => lookup.taskName(r.taskId) },
-      { id: 'status', label: 'Status', render: (r) => statusPill('reminder', st(r).status), sort: (r) => ORDER[st(r).status] * 1e7 + (st(r).daysLeft ?? 1e6), csv: (r) => st(r).status },
-      { id: 'next', label: 'Next due', render: (r) => { const s = st(r); const v = lookup.vehicle(r.vehicleId); return h('span.cell-text', h('span', [s.nextDate ? formatDate(s.nextDate) : '', s.nextMeter != null ? meterText(s.nextMeter, v) : ''].filter(Boolean).join(' or ') || '-'), h(`span.cell-sub${s.status === 'overdue' ? '.danger-text' : ''}`, dueText(s, v, today))); }, sort: (r) => st(r).nextDate || '' },
-      { id: 'last', label: 'Last completed', render: (r) => (r.lastDate ? h('span.cell-text', h('span', formatDate(r.lastDate)), r.lastMeter != null ? h('span.cell-sub', meterText(r.lastMeter, lookup.vehicle(r.vehicleId))) : null) : dash()), sort: (r) => r.lastDate || '' },
-      { id: 'compliance', label: 'Compliance', align: 'r', render: (r) => { const c = compliance(r); return c === null ? dash() : `${Math.round(c * 100)}%`; }, sort: (r) => compliance(r) },
-      { id: 'program', label: 'Program', hidden: true, render: (r) => store.get('servicePrograms', r.programId)?.name || dash(), sort: (r) => store.get('servicePrograms', r.programId)?.name || '' },
-      editable ? { id: 'act', label: '', srLabel: 'Actions', fixed: true, render: (r) => h('button.btn.sm', { type: 'button', onClick: () => resolveReminder(r) }, icon('check', 14), 'Resolve') } : null,
+      { id: 'vehicle', label: '车辆', render: (r) => vehicleCell(r.vehicleId, { sub: false }), sort: (r) => vehicleName(lookup.vehicle(r.vehicleId)), csv: (r) => vehicleName(lookup.vehicle(r.vehicleId)) },
+      { id: 'task', label: '维保项目', render: (r) => h('span.cell-text', h('span.cell-title', lookup.taskName(r.taskId) || '维保'), h('span.cell-sub', describeSchedule(r, lookup.vehicle(r.vehicleId)?.meterUnit))), sort: (r) => lookup.taskName(r.taskId), csv: (r) => lookup.taskName(r.taskId) },
+      { id: 'status', label: '状态', render: (r) => statusPill('reminder', st(r).status), sort: (r) => ORDER[st(r).status] * 1e7 + (st(r).daysLeft ?? 1e6), csv: (r) => st(r).status },
+      { id: 'next', label: '下次到期', render: (r) => { const s = st(r); const v = lookup.vehicle(r.vehicleId); return h('span.cell-text', h('span', [s.nextDate ? formatDate(s.nextDate) : '', s.nextMeter != null ? meterText(s.nextMeter, v) : ''].filter(Boolean).join(' 或 ') || '-'), h(`span.cell-sub${s.status === 'overdue' ? '.danger-text' : ''}`, dueText(s, v, today))); }, sort: (r) => st(r).nextDate || '' },
+      { id: 'last', label: '上次完成', render: (r) => (r.lastDate ? h('span.cell-text', h('span', formatDate(r.lastDate)), r.lastMeter != null ? h('span.cell-sub', meterText(r.lastMeter, lookup.vehicle(r.vehicleId))) : null) : dash()), sort: (r) => r.lastDate || '' },
+      { id: 'compliance', label: '按期率', align: 'r', render: (r) => { const c = compliance(r); return c === null ? dash() : `${Math.round(c * 100)}%`; }, sort: (r) => compliance(r) },
+      { id: 'program', label: '维保方案', hidden: true, render: (r) => store.get('servicePrograms', r.programId)?.name || dash(), sort: (r) => store.get('servicePrograms', r.programId)?.name || '' },
+      editable ? { id: 'act', label: '', srLabel: '操作', fixed: true, render: (r) => h('button.btn.sm', { type: 'button', onClick: () => resolveReminder(r) }, icon('check', 14), '处理') } : null,
     ].filter(Boolean),
-    mobile: (r) => h('div.grow', h('div.row', h('strong.grow.truncate', lookup.taskName(r.taskId) || 'Service'), statusPill('reminder', st(r).status)), h('div.subtle.truncate', `${vehicleName(lookup.vehicle(r.vehicleId))} · ${dueText(st(r), lookup.vehicle(r.vehicleId), today)}`)),
+    mobile: (r) => h('div.grow', h('div.row', h('strong.grow.truncate', lookup.taskName(r.taskId) || '维保'), statusPill('reminder', st(r).status)), h('div.subtle.truncate', `${vehicleName(lookup.vehicle(r.vehicleId))} · ${dueText(st(r), lookup.vehicle(r.vehicleId), today)}`)),
     bulk: editable
       ? [
-          { label: 'Snooze 2 weeks', icon: 'bell-off', run: (rows) => (rows.forEach((r) => store.patch('reminders', r.id, { snoozedUntil: addDays(app.today(), 14) })), toast(`${rows.length} reminders snoozed`)) },
+          { label: '推迟两周', icon: 'bell-off', run: (rows) => (rows.forEach((r) => store.patch('reminders', r.id, { snoozedUntil: addDays(app.today(), 14) })), toast(`已推迟 ${rows.length} 条提醒`)) },
           {
-            label: 'Delete',
+            label: '删除',
             icon: 'trash',
             danger: true,
             run: (rows) => {
               const removed = rows.map((r) => store.get('reminders', r.id)).filter(Boolean);
               store.bulkRemove('reminders', removed.map((r) => r.id));
-              toast(`${removed.length} reminder${removed.length === 1 ? '' : 's'} deleted`, { action: { label: 'Undo', run: () => removed.forEach((r) => store.restore('reminders', r)) } });
+              toast(`已删除 ${removed.length} 条提醒`, { action: { label: '撤销', run: () => removed.forEach((r) => store.restore('reminders', r)) } });
             },
           },
         ]
       : null,
-    empty: { icon: 'bell', title: 'No service reminders', text: 'Reminders tell you when preventive maintenance is due by date, mileage, or hours.', action: () => h('a.btn.primary', { href: '#/reminders/new' }, icon('plus', 16), 'Add reminder') },
+    empty: { icon: 'bell', title: '暂无维保提醒', text: '维保提醒可按日期、里程或工时自动提示预防性保养到期。', action: () => h('a.btn.primary', { href: '#/reminders/new' }, icon('plus', 16), '新增提醒') },
   });
   ctx.onDispose(store.subscribe(() => cache.clear()));
   return list;
@@ -101,30 +101,30 @@ function metricBox(label, value, tone) {
 export function resolveReminder(r) {
   const v = lookup.vehicle(r.vehicleId);
   openFormDialog({
-    title: `Resolve ${lookup.taskName(r.taskId) || 'reminder'}`,
-    intro: 'Record a service entry so the work and its cost are in the history, or mark the reminder done if it was handled elsewhere.',
+    title: `处理提醒：${lookup.taskName(r.taskId) || '维保'}`,
+    intro: '建议录入维保记录以保留作业明细和费用历史；如已在别处处理，也可直接标记为已完成。',
     record: { how: canEdit('serviceEntries') ? 'service' : 'done', date: app.today(), meter: v?.meter ?? null },
     fields: [
       {
         id: 'how',
-        label: 'How',
+        label: '处理方式',
         type: 'select',
         required: true,
         span: 2,
-        options: () => [canEdit('serviceEntries') ? { value: 'service', label: 'Add a service entry' } : null, canEdit('workOrders') ? { value: 'wo', label: 'Create a work order' } : null, { value: 'done', label: 'Mark as done without an entry' }].filter(Boolean),
+        options: () => [canEdit('serviceEntries') ? { value: 'service', label: '录入维保记录' } : null, canEdit('workOrders') ? { value: 'wo', label: '创建维修工单' } : null, { value: 'done', label: '仅标记为已完成' }].filter(Boolean),
       },
-      { id: 'date', label: 'Completed on', type: 'date', required: true, show: (x) => x.how === 'done' },
-      { id: 'meter', label: 'Meter', type: 'number', min: 0, show: (x) => x.how === 'done' },
+      { id: 'date', label: '完成日期', type: 'date', required: true, show: (x) => x.how === 'done' },
+      { id: 'meter', label: '完成时里程', type: 'number', min: 0, show: (x) => x.how === 'done' },
     ],
-    saveLabel: 'Continue',
+    saveLabel: '继续',
     onSave: async (x) => {
       if (x.how === 'service') return navigate(`/service/new?vehicle=${r.vehicleId}&reminder=${r.id}`);
       if (x.how === 'wo') return navigate(`/work-orders/new?vehicle=${r.vehicleId}&reminder=${r.id}`);
       const { completeReminder } = await import('../core/reminders.js');
       const current = app.store.get('reminders', r.id);
-      if (!current) return toast('This reminder was deleted.', { type: 'error' });
+      if (!current) return toast('该提醒已被删除。', { type: 'error' });
       app.store.put('reminders', completeReminder(current, { date: x.date, meter: x.meter }, v, app.settings()));
-      toast('Reminder resolved');
+      toast('提醒已处理');
     },
   });
 }

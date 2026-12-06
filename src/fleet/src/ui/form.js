@@ -28,7 +28,7 @@ const scrollMotion = () => (window.matchMedia?.('(prefers-reduced-motion: reduce
  * A select-like button that opens a searchable list.
  * items(): [{ value, label, sub?, icon?, group? }]
  */
-export function picker({ items, value = null, onChange, placeholder = 'Select', label, allowClear = true, create = null, id = uniqueId('pk'), invalid = false }) {
+export function picker({ items, value = null, onChange, placeholder = '请选择', label, allowClear = true, create = null, id = uniqueId('pk'), invalid = false }) {
   let current = value;
   const btn = h('button.picker-btn.input', { type: 'button', id, 'aria-haspopup': 'listbox', 'aria-label': label || null, 'aria-invalid': invalid ? 'true' : null });
   const wrap = h('div.picker', btn);
@@ -43,19 +43,19 @@ export function picker({ items, value = null, onChange, placeholder = 'Select', 
       it ? h('span.picker-value.truncate', it.label, it.sub ? h('span.picker-sub', it.sub) : null) : h('span.picker-placeholder.truncate', placeholder),
       icon('chevron-down', 16),
     );
-    if (label) btn.setAttribute('aria-label', `${label}: ${it ? it.label : 'none selected'}`);
+    if (label) btn.setAttribute('aria-label', `${label}：${it ? it.label : '未选择'}`);
   }
 
   function open(initial = '') {
     const listId = uniqueId('lb');
-    const input = h('input.input.sm', { type: 'search', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': listId, 'aria-autocomplete': 'list', placeholder: 'Search', 'aria-label': `Search ${label || 'options'}`, autocomplete: 'off' });
-    const list = h('ul.picker-list', { id: listId, role: 'listbox', 'aria-label': label || 'Options' });
+    const input = h('input.input.sm', { type: 'search', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': listId, 'aria-autocomplete': 'list', placeholder: '搜索', 'aria-label': `搜索 ${label || '选项'}`, autocomplete: 'off' });
+    const list = h('ul.picker-list', { id: listId, role: 'listbox', 'aria-label': label || '选项' });
     let opts = [];
     let active = 0;
     const pop = openPopover(
       btn,
       () => h('div.picker-pop', h('div.input-affix', icon('search', 15), input), list),
-      { label: label || 'Choose', width: Math.max(260, btn.offsetWidth), onClose: () => btn.focus() },
+      { label: label || '选择', width: Math.max(260, btn.offsetWidth), onClose: () => btn.focus() },
     );
     function setActive(i) {
       opts[active]?.node.setAttribute('aria-selected', 'false');
@@ -86,7 +86,7 @@ export function picker({ items, value = null, onChange, placeholder = 'Select', 
       const shown = all.filter((it) => !q || matches(`${it.label} ${it.sub || ''} ${it.search || ''}`, q)).slice(0, 200);
       list.replaceChildren();
       opts = [];
-      if (allowClear && current !== null && current !== '' && current !== undefined && !q) shown.unshift({ value: null, label: 'None', clear: true });
+      if (allowClear && current !== null && current !== '' && current !== undefined && !q) shown.unshift({ value: null, label: '无', clear: true });
       let lastGroup = null;
       for (const it of shown) {
         if (it.group && it.group !== lastGroup) {
@@ -114,7 +114,7 @@ export function picker({ items, value = null, onChange, placeholder = 'Select', 
         opts.push(o);
         list.append(node);
       }
-      if (!opts.length) list.append(h('li.picker-empty', 'No matches'));
+      if (!opts.length) list.append(h('li.picker-empty', '无匹配项'));
       const idx = opts.findIndex((o) => String(o.value) === String(current) && !o.clear);
       setActive(q ? 0 : Math.max(0, idx));
     }
@@ -165,7 +165,7 @@ export function picker({ items, value = null, onChange, placeholder = 'Select', 
 }
 
 /** Multi-select as removable tags plus a picker to add more. */
-export function multiPicker({ items, value = [], onChange, placeholder = 'Add', label, id = uniqueId('mp') }) {
+export function multiPicker({ items, value = [], onChange, placeholder = '添加', label, id = uniqueId('mp') }) {
   let current = [...(value || [])];
   const tags = h('div.tags.multi-tags');
   const add = picker({
@@ -191,7 +191,7 @@ export function multiPicker({ items, value = [], onChange, placeholder = 'Add', 
           'span.tag',
           it ? it.label : String(v),
           // The removed tag took focus with it; move on to the add button.
-          h('button', { type: 'button', 'aria-label': `Remove ${it ? it.label : v}`, onClick: () => ((current = current.filter((x) => x !== v)), draw(), add.button.focus(), onChange?.(current)) }, icon('x', 12)),
+          h('button', { type: 'button', 'aria-label': `移除 ${it ? it.label : v}`, onClick: () => ((current = current.filter((x) => x !== v)), draw(), add.button.focus(), onChange?.(current)) }, icon('x', 12)),
         );
       }),
     );
@@ -214,11 +214,11 @@ export function multiPicker({ items, value = [], onChange, placeholder = 'Add', 
 export function tagInput({ value = [], suggestions = () => [], label, id = uniqueId('tg') }) {
   let current = [...(value || [])];
   const listId = uniqueId('dl');
-  const input = h('input.input.tag-entry', { id, type: 'text', placeholder: 'Add a label', 'aria-label': label || 'Labels', list: listId, autocomplete: 'off' });
+  const input = h('input.input.tag-entry', { id, type: 'text', placeholder: '添加标签', 'aria-label': label || '标签', list: listId, autocomplete: 'off' });
   const datalist = h('datalist', { id: listId });
   const tags = h('div.tags');
   function draw() {
-    tags.replaceChildren(...current.map((t) => h('span.tag', t, h('button', { type: 'button', 'aria-label': `Remove ${t}`, onClick: () => ((current = current.filter((x) => x !== t)), draw(), input.focus()) }, icon('x', 12)))));
+    tags.replaceChildren(...current.map((t) => h('span.tag', t, h('button', { type: 'button', 'aria-label': `移除 ${t}`, onClick: () => ((current = current.filter((x) => x !== t)), draw(), input.focus()) }, icon('x', 12)))));
     datalist.replaceChildren(...suggestions().filter((s) => !current.includes(s)).map((s) => h('option', { value: s })));
   }
   const pending = () => input.value.replace(/,/g, ' ').trim();
@@ -301,7 +301,7 @@ function control(f, v, onInput) {
       node = h(
         'select.select',
         common,
-        f.required ? null : h('option', { value: '' }, f.placeholder || 'None'),
+        f.required ? null : h('option', { value: '' }, f.placeholder || '无'),
         opts.map((o) => (typeof o === 'string' ? { value: o, label: o } : o)).map((o) => h('option', { value: o.value }, o.label)),
       );
       node.value = v ?? '';
@@ -312,10 +312,10 @@ function control(f, v, onInput) {
       break;
     }
     case 'picker':
-      node = picker({ id, items: f.options, value: v, label: f.label, placeholder: f.placeholder || 'Select', allowClear: !f.required, create: f.create || null, onChange: onInput });
+      node = picker({ id, items: f.options, value: v, label: f.label, placeholder: f.placeholder || '请选择', allowClear: !f.required, create: f.create || null, onChange: onInput });
       break;
     case 'multipicker':
-      node = multiPicker({ id, items: f.options, value: v || [], label: f.label, placeholder: f.placeholder || 'Add', onChange: onInput });
+      node = multiPicker({ id, items: f.options, value: v || [], label: f.label, placeholder: f.placeholder || '添加', onChange: onInput });
       break;
     case 'tags':
       node = tagInput({ id, value: v || [], suggestions: f.options || (() => []), label: f.label });
@@ -448,10 +448,10 @@ export function buildForm({ sections, record = {}, onChange }) {
       const v = vals[e.f.id];
       let msg = null;
       const empty = v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
-      if (e.f.required && empty) msg = `${e.f.label} is required.`;
-      else if ((e.f.type === 'number' || e.f.type === 'money') && Number.isNaN(v)) msg = 'Enter a number.';
-      else if (e.f.type === 'number' && v !== null && e.f.min !== undefined && v < e.f.min) msg = `Must be at least ${e.f.min}.`;
-      else if (e.f.type === 'number' && v !== null && e.f.max !== undefined && v > e.f.max) msg = `Must be at most ${e.f.max}.`;
+      if (e.f.required && empty) msg = `请填写${e.f.label}。`;
+      else if ((e.f.type === 'number' || e.f.type === 'money') && Number.isNaN(v)) msg = '请输入有效数字。';
+      else if (e.f.type === 'number' && v !== null && e.f.min !== undefined && v < e.f.min) msg = `不能小于 ${e.f.min}。`;
+      else if (e.f.type === 'number' && v !== null && e.f.max !== undefined && v > e.f.max) msg = `不能大于 ${e.f.max}。`;
       else if (e.f.validate) msg = e.f.validate(v, vals) || null;
       if (!msg && extra) msg = extra(e.f.id, v, vals) || null;
       setError(e, msg);
@@ -494,7 +494,7 @@ export function buildForm({ sections, record = {}, onChange }) {
  * screens, and the sections. onSave(values) may return false to stay;
  * once it saves, the form does not save again (the next page replaces it).
  */
-export function formPage({ title, crumbs, sections, record, onSave, onCancel, saveLabel = 'Save', extraActions = null, aside = null, onChange }) {
+export function formPage({ title, crumbs, sections, record, onSave, onCancel, saveLabel = '保存', extraActions = null, aside = null, onChange }) {
   const form = buildForm({ sections, record, onChange });
   let saving = false;
   const save = async () => {
@@ -513,7 +513,7 @@ export function formPage({ title, crumbs, sections, record, onSave, onCancel, sa
   };
   const actions = h(
     'div.actions',
-    h('button.btn.ghost', { type: 'button', onClick: () => onCancel?.() }, 'Cancel'),
+    h('button.btn.ghost', { type: 'button', onClick: () => onCancel?.() }, '取消'),
     extraActions,
     h('button.btn.primary', { type: 'button', onClick: save, 'aria-keyshortcuts': 'Control+S' }, saveLabel),
   );
@@ -521,7 +521,7 @@ export function formPage({ title, crumbs, sections, record, onSave, onCancel, sa
   const index = showIndex
     ? h(
         'nav.form-index',
-        { 'aria-label': 'Form sections' },
+        { 'aria-label': '表单分组' },
         h(
           'ul',
           form.sections.map((s, i) =>
@@ -552,12 +552,12 @@ export function formPage({ title, crumbs, sections, record, onSave, onCancel, sa
       'header.page-header.sticky-header',
       h(
         'div.titles',
-        crumbs?.length ? h('nav.crumbs', { 'aria-label': 'Breadcrumb' }, crumbs.map((c, i) => [i ? icon('chevron-right', 14) : null, c.href ? h('a', { href: c.href }, c.label) : h('span', c.label)])) : null,
+        crumbs?.length ? h('nav.crumbs', { 'aria-label': '面包屑导航' }, crumbs.map((c, i) => [i ? icon('chevron-right', 14) : null, c.href ? h('a', { href: c.href }, c.label) : h('span', c.label)])) : null,
         h('h1', title),
       ),
       actions,
     ),
-    h('div.form-layout', index, h('form.form-main', { novalidate: true, onSubmit: (e) => (e.preventDefault(), save()) }, form.node, h('div.form-foot', h('button.btn.ghost', { type: 'button', onClick: () => onCancel?.() }, 'Cancel'), h('button.btn.primary', { type: 'submit' }, saveLabel))), aside),
+    h('div.form-layout', index, h('form.form-main', { novalidate: true, onSubmit: (e) => (e.preventDefault(), save()) }, form.node, h('div.form-foot', h('button.btn.ghost', { type: 'button', onClick: () => onCancel?.() }, '取消'), h('button.btn.primary', { type: 'submit' }, saveLabel))), aside),
   );
   // Highlight the section in view.
   if (showIndex && typeof IntersectionObserver === 'function') {
@@ -594,7 +594,7 @@ export const opts = {
  * open. extraFooter({ close }) adds buttons on the left (e.g. Delete).
  * Resolves with onSave's result, or null when cancelled.
  */
-export function openFormDialog({ title, fields, sections, record = {}, onSave, saveLabel = 'Save', size = '', extraFooter = null, intro = null, after = null, onChange }) {
+export function openFormDialog({ title, fields, sections, record = {}, onSave, saveLabel = '保存', size = '', extraFooter = null, intro = null, after = null, onChange }) {
   return new Promise((resolve) => {
     let result = null;
     const form = buildForm({ sections: sections || [{ fields }], record, onChange });
@@ -623,15 +623,15 @@ export function openFormDialog({ title, fields, sections, record = {}, onSave, s
           });
           return body;
         },
-        footer: ({ close }) => [extraFooter ? extraFooter({ close }) : null, extraFooter ? h('div.spacer') : null, h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'), h('button.btn.primary', { type: 'button', onClick: () => submit(close) }, saveLabel)],
+        footer: ({ close }) => [extraFooter ? extraFooter({ close }) : null, extraFooter ? h('div.spacer') : null, h('button.btn', { type: 'button', onClick: () => close() }, '取消'), h('button.btn.primary', { type: 'button', onClick: () => submit(close) }, saveLabel)],
         onClose: () => resolve(result),
         confirmDismiss: () =>
           !form.dirty() ||
           confirmDialog({
-            title: 'Discard changes?',
-            message: 'What you entered in this form has not been saved.',
-            confirmLabel: 'Discard changes',
-            cancelLabel: 'Keep editing',
+            title: '放弃更改？',
+            message: '您在此表单中输入的内容尚未保存。',
+            confirmLabel: '放弃更改',
+            cancelLabel: '继续编辑',
             danger: true,
           }),
       });

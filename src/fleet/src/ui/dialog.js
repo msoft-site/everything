@@ -39,7 +39,7 @@ export function openDialog({ title, body, footer, size = '', sheet = false, onCl
       ? h(
           'div.dialog-head',
           h('h2.grow', { id: titleId }, title),
-          h('button.icon-btn', { type: 'button', 'aria-label': 'Close', onClick: () => close() }, icon('x')),
+          h('button.icon-btn', { type: 'button', 'aria-label': '关闭', onClick: () => close() }, icon('x')),
         )
       : null,
     h('div.dialog-body', bodyNode),
@@ -93,7 +93,7 @@ export function openDialog({ title, body, footer, size = '', sheet = false, onCl
  * Promise-based confirm. Resolves true/false. A `danger` confirm starts on
  * Cancel, so an Enter or Space pressed right away destroys nothing.
  */
-export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger = false, cancelLabel = 'Cancel' }) {
+export function confirmDialog({ title, message, confirmLabel = '确认', danger = false, cancelLabel = '取消' }) {
   return new Promise((resolve) => {
     let result = false;
     // Focus starts on a button, so the message is read out as the
@@ -130,7 +130,7 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger
  * A form dialog: renders `fields` inside a <form>, calls onSubmit(formData,
  * form) and closes when it returns anything but false.
  */
-export function formDialog({ title, size, body, submitLabel = 'Save', onSubmit, danger = false, extraFooter }) {
+export function formDialog({ title, size, body, submitLabel = '保存', onSubmit, danger = false, extraFooter }) {
   return new Promise((resolve) => {
     let result = null;
     const formId = uniqueId('form');
@@ -157,7 +157,7 @@ export function formDialog({ title, size, body, submitLabel = 'Save', onSubmit, 
       footer: ({ close }) => [
         extraFooter ? extraFooter({ close }) : null,
         extraFooter ? h('div.spacer') : null,
-        h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
+        h('button.btn', { type: 'button', onClick: () => close() }, '取消'),
         h(`button.btn.${danger ? 'danger' : 'primary'}`, { type: 'submit', form: formId }, submitLabel),
       ],
       onClose: () => resolve(result),

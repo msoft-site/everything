@@ -121,7 +121,7 @@ export function columnChart({ title, categories, series, format, short, height =
     tip.replaceChildren(
       h('div.chart-tip-title', c.full || c.label),
       ...series.map((s, i) => h('div.chart-tip-row', h('span.swatch', { style: { background: s.color } }), h('span.grow', s.name), h('span.money', format(c.values[i])))),
-      stacked && series.length > 1 ? h('div.chart-tip-row.total', h('span.grow', 'Total'), h('span.money', format(c.values.reduce((a, b) => a + b, 0)))) : null,
+      stacked && series.length > 1 ? h('div.chart-tip-row.total', h('span.grow', '合计'), h('span.money', format(c.values.reduce((a, b) => a + b, 0)))) : null,
     );
     tip.hidden = false;
     placeTip(tip, x, W);
@@ -130,11 +130,11 @@ export function columnChart({ title, categories, series, format, short, height =
   function table() {
     return h(
       'div.table-wrap',
-      { tabindex: '0', role: 'region', 'aria-label': `${title} as a table` },
+      { tabindex: '0', role: 'region', 'aria-label': `${title}（表格视图）` },
       h(
         'table.table',
         h('caption.sr-only', title),
-        h('thead', h('tr', h('th', { scope: 'col' }, 'Period'), series.map((s) => h('th.r', { scope: 'col' }, s.name)))),
+        h('thead', h('tr', h('th', { scope: 'col' }, '周期'), series.map((s) => h('th.r', { scope: 'col' }, s.name)))),
         h('tbody', categories.map((c) => h('tr', h('th', { scope: 'row' }, c.full || c.label), c.values.map((v) => h('td.r.money', format(v)))))),
       ),
     );
@@ -144,7 +144,7 @@ export function columnChart({ title, categories, series, format, short, height =
   function draw() {
     // The toggle is rebuilt; keep focus on it for keyboard users.
     const refocus = toggle !== null && document.activeElement === toggle;
-    toggle = h('button.btn.sm.ghost', { type: 'button', 'aria-pressed': String(asTable), onClick: () => ((asTable = !asTable), draw()) }, asTable ? 'View chart' : 'View as table');
+    toggle = h('button.btn.sm.ghost', { type: 'button', 'aria-pressed': String(asTable), onClick: () => ((asTable = !asTable), draw()) }, asTable ? '查看图表' : '以表格查看');
     wrap.replaceChildren(
       h('div.chart-top', series.length > 1 ? h('div.legend', series.map((s) => h('span', { style: { '--c': s.color } }, s.name))) : h('div'), toggle),
       asTable ? table() : h('div.chart-plot', drawSvg(), tip),
@@ -167,7 +167,7 @@ export function columnChart({ title, categories, series, format, short, height =
 }
 
 /** Horizontal bar list: label, value text, single-hue bar. format(value, row). */
-export function barList(rows, { format, color = 'var(--series-1)', empty = 'No data for this period.' } = {}) {
+export function barList(rows, { format, color = 'var(--series-1)', empty = '该时间段内暂无数据。' } = {}) {
   if (!rows.length) return h('div.section-empty', empty);
   const max = Math.max(1, ...rows.map((r) => r.value));
   return h(
@@ -248,17 +248,17 @@ export function lineChart({ title, points, format, short = format, height = 200,
   function table() {
     return h(
       'div.table-wrap',
-      { tabindex: '0', role: 'region', 'aria-label': `${title} as a table` },
-      h('table.table', h('caption.sr-only', title), h('thead', h('tr', h('th', { scope: 'col' }, 'Point'), h('th.r', { scope: 'col' }, 'Value'))), h('tbody', points.map((p) => h('tr', h('th', { scope: 'row' }, p.full || p.label), h('td.r', p.value == null ? '' : format(p.value)))))),
+      { tabindex: '0', role: 'region', 'aria-label': `${title}（表格视图）` },
+      h('table.table', h('caption.sr-only', title), h('thead', h('tr', h('th', { scope: 'col' }, '数据点'), h('th.r', { scope: 'col' }, '数值'))), h('tbody', points.map((p) => h('tr', h('th', { scope: 'row' }, p.full || p.label), h('td.r', p.value == null ? '' : format(p.value)))))),
     );
   }
   let toggle = null;
   function draw() {
     const refocus = toggle !== null && document.activeElement === toggle;
-    toggle = h('button.btn.sm.ghost', { type: 'button', 'aria-pressed': String(asTable), onClick: () => ((asTable = !asTable), draw()) }, asTable ? 'View chart' : 'View as table');
+    toggle = h('button.btn.sm.ghost', { type: 'button', 'aria-pressed': String(asTable), onClick: () => ((asTable = !asTable), draw()) }, asTable ? '查看图表' : '以表格查看');
     wrap.replaceChildren(
       h('div.chart-top', h('div'), toggle),
-      asTable ? table() : vals.length ? h('div.chart-plot', drawSvg(), tip) : h('div.section-empty', 'Not enough data yet.'),
+      asTable ? table() : vals.length ? h('div.chart-plot', drawSvg(), tip) : h('div.section-empty', '暂无足够数据。'),
     );
     if (refocus) toggle.focus({ preventScroll: true });
   }
@@ -280,14 +280,14 @@ export function lineChart({ title, points, format, short = format, height = 200,
  * One horizontal bar split into parts (vehicle status mix), with a legend
  * that doubles as the accessible description. parts: [{ label, value, color, href? }]
  */
-export function stackBar(parts, { label = 'Breakdown' } = {}) {
+export function stackBar(parts, { label = '分布' } = {}) {
   const total = parts.reduce((s, p) => s + p.value, 0);
   const shown = parts.filter((p) => p.value > 0);
   return h(
     'div.stack-bar-wrap',
     h(
       'div.stack-bar',
-      { role: 'img', 'aria-label': `${label}: ${shown.map((p) => `${p.label} ${p.value}`).join(', ') || 'none'}` },
+      { role: 'img', 'aria-label': `${label}：${shown.map((p) => `${p.label} ${p.value}`).join('，') || '无'}` },
       shown.map((p) => h('span.stack-seg', { style: { flexGrow: String(p.value), background: p.color }, title: `${p.label}: ${p.value}` })),
     ),
     h(

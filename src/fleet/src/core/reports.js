@@ -49,7 +49,7 @@ export function fuelReport(data, range, volumeUnit) {
   return data.vehicles.map((v) => {
     // Economy for the vehicle's main energy: charging for electric vehicles,
     // fuel for everything else (a plug-in hybrid's charging is not mixed in).
-    const charge = v.fuelType === 'Electric';
+    const charge = v.fuelType === 'Electric' || v.fuelType === '纯电动';
     const mine = fuel.get(v.id) || NONE;
     const all = mine.filter((f) => (f.kind === 'charge') === charge);
     const unit = charge ? 'kWh' : volumeUnit;
@@ -86,7 +86,7 @@ export function taskReport(data, range) {
     for (const li of e.lineItems || []) {
       const key = li.taskId || `custom:${li.description || 'Other'}`;
       let row = m.get(key);
-      if (!row) m.set(key, (row = { id: key, taskId: li.taskId || null, name: li.description || 'Custom work', count: 0, vehicles: new Set(), labor: 0, parts: 0 }));
+      if (!row) m.set(key, (row = { id: key, taskId: li.taskId || null, name: li.description || '自定义维保项目', count: 0, vehicles: new Set(), labor: 0, parts: 0 }));
       row.count++;
       row.vehicles.add(e.vehicleId);
       row.labor += lineLabor(li);
@@ -177,7 +177,7 @@ export function inventoryReport(parts) {
   const m = new Map();
   for (const p of parts) {
     if (p.archived) continue;
-    const cat = p.category || 'Uncategorized';
+    const cat = p.category || '未分类';
     let row = m.get(cat);
     if (!row) m.set(cat, (row = { id: cat, category: cat, parts: 0, units: 0, value: 0, low: 0 }));
     const on = stockOnHand(p);

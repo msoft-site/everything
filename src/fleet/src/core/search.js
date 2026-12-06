@@ -3,11 +3,12 @@
  * per record, cached until that collection changes.
  */
 import { normalize, vehicleName, vehicleDescription, contactName } from './format.js';
+import { statusMeta } from './status.js';
 
 const TYPES = [
   {
     coll: 'vehicles',
-    label: 'Vehicles',
+    label: '车辆',
     icon: 'truck',
     text: (r) => [vehicleName(r), vehicleDescription(r), r.vin, r.plate, r.type, ...(r.labels || [])].join(' '),
     title: (r) => vehicleName(r),
@@ -17,26 +18,26 @@ const TYPES = [
   {
     coll: 'issues',
     uses: 'vehicles',
-    label: 'Issues',
+    label: '故障问题',
     icon: 'warning',
     text: (r, s) => [`#${r.number}`, r.summary, r.description, vehicleName(s.get('vehicles', r.vehicleId))].join(' '),
     title: (r) => `#${r.number} ${r.summary}`,
-    sub: (r, s) => `${vehicleName(s.get('vehicles', r.vehicleId))} · ${r.status}`,
+    sub: (r, s) => `${vehicleName(s.get('vehicles', r.vehicleId))} · ${statusMeta('issue', r.status).label}`,
     href: (r) => `#/issues/${r.id}`,
   },
   {
     coll: 'workOrders',
     uses: 'vehicles',
-    label: 'Work orders',
+    label: '维修工单',
     icon: 'clipboard',
-    text: (r, s) => [`work order #${r.number}`, `#${r.number}`, vehicleName(s.get('vehicles', r.vehicleId)), r.notes].join(' '),
-    title: (r) => `Work order #${r.number}`,
+    text: (r, s) => [`工单 #${r.number}`, `work order #${r.number}`, `#${r.number}`, vehicleName(s.get('vehicles', r.vehicleId)), r.notes].join(' '),
+    title: (r) => `工单 #${r.number}`,
     sub: (r, s) => vehicleName(s.get('vehicles', r.vehicleId)),
     href: (r) => `#/work-orders/${r.id}`,
   },
   {
     coll: 'contacts',
-    label: 'Contacts',
+    label: '联系人',
     icon: 'user',
     text: (r) => [contactName(r), r.email, r.phone, r.jobTitle, r.employeeNumber].join(' '),
     title: (r) => contactName(r),
@@ -45,7 +46,7 @@ const TYPES = [
   },
   {
     coll: 'vendors',
-    label: 'Vendors',
+    label: '供应商',
     icon: 'store',
     text: (r) => [r.name, r.contactName, r.email, r.phone, r.address].join(' '),
     title: (r) => r.name,
@@ -54,7 +55,7 @@ const TYPES = [
   },
   {
     coll: 'parts',
-    label: 'Parts',
+    label: '配件',
     icon: 'package',
     text: (r) => [r.number, r.description, r.manufacturer, r.mpn, r.category].join(' '),
     title: (r) => r.description || r.number,
@@ -63,7 +64,7 @@ const TYPES = [
   },
   {
     coll: 'serviceTasks',
-    label: 'Service tasks',
+    label: '维保项目',
     icon: 'wrench',
     text: (r) => [r.name, r.category].join(' '),
     title: (r) => r.name,

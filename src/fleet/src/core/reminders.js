@@ -16,6 +16,7 @@
  *     dueSoonDays, repeat: { every, unit } | null, history: [...] }
  */
 import { addInterval, diffDays, toISODate } from './dates.js';
+import { METER_UNITS } from './format.js';
 
 /** Local day a record was created, or null. */
 function createdDay(rec) {
@@ -98,11 +99,12 @@ export function describeSchedule(rem, meterUnit = 'mi') {
   const parts = [];
   if (rem.interval?.every) {
     const n = Number(rem.interval.every);
-    const unit = rem.interval.unit || 'months';
-    parts.push(`${n} ${n === 1 ? unit.replace(/s$/, '') : unit}`);
+    const unitMap = { days: '天', weeks: '周', months: '个月', years: '年' };
+    const unit = unitMap[rem.interval.unit || 'months'] || rem.interval.unit || '个月';
+    parts.push(`${n} ${unit}`);
   }
-  if (Number(rem.meterInterval)) parts.push(`${Number(rem.meterInterval).toLocaleString()} ${meterUnit}`);
-  return parts.length ? `Every ${parts.join(' or ')}` : 'One time';
+  if (Number(rem.meterInterval)) parts.push(`${Number(rem.meterInterval).toLocaleString()} ${METER_UNITS[meterUnit]?.short || meterUnit}`);
+  return parts.length ? `每 ${parts.join(' 或 ')}` : '单次';
 }
 
 // ---- Renewals -------------------------------------------------------------

@@ -71,6 +71,6 @@ export async function reloadApp({ reload = () => location.reload() } = {}) {
 
 /** Display name for the person using the app (for "reported by", comments). */
 export function myName() {
-  if (app.demo) return 'Demo user';
+  if (app.demo) return '演示用户';
   return app.user?.username || '';
 }

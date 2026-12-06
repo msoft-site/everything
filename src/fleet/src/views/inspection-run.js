@@ -24,7 +24,7 @@ export function render(ctx) {
   let vehicleId = ctx.query.vehicle || null;
   let formId = ctx.query.form || null;
   if (!forms().length) {
-    return emptyPage('No inspection forms yet', 'Create an inspection form first. A ready-made pre-trip checklist is one click away on the Forms page.');
+    return emptyPage('暂无点检表单', '请先创建点检表单。在“点检表单”页面可一键添加预设的出车前检查表。');
   }
   // Go straight to the checklist only with an active form that applies to
   // the vehicle; when just one form applies, it is the one.
@@ -35,8 +35,8 @@ export function render(ctx) {
 
   // Step 1: choose the vehicle and the form.
   const vPick = picker({
-    label: 'Vehicle',
-    placeholder: 'Choose a vehicle',
+    label: '车辆',
+    placeholder: '选择车辆',
     items: options.vehicles({ keep: vehicleId }),
     value: vehicleId,
     allowClear: false,
@@ -45,7 +45,7 @@ export function render(ctx) {
       drawForms();
     },
   });
-  const formList = h('div.form-choices', { role: 'radiogroup', 'aria-label': 'Inspection form' });
+  const formList = h('div.form-choices', { role: 'radiogroup', 'aria-label': '点检表单' });
   function drawForms() {
     const list = fits();
     if (formId && !list.some((f) => f.id === formId)) formId = null;
@@ -56,12 +56,12 @@ export function render(ctx) {
           'button.form-choice',
           { type: 'button', role: 'radio', 'aria-checked': String(f.id === formId), tabindex: f.id === (formId || list[0].id) ? '0' : '-1', onClick: () => pickForm(f.id) },
           h('span.form-choice-icon', icon('clipboard-check', 20)),
-          h('span.grow', h('strong', f.name), h('span.cell-sub', `${answerable(f).length} items${last ? ` · last done ${relativeDays(last.date, app.today())}` : ''}`)),
+          h('span.grow', h('strong', f.name), h('span.cell-sub', `${answerable(f).length} 项${last ? ` · 上次点检 ${relativeDays(last.date, app.today())}` : ''}`)),
           f.id === formId ? icon('circle-check', 18) : null,
         );
       }),
     );
-    if (!list.length) formList.append(h('p.subtle', 'No form applies to this vehicle.'));
+    if (!list.length) formList.append(h('p.subtle', '没有适用于该车辆的点检表单。'));
   }
   // Choosing redraws the list, so focus goes to the new chosen button.
   function pickForm(id) {
@@ -79,31 +79,31 @@ export function render(ctx) {
   });
   drawForms();
   const start = () => {
-    if (!vehicleId) return toast('Choose a vehicle first.', { type: 'error' }), vPick.button.focus();
-    if (!formId) return toast('Choose an inspection form.', { type: 'error' });
+    if (!vehicleId) return toast('请先选择车辆。', { type: 'error' }), vPick.button.focus();
+    if (!formId) return toast('请选择点检表单。', { type: 'error' });
     navigate(`/inspections/start?vehicle=${vehicleId}&form=${formId}`, { replace: true });
   };
   return {
     node: h(
       'div.page.narrow-page',
-      h('header.page-header', h('div.titles', h('h1', 'Start an inspection'), h('div.subtitle', 'Choose the vehicle you are inspecting and the checklist to use.'))),
-      h('section.card.panel', h('div.card-body.stack', h('div.field', h('label', { for: vPick.button.id }, 'Vehicle'), vPick), h('div.field', h('span.field-label', 'Inspection form'), formList), h('button.btn.primary.lg.block', { type: 'button', onClick: start }, 'Start inspection', icon('arrow-right', 18)))),
+      h('header.page-header', h('div.titles', h('h1', '开始点检'), h('div.subtitle', '选择需要点检的车辆和点检表单。'))),
+      h('section.card.panel', h('div.card-body.stack', h('div.field', h('label', { for: vPick.button.id }, '车辆'), vPick), h('div.field', h('span.field-label', '点检表单'), formList), h('button.btn.primary.lg.block', { type: 'button', onClick: start }, '开始点检', icon('arrow-right', 18)))),
     ),
-    title: 'Start inspection',
+    title: '开始点检',
   };
 }
 
 function runner(ctx, form, vehicleId) {
   const store = app.store;
   const v = lookup.vehicle(vehicleId);
-  if (!v) return emptyPage('Vehicle not found', 'It may have been deleted.');
+  if (!v) return emptyPage('未找到该车辆', '可能已被删除。');
   const startedAt = new Date().toISOString();
   const answers = {};
   const items = form.items || [];
   const graded = answerable(form);
   const progressBar = h('span.progress-fill');
   const progressText = h('span.progress-text');
-  const progressTrack = h('div.progress-track', { role: 'progressbar', 'aria-label': 'Items answered', 'aria-valuemin': '0', 'aria-valuemax': String(graded.length), 'aria-valuenow': '0' }, progressBar);
+  const progressTrack = h('div.progress-track', { role: 'progressbar', 'aria-label': '已完成项数', 'aria-valuemin': '0', 'aria-valuemax': String(graded.length), 'aria-valuenow': '0' }, progressBar);
   const rows = new Map();
   let dirty = false;
   // Photo and signature uploads still in flight; Submit waits for them.
@@ -131,20 +131,20 @@ function runner(ctx, form, vehicleId) {
     progressBar.style.width = `${graded.length ? (done / graded.length) * 100 : 0}%`;
     progressTrack.setAttribute('aria-valuenow', String(done));
     const failed = graded.filter((it) => evaluate(it, answers[it.id]?.value) === false).length;
-    progressText.textContent = `${done} of ${graded.length} answered${failed ? `, ${failed} failed` : ''}`;
+    progressText.textContent = `已完成 ${done} / ${graded.length} 项${failed ? `，${failed} 项不合格` : ''}`;
   }
 
   function itemNode(it, n) {
     const id = uniqueId('it');
     if (it.type === 'section') return h('h2.insp-section', it.label);
-    const head = h('div.insp-head', h('span.insp-num', String(n)), h('div.grow', h('h3.insp-label', { id }, it.label, it.required ? [h('span.req', { 'aria-hidden': 'true' }, ' *'), h('span.sr-only', ' (required)')] : null), it.help ? h('p.insp-help', it.help) : null));
+    const head = h('div.insp-head', h('span.insp-num', String(n)), h('div.grow', h('h3.insp-label', { id }, it.label, it.required ? [h('span.req', { 'aria-hidden': 'true' }, ' *'), h('span.sr-only', '（必填）')] : null), it.help ? h('p.insp-help', it.help) : null));
     const extra = h('div.insp-extra');
     const row = h('section.insp-item', { 'aria-labelledby': id, dataset: { item: it.id } }, head);
     let control;
     const noteAndPhotos = (show) => {
       extra.hidden = !show;
       if (!show || extra.childElementCount) return;
-      const note = h('textarea.textarea', { rows: 2, placeholder: 'What is wrong?', 'aria-label': `Note for ${it.label}` });
+      const note = h('textarea.textarea', { rows: 2, placeholder: '请描述异常情况...', 'aria-label': `${it.label} 备注` });
       note.value = answers[it.id]?.note || '';
       note.addEventListener('input', () => setAnswer(it.id, { note: note.value }));
       extra.append(note, photoInput(it, (photos) => setAnswer(it.id, { photos }), () => answers[it.id]?.photos || [], track));
@@ -153,8 +153,8 @@ function runner(ctx, form, vehicleId) {
       case 'passfail': {
         const mk = (val, label, ic) =>
           h(`button.pf-btn.${val}`, { type: 'button', role: 'radio', 'aria-checked': 'false', onClick: () => setAnswer(it.id, { value: answers[it.id]?.value === val ? null : val }) }, icon(ic, 18), label);
-        const pass = mk('pass', 'Pass', 'check');
-        const fail = mk('fail', 'Fail', 'x');
+        const pass = mk('pass', '合格', 'check');
+        const fail = mk('fail', '不合格', 'x');
         control = h('div.pf-group', { role: 'radiogroup', 'aria-labelledby': id }, pass, fail);
         const keys = radioKeys(control, [pass, fail], ['pass', 'fail'], (val) => setAnswer(it.id, { value: val }));
         row.refresh = () => {
@@ -183,7 +183,7 @@ function runner(ctx, form, vehicleId) {
       }
       case 'number':
       case 'meter': {
-        const inp = h('input.input.num.insp-num-input', { type: 'text', inputmode: 'decimal', 'aria-labelledby': id, placeholder: it.type === 'meter' ? (v.meter != null ? `Last: ${Number(v.meter).toLocaleString()}` : 'Reading') : it.min != null || it.max != null ? `${it.min ?? ''} to ${it.max ?? ''}` : '' });
+        const inp = h('input.input.num.insp-num-input', { type: 'text', inputmode: 'decimal', 'aria-labelledby': id, placeholder: it.type === 'meter' ? (v.meter != null ? `上次：${Number(v.meter).toLocaleString()}` : '读数') : it.min != null || it.max != null ? `${it.min ?? ''} 至 ${it.max ?? ''}` : '' });
         const warn = h('p.insp-warn', { 'aria-live': 'polite' });
         inp.addEventListener('input', () => {
           const n = parseDecimal(inp.value);
@@ -191,7 +191,7 @@ function runner(ctx, form, vehicleId) {
           // still asks for a reading instead of saving nothing.
           const bad = Number.isNaN(n);
           setAnswer(it.id, { value: bad ? null : n });
-          if (bad) warn.textContent = 'Enter a number.';
+          if (bad) warn.textContent = '请输入有效数字。';
           else warn.textContent = it.type === 'meter' ? meterWarnings(store, { vehicleId, value: n, date: app.today() })[0] || '' : '';
         });
         control = h('div.insp-input', h('div.input-affix.unit', inp, h('span.affix-end', it.type === 'meter' ? meterUnitLabel(v) : it.unit || '')), warn);
@@ -209,10 +209,10 @@ function runner(ctx, form, vehicleId) {
         break;
       }
       case 'photo':
-        control = photoInput(it, (photos) => setAnswer(it.id, { photos, value: photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'}` : null }), () => answers[it.id]?.photos || [], track);
+        control = photoInput(it, (photos) => setAnswer(it.id, { photos, value: photos.length ? `${photos.length} 张照片` : null }), () => answers[it.id]?.photos || [], track);
         break;
       case 'signature':
-        control = signaturePad(it, (file, typed) => setAnswer(it.id, { value: file ? 'signed' : typed ? `Signed by ${typed}` : null, photos: file ? [file] : [] }), track, flushers);
+        control = signaturePad(it, (file, typed) => setAnswer(it.id, { value: file ? 'signed' : typed ? `签名：${typed}` : null, photos: file ? [file] : [] }), track, flushers);
         break;
       default: {
         const t = h('textarea.textarea', { rows: 2, 'aria-labelledby': id });
@@ -227,21 +227,21 @@ function runner(ctx, form, vehicleId) {
   }
 
   let n = 0;
-  const list = h('div.insp-list', h('h2.sr-only', 'Checklist'), items.map((it) => itemNode(it, it.type === 'section' ? n : ++n)));
+  const list = h('div.insp-list', h('h2.sr-only', '点检清单'), items.map((it) => itemNode(it, it.type === 'section' ? n : ++n)));
 
   const submit = async () => {
     if (submitBtn.disabled) return;
     submitBtn.disabled = true;
     for (const flush of flushers) flush();
     if (busy.size) {
-      const close = toast('Finishing photo uploads', { type: 'info', duration: 60000 });
+      const close = toast('正在完成照片上传...', { type: 'info', duration: 60000 });
       while (busy.size) await Promise.all([...busy]).catch(() => {});
       close();
     }
     const missing = missingRequired(form, answers);
     if (missing.length) {
       submitBtn.disabled = false;
-      toast(`${missing.length} required item${missing.length === 1 ? ' is' : 's are'} not answered.`, { type: 'error' });
+      toast(`还有 ${missing.length} 个必填项未填写。`, { type: 'error' });
       const row = rows.get(missing[0].id);
       row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       row?.classList.add('missing');
@@ -252,13 +252,13 @@ function runner(ctx, form, vehicleId) {
     try {
       const sub = await submitInspection(store, { form, vehicleId, answers: failNotesOnly(), date: app.today(), startedAt, by: myName() }, app.settings());
       dirty = false;
-      toast(sub.failed ? `Inspection submitted with ${sub.failed} failed item${sub.failed === 1 ? '' : 's'}.${sub.issueIds?.length ? ` ${sub.issueIds.length} issue${sub.issueIds.length === 1 ? ' was' : 's were'} opened.` : ''}` : 'Inspection submitted. Everything passed.');
+      toast(sub.failed ? `点检已提交，共 ${sub.failed} 项不合格。${sub.issueIds?.length ? `已自动生成 ${sub.issueIds.length} 条故障单。` : ''}` : '点检已提交，全部合格。');
       // The button stays disabled: this screen stays up while the
       // inspection page loads, and a second tap would submit it again.
       navigate(`/inspections/${sub.id}`, { replace: true });
     } catch (err) {
       submitBtn.disabled = false;
-      toast(err?.message || 'The inspection could not be submitted.', { type: 'error' });
+      toast(err?.message || '无法提交点检。', { type: 'error' });
     }
   };
   // A note and photos belong to a failure. An item failed and then changed
@@ -271,7 +271,7 @@ function runner(ctx, form, vehicleId) {
     }
     return out;
   };
-  const submitBtn = h('button.btn.primary.lg', { type: 'button', onClick: submit }, icon('check', 18), 'Submit inspection');
+  const submitBtn = h('button.btn.primary.lg', { type: 'button', onClick: submit }, icon('check', 18), '提交点检');
   const passRest = h(
     'button.btn',
     {
@@ -279,25 +279,25 @@ function runner(ctx, form, vehicleId) {
       onClick: () => {
         let k = 0;
         for (const it of graded) if (it.type === 'passfail' && !answers[it.id]?.value) (setAnswer(it.id, { value: 'pass' }), k++);
-        toast(k ? `${k} item${k === 1 ? '' : 's'} marked as pass` : 'No unanswered pass or fail items', { type: 'info' });
+        toast(k ? `已将剩余 ${k} 项标为合格` : '没有未填写的合格/不合格项', { type: 'info' });
       },
     },
     icon('check-check', 16),
-    'Pass all remaining',
+    '其余全部合格',
   );
   progress();
   const page = h(
     'div.page.narrow-page.insp-page',
     h(
       'header.insp-top',
-      h('a.back-link', { href: '#/inspections/start', onClick: (e) => (e.preventDefault(), setQuery({}), navigate('/inspections/start')) }, icon('arrow-left', 15), 'Change vehicle or form'),
-      h('div.insp-title', vehicleThumb(v, 'md'), h('div.grow', h('h1', vehicleName(v)), h('div.subtle', `${form.name} · ${formatDate(app.today())}${v.meter != null ? ` · last reading ${meterText(v.meter, v)}` : ''}`))),
+      h('a.back-link', { href: '#/inspections/start', onClick: (e) => (e.preventDefault(), setQuery({}), navigate('/inspections/start')) }, icon('arrow-left', 15), '更换车辆或表单'),
+      h('div.insp-title', vehicleThumb(v, 'md'), h('div.grow', h('h1', vehicleName(v)), h('div.subtle', `${form.name} · ${formatDate(app.today())}${v.meter != null ? ` · 上次读数 ${meterText(v.meter, v)}` : ''}`))),
       h('div.progress', progressTrack, progressText, h('span.grow'), passRest),
     ),
     list,
     h('div.insp-submit', submitBtn),
   );
-  return { node: page, title: `Inspect ${vehicleName(v)}`, dirty: () => dirty };
+  return { node: page, title: `点检 ${vehicleName(v)}`, dirty: () => dirty };
 }
 
 /**
@@ -334,7 +334,7 @@ function photoInput(it, onChange, current, track) {
       ...current().map((p, i) => {
         const t = h('span.photo-thumb', icon('image', 16));
         loadImage(t, p);
-        return h('li', t, h('button.icon-btn.sm.photo-del', { type: 'button', 'aria-label': `Remove photo ${i + 1}`, onClick: () => remove(p, i) }, icon('x', 14)));
+        return h('li', t, h('button.icon-btn.sm.photo-del', { type: 'button', 'aria-label': `移除照片 ${i + 1}`, onClick: () => remove(p, i) }, icon('x', 14)));
       }),
     );
   };
@@ -356,20 +356,20 @@ function photoInput(it, onChange, current, track) {
             onChange([...current(), att]);
             draw();
           } catch (err) {
-            toast(err.message || 'Could not add the photo.', { type: 'error' });
+            toast(err.message || '无法添加照片。', { type: 'error' });
           }
         }
       })(),
     );
   });
-  const addBtn = h('button.btn.sm', { type: 'button', onClick: () => input.click() }, icon('camera', 15), 'Add photo');
+  const addBtn = h('button.btn.sm', { type: 'button', onClick: () => input.click() }, icon('camera', 15), '添加照片');
   draw();
   return h('div.insp-photo-wrap', thumbs, addBtn, input);
 }
 
 /** Signature pad on a canvas (pointer events), saved as a PNG file. */
 function signaturePad(it, onChange, track, flushers) {
-  const canvas = h('canvas.sig-canvas', { 'aria-label': `${it.label}. Draw with your finger, pen, or mouse.`, role: 'img' });
+  const canvas = h('canvas.sig-canvas', { 'aria-label': `${it.label}。请使用手指、触控笔或鼠标签名。`, role: 'img' });
   let drawing = false;
   let has = false;
   let saveTimer = null;
@@ -479,7 +479,7 @@ function signaturePad(it, onChange, track, flushers) {
       // Cleared, or signed again, while this one uploaded.
       if (mine === version) onChange(file);
     } catch (err) {
-      if (mine === version) toast(err.message || 'Could not save the signature.', { type: 'error' });
+      if (mine === version) toast(err.message || '无法保存签名。', { type: 'error' });
     }
   }
   const clear = h(
@@ -495,10 +495,10 @@ function signaturePad(it, onChange, track, flushers) {
         onChange(null, typed.value.trim());
       },
     },
-    'Clear',
+    '清除',
   );
   // A typed name works too, for keyboard and screen reader users.
-  const typed = h('input.input.sm', { type: 'text', autocomplete: 'name', placeholder: 'Or type your full name', 'aria-label': `${it.label}: type your full name` });
+  const typed = h('input.input.sm', { type: 'text', autocomplete: 'name', placeholder: '或直接输入您的姓名', 'aria-label': `${it.label}：输入您的姓名` });
   typed.addEventListener('input', () => !has && onChange(null, typed.value.trim()));
-  return h('div.sig-wrap', canvas, h('div.row', h('span.subtle.grow', 'Sign above'), clear), typed);
+  return h('div.sig-wrap', canvas, h('div.row', h('span.subtle.grow', '请在上方签名'), clear), typed);
 }

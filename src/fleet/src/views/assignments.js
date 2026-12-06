@@ -18,34 +18,34 @@ export function render(ctx) {
   const days = (a) => (a.start > today ? (a.end ? diffDays(a.start, a.end) + 1 : null) : diffDays(a.start, a.end && a.end < today ? a.end : today) + 1);
   return renderList(ctx, {
     key: 'assignments',
-    title: 'Vehicle assignments',
-    intro: 'Who drives what, and when.',
+    title: '车辆分配',
+    intro: '记录每辆车在各时间段的负责驾驶员。',
     coll: 'assignments',
     watch: ['vehicles', 'contacts'],
     csvName: 'assignments',
-    actions: editable ? [h('button.btn.primary', { type: 'button', onClick: () => openAssignmentDialog({}) }, icon('user-plus', 16), 'Add assignment')] : [],
+    actions: editable ? [h('button.btn.primary', { type: 'button', onClick: () => openAssignmentDialog({}) }, icon('user-plus', 16), '新增分配')] : [],
     tabs: [
-      { id: 'current', label: 'Current', filter: current },
-      { id: 'upcoming', label: 'Upcoming', filter: (a) => a.start > today },
-      { id: 'past', label: 'Past', filter: (a) => a.end && a.end < today },
-      { id: 'all', label: 'All' },
+      { id: 'current', label: '当前有效', filter: current },
+      { id: 'upcoming', label: '即将开始', filter: (a) => a.start > today },
+      { id: 'past', label: '历史记录', filter: (a) => a.end && a.end < today },
+      { id: 'all', label: '全部' },
     ],
-    filters: [fieldFilter('vehicle', 'Vehicle', 'vehicleId', options.vehicles({ includeArchived: true })), fieldFilter('contact', 'Operator', 'contactId', options.contacts())],
+    filters: [fieldFilter('vehicle', '车辆', 'vehicleId', options.vehicles({ includeArchived: true })), fieldFilter('contact', '驾驶员', 'contactId', options.contacts())],
     defaultSort: { id: 'start', dir: 'desc' },
     search: (a) => [vehicleName(lookup.vehicle(a.vehicleId)), contactName(lookup.contact(a.contactId)), a.notes].join(' '),
     columns: [
-      { id: 'vehicle', label: 'Vehicle', render: (a) => vehicleCell(a.vehicleId), sort: (a) => vehicleName(lookup.vehicle(a.vehicleId)), csv: (a) => vehicleName(lookup.vehicle(a.vehicleId)) },
-      { id: 'contact', label: 'Operator', render: (a) => contactCell(a.contactId), sort: (a) => contactName(lookup.contact(a.contactId)), csv: (a) => contactName(lookup.contact(a.contactId)) },
-      { id: 'start', label: 'Start', render: (a) => formatDate(a.start), sort: (a) => a.start },
-      { id: 'end', label: 'End', render: (a) => (a.end ? formatDate(a.end) : current(a) ? pill('Current', 'green') : dash()), sort: (a) => a.end || '9999-12-31' },
-      { id: 'duration', label: 'Duration', render: (a) => (days(a) === null ? dash() : `${days(a)} day${days(a) === 1 ? '' : 's'}`), sort: days },
-      { id: 'meters', label: 'Meter', render: (a) => [a.startMeter != null ? meterText(a.startMeter, lookup.vehicle(a.vehicleId)) : '', a.endMeter != null ? meterText(a.endMeter, lookup.vehicle(a.vehicleId)) : ''].filter(Boolean).join(' to ') || dash() },
-      editable ? { id: 'edit', label: '', srLabel: 'Actions', fixed: true, render: (a) => h('button.link-btn', { type: 'button', onClick: () => openAssignmentDialog(a) }, 'Edit') } : null,
+      { id: 'vehicle', label: '车辆', render: (a) => vehicleCell(a.vehicleId), sort: (a) => vehicleName(lookup.vehicle(a.vehicleId)), csv: (a) => vehicleName(lookup.vehicle(a.vehicleId)) },
+      { id: 'contact', label: '驾驶员', render: (a) => contactCell(a.contactId), sort: (a) => contactName(lookup.contact(a.contactId)), csv: (a) => contactName(lookup.contact(a.contactId)) },
+      { id: 'start', label: '开始日期', render: (a) => formatDate(a.start), sort: (a) => a.start },
+      { id: 'end', label: '结束日期', render: (a) => (a.end ? formatDate(a.end) : current(a) ? pill('当前', 'green') : dash()), sort: (a) => a.end || '9999-12-31' },
+      { id: 'duration', label: '时长', render: (a) => (days(a) === null ? dash() : `${days(a)} 天`), sort: days },
+      { id: 'meters', label: '里程', render: (a) => [a.startMeter != null ? meterText(a.startMeter, lookup.vehicle(a.vehicleId)) : '', a.endMeter != null ? meterText(a.endMeter, lookup.vehicle(a.vehicleId)) : ''].filter(Boolean).join(' 至 ') || dash() },
+      editable ? { id: 'edit', label: '', srLabel: '操作', fixed: true, render: (a) => h('button.link-btn', { type: 'button', onClick: () => openAssignmentDialog(a) }, '编辑') } : null,
     ].filter(Boolean),
     // On a phone the table is hidden, so the card opens the assignment.
     rowClick: editable ? (a) => openAssignmentDialog(a) : null,
-    mobile: (a) => h('div.grow', h('strong', vehicleName(lookup.vehicle(a.vehicleId))), h('div.subtle', `${contactName(lookup.contact(a.contactId))} · ${formatDate(a.start)}${a.end ? ` to ${formatDate(a.end)}` : ''}`)),
-    empty: { icon: 'user-plus', title: 'No assignments', text: 'Assign vehicles to operators to know who is responsible for each one.' },
+    mobile: (a) => h('div.grow', h('strong', vehicleName(lookup.vehicle(a.vehicleId))), h('div.subtle', `${contactName(lookup.contact(a.contactId))} · ${formatDate(a.start)}${a.end ? ` 至 ${formatDate(a.end)}` : ''}`)),
+    empty: { icon: 'user-plus', title: '暂无分配记录', text: '将车辆分配给驾驶员，便于明确每辆车的责任人。' },
   });
 }
 
@@ -82,27 +82,27 @@ export function openAssignmentDialog(rec = {}) {
   const existing = rec.id ? store.get('assignments', rec.id) : null;
   const unit = (vals) => meterUnitLabel(lookup.vehicle(vals?.vehicleId ?? rec.vehicleId));
   return openFormDialog({
-    title: existing ? 'Edit assignment' : 'Assign vehicle',
-    intro: existing ? null : 'Any open assignment of this vehicle that started earlier ends the day before this one starts.',
+    title: existing ? '编辑分配记录' : '分配车辆',
+    intro: existing ? null : '该车辆此前正在进行中的分配记录将自动在本次开始前一天结束。',
     record: { start: app.today(), ...rec },
     fields: [
-      { id: 'vehicleId', label: 'Vehicle', type: 'picker', required: true, options: options.vehicles({ keep: rec.vehicleId }), span: 2 },
-      { id: 'contactId', label: 'Operator', type: 'picker', required: true, options: options.contacts(null, rec.contactId), span: 2 },
+      { id: 'vehicleId', label: '车辆', type: 'picker', required: true, options: options.vehicles({ keep: rec.vehicleId }), span: 2 },
+      { id: 'contactId', label: '驾驶员', type: 'picker', required: true, options: options.contacts(null, rec.contactId), span: 2 },
       {
         id: 'start',
-        label: 'Start date',
+        label: '开始日期',
         type: 'date',
         required: true,
         validate: (v, vals) => {
           const o = overlapping(store, vals, existing);
-          return o ? `This overlaps the assignment to ${contactName(lookup.contact(o.contactId)) || 'another operator'} from ${formatDate(o.start)}${o.end ? ` to ${formatDate(o.end)}` : ''}.` : null;
+          return o ? `与${contactName(lookup.contact(o.contactId)) || '其他驾驶员'}的分配时间重叠（${formatDate(o.start)}${o.end ? ` 至 ${formatDate(o.end)}` : ''}）。` : null;
         },
       },
-      { id: 'end', label: 'End date', type: 'date', validate: (v, vals) => (v && v < vals.start ? 'The end must be on or after the start.' : null) },
+      { id: 'end', label: '结束日期', type: 'date', validate: (v, vals) => (v && v < vals.start ? '结束日期不能早于开始日期。' : null) },
       // Readings take the assignment's dates; a future one would become the vehicle's meter.
-      { id: 'startMeter', label: 'Starting meter', type: 'number', min: 0, unit, validate: (v, vals) => (v !== null && vals.start > app.today() ? 'Enter the starting meter once the assignment has started.' : null) },
-      { id: 'endMeter', label: 'Ending meter', type: 'number', min: 0, unit, validate: (v, vals) => (v !== null && vals.end && vals.end > app.today() ? 'Enter the ending meter once the assignment has ended.' : null) },
-      { id: 'notes', label: 'Notes', type: 'textarea', span: 2, rows: 2 },
+      { id: 'startMeter', label: '起始里程', type: 'number', min: 0, unit, validate: (v, vals) => (v !== null && vals.start > app.today() ? '请在分配开始后再录入起始里程。' : null) },
+      { id: 'endMeter', label: '结束里程', type: 'number', min: 0, unit, validate: (v, vals) => (v !== null && vals.end && vals.end > app.today() ? '请在分配结束后再录入结束里程。' : null) },
+      { id: 'notes', label: '备注', type: 'textarea', span: 2, rows: 2 },
     ],
     extraFooter: existing
       ? ({ close }) =>
@@ -112,7 +112,7 @@ export function openAssignmentDialog(rec = {}) {
               type: 'button',
               onClick: async () => {
                 const done = await deleteWithUndo('assignments', existing, {
-                  label: 'assignment',
+                  label: '分配记录',
                   // Its readings go too: with no assignment they could not be edited or voided.
                   extra: () => {
                     const readings = assignmentReadings(store, [existing.id]);
@@ -131,7 +131,7 @@ export function openAssignmentDialog(rec = {}) {
               },
             },
             icon('trash', 15),
-            'Delete',
+            '删除',
           )
       : null,
     onSave: (v) => {
@@ -142,7 +142,7 @@ export function openAssignmentDialog(rec = {}) {
       const [startId, endId] = meterSources(rec2.id);
       recordMeter(store, { vehicleId: v.vehicleId, value: v.startMeter, date: v.start, source: { type: 'assignment', id: startId } });
       recordMeter(store, { vehicleId: v.vehicleId, value: v.end ? v.endMeter : null, date: v.end, source: { type: 'assignment', id: endId } });
-      toast(existing ? 'Assignment saved' : `${vehicleName(lookup.vehicle(v.vehicleId))} assigned to ${contactName(lookup.contact(v.contactId))}`);
+      toast(existing ? '分配记录已保存' : `已将 ${vehicleName(lookup.vehicle(v.vehicleId))} 分配给 ${contactName(lookup.contact(v.contactId))}`);
     },
   });
 }

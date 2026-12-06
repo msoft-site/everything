@@ -120,14 +120,14 @@ export function renderList(ctx, config) {
   // ---- Chrome --------------------------------------------------------------------------
 
   const moreBtn = config.more?.length || config.csvName
-    ? h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'More actions', title: 'More actions', onClick: (e) => openMenu(e.currentTarget, moreItems(), { align: 'end' }) }, icon('more'))
+    ? h('button.icon-btn.bordered', { type: 'button', 'aria-label': '更多操作', title: '更多操作', onClick: (e) => openMenu(e.currentTarget, moreItems(), { align: 'end' }) }, icon('more'))
     : null;
 
   function moreItems() {
     const items = [...(config.more || [])];
     if (config.csvName) {
       if (items.length) items.push({ separator: true });
-      items.push({ label: 'Export to CSV', icon: 'download', run: exportCSV });
+      items.push({ label: '导出 CSV', icon: 'download', run: exportCSV });
     }
     return items;
   }
@@ -138,8 +138,8 @@ export function renderList(ctx, config) {
     h('div.actions', moreBtn, ...(config.actions || [])),
   );
 
-  const tabsNode = config.tabs?.length > 1 ? h('div.list-tabs', { role: 'tablist', 'aria-label': `${config.title} views` }) : null;
-  const search = h('input.input.sm', { type: 'search', value: state.q, placeholder: 'Search', 'aria-label': `Search ${config.title.toLowerCase()}`, autocomplete: 'off', spellcheck: 'false' });
+  const tabsNode = config.tabs?.length > 1 ? h('div.list-tabs', { role: 'tablist', 'aria-label': `${config.title}视图` }) : null;
+  const search = h('input.input.sm', { type: 'search', value: state.q, placeholder: '搜索', 'aria-label': `搜索${config.title}`, autocomplete: 'off', spellcheck: 'false' });
   const fireSearch = debounce(() => {
     state.q = search.value;
     state.page = 0;
@@ -159,9 +159,9 @@ export function renderList(ctx, config) {
 
   const filterBar = h('div.filter-bar');
   const pager = h('div.pager');
-  const colBtn = h('button.icon-btn.bordered.sm', { type: 'button', 'aria-label': 'Choose columns', title: 'Choose columns', onClick: (e) => openColumns(e.currentTarget) }, icon('columns', 16));
+  const colBtn = h('button.icon-btn.bordered.sm', { type: 'button', 'aria-label': '选择显示列', title: '选择显示列', onClick: (e) => openColumns(e.currentTarget) }, icon('columns', 16));
   const toolbar = h('div.grid-toolbar', h('div.input-affix.search.grid-search', icon('search', 15), search), filterBar, h('div.grow'), pager, h('span.hide-mobile', colBtn));
-  const bulkBar = h('div.bulk-bar', { hidden: true, role: 'region', 'aria-label': 'Selected rows' });
+  const bulkBar = h('div.bulk-bar', { hidden: true, role: 'region', 'aria-label': '已选行' });
   const summaryNode = h('div.grid-summary');
   const body = h('div.grid-body', { id: uniqueId('grid') });
   const live = h('div.sr-only', { role: 'status', 'aria-live': 'polite' });
@@ -248,7 +248,7 @@ export function renderList(ctx, config) {
                 filterBar.querySelector('.filter-btn')?.focus();
               },
             },
-            'Clear',
+            '清除',
           )
         : null].filter(Boolean),
     );
@@ -267,7 +267,7 @@ export function renderList(ctx, config) {
         const vals = new Set(state.filters[f.id] || []);
         const base = allRows().filter((r) => passesFilters(r, f.id));
         const opts = f.options();
-        const findInput = opts.length > 8 ? h('input.input.sm', { type: 'search', placeholder: `Find ${f.label.toLowerCase()}`, 'aria-label': `Find ${f.label.toLowerCase()}` }) : null;
+        const findInput = opts.length > 8 ? h('input.input.sm', { type: 'search', placeholder: `查找${f.label}`, 'aria-label': `查找${f.label}` }) : null;
         const list = h('div.filter-options', { role: 'group', 'aria-label': f.label });
         const apply = () => {
           state.filters[f.id] = new Set(vals);
@@ -292,7 +292,7 @@ export function renderList(ctx, config) {
                 return h('label.check.filter-option', cb, o.dot ? h(`span.dot-status.${o.dot}`) : null, h('span.grow.truncate', o.label), h('span.subtle.num', String(count)));
               }),
           );
-          if (!list.children.length) list.append(h('p.subtle.filter-none', 'No options'));
+          if (!list.children.length) list.append(h('p.subtle.filter-none', '无可用选项'));
         };
         findInput?.addEventListener('input', draw);
         draw();
@@ -302,12 +302,12 @@ export function renderList(ctx, config) {
           list,
           h(
             'div.filter-foot',
-            h('button.link-btn', { type: 'button', onClick: () => (vals.clear(), apply(), draw()) }, 'Clear'),
-            h('button.btn.sm', { type: 'button', onClick: () => close() }, 'Done'),
+            h('button.link-btn', { type: 'button', onClick: () => (vals.clear(), apply(), draw()) }, '清除'),
+            h('button.btn.sm', { type: 'button', onClick: () => close() }, '完成'),
           ),
         );
       },
-      { label: `Filter by ${f.label.toLowerCase()}`, width: 280 },
+      { label: `按${f.label}筛选`, width: 280 },
     );
   }
 
@@ -317,7 +317,7 @@ export function renderList(ctx, config) {
       () =>
         h(
           'div.filter-pop',
-          h('div.menu-label', 'Columns'),
+          h('div.menu-label', '显示列'),
           h(
             'div.filter-options',
             config.columns
@@ -333,7 +333,7 @@ export function renderList(ctx, config) {
               }),
           ),
         ),
-      { align: 'end', label: 'Choose columns', width: 240 },
+      { align: 'end', label: '选择显示列', width: 240 },
     );
   }
 
@@ -375,7 +375,7 @@ export function renderList(ctx, config) {
     drawPager(start, pageRows.length, pages);
     summaryNode.replaceChildren(...[config.summary ? config.summary(current) : null].filter(Boolean));
     // Rewriting the same text re-announces it, on every sync and checkbox.
-    const count = `${current.length} ${current.length === 1 ? 'result' : 'results'}`;
+    const count = `${current.length} 条结果`;
     if (live.textContent !== count) live.textContent = count;
     drawBulk();
     focusRow = -1;
@@ -384,15 +384,15 @@ export function renderList(ctx, config) {
       const base = allRows();
       body.replaceChildren(
         base.length
-          ? emptyState({ compact: true, icon: 'search', title: 'No matching records', text: 'Try a different search, view, or filter.', headingLevel: 2 })
-          : emptyState({ icon: config.empty?.icon || 'inbox', title: config.empty?.title || 'Nothing here yet', text: config.empty?.text || '', actions: config.empty?.action ? [config.empty.action()] : null, headingLevel: 2 }),
+          ? emptyState({ compact: true, icon: 'search', title: '没有匹配的记录', text: '请尝试更改搜索词、视图或筛选条件。', headingLevel: 2 })
+          : emptyState({ icon: config.empty?.icon || 'inbox', title: config.empty?.title || '暂无内容', text: config.empty?.text || '', actions: config.empty?.action ? [config.empty.action()] : null, headingLevel: 2 }),
       );
       return;
     }
 
     const selectable = Boolean(config.bulk?.length);
     const allOnPage = pageRows.every((r) => state.selected.has(r.id));
-    const headCb = selectable ? h('input', { type: 'checkbox', 'aria-label': 'Select all on this page', checked: allOnPage && pageRows.length > 0, dataset: { fk: 'all' } }) : null;
+    const headCb = selectable ? h('input', { type: 'checkbox', 'aria-label': '全选本页', checked: allOnPage && pageRows.length > 0, dataset: { fk: 'all' } }) : null;
     if (headCb) {
       headCb.indeterminate = !allOnPage && pageRows.some((r) => state.selected.has(r.id));
       headCb.addEventListener('change', () => {
@@ -434,7 +434,7 @@ export function renderList(ctx, config) {
       'tbody',
       pageRows.map((r) => {
         const href = config.rowHref?.(r);
-        const cb = selectable ? h('input', { type: 'checkbox', 'aria-label': 'Select row', checked: state.selected.has(r.id), dataset: { fk: `row:${r.id}` } }) : null;
+        const cb = selectable ? h('input', { type: 'checkbox', 'aria-label': '选择行', checked: state.selected.has(r.id), dataset: { fk: `row:${r.id}` } }) : null;
         cb?.addEventListener('change', () => {
           cb.checked ? state.selected.add(r.id) : state.selected.delete(r.id);
           drawBody();
@@ -478,12 +478,12 @@ export function renderList(ctx, config) {
       body.append(
         h(
           'div.grid-foot',
-          h('span.subtle', `Page ${state.page + 1} of ${pages}`),
+          h('span.subtle', `第 ${state.page + 1} / ${pages} 页`),
           h(
             'label.row.page-size',
-            h('span.subtle', 'Rows per page'),
+            h('span.subtle', '每页行数'),
             (() => {
-              const s = h('select.select.sm', { 'aria-label': 'Rows per page', dataset: { fk: 'size' } }, PAGE_SIZES.map((n) => h('option', { value: n }, String(n))));
+              const s = h('select.select.sm', { 'aria-label': '每页行数', dataset: { fk: 'size' } }, PAGE_SIZES.map((n) => h('option', { value: n }, String(n))));
               s.value = String(prefs.pageSize);
               s.addEventListener('change', () => {
                 prefs.pageSize = Number(s.value);
@@ -502,11 +502,11 @@ export function renderList(ctx, config) {
   function drawPager(start, count, pages) {
     const total = current.length;
     pager.replaceChildren(
-      h('span.pager-text', total ? `${(start + 1).toLocaleString()}-${(start + count).toLocaleString()} of ${total.toLocaleString()}` : '0 results'),
+      h('span.pager-text', total ? `第 ${(start + 1).toLocaleString()}-${(start + count).toLocaleString()} 条，共 ${total.toLocaleString()} 条` : '0 条结果'),
       h(
         'span.pager-btns',
-        h('button.icon-btn.bordered.sm', { type: 'button', 'aria-label': 'Previous page', dataset: { fk: 'prev' }, disabled: state.page === 0 || null, onClick: () => ((state.page -= 1), drawBody()) }, icon('chevron-left', 16)),
-        h('button.icon-btn.bordered.sm', { type: 'button', 'aria-label': 'Next page', dataset: { fk: 'next' }, disabled: state.page >= pages - 1 || null, onClick: () => ((state.page += 1), drawBody()) }, icon('chevron-right', 16)),
+        h('button.icon-btn.bordered.sm', { type: 'button', 'aria-label': '上一页', dataset: { fk: 'prev' }, disabled: state.page === 0 || null, onClick: () => ((state.page -= 1), drawBody()) }, icon('chevron-left', 16)),
+        h('button.icon-btn.bordered.sm', { type: 'button', 'aria-label': '下一页', dataset: { fk: 'next' }, disabled: state.page >= pages - 1 || null, onClick: () => ((state.page += 1), drawBody()) }, icon('chevron-right', 16)),
       ),
     );
   }
@@ -517,8 +517,8 @@ export function renderList(ctx, config) {
     if (!n) return bulkBar.replaceChildren();
     const rows = () => current.filter((r) => state.selected.has(r.id));
     bulkBar.replaceChildren(
-      h('strong', `${n} selected`),
-      current.length > n ? h('button.link-btn', { type: 'button', dataset: { fk: 'bulk-all' }, onClick: () => (current.forEach((r) => state.selected.add(r.id)), drawBody()) }, `Select all ${current.length}`) : null,
+      h('strong', `已选 ${n} 项`),
+      current.length > n ? h('button.link-btn', { type: 'button', dataset: { fk: 'bulk-all' }, onClick: () => (current.forEach((r) => state.selected.add(r.id)), drawBody()) }, `全选全部 ${current.length} 项`) : null,
       h('div.grow'),
       ...config.bulk.map((b) => {
         const label = typeof b.label === 'function' ? b.label(state.tab) : b.label;
@@ -538,7 +538,7 @@ export function renderList(ctx, config) {
           label,
         );
       }),
-      h('button.icon-btn.sm', { type: 'button', 'aria-label': 'Clear selection', dataset: { fk: 'bulk-clear' }, onClick: () => (state.selected.clear(), drawBody()) }, icon('x', 16)),
+      h('button.icon-btn.sm', { type: 'button', 'aria-label': '清除选择', dataset: { fk: 'bulk-clear' }, onClick: () => (state.selected.clear(), drawBody()) }, icon('x', 16)),
     );
   }
 

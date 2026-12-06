@@ -1,8 +1,8 @@
 /** Display helpers for records. Pure functions, safe to unit test. */
 
 export function vehicleName(v) {
-  if (!v) return 'Unknown vehicle';
-  return v.name || [v.year, v.make, v.model].filter(Boolean).join(' ') || 'Unnamed vehicle';
+  if (!v) return '未知车辆';
+  return v.name || [v.year, v.make, v.model].filter(Boolean).join(' ') || '未命名车辆';
 }
 
 /** "2019 Ford Transit 250" style description, or '' */
@@ -12,7 +12,7 @@ export function vehicleDescription(v) {
 
 export function contactName(c) {
   if (!c) return '';
-  return [c.firstName, c.lastName].filter(Boolean).join(' ').trim() || c.email || 'Unnamed contact';
+  return [c.firstName, c.lastName].filter(Boolean).join(' ').trim() || c.email || '未命名联系人';
 }
 
 export function initials(name) {
@@ -54,15 +54,15 @@ export function formatDecimal(n, max = 2) {
 }
 
 export const METER_UNITS = {
-  mi: { short: 'mi', long: 'miles', one: 'mile' },
-  km: { short: 'km', long: 'kilometers', one: 'kilometer' },
-  hr: { short: 'hr', long: 'hours', one: 'hour' },
+  mi: { short: '英里', long: '英里', one: '英里' },
+  km: { short: '公里', long: '公里', one: '公里' },
+  hr: { short: '小时', long: '小时', one: '小时' },
 };
 
 export const VOLUME_UNITS = {
-  gal: { short: 'gal', long: 'gallons', one: 'gallon' },
-  L: { short: 'L', long: 'liters', one: 'liter' },
-  kWh: { short: 'kWh', long: 'kilowatt hours', one: 'kilowatt hour' },
+  gal: { short: '加仑', long: '加仑', one: '加仑' },
+  L: { short: '升', long: '升', one: '升' },
+  kWh: { short: '千瓦时', long: '千瓦时', one: '千瓦时' },
 };
 
 export function formatMeter(value, unit = 'mi') {
@@ -81,11 +81,11 @@ export function formatVolume(value, unit = 'gal') {
  * meters read volume per hour.
  */
 export function economyUnit(meterUnit, volumeUnit) {
-  if (meterUnit === 'hr') return `${VOLUME_UNITS[volumeUnit]?.short || volumeUnit}/hr`;
+  if (meterUnit === 'hr') return `${VOLUME_UNITS[volumeUnit]?.short || volumeUnit}/小时`;
   if (meterUnit === 'mi' && volumeUnit === 'gal') return 'mpg';
   if (meterUnit === 'km' && volumeUnit === 'L') return 'L/100 km';
   if (volumeUnit === 'kWh') return meterUnit === 'km' ? 'kWh/100 km' : 'mi/kWh';
-  return `${meterUnit}/${VOLUME_UNITS[volumeUnit]?.short || volumeUnit}`;
+  return `${METER_UNITS[meterUnit]?.short || meterUnit}/${VOLUME_UNITS[volumeUnit]?.short || volumeUnit}`;
 }
 
 /** Economy value in the display unit from a distance and a volume. */
@@ -192,8 +192,8 @@ export function formatBytes(n) {
 
 export function formatDuration(seconds) {
   const s = Math.max(0, Math.round(seconds || 0));
-  if (s < 60) return `${s}s`;
+  if (s < 60) return `${s}秒`;
   const m = Math.round(s / 60);
-  if (m < 60) return `${m}m`;
-  return `${Math.floor(m / 60)}h ${m % 60}m`;
+  if (m < 60) return `${m}分钟`;
+  return `${Math.floor(m / 60)}小时${m % 60}分`;
 }

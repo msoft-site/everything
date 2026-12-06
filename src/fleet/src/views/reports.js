@@ -6,7 +6,7 @@ export function render() {
   return {
     node: h(
       'div.page',
-      h('header.page-header', h('div.titles', h('h1', 'Reports'), h('div.subtitle', 'Standard reports across costs, fuel, maintenance, inspections, and inventory. Every report exports to CSV and prints.'))),
+      h('header.page-header', h('div.titles', h('h1', '统计报表'), h('div.subtitle', '涵盖运营成本、燃油能耗、维修保养、安全点检与配件库存的标准报表，均支持导出 CSV 与打印。'))),
       h(
         'div.report-groups',
         GROUPS.map((g) =>
@@ -25,6 +25,6 @@ export function render() {
         ),
       ),
     ),
-    title: 'Reports',
+    title: '统计报表',
   };
 }

@@ -5,17 +5,17 @@
 import { docTotals } from './totals.js';
 
 export const COST_KINDS = [
-  { id: 'fuel', label: 'Fuel' },
-  { id: 'service', label: 'Service' },
-  { id: 'other', label: 'Other' },
+  { id: 'fuel', label: '油电费用' },
+  { id: 'service', label: '维保费用' },
+  { id: 'other', label: '其他费用' },
 ];
 
 /** Every cost as { vehicleId, date, kind, amount, type } */
 export function costLines({ fuel = [], serviceEntries = [], expenses = [] }) {
   const out = [];
-  for (const f of fuel) out.push({ vehicleId: f.vehicleId, date: f.date, kind: 'fuel', amount: Number(f.total) || 0, type: f.kind === 'charge' ? 'Charging' : 'Fuel' });
-  for (const s of serviceEntries) out.push({ vehicleId: s.vehicleId, date: s.date, kind: 'service', amount: docTotals(s).total, type: 'Service' });
-  for (const e of expenses) out.push({ vehicleId: e.vehicleId, date: e.date, kind: 'other', amount: Number(e.amount) || 0, type: e.type || 'Other' });
+  for (const f of fuel) out.push({ vehicleId: f.vehicleId, date: f.date, kind: 'fuel', amount: Number(f.total) || 0, type: f.kind === 'charge' ? '充电' : '加油' });
+  for (const s of serviceEntries) out.push({ vehicleId: s.vehicleId, date: s.date, kind: 'service', amount: docTotals(s).total, type: '维保' });
+  for (const e of expenses) out.push({ vehicleId: e.vehicleId, date: e.date, kind: 'other', amount: Number(e.amount) || 0, type: e.type || '其他' });
   return out;
 }
 

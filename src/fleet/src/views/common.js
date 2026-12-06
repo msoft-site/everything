@@ -16,7 +16,7 @@ import { removeMeterFor, recomputeVehicleMeter } from '../core/actions.js';
 
 export const money = (c) => (c === null || c === undefined || c === '' ? '' : formatMoney(Number(c), app.settings().currency));
 
-export const dash = () => h('span.subtle', { 'aria-label': 'None' }, '-');
+export const dash = () => h('span.subtle', { 'aria-label': '无' }, '-');
 
 export function dateCell(iso) {
   return iso ? h('span.nowrap', formatDate(iso)) : dash();
@@ -24,7 +24,18 @@ export function dateCell(iso) {
 
 // ---- Vehicles ---------------------------------------------------------------------
 
-const TYPE_ICONS = { Car: 'car', SUV: 'car', 'Pickup truck': 'truck', Van: 'truck', 'Box truck': 'truck', 'Semi truck': 'truck', Bus: 'bus', Trailer: 'trailer', Forklift: 'forklift', Equipment: 'tractor' };
+const TYPE_ICONS = {
+  Car: 'car', '轿车': 'car',
+  SUV: 'car',
+  'Pickup truck': 'truck', '皮卡': 'truck',
+  Van: 'truck', '面包车': 'truck',
+  'Box truck': 'truck', '厢式货车': 'truck',
+  'Semi truck': 'truck', '半挂牵引车': 'truck',
+  Bus: 'bus', '客车': 'bus',
+  Trailer: 'trailer', '挂车': 'trailer',
+  Forklift: 'forklift', '叉车': 'forklift',
+  Equipment: 'tractor', '工程机械': 'tractor',
+};
 
 export function vehicleIcon(v) {
   return TYPE_ICONS[v?.type] || 'truck';
@@ -52,7 +63,7 @@ export function vehicleStatusPill(id, { dot = false } = {}) {
 /** Vehicle name with thumbnail and a muted description, linking to it. */
 export function vehicleCell(vOrId, { link = true, sub = true } = {}) {
   const v = typeof vOrId === 'string' ? lookup.vehicle(vOrId) : vOrId;
-  if (!v) return h('span.subtle', 'Deleted vehicle');
+  if (!v) return h('span.subtle', '已删除车辆');
   const name = h('span.cell-title', vehicleName(v));
   const inner = [vehicleThumb(v, 'sm'), h('span.cell-text', name, sub ? h('span.cell-sub', [vehicleDescription(v) !== vehicleName(v) ? vehicleDescription(v) : '', v.plate].filter(Boolean).join(' · ')) : null)];
   return link ? h('a.cell-vehicle', { href: `#/vehicles/${v.id}` }, inner) : h('span.cell-vehicle', inner);
@@ -75,15 +86,15 @@ export function meterUnitLabel(v) {
 export function dueText(st, veh, today) {
   const parts = [];
   if (st.nextDate) parts.push(relativeDays(st.nextDate, today));
-  if (st.meterLeft != null) parts.push(st.meterLeft < 0 ? `${meterText(-st.meterLeft, veh)} over` : `${meterText(st.meterLeft, veh)} left`);
-  return parts.join(' or ');
+  if (st.meterLeft != null) parts.push(st.meterLeft < 0 ? `已超出 ${meterText(-st.meterLeft, veh)}` : `剩余 ${meterText(st.meterLeft, veh)}`);
+  return parts.join(' 或 ');
 }
 
 /** Where a meter reading came from, linked to that record. */
 export function sourceLink(m) {
   const s = m.source;
-  if (!s) return h('span.subtle', 'Manual');
-  const map = { fuel: ['Fuel entry', `#/fuel/${s.id}`], service: ['Service entry', `#/service/${s.id}`], inspection: ['Inspection', `#/inspections/${s.id}`], assignment: ['Assignment', `#/assignments?tab=all&f_vehicle=${m.vehicleId}`] };
+  if (!s) return h('span.subtle', '手动录入');
+  const map = { fuel: ['油耗记录', `#/fuel/${s.id}`], service: ['维保记录', `#/service/${s.id}`], inspection: ['点检记录', `#/inspections/${s.id}`], assignment: ['车辆分配', `#/assignments?tab=all&f_vehicle=${m.vehicleId}`] };
   const [label, href] = map[s.type] || [s.type, null];
   return href ? h('a', { href }, label) : label;
 }
@@ -134,12 +145,12 @@ export function vendorCell(id) {
 export function archiveBulk(coll, noun) {
   const restore = (tab) => tab === 'archived';
   return {
-    label: (tab) => (restore(tab) ? 'Restore' : 'Archive'),
+    label: (tab) => (restore(tab) ? '恢复' : '归档'),
     icon: (tab) => (restore(tab) ? 'unarchive' : 'archive'),
     run: (rows, button, tab) => {
       const archived = !restore(tab);
       for (const r of rows) app.store.patch(coll, r.id, { archived });
-      toast(`${rows.length} ${noun}${rows.length === 1 ? '' : 's'} ${archived ? 'archived' : 'restored'}`);
+      toast(`已${archived ? '归档' : '恢复'} ${rows.length} 条${noun}`);
     },
   };
 }
@@ -234,7 +245,7 @@ export function miniEmpty(text, action = null) {
   return h('div.mini-empty', h('p', text), action);
 }
 
-export function moreMenuButton(items, label = 'More actions') {
+export function moreMenuButton(items, label = '更多操作') {
   return h('button.icon-btn.bordered', { type: 'button', 'aria-label': label, title: label, onClick: (e) => openMenu(e.currentTarget, items.filter(Boolean), { align: 'end' }) }, icon('more'));
 }
 
@@ -245,13 +256,13 @@ export function moreMenuButton(items, label = 'More actions') {
  * the record and comes back with it.
  */
 export async function deleteWithUndo(coll, rec, { label, message, onDeleted, extra, onUndo, meterSource = null } = {}) {
-  const ok = await confirmDialog({ title: `Delete ${label}?`, message: message || `This permanently deletes the ${label}.`, confirmLabel: 'Delete', danger: true });
+  const ok = await confirmDialog({ title: `删除${label}？`, message: message || `此操作将永久删除该${label}。`, confirmLabel: '删除', danger: true });
   if (!ok) return false;
   const removed = app.store.remove(coll, rec.id);
   // Deleted meanwhile (another device, a teammate): nothing to undo.
   if (!removed) {
     onDeleted?.();
-    toast(`${label[0].toUpperCase()}${label.slice(1)} was already deleted`);
+    toast(`该${label}已被删除`);
     return true;
   }
   const reading = meterSource ? removeMeterFor(app.store, meterSource, rec.id) : null;
@@ -265,7 +276,7 @@ export async function deleteWithUndo(coll, rec, { label, message, onDeleted, ext
     }
     onUndo?.(removed, more);
   };
-  toast(`${label[0].toUpperCase()}${label.slice(1)} deleted`, { action: { label: 'Undo', run: undo } });
+  toast(`已删除${label}`, { action: { label: '撤销', run: undo } });
   return true;
 }
 
@@ -275,31 +286,31 @@ export async function deleteWithUndo(coll, rec, { label, message, onDeleted, ext
  * Photos and documents on a record. Images show as a grid of thumbnails
  * (open full size in a viewer), other files as a list.
  */
-export function attachmentsPanel(coll, recordId, { title = 'Photos and documents', folder = coll } = {}) {
+export function attachmentsPanel(coll, recordId, { title = '照片与文档', folder = coll } = {}) {
   const editable = canEdit(coll);
   const input = h('input', { type: 'file', multiple: true, hidden: true, accept: 'image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt' });
   const body = h('div.attach-body');
   const panel = sectionCard(title, body, {
-    actions: editable ? h('button.btn.sm', { type: 'button', onClick: () => input.click() }, icon('upload', 15), 'Upload') : null,
+    actions: editable ? h('button.btn.sm', { type: 'button', onClick: () => input.click() }, icon('upload', 15), '上传') : null,
   });
   panel.append(input);
 
   async function upload(files) {
     const list = [...files];
     if (!list.length) return;
-    const t = toast(`Uploading ${list.length} file${list.length === 1 ? '' : 's'}`, { type: 'info', duration: 60000 });
+    const t = toast(`正在上传 ${list.length} 个文件`, { type: 'info', duration: 60000 });
     const added = [];
     for (const f of list) {
       try {
         added.push(await saveFile(f, `files/${folder}`));
       } catch (err) {
-        toast(err.message || `Could not upload ${f.name}`, { type: 'error' });
+        toast(err.message || `无法上传 ${f.name}`, { type: 'error' });
       }
     }
     t();
     if (!added.length) return;
     app.store.patch(coll, recordId, (r) => ({ ...r, attachments: [...(r.attachments || []), ...added] }));
-    toast(`${added.length} file${added.length === 1 ? '' : 's'} added`);
+    toast(`已添加 ${added.length} 个文件`);
   }
   input.addEventListener('change', () => {
     upload(input.files);
@@ -329,8 +340,8 @@ export function attachmentsPanel(coll, recordId, { title = 'Photos and documents
     if (!files.length) {
       body.replaceChildren(
         editable
-          ? h('button.drop-zone', { type: 'button', onClick: () => input.click() }, icon('upload', 20), h('span', h('strong', 'Drop files here'), ' or click to upload'), h('span.subtle', 'Photos are resized before upload'))
-          : miniEmpty('No files yet.'),
+          ? h('button.drop-zone', { type: 'button', onClick: () => input.click() }, icon('upload', 20), h('span', h('strong', '拖拽文件到此处'), ' 或点击上传'), h('span.subtle', '照片将在上传前自动缩放'))
+          : miniEmpty('暂无文件。'),
       );
       return;
     }
@@ -343,7 +354,7 @@ export function attachmentsPanel(coll, recordId, { title = 'Photos and documents
             images.map((a) => {
               const thumb = h('span.photo-thumb', icon('image', 20));
               loadImage(thumb, a, a.name);
-              return h('li', h('button.photo-btn', { type: 'button', 'aria-label': `View ${a.name}`, onClick: () => viewImage(a, images) }, thumb));
+              return h('li', h('button.photo-btn', { type: 'button', 'aria-label': `查看 ${a.name}`, onClick: () => viewImage(a, images) }, thumb));
             }),
           )
         : null,
@@ -356,7 +367,7 @@ export function attachmentsPanel(coll, recordId, { title = 'Photos and documents
                 icon('file', 18),
                 h('span.grow.truncate', h('button.link-btn', { type: 'button', onClick: () => openFile(a) }, a.name)),
                 h('span.subtle.nowrap', formatBytes(a.size)),
-                editable ? h('button.icon-btn.sm', { type: 'button', 'aria-label': `Remove ${a.name}`, onClick: () => removeFile(a) }, icon('trash', 15)) : null,
+                editable ? h('button.icon-btn.sm', { type: 'button', 'aria-label': `移除 ${a.name}`, onClick: () => removeFile(a) }, icon('trash', 15)) : null,
               ),
             ),
           )
@@ -365,7 +376,7 @@ export function attachmentsPanel(coll, recordId, { title = 'Photos and documents
   }
 
   async function removeFile(att) {
-    const ok = await confirmDialog({ title: 'Remove file?', message: `${att.name} will be deleted.`, confirmLabel: 'Remove', danger: true });
+    const ok = await confirmDialog({ title: '移除文件？', message: `将删除 ${att.name}。`, confirmLabel: '移除', danger: true });
     if (!ok) return;
     app.store.patch(coll, recordId, (r) => ({ ...r, attachments: (r.attachments || []).filter((a) => a.id !== att.id) }));
     deleteFile(att).catch(() => {});
@@ -379,18 +390,18 @@ export function attachmentsPanel(coll, recordId, { title = 'Photos and documents
       const a = all[i];
       img.replaceChildren(icon('loader', 24, 'spin'));
       loadImage(img, a, a.name);
-      caption.replaceChildren(h('span.grow.truncate', a.name), h('span.subtle', `${i + 1} of ${all.length}`));
+      caption.replaceChildren(h('span.grow.truncate', a.name), h('span.subtle', `${i + 1} / ${all.length}`));
     };
     const dlg = openDialog({
-      title: 'Photo',
+      title: '照片',
       size: 'wide',
       body: h('div.viewer', img, caption),
       footer: ({ close }) => [
-        editable ? h('button.btn.subtle-danger', { type: 'button', onClick: () => (close(), removeFile(all[i])) }, icon('trash', 15), 'Delete') : null,
+        editable ? h('button.btn.subtle-danger', { type: 'button', onClick: () => (close(), removeFile(all[i])) }, icon('trash', 15), '删除') : null,
         h('div.spacer'),
-        all.length > 1 ? h('button.btn', { type: 'button', onClick: () => ((i = (i - 1 + all.length) % all.length), show()) }, icon('chevron-left', 16), 'Previous') : null,
-        all.length > 1 ? h('button.btn', { type: 'button', onClick: () => ((i = (i + 1) % all.length), show()) }, 'Next', icon('chevron-right', 16)) : null,
-        h('button.btn', { type: 'button', onClick: () => openFile(all[i]) }, icon('external', 15), 'Open'),
+        all.length > 1 ? h('button.btn', { type: 'button', onClick: () => ((i = (i - 1 + all.length) % all.length), show()) }, icon('chevron-left', 16), '上一张') : null,
+        all.length > 1 ? h('button.btn', { type: 'button', onClick: () => ((i = (i + 1) % all.length), show()) }, '下一张', icon('chevron-right', 16)) : null,
+        h('button.btn', { type: 'button', onClick: () => openFile(all[i]) }, icon('external', 15), '打开'),
       ],
     });
     dlg.dialog.addEventListener('keydown', (e) => {
@@ -413,7 +424,7 @@ export async function openFile(att) {
     a.click();
     a.remove();
   } catch {
-    toast('This file is not available.', { type: 'error' });
+    toast('该文件不可用。', { type: 'error' });
   }
 }
 
@@ -421,7 +432,7 @@ export async function openFile(att) {
 
 export function commentsPanel(parentType, parentId) {
   const list = h('ul.comments');
-  const text = h('textarea.textarea', { rows: 2, placeholder: 'Add a comment', 'aria-label': 'Add a comment' });
+  const text = h('textarea.textarea', { rows: 2, placeholder: '添加评论', 'aria-label': '添加评论' });
   const post = () => {
     const v = text.value.trim();
     if (!v) return;
@@ -434,7 +445,7 @@ export function commentsPanel(parentType, parentId) {
       post();
     }
   });
-  const form = canEdit('comments') ? h('div.comment-form', text, h('div.row.comment-actions', h('span.subtle.grow', 'Ctrl+Enter to post'), h('button.btn.sm.primary', { type: 'button', onClick: post }, 'Post'))) : null;
+  const form = canEdit('comments') ? h('div.comment-form', text, h('div.row.comment-actions', h('span.subtle.grow', '按 Ctrl+Enter 发送'), h('button.btn.sm.primary', { type: 'button', onClick: post }, '发送'))) : null;
 
   function draw() {
     const items = app.store
@@ -448,13 +459,13 @@ export function commentsPanel(parentType, parentId) {
           avatar(c.author || '?', { color: colorFor(c.author), size: 'sm' }),
           h(
             'div.grow',
-            h('div.comment-head', h('strong', c.author || 'Someone'), h('span.subtle', { title: c.createdAt }, timeAgo(c.createdAt)), mine(c) ? h('button.link-btn.comment-del', { type: 'button', onClick: () => remove(c), 'aria-label': 'Delete comment' }, 'Delete') : null),
+            h('div.comment-head', h('strong', c.author || '成员'), h('span.subtle', { title: c.createdAt }, timeAgo(c.createdAt)), mine(c) ? h('button.link-btn.comment-del', { type: 'button', onClick: () => remove(c), 'aria-label': '删除评论' }, '删除') : null),
             h('p.comment-text', c.text),
           ),
         ),
       ),
     );
-    if (!items.length) list.replaceChildren(h('li.mini-empty', h('p', 'No comments yet.')));
+    if (!items.length) list.replaceChildren(h('li.mini-empty', h('p', '暂无评论。')));
   }
   const mine = (c) => (app.demo ? true : c.authorUuid && c.authorUuid === app.user?.uuid);
   // One click deletes; the toast's Undo puts it back.
@@ -462,10 +473,10 @@ export function commentsPanel(parentType, parentId) {
     const removed = app.store.remove('comments', c.id);
     if (!removed) return;
     if (form) text.focus();
-    toast('Comment deleted', { action: { label: 'Undo', run: () => app.store.restore('comments', removed) } });
+    toast('评论已删除', { action: { label: '撤销', run: () => app.store.restore('comments', removed) } });
   }
   draw();
-  const panel = sectionCard('Comments', h('div', list, form));
+  const panel = sectionCard('评论', h('div', list, form));
   onLeave(app.store.subscribe((c) => c.has('comments') && draw()));
   return panel;
 }
@@ -507,16 +518,16 @@ export function viewTabs(items, selected, onSelect, label) {
 
 /** Shown in place of a record page when the record is deleted while open (another device, a teammate). */
 export function deletedNotice(label, back) {
-  return emptyState({ icon: 'trash', title: `This ${label} was deleted`, text: 'It may have been deleted on another device or by someone on your team.', headingLevel: 1, actions: [h('a.btn.primary', { href: back.href }, back.label)] });
+  return emptyState({ icon: 'trash', title: `该${label}已被删除`, text: '可能已在其他设备或由团队成员删除。', headingLevel: 1, actions: [h('a.btn.primary', { href: back.href }, back.label)] });
 }
 
 /** In place of a form the person's role may not use (a driver in a shared fleet). */
 export function noPermissionPage(what) {
-  return h('div.page', emptyState({ icon: 'lock', title: `You can't change ${what}`, text: `Your role in this fleet does not have permission to add or edit ${what}. Ask the fleet owner or an admin.`, headingLevel: 1, actions: [h('a.btn.primary', { href: '#/' }, 'Go to dashboard')] }));
+  return h('div.page', emptyState({ icon: 'lock', title: `您无权修改${what}`, text: `您在此车队中的角色没有添加或编辑${what}的权限，请联系车队所有者或管理员。`, headingLevel: 1, actions: [h('a.btn.primary', { href: '#/' }, '返回首页')] }));
 }
 
 export function emptyPage(title, text) {
-  return h('div.page', emptyState({ icon: 'search', title, text, headingLevel: 1, actions: [h('a.btn.primary', { href: '#/' }, 'Go to dashboard')] }));
+  return h('div.page', emptyState({ icon: 'search', title, text, headingLevel: 1, actions: [h('a.btn.primary', { href: '#/' }, '返回首页')] }));
 }
 
 const sortCmp = (a, b) => (a === b ? 0 : a === null || a === undefined || a === '' ? 1 : b === null || b === undefined || b === '' ? -1 : typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true }));
@@ -534,7 +545,7 @@ export function sortRows(rows, columns, sort) {
  * onSort(sort) hears each header click, so a screen that redraws the
  * table can pass the person's choice back in as defaultSort.
  */
-export function simpleTable({ rows, columns, rowHref, mobile, empty = 'Nothing yet.', caption = 'Records', pageSize = 25, defaultSort = null, onSort = null }) {
+export function simpleTable({ rows, columns, rowHref, mobile, empty = '暂无数据。', caption = '记录', pageSize = 25, defaultSort = null, onSort = null }) {
   const wrap = h('div.simple-table');
   let shown = pageSize;
   let sort = defaultSort;
@@ -589,7 +600,7 @@ export function simpleTable({ rows, columns, rowHref, mobile, empty = 'Nothing y
         ),
       ),
       h('ul.list.grid-cards.show-mobile', visible.map((r) => h('li', rowHref?.(r) ? h('a.list-item.grid-card', { href: rowHref(r) }, (mobile || defaultMobile)(r)) : h('div.list-item.grid-card', (mobile || defaultMobile)(r))))),
-      list.length > shown ? h('div.show-more', h('button.btn.sm', { type: 'button', dataset: { fk: 'more' }, onClick: () => ((shown += pageSize), redraw('more', shown - pageSize)) }, `Show ${Math.min(pageSize, list.length - shown)} more`)) : null,
+      list.length > shown ? h('div.show-more', h('button.btn.sm', { type: 'button', dataset: { fk: 'more' }, onClick: () => ((shown += pageSize), redraw('more', shown - pageSize)) }, `再显示 ${Math.min(pageSize, list.length - shown)} 条`)) : null,
     );
   }
   const defaultMobile = (r) => h('div.card-rows', columns.map((c) => h('div.card-row', h('span.subtle', c.label), h('span', c.render(r)))));

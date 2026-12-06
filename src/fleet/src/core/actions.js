@@ -86,10 +86,10 @@ export function meterWarnings(store, { vehicleId, value, date, ignoreId = null, 
   }
   // Readable like the rest of the app: "12,000 km on Oct 1, 2026".
   const unit = store.get('vehicles', vehicleId)?.meterUnit || store.state?.settings?.units?.distance || 'mi';
-  const at = (r) => `${formatMeter(Number(r.value), unit)} on ${formatDate(r.date)}`;
-  if (prev && n < Number(prev.value)) out.push(`This is lower than the reading of ${at(prev)}.`);
-  if (next && n > Number(next.value)) out.push(`This is higher than the later reading of ${at(next)}.`);
-  if (prev && n - Number(prev.value) > 5000) out.push(`This is ${formatMeter(n - Number(prev.value), unit)} more than the previous reading. Check for a typo.`);
+  const at = (r) => `${formatDate(r.date)} 的 ${formatMeter(Number(r.value), unit)}`;
+  if (prev && n < Number(prev.value)) out.push(`低于之前 ${at(prev)} 的读数。`);
+  if (next && n > Number(next.value)) out.push(`高于之后 ${at(next)} 的读数。`);
+  if (prev && n - Number(prev.value) > 5000) out.push(`比上次读数多出 ${formatMeter(n - Number(prev.value), unit)}，请检查是否输入有误。`);
   return out;
 }
 
@@ -199,7 +199,7 @@ export function adjustStock(store, partId, location, delta) {
   const locs = [...(part.locations || [])];
   let i = location ? locs.findIndex((l) => l.location === location) : locs.length ? 0 : -1;
   if (i < 0) {
-    locs.push({ location: location || 'Main shop', qty: 0, aisle: '', reorderPoint: null });
+    locs.push({ location: location || '主维修车间', qty: 0, aisle: '', reorderPoint: null });
     i = locs.length - 1;
   }
   locs[i] = { ...locs[i], qty: Math.round(((Number(locs[i].qty) || 0) + delta) * 1000) / 1000 };
@@ -252,7 +252,7 @@ export function completeWorkOrder(store, wo, { date, meter }, settings) {
       meter: hasValue(meter) ? Number(meter) : null,
       vendorId: wo.vendorId || null,
       repairClass: wo.repairClass || 'scheduled',
-      reference: wo.number ? `Work order #${wo.number}` : '',
+      reference: wo.number ? `工单 #${wo.number}` : '',
       workOrderId: wo.id,
       lineItems: structuredClone(wo.lineItems || []),
       discount: wo.discount || null,
@@ -309,7 +309,7 @@ export async function submitInspection(store, { form, vehicleId, answers, date, 
     for (const r of failedResults(sub)) {
       const issue = await createIssue(store, {
         vehicleId,
-        summary: `${r.label}${r.type === 'passfail' ? ' failed inspection' : `: ${r.value}`}`,
+        summary: `${r.label}${r.type === 'passfail' ? ' 点检不合格' : `：${r.value}`}`,
         description: r.note || '',
         priority: 'medium',
         reportedDate: date,

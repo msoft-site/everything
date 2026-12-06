@@ -22,15 +22,15 @@
 import { toISODate } from './dates.js';
 
 export const ITEM_TYPES = [
-  { id: 'passfail', label: 'Pass / Fail', icon: 'circle-check' },
-  { id: 'choice', label: 'Multiple choice', icon: 'list' },
-  { id: 'number', label: 'Number', icon: 'hash' },
-  { id: 'meter', label: 'Meter reading', icon: 'gauge' },
-  { id: 'text', label: 'Free text', icon: 'text' },
-  { id: 'date', label: 'Date', icon: 'calendar' },
-  { id: 'photo', label: 'Photo', icon: 'camera' },
-  { id: 'signature', label: 'Signature', icon: 'signature' },
-  { id: 'section', label: 'Section heading', icon: 'heading' },
+  { id: 'passfail', label: '合格 / 不合格', icon: 'circle-check' },
+  { id: 'choice', label: '单选题', icon: 'list' },
+  { id: 'number', label: '数值', icon: 'hash' },
+  { id: 'meter', label: '里程/工时读数', icon: 'gauge' },
+  { id: 'text', label: '文本说明', icon: 'text' },
+  { id: 'date', label: '日期', icon: 'calendar' },
+  { id: 'photo', label: '拍照上传', icon: 'camera' },
+  { id: 'signature', label: '手写签名', icon: 'signature' },
+  { id: 'section', label: '分组标题', icon: 'heading' },
 ];
 
 export function itemTypeMeta(type) {
@@ -139,29 +139,29 @@ export function inspectionsDue(forms, vehicles, submissions, today, addInterval)
 export function starterForm(newId) {
   const it = (type, label, extra = {}) => ({ id: newId(), type, label, help: '', required: type !== 'section' && type !== 'photo', ...extra });
   return {
-    name: 'Pre-trip vehicle inspection',
-    description: 'Daily walk-around before the vehicle goes out.',
+    name: '出车前车辆安全点检',
+    description: '每日出车前的例行绕车检查。',
     color: 'blue',
     vehicleIds: [],
     schedule: { every: 1, unit: 'days' },
     items: [
-      it('meter', 'Odometer reading'),
-      it('section', 'Exterior'),
-      it('passfail', 'Lights and reflectors'),
-      it('passfail', 'Tires, wheels, and lug nuts'),
-      it('passfail', 'Mirrors and windshield'),
-      it('passfail', 'Wipers and washer fluid'),
-      it('passfail', 'Body damage or leaks'),
-      it('section', 'In the cab'),
-      it('passfail', 'Horn'),
-      it('passfail', 'Brakes and parking brake'),
-      it('passfail', 'Seat belts'),
-      it('passfail', 'Gauges and warning lights'),
-      it('passfail', 'Fire extinguisher and safety kit'),
-      it('choice', 'Fuel level', { options: ['Full', '3/4', '1/2', '1/4', 'Empty'], passOptions: ['Full', '3/4', '1/2', '1/4'] }),
-      it('photo', 'Photos of any damage', { required: false }),
-      it('text', 'Other remarks', { required: false }),
-      it('signature', 'Driver signature'),
+      it('meter', '仪表盘里程读数'),
+      it('section', '车身外观'),
+      it('passfail', '灯光与反光标识'),
+      it('passfail', '轮胎、轮毂及螺栓'),
+      it('passfail', '后视镜与挡风玻璃'),
+      it('passfail', '雨刮器与玻璃水'),
+      it('passfail', '车身损伤或漏油漏液'),
+      it('section', '驾驶室内部'),
+      it('passfail', '喇叭'),
+      it('passfail', '行车制动与驻车制动'),
+      it('passfail', '安全带'),
+      it('passfail', '仪表盘及故障警示灯'),
+      it('passfail', '灭火器与随车安全包'),
+      it('choice', '燃油/电量余量', { options: ['满箱', '3/4', '1/2', '1/4', '空箱'], passOptions: ['满箱', '3/4', '1/2', '1/4'] }),
+      it('photo', '异常损伤照片', { required: false }),
+      it('text', '其他备注说明', { required: false }),
+      it('signature', '驾驶员签名'),
     ],
   };
 }

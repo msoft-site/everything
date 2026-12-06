@@ -33,7 +33,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol ==
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 
-function loading(label = 'Loading') {
+function loading(label = '正在加载') {
   mount(root, h('div.boot', { role: 'status', 'aria-label': label }, h('img', { src: './icons/icon-192.png', alt: '' })));
 }
 
@@ -59,7 +59,7 @@ async function handleSignIn() {
   } catch (err) {
     const code = err?.error || err?.code || err?.message;
     if (code === 'auth_window_closed') return;
-    toast(code === 'popup_blocked' ? 'Allow pop-ups for this site to sign in.' : 'Sign in did not complete. Please try again.', { type: 'error' });
+    toast(code === 'popup_blocked' ? '请允许此网站弹出窗口以完成登录。' : '登录未完成，请重试。', { type: 'error' });
   }
 }
 
@@ -75,7 +75,7 @@ async function startSignedIn() {
     user = offline ? localUser() : null;
     if (!user) {
       console.error(err);
-      showWelcome('We could not reach your local account. Check your connection and try again.');
+      showWelcome('无法连接到本地账户，请检查网络连接后重试。');
       return;
     }
   }
@@ -90,7 +90,7 @@ async function startSignedIn() {
   } catch (err) {
     // Guessing "your own fleet" here could open the wrong one.
     console.error('[fleet] could not read workspaces', err);
-    showWelcome('We could not load your fleets from local storage. Check your connection and try again.');
+    showWelcome('无法从本地存储加载您的车队数据，请检查网络连接后重试。');
     return;
   }
   const join = location.hash.startsWith('#/join') ? team.parseJoin(Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''))) : null;
@@ -124,7 +124,7 @@ async function startSignedIn() {
     if (!app.team) {
       team.checkTeamTurnedOn(kv, store).then((on) => {
         if (!on) return;
-        toast('Team access was turned on from another device. Switching over...', { type: 'info' });
+        toast('已在其他设备开启团队协作，正在切换...', { type: 'info' });
         setTimeout(reloadApp, 1500);
       });
     }
@@ -147,7 +147,7 @@ async function startSignedIn() {
     // Every refused request reports it; say so and switch back only once.
     if (!app.team || app.team.role === 'owner' || removed) return;
     removed = true;
-    toast('You no longer have access to this fleet. Switching back to your own.', { type: 'error', duration: 8000 });
+    toast('您已不再拥有该车队的访问权限，正在切换回您自己的车队。', { type: 'error', duration: 8000 });
     setTimeout(() => team.leaveWorkspace(app.team.url), 2500);
   });
   if (!app.team || app.team.role === 'owner') import('./views/onboarding.js').then((m) => m.maybeOnboard());
@@ -189,22 +189,22 @@ async function acceptInvite(kv, ws, { url, token }) {
   // Joining sends your local session to that fleet's server, so ask first.
   const host = new URL(url).hostname;
   const ok = await confirmDialog({
-    title: 'Join a fleet?',
-    message: `You opened an invitation to a fleet whose team server is ${host}. Joining lets its owner see your Local username, and what you add there is stored in their account. Only accept invitations from people you know.`,
-    confirmLabel: 'Join fleet',
+    title: '加入车队？',
+    message: `您打开了一个车队邀请链接，其团队服务器位于 ${host}。加入后，该车队管理员将能看到您的本地用户名，且您在该车队中添加的数据将保存在对方账户中。请仅接受熟人发送的邀请。`,
+    confirmLabel: '加入车队',
   });
   if (!ok) return ws;
   try {
     const res = await team.call(url, 'join', { token });
-    const entry = { url, business: res.business || 'Shared fleet', role: res.role };
+    const entry = { url, business: res.business || '共享车队', role: res.role };
     const joined = [...ws.joined.filter((j) => j.url !== url), entry];
     const next = { ...ws, joined, current: url };
     await team.saveWorkspaces(kv, next);
-    const as = res.role === 'admin' ? 'an admin' : res.role === 'driver' ? 'a driver' : 'a member';
-    setTimeout(() => toast(res.already ? `You are already a member of ${entry.business}.` : `Welcome to ${entry.business}. You joined as ${as}.`), 600);
+    const as = res.role === 'admin' ? '管理员' : res.role === 'driver' ? '驾驶员' : '成员';
+    setTimeout(() => toast(res.already ? `您已是“${entry.business}”的成员。` : `欢迎加入“${entry.business}”，您的角色为${as}。`), 600);
     return next;
   } catch (err) {
-    setTimeout(() => toast(err.message || 'This invitation could not be used.', { type: 'error' }), 600);
+    setTimeout(() => toast(err.message || '该邀请链接无效或已过期。', { type: 'error' }), 600);
     return ws;
   }
 }
@@ -228,17 +228,17 @@ function startApp() {
 
 function showWelcome(error) {
   const available = platform.puterAvailable();
-  const signInBtn = h('button.btn.primary.lg', { type: 'button', disabled: !available || null, onClick: handleSignIn }, icon('log-in', 18), 'Sign in');
+  const signInBtn = h('button.btn.primary.lg', { type: 'button', disabled: !available || null, onClick: handleSignIn }, icon('log-in', 18), '登录');
   const demoBtn = h(
     'button.btn.lg',
     {
       type: 'button',
       onClick: async () => {
-        loading('Loading the sample fleet');
+        loading('正在加载示例车队');
         await startDemo();
       },
     },
-    'Explore a sample fleet',
+    '体验示例车队',
   );
   mount(
     root,
@@ -246,32 +246,32 @@ function showWelcome(error) {
       'div.welcome',
       h(
         'main.welcome-main',
-        h('div.brand', h('img', { src: './icons/icon-192.png', alt: '' }), 'Fleet'),
-        h('h1', 'Keep every vehicle on the road.'),
-        h('p.lead', 'Track vehicles, inspections, issues, maintenance, fuel, and costs for your whole fleet in one place. Free and open source.'),
+        h('div.brand', h('img', { src: './icons/icon-192.png', alt: '' }), '车队管理'),
+        h('h1', '让每一辆车始终保持最佳运行状态。'),
+        h('p.lead', '一站式管理整个车队的车辆台账、点检巡检、故障问题、维保记录、油耗与运营成本。免费且开源。'),
         error ? h('div.notice.danger', { role: 'alert' }, icon('alert'), h('span', error)) : null,
-        location.hash.startsWith('#/join') ? h('div.notice.accent', icon('users'), h('span', 'You have been invited to join a fleet. Sign in to accept the invitation.')) : null,
-        !available ? h('div.notice.warning', { role: 'alert' }, icon('warning'), h('span', 'Storage service could not be loaded, so signing in is unavailable right now. You can still explore the sample fleet.')) : null,
+        location.hash.startsWith('#/join') ? h('div.notice.accent', icon('users'), h('span', '您收到了一份车队加入邀请，请先登录以接受邀请。')) : null,
+        !available ? h('div.notice.warning', { role: 'alert' }, icon('warning'), h('span', '存储服务暂不可用，当前无法登录。您仍可体验示例车队。')) : null,
         h('div.cta', signInBtn, demoBtn),
         h(
           'ul.welcome-points',
           [
-            ['clipboard-check', 'Mobile inspections that open issues for anything that fails'],
-            ['bell', 'Service and renewal reminders by date, mileage, or hours'],
-            ['wrench', 'Work orders, service history, parts, and inventory'],
-            ['fuel', 'Fuel economy, cost per mile, and total cost of ownership'],
+            ['clipboard-check', '移动端快捷点检，不合格项自动生成故障单'],
+            ['bell', '按日期、里程或工时自动提醒保养与证件续期'],
+            ['wrench', '维修工单、维保历史、配件库存全流程跟踪'],
+            ['fuel', '百公里油耗、单公里成本与全生命周期总成本分析'],
           ].map(([ic, text]) => h('li', icon(ic), h('span', text))),
         ),
         h(
           'div.welcome-foot',
-          h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'Source on GitHub'),
-          h('span', 'Your data is stored locally.'),
+          h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'GitHub 源码'),
+          h('span', '您的数据安全存储在本地。'),
         ),
       ),
       h('div.welcome-art', { 'aria-hidden': 'true', html: WELCOME_ART }),
     ),
   );
-  document.title = 'Fleet';
+  document.title = '车队管理';
 }
 
 // Illustration: a simplified dashboard with a cost chart and reminder rows.

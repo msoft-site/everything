@@ -8,22 +8,22 @@ import { cleanVin } from './format.js';
 const ENDPOINT = 'https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/';
 
 const TYPE_RULES = [
-  [/truck-tractor/i, 'Semi truck'],
-  [/pickup/i, 'Pickup truck'],
+  [/truck-tractor/i, '半挂牵引车'],
+  [/pickup/i, '皮卡'],
   [/sport utility|crossover/i, 'SUV'],
-  [/\bbus\b/i, 'Bus'],
-  [/trailer/i, 'Trailer'],
-  [/van|minivan/i, 'Van'],
-  [/sedan|saloon|hatchback|coupe|convertible|wagon|roadster/i, 'Car'],
-  [/straight truck|incomplete|cab chassis|truck/i, 'Box truck'],
+  [/\bbus\b/i, '客车'],
+  [/trailer/i, '挂车'],
+  [/van|minivan/i, '面包车'],
+  [/sedan|saloon|hatchback|coupe|convertible|wagon|roadster/i, '轿车'],
+  [/straight truck|incomplete|cab chassis|truck/i, '厢式货车'],
 ];
 
 const FUEL_RULES = [
-  [/electric/i, 'Electric'],
-  [/diesel/i, 'Diesel'],
-  [/compressed natural gas|cng/i, 'CNG'],
-  [/propane|lpg/i, 'Propane'],
-  [/gasoline|flexible|ethanol/i, 'Gasoline'],
+  [/electric/i, '纯电动'],
+  [/diesel/i, '柴油'],
+  [/compressed natural gas|cng/i, '压缩天然气'],
+  [/propane|lpg/i, '液化石油气'],
+  [/gasoline|flexible|ethanol/i, '汽油'],
 ];
 
 const title = (s) =>
@@ -48,8 +48,8 @@ export function parseVpic(row) {
   }
   const level = String(row.ElectrificationLevel || '');
   const fuel = [/BEV/i.test(level) ? 'Electric' : '', row.FuelTypePrimary].join(' ');
-  if (/PHEV|plug/i.test(level)) out.fuelType = 'Plug-in hybrid';
-  else if (/hybrid|HEV/i.test(level) && !/BEV/i.test(level)) out.fuelType = 'Hybrid';
+  if (/PHEV|plug/i.test(level)) out.fuelType = '插电混动';
+  else if (/hybrid|HEV/i.test(level) && !/BEV/i.test(level)) out.fuelType = '油电混动';
   else for (const [re, f] of FUEL_RULES) if (re.test(fuel)) {
     out.fuelType = f;
     break;
@@ -70,22 +70,22 @@ export function parseVpic(row) {
 /** Decode a VIN. Resolves to parsed fields, or throws with a readable message. */
 export async function decodeVin(vin, fetchFn = globalThis.fetch) {
   const v = cleanVin(vin);
-  if (v.length < 11) throw new Error('Enter at least the first 11 characters of the VIN.');
+  if (v.length < 11) throw new Error('请输入至少前 11 位车架号（VIN）。');
   let res;
   try {
     res = await fetchFn(`${ENDPOINT}${encodeURIComponent(v)}?format=json`);
   } catch {
-    throw new Error('The VIN lookup service could not be reached. Check your connection.');
+    throw new Error('无法连接到车架号查询服务，请检查网络连接。');
   }
-  if (!res.ok) throw new Error('The VIN lookup service did not answer. Try again later.');
+  if (!res.ok) throw new Error('车架号查询服务未响应，请稍后重试。');
   let data = null;
   try {
     data = await res.json();
   } catch {
     // An error page from a proxy or an outage, not VIN data.
   }
-  if (!Array.isArray(data?.Results)) throw new Error('The VIN lookup service sent an answer the app could not read. Try again later.');
+  if (!Array.isArray(data?.Results)) throw new Error('车架号查询服务返回了无法解析的数据，请稍后重试。');
   const parsed = parseVpic(data.Results[0]);
-  if (!parsed?.make) throw new Error('No vehicle was found for this VIN. It may be for a vehicle sold outside North America.');
+  if (!parsed?.make) throw new Error('未查询到该车架号对应的车辆信息（可能为非北美市场车型）。');
   return parsed;
 }

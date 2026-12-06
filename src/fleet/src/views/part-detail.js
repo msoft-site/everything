@@ -13,7 +13,7 @@ import { detailHeader, kvList, sectionCard, vehicleCell, attachmentsPanel, empty
 export function render(ctx) {
   const store = app.store;
   const id = ctx.params.id;
-  if (!store.get('parts', id)) return emptyPage('Part not found', 'It may have been deleted.');
+  if (!store.get('parts', id)) return emptyPage('未找到配件', '该配件可能已被删除。');
   const get = () => store.get('parts', id);
   const editable = canEdit('parts');
   const body = ctx.live(() => {
@@ -30,19 +30,19 @@ export function render(ctx) {
     return h(
       'div',
       detailHeader({
-        back: { label: 'Parts', href: '#/parts' },
+        back: { label: '配件库存', href: '#/parts' },
         thumb: h('span.thumb.lg', icon('package', 32)),
         title: p.description || p.number,
         sub: [p.number, p.manufacturer, p.mpn].filter(Boolean).join(' · '),
-        meta: [h('span.strong', `${formatDecimal(stockOnHand(p), 2)} ${p.unit || ''} on hand`), lowStock(p) ? pill('Low stock', 'orange') : null, p.category ? h('span.mini-tag', p.category) : null, p.archived ? pill('Archived', 'gray') : null],
+        meta: [h('span.strong', `库存 ${formatDecimal(stockOnHand(p), 2)} ${p.unit || ''}`), lowStock(p) ? pill('低库存', 'orange') : null, p.category ? h('span.mini-tag', p.category) : null, p.archived ? pill('已归档', 'gray') : null],
         actions: editable
           ? [
-              h('button.btn', { type: 'button', onClick: () => adjust(p) }, icon('sliders', 15), 'Adjust stock'),
-              h('a.btn', { href: `#/parts/${id}/edit` }, icon('pencil', 15), 'Edit'),
+              h('button.btn', { type: 'button', onClick: () => adjust(p) }, icon('sliders', 15), '调整库存'),
+              h('a.btn', { href: `#/parts/${id}/edit` }, icon('pencil', 15), '编辑'),
               moreMenuButton([
-                canEdit('purchaseOrders') ? { label: 'Order more', icon: 'cart', run: () => navigate(`/purchase-orders/new?part=${id}`) } : null,
-                { label: p.archived ? 'Restore' : 'Archive', icon: p.archived ? 'unarchive' : 'archive', run: () => (store.patch('parts', id, { archived: !p.archived }), toast(p.archived ? 'Part restored' : 'Part archived')) },
-                { label: 'Delete part', icon: 'trash', danger: true, run: () => deleteWithUndo('parts', p, { label: 'part', onDeleted: () => navigate('/parts') }) },
+                canEdit('purchaseOrders') ? { label: '采购补货', icon: 'cart', run: () => navigate(`/purchase-orders/new?part=${id}`) } : null,
+                { label: p.archived ? '恢复' : '归档', icon: p.archived ? 'unarchive' : 'archive', run: () => (store.patch('parts', id, { archived: !p.archived }), toast(p.archived ? '配件已恢复' : '配件已归档')) },
+                { label: '删除配件', icon: 'trash', danger: true, run: () => deleteWithUndo('parts', p, { label: '配件', onDeleted: () => navigate('/parts') }) },
               ]),
             ]
           : [],
@@ -51,47 +51,47 @@ export function render(ctx) {
         'div.two-col',
         h(
           'div.col',
-          sectionCard('Details', kvList([
-            ['Part number', p.number],
-            ['Description', p.description],
-            ['Category', p.category],
-            ['Manufacturer', p.manufacturer],
-            ['Manufacturer part number', p.mpn],
-            ['UPC', p.upc],
-            ['Unit', p.unit],
-            ['Unit cost', money(p.unitCost || 0)],
-            ['Inventory value', money(Math.round(stockOnHand(p) * (Number(p.unitCost) || 0)))],
-            ['Notes', p.notes ? h('span.pre-wrap', p.notes) : null],
+          sectionCard('详细信息', kvList([
+            ['配件编号', p.number],
+            ['描述', p.description],
+            ['分类', p.category],
+            ['制造商', p.manufacturer],
+            ['制造商件号', p.mpn],
+            ['条码 / UPC', p.upc],
+            ['单位', p.unit],
+            ['单价', money(p.unitCost || 0)],
+            ['库存价值', money(Math.round(stockOnHand(p) * (Number(p.unitCost) || 0)))],
+            ['备注', p.notes ? h('span.pre-wrap', p.notes) : null],
           ])),
-          h('section.card.panel', h('div.card-head', h('h2.grow', 'Stock by location')), h('div.card-body.flush', simpleTable({
+          h('section.card.panel', h('div.card-head', h('h2.grow', '各位置库存')), h('div.card-body.flush', simpleTable({
             rows: (p.locations || []).map((l, i) => ({ ...l, id: String(i) })),
-            caption: 'Stock by location',
-            empty: 'No locations.',
+            caption: '各位置库存',
+            empty: '暂无存放位置。',
             columns: [
-              { id: 'loc', label: 'Location', render: (l) => l.location },
-              { id: 'aisle', label: 'Aisle', render: (l) => l.aisle || '-' },
-              { id: 'qty', label: 'On hand', align: 'r', render: (l) => h('span.num', formatDecimal(l.qty, 2)) },
-              { id: 'reorder', label: 'Reorder at', align: 'r', render: (l) => (l.reorderPoint != null ? String(l.reorderPoint) : '-') },
-              { id: 'status', label: 'Stock', render: (l) => (l.reorderPoint != null && (Number(l.qty) || 0) <= Number(l.reorderPoint) ? pill('Low', 'orange') : '') },
+              { id: 'loc', label: '存放位置', render: (l) => l.location },
+              { id: 'aisle', label: '货位', render: (l) => l.aisle || '-' },
+              { id: 'qty', label: '现有库存', align: 'r', render: (l) => h('span.num', formatDecimal(l.qty, 2)) },
+              { id: 'reorder', label: '补货警戒线', align: 'r', render: (l) => (l.reorderPoint != null ? String(l.reorderPoint) : '-') },
+              { id: 'status', label: '状态', render: (l) => (l.reorderPoint != null && (Number(l.qty) || 0) <= Number(l.reorderPoint) ? pill('低库存', 'orange') : '') },
             ],
           }))),
         ),
         h(
           'div.col',
-          h('section.card.panel', h('div.card-head', h('h2.grow', 'Used on')), h('div.card-body.flush', simpleTable({
+          h('section.card.panel', h('div.card-head', h('h2.grow', '使用记录')), h('div.card-body.flush', simpleTable({
             rows: usage,
-            caption: 'Part usage',
+            caption: '配件使用记录',
             defaultSort: { id: 'date', dir: 'desc' },
             rowHref: (u) => `#/${u.coll === 'serviceEntries' ? 'service' : 'work-orders'}/${u.doc.id}`,
-            empty: 'Not used on any work yet.',
+            empty: '尚未在任何维保或工单中使用。',
             columns: [
-              { id: 'date', label: 'Date', render: (u) => formatDate(u.date), sort: (u) => u.date },
-              { id: 'what', label: 'Where', render: (u) => (u.coll === 'serviceEntries' ? 'Service entry' : `Work order #${u.doc.number}`) },
-              { id: 'vehicle', label: 'Vehicle', render: (u) => vehicleCell(u.doc.vehicleId, { sub: false, link: false }), sort: (u) => vehicleName(lookup.vehicle(u.doc.vehicleId)) },
-              { id: 'qty', label: 'Qty', align: 'r', render: (u) => formatDecimal(u.qty, 2) },
+              { id: 'date', label: '日期', render: (u) => formatDate(u.date), sort: (u) => u.date },
+              { id: 'what', label: '来源', render: (u) => (u.coll === 'serviceEntries' ? '维保记录' : `工单 #${u.doc.number}`) },
+              { id: 'vehicle', label: '车辆', render: (u) => vehicleCell(u.doc.vehicleId, { sub: false, link: false }), sort: (u) => vehicleName(lookup.vehicle(u.doc.vehicleId)) },
+              { id: 'qty', label: '数量', align: 'r', render: (u) => formatDecimal(u.qty, 2) },
             ],
           }))),
-          pos.length ? sectionCard('Purchase orders', h('ul.widget-list.no-top', pos.map((po) => h('li', h('a.widget-row', { href: `#/purchase-orders/${po.id}` }, statusPill('po', po.status), h('span.grow', `PO #${po.number}`), h('span.subtle', formatDate(po.date))))))) : null,
+          pos.length ? sectionCard('采购单', h('ul.widget-list.no-top', pos.map((po) => h('li', h('a.widget-row', { href: `#/purchase-orders/${po.id}` }, statusPill('po', po.status), h('span.grow', `采购单 #${po.number}`), h('span.subtle', formatDate(po.date))))))) : null,
         ),
       ),
     );
@@ -100,31 +100,31 @@ export function render(ctx) {
   function adjust(p) {
     const loc = p.locations?.[0]?.location || app.settings().partLocations[0];
     openFormDialog({
-      title: 'Adjust stock',
-      intro: 'Use this for counts, damage, or returns. Work orders and purchase orders change stock on their own.',
+      title: '调整库存',
+      intro: '用于盘点、损耗或退货调整。工单和采购单会自动更新库存。',
       record: { location: loc, change: null },
       fields: [
-        { id: 'location', label: 'Location', type: 'select', required: true, options: () => [...new Set([...(p.locations || []).map((l) => l.location), ...app.settings().partLocations])] },
+        { id: 'location', label: '存放位置', type: 'select', required: true, options: () => [...new Set([...(p.locations || []).map((l) => l.location), ...app.settings().partLocations])] },
         {
           id: 'change',
-          label: 'Change by',
+          label: '变动数量',
           type: 'number',
           required: true,
-          hint: 'Negative to remove stock, for example -2.',
+          hint: '负数表示扣减库存，例如 -2。',
           validate: (n, all) => {
-            if (!n) return 'Enter a change other than zero.';
+            if (!n) return '请输入非零的变动数量。';
             const at = Number(get()?.locations?.find((l) => l.location === all.location)?.qty) || 0;
-            return n < 0 && at + n < 0 ? `Only ${formatDecimal(Math.max(0, at), 2)} on hand at ${all.location}.` : null;
+            return n < 0 && at + n < 0 ? `${all.location} 当前仅有 ${formatDecimal(Math.max(0, at), 2)} 库存。` : null;
           },
         },
-        { id: 'reason', label: 'Reason' },
+        { id: 'reason', label: '调整原因' },
       ],
-      saveLabel: 'Adjust',
+      saveLabel: '确认调整',
       onSave: (v) => {
         adjustStock(store, p.id, v.location, Number(v.change));
-        toast(`Stock adjusted by ${v.change > 0 ? '+' : ''}${v.change}`);
+        toast(`库存已调整 ${v.change > 0 ? '+' : ''}${v.change}`);
       },
     });
   }
-  return { node: h('div.page.detail-page', body, h('div.two-col.top-gap', h('div.col', attachmentsPanel('parts', id, { title: 'Photos and documents' })), h('div.col'))), title: get().number };
+  return { node: h('div.page.detail-page', body, h('div.two-col.top-gap', h('div.col', attachmentsPanel('parts', id, { title: '照片与文档' })), h('div.col'))), title: get().number };
 }

@@ -21,29 +21,29 @@ export function render(ctx) {
   const remCount = (t) => store.all('reminders').filter((r) => r.taskId === t.id).length;
   return renderList(ctx, {
     key: 'service-tasks',
-    title: 'Service tasks',
-    intro: 'The catalog of maintenance and repair work used on reminders, work orders, and service entries.',
+    title: '维保项目',
+    intro: '用于维保提醒、维修工单和维保记录的保养与维修项目目录。',
     coll: 'serviceTasks',
     watch: ['reminders', 'serviceEntries'],
     csvName: 'service-tasks',
-    actions: editable ? [h('button.btn.primary', { type: 'button', onClick: () => openTaskDialog({}) }, icon('plus', 16), 'Add service task')] : [],
+    actions: editable ? [h('button.btn.primary', { type: 'button', onClick: () => openTaskDialog({}) }, icon('plus', 16), '添加维保项目')] : [],
     tabs: [
-      { id: 'active', label: 'Active', filter: (t) => !t.archived },
-      { id: 'archived', label: 'Archived', filter: (t) => t.archived },
+      { id: 'active', label: '在用', filter: (t) => !t.archived },
+      { id: 'archived', label: '已归档', filter: (t) => t.archived },
     ],
-    filters: [fieldFilter('category', 'Category', 'category', () => app.settings().serviceCategories.map((c) => ({ value: c, label: c })))],
+    filters: [fieldFilter('category', '分类', 'category', () => app.settings().serviceCategories.map((c) => ({ value: c, label: c })))],
     defaultSort: { id: 'name', dir: 'asc' },
     search: (t) => [t.name, t.category, t.description].join(' '),
     columns: [
-      { id: 'name', label: 'Name', fixed: true, render: (t) => (editable ? h('button.link-btn.strong', { type: 'button', onClick: () => openTaskDialog(t) }, t.name) : h('strong', t.name)), sort: (t) => t.name },
-      { id: 'category', label: 'Category', render: (t) => t.category || dash(), sort: (t) => t.category || '' },
-      { id: 'description', label: 'Description', render: (t) => h('span.truncate', t.description || ''), sort: (t) => t.description || '' },
-      { id: 'reminders', label: 'Reminders', align: 'r', render: (t) => String(remCount(t)), sort: remCount },
-      { id: 'entries', label: 'Times performed', align: 'r', render: (t) => String(used.get(t.id) || 0), sort: (t) => used.get(t.id) || 0 },
+      { id: 'name', label: '名称', fixed: true, render: (t) => (editable ? h('button.link-btn.strong', { type: 'button', onClick: () => openTaskDialog(t) }, t.name) : h('strong', t.name)), sort: (t) => t.name },
+      { id: 'category', label: '分类', render: (t) => t.category || dash(), sort: (t) => t.category || '' },
+      { id: 'description', label: '说明', render: (t) => h('span.truncate', t.description || ''), sort: (t) => t.description || '' },
+      { id: 'reminders', label: '关联提醒', align: 'r', render: (t) => String(remCount(t)), sort: remCount },
+      { id: 'entries', label: '执行次数', align: 'r', render: (t) => String(used.get(t.id) || 0), sort: (t) => used.get(t.id) || 0 },
     ],
     mobile: (t) => h('div.grow', h('strong', t.name), h('div.subtle', t.category || '')),
-    bulk: editable ? [archiveBulk('serviceTasks', 'task')] : null,
-    empty: { icon: 'wrench', title: 'No service tasks', text: 'Add the maintenance and repairs you track, like oil changes and tire rotations.' },
+    bulk: editable ? [archiveBulk('serviceTasks', '维保项目')] : null,
+    empty: { icon: 'wrench', title: '暂无维保项目', text: '添加需要跟踪的保养和维修项目，如更换机油、轮胎换位等。' },
   });
 }
 
@@ -52,12 +52,12 @@ export function openTaskDialog(t) {
   const s = app.settings();
   const existing = t.id ? store.get('serviceTasks', t.id) : null;
   return openFormDialog({
-    title: existing ? 'Edit service task' : 'New service task',
+    title: existing ? '编辑维保项目' : '新建维保项目',
     record: { category: s.serviceCategories[0], ...t },
     fields: [
-      { id: 'name', label: 'Name', required: true, span: 2 },
-      { id: 'category', label: 'Category', type: 'select', options: () => s.serviceCategories },
-      { id: 'description', label: 'Description', type: 'textarea', rows: 3, span: 2 },
+      { id: 'name', label: '名称', required: true, span: 2 },
+      { id: 'category', label: '分类', type: 'select', options: () => s.serviceCategories },
+      { id: 'description', label: '说明', type: 'textarea', rows: 3, span: 2 },
     ],
     extraFooter: existing
       ? ({ close }) =>
@@ -70,22 +70,22 @@ export function openTaskDialog(t) {
                 const inUse = store.all('reminders').some((r) => r.taskId === existing.id) || store.all('serviceEntries').some(onLine) || store.all('workOrders').some(onLine) || store.all('servicePrograms').some((p) => (p.schedules || []).some((x) => x.taskId === existing.id));
                 if (inUse || existing.archived) {
                   store.patch('serviceTasks', existing.id, { archived: !existing.archived });
-                  toast(existing.archived ? 'Task restored' : 'Task archived. It is used in history, so it was archived instead of deleted.');
+                  toast(existing.archived ? '维保项目已恢复' : '该项目已在历史记录中使用，已归档而非删除。');
                   return close();
                 }
-                if (await confirmDialog({ title: 'Delete service task?', message: `${existing.name} will be deleted.`, confirmLabel: 'Delete', danger: true })) {
+                if (await confirmDialog({ title: '删除维保项目？', message: `将删除“${existing.name}”。`, confirmLabel: '删除', danger: true })) {
                   store.remove('serviceTasks', existing.id);
                   close();
                 }
               },
             },
             icon(existing.archived ? 'unarchive' : 'trash', 15),
-            existing.archived ? 'Restore' : 'Delete',
+            existing.archived ? '恢复' : '删除',
           )
       : null,
     onSave: (v) => {
       const saved = store.put('serviceTasks', { archived: false, ...(existing || {}), ...v });
-      toast(existing ? 'Service task saved' : 'Service task added');
+      toast(existing ? '维保项目已保存' : '维保项目已添加');
       return saved;
     },
   });

@@ -25,40 +25,40 @@ export function render(ctx) {
   const types = () => (kind === 'contact' ? app.settings().contactRenewalTypes : app.settings().vehicleRenewalTypes);
   const list = renderList(ctx, {
     key: `renewals-${kind}`,
-    title: kind === 'contact' ? 'Contact renewals' : 'Vehicle renewals',
-    intro: kind === 'contact' ? 'Driver licenses, medical cards, and certifications that expire.' : 'Registration, insurance, emission tests, and other dated obligations.',
+    title: kind === 'contact' ? '人员证件续期' : '车辆证件续期',
+    intro: kind === 'contact' ? '驾驶证、体检证明及人员需定期续期的资质证件。' : '行驶证年审、商业保险、尾气检测及其他有到期日的事项。',
     rows: () => app.store.all('renewals').filter((r) => (r.kind || 'vehicle') === kind),
     coll: 'renewals',
     watch: ['vehicles', 'contacts'],
     csvName: `${kind}-renewals`,
-    actions: editable ? [h('button.btn.primary', { type: 'button', onClick: () => openRenewalDialog({ kind }) }, icon('plus', 16), 'Add renewal')] : [],
+    actions: editable ? [h('button.btn.primary', { type: 'button', onClick: () => openRenewalDialog({ kind }) }, icon('plus', 16), '新增续期')] : [],
     tabs: [
-      { id: 'open', label: 'All open', filter: (r) => !r.done && activeOwner(r) },
-      { id: 'overdue', label: 'Overdue', dot: 'red', filter: (r) => activeOwner(r) && st(r) === 'overdue' },
-      { id: 'due_soon', label: 'Due soon', dot: 'orange', filter: (r) => activeOwner(r) && st(r) === 'due_soon' },
-      { id: 'done', label: 'Completed', filter: (r) => r.done },
+      { id: 'open', label: '全部未完成', filter: (r) => !r.done && activeOwner(r) },
+      { id: 'overdue', label: '已逾期', dot: 'red', filter: (r) => activeOwner(r) && st(r) === 'overdue' },
+      { id: 'due_soon', label: '即将到期', dot: 'orange', filter: (r) => activeOwner(r) && st(r) === 'due_soon' },
+      { id: 'done', label: '已完成', filter: (r) => r.done },
     ],
     filters: [
-      kind === 'contact' ? fieldFilter('contact', 'Contact', 'contactId', options.contacts()) : fieldFilter('vehicle', 'Vehicle', 'vehicleId', options.vehicles({ includeArchived: true })),
-      fieldFilter('type', 'Type', 'type', () => types().map((t) => ({ value: t, label: t }))),
+      kind === 'contact' ? fieldFilter('contact', '联系人', 'contactId', options.contacts()) : fieldFilter('vehicle', '车辆', 'vehicleId', options.vehicles({ includeArchived: true })),
+      fieldFilter('type', '类型', 'type', () => types().map((t) => ({ value: t, label: t }))),
     ],
     defaultSort: { id: 'due', dir: 'asc' },
     search: (r) => [ownerName(r), r.type, r.notes].join(' '),
     columns: [
       kind === 'contact'
-        ? { id: 'owner', label: 'Contact', render: (r) => contactCell(r.contactId), sort: ownerName, csv: ownerName }
-        : { id: 'owner', label: 'Vehicle', render: (r) => vehicleCell(r.vehicleId), sort: ownerName, csv: ownerName },
-      { id: 'type', label: 'Renewal type', render: (r) => (editable ? h('button.link-btn', { type: 'button', onClick: () => openRenewalDialog(r) }, r.type) : r.type), sort: (r) => r.type },
-      { id: 'status', label: 'Status', render: (r) => (r.done ? pill('Completed', 'green') : statusPill('reminder', st(r))), sort: (r) => ['overdue', 'due_soon', 'snoozed', 'upcoming', 'done'].indexOf(st(r)) },
-      { id: 'due', label: 'Due date', render: (r) => (r.dueDate ? h('span', formatDate(r.dueDate), h('span.cell-sub', relativeDays(r.dueDate, today))) : dash()), sort: (r) => r.dueDate || '9999' },
-      { id: 'repeat', label: 'Repeats', render: (r) => formatInterval(r.repeat) || 'One time' },
-      { id: 'last', label: 'Last completed', render: (r) => (r.history?.length ? formatDate(r.history.at(-1).date) : dash()), sort: (r) => r.history?.at(-1)?.date || '' },
-      editable ? { id: 'act', label: '', srLabel: 'Actions', fixed: true, render: (r) => (r.done ? '' : h('button.btn.sm', { type: 'button', onClick: () => resolveRenewal(r) }, icon('check', 14), 'Resolve')) } : null,
+        ? { id: 'owner', label: '联系人', render: (r) => contactCell(r.contactId), sort: ownerName, csv: ownerName }
+        : { id: 'owner', label: '车辆', render: (r) => vehicleCell(r.vehicleId), sort: ownerName, csv: ownerName },
+      { id: 'type', label: '续期类型', render: (r) => (editable ? h('button.link-btn', { type: 'button', onClick: () => openRenewalDialog(r) }, r.type) : r.type), sort: (r) => r.type },
+      { id: 'status', label: '状态', render: (r) => (r.done ? pill('已完成', 'green') : statusPill('reminder', st(r))), sort: (r) => ['overdue', 'due_soon', 'snoozed', 'upcoming', 'done'].indexOf(st(r)) },
+      { id: 'due', label: '到期日期', render: (r) => (r.dueDate ? h('span', formatDate(r.dueDate), h('span.cell-sub', relativeDays(r.dueDate, today))) : dash()), sort: (r) => r.dueDate || '9999' },
+      { id: 'repeat', label: '重复周期', render: (r) => formatInterval(r.repeat) || '单次' },
+      { id: 'last', label: '上次完成', render: (r) => (r.history?.length ? formatDate(r.history.at(-1).date) : dash()), sort: (r) => r.history?.at(-1)?.date || '' },
+      editable ? { id: 'act', label: '', srLabel: '操作', fixed: true, render: (r) => (r.done ? '' : h('button.btn.sm', { type: 'button', onClick: () => resolveRenewal(r) }, icon('check', 14), '处理')) } : null,
     ].filter(Boolean),
     // On a phone the table is hidden, so the card opens the renewal.
     rowClick: editable ? (r) => openRenewalDialog(r) : null,
-    mobile: (r) => h('div.grow', h('div.row', h('strong.grow.truncate', `${r.type}: ${ownerName(r)}`), r.done ? pill('Done', 'green') : statusPill('reminder', st(r))), h('div.subtle', r.dueDate ? `${formatDate(r.dueDate)}, ${relativeDays(r.dueDate, today)}` : '')),
-    empty: { icon: 'calendar-clock', title: 'No renewals tracked', text: kind === 'contact' ? 'Add license and certification expirations to get reminded before they lapse.' : 'Add registration and insurance dates to get reminded before they lapse.' },
+    mobile: (r) => h('div.grow', h('div.row', h('strong.grow.truncate', `${r.type}：${ownerName(r)}`), r.done ? pill('已完成', 'green') : statusPill('reminder', st(r))), h('div.subtle', r.dueDate ? `${formatDate(r.dueDate)}，${relativeDays(r.dueDate, today)}` : '')),
+    empty: { icon: 'calendar-clock', title: '暂无续期提醒', text: kind === 'contact' ? '添加驾驶证和资质证件的到期日期，以便在过期前收到提醒。' : '添加行驶证和商业保险的到期日期，以便在过期前收到提醒。' },
   });
   if (ctx.query.new && editable) setTimeout(() => openRenewalDialog({ kind, vehicleId: ctx.query.vehicle || null }));
   return list;
@@ -68,18 +68,18 @@ export function render(ctx) {
 export function resolveRenewal(r) {
   const next = r.repeat?.every ? completeRenewal(r, { date: app.today() }).dueDate : null;
   return openFormDialog({
-    title: `Resolve ${r.type}`,
-    intro: next ? `The next due date moves forward by the repeat interval. Change it if the new expiry differs.` : 'Enter the new expiry date, or leave it empty if this does not come back.',
+    title: `处理续期：${r.type}`,
+    intro: next ? `下次到期日期将按重复周期自动顺延，如新有效期不同可手动修改。` : '请输入新的到期日期，如不再续期可留空。',
     record: { date: app.today(), nextDue: next },
     fields: [
-      { id: 'date', label: 'Completed on', type: 'date', required: true },
-      { id: 'cost', label: 'Cost', type: 'money', hint: 'Recorded as an expense on the vehicle.', show: () => r.kind !== 'contact' },
-      { id: 'nextDue', label: 'Next due date', type: 'date' },
+      { id: 'date', label: '完成日期', type: 'date', required: true },
+      { id: 'cost', label: '费用', type: 'money', hint: '将同步记录为该车辆的一笔费用支出。', show: () => r.kind !== 'contact' },
+      { id: 'nextDue', label: '下次到期日期', type: 'date' },
     ],
-    saveLabel: 'Resolve',
+    saveLabel: '标记完成',
     onSave: (v) => {
       const current = app.store.get('renewals', r.id);
-      if (!current) return toast('This renewal was deleted.', { type: 'error' });
+      if (!current) return toast('该续期提醒已被删除。', { type: 'error' });
       const done = completeRenewal(current, { date: v.date, nextDue: v.nextDue || null, cost: v.cost });
       if (!v.nextDue) {
         done.dueDate = null;
@@ -88,10 +88,10 @@ export function resolveRenewal(r) {
       app.store.put('renewals', done);
       if (v.cost && r.kind !== 'contact') {
         const s = app.settings();
-        const type = s.expenseTypes.find((t) => t.toLowerCase() === String(r.type).toLowerCase()) || s.expenseTypes.find((t) => t === 'Registration' && /regist/i.test(r.type)) || 'Other';
-        app.store.put('expenses', { vehicleId: r.vehicleId, date: v.date, type, amount: v.cost, notes: `${r.type} renewal`, vendorId: null, attachments: [] });
+        const type = s.expenseTypes.find((t) => t.toLowerCase() === String(r.type).toLowerCase()) || s.expenseTypes.find((t) => (t === '年检注册费' || t === 'Registration') && /regist|年审|年检/i.test(r.type)) || '其他';
+        app.store.put('expenses', { vehicleId: r.vehicleId, date: v.date, type, amount: v.cost, notes: `${r.type} 续期`, vendorId: null, attachments: [] });
       }
-      toast(`${r.type} resolved${done.dueDate ? `, next due ${formatDate(done.dueDate)}` : ''}`);
+      toast(`${r.type} 已完成${done.dueDate ? `，下次到期：${formatDate(done.dueDate)}` : ''}`);
     },
   });
 }
@@ -103,20 +103,20 @@ export function openRenewalDialog(rec = {}) {
   const s = app.settings();
   const types = kind === 'contact' ? s.contactRenewalTypes : s.vehicleRenewalTypes;
   return openFormDialog({
-    title: existing ? `Edit ${existing.type}` : kind === 'contact' ? 'Add contact renewal' : 'Add vehicle renewal',
+    title: existing ? `编辑 ${existing.type}` : kind === 'contact' ? '新增人员证件续期' : '新增车辆证件续期',
     record: { type: types[0], dueDate: addDays(app.today(), 30), repeatEvery: existing?.repeat?.every ?? 1, repeatUnit: existing?.repeat?.unit || 'years', repeats: existing ? Boolean(existing.repeat?.every) : true, ...rec },
     fields: [
-      kind === 'contact' ? { id: 'contactId', label: 'Contact', type: 'picker', required: true, options: options.contacts(null, rec.contactId), span: 2 } : { id: 'vehicleId', label: 'Vehicle', type: 'picker', required: true, options: options.vehicles({ keep: rec.vehicleId }), span: 2 },
-      { id: 'type', label: 'Renewal type', type: 'select', required: true, options: () => types },
+      kind === 'contact' ? { id: 'contactId', label: '联系人', type: 'picker', required: true, options: options.contacts(null, rec.contactId), span: 2 } : { id: 'vehicleId', label: '车辆', type: 'picker', required: true, options: options.vehicles({ keep: rec.vehicleId }), span: 2 },
+      { id: 'type', label: '续期类型', type: 'select', required: true, options: () => types },
       // A completed renewal has no due date; entering one reopens it.
-      { id: 'dueDate', label: 'Due date', type: 'date', required: !existing?.done, hint: existing?.done ? 'Completed. Enter a date to open it again.' : null },
-      { id: 'repeats', label: 'Repeats', type: 'switch', checkLabel: 'Repeats after each renewal', span: 2 },
-      { id: 'repeatEvery', label: 'Every', type: 'number', min: 1, show: (v) => v.repeats },
-      { id: 'repeatUnit', label: 'Unit', type: 'select', required: true, options: () => INTERVAL_UNITS.map((u) => ({ value: u.id, label: u.label })), show: (v) => v.repeats },
-      { id: 'dueSoonDays', label: 'Remind me', type: 'number', min: 0, unit: 'days before', placeholder: String(s.dueSoon.days) },
-      { id: 'notes', label: 'Notes', type: 'textarea', rows: 2, span: 2 },
+      { id: 'dueDate', label: '到期日期', type: 'date', required: !existing?.done, hint: existing?.done ? '已完成。输入新日期可重新开启提醒。' : null },
+      { id: 'repeats', label: '周期重复', type: 'switch', checkLabel: '每次续期后自动重复提醒', span: 2 },
+      { id: 'repeatEvery', label: '每隔', type: 'number', min: 1, show: (v) => v.repeats },
+      { id: 'repeatUnit', label: '单位', type: 'select', required: true, options: () => INTERVAL_UNITS.map((u) => ({ value: u.id, label: u.label })), show: (v) => v.repeats },
+      { id: 'dueSoonDays', label: '提前提醒', type: 'number', min: 0, unit: '天', placeholder: String(s.dueSoon.days) },
+      { id: 'notes', label: '备注', type: 'textarea', rows: 2, span: 2 },
     ],
-    extraFooter: existing ? ({ close }) => h('button.btn.subtle-danger', { type: 'button', onClick: async () => (await deleteWithUndo('renewals', existing, { label: 'renewal reminder' })) && close() }, icon('trash', 15), 'Delete') : null,
+    extraFooter: existing ? ({ close }) => h('button.btn.subtle-danger', { type: 'button', onClick: async () => (await deleteWithUndo('renewals', existing, { label: '续期提醒' })) && close() }, icon('trash', 15), '删除') : null,
     onSave: (v) => {
       store.put('renewals', {
         ...(existing || { history: [] }),
@@ -130,7 +130,7 @@ export function openRenewalDialog(rec = {}) {
         dueSoonDays: v.dueSoonDays,
         notes: v.notes,
       });
-      toast(existing ? 'Renewal saved' : 'Renewal reminder added');
+      toast(existing ? '续期提醒已保存' : '续期提醒已添加');
     },
   });
 }

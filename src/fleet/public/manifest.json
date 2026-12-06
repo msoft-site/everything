@@ -1,7 +1,7 @@
 {
-  "name": "Fleet",
-  "short_name": "Fleet",
-  "description": "Fleet management: vehicles, inspections, issues, service, reminders, fuel, parts, and costs.",
+  "name": "车队管理",
+  "short_name": "车队管理",
+  "description": "车队管理系统：车辆台账、点检巡检、故障问题、维保记录、到期提醒、油耗记录、配件库存与成本分析。",
   "id": "fleet",
   "start_url": "./",
   "scope": "./",
@@ -15,8 +15,8 @@
     { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Start inspection", "url": "./#/inspections/start", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Add fuel entry", "url": "./#/fuel/new", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Report issue", "url": "./#/issues/new", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "开始点检", "url": "./#/inspections/start", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "新增油耗记录", "url": "./#/fuel/new", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "上报故障问题", "url": "./#/issues/new", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

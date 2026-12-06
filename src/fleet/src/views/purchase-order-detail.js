@@ -14,7 +14,7 @@ import { detailHeader, kvList, sectionCard, vendorCell, attachmentsPanel, commen
 export function render(ctx) {
   const store = app.store;
   const id = ctx.params.id;
-  if (!store.get('purchaseOrders', id)) return emptyPage('Purchase order not found', 'It may have been deleted.');
+  if (!store.get('purchaseOrders', id)) return emptyPage('未找到采购单', '该采购单可能已被删除。');
   const get = () => store.get('purchaseOrders', id);
   const editable = canEdit('purchaseOrders');
   const body = ctx.live(() => {
@@ -25,18 +25,18 @@ export function render(ctx) {
     return h(
       'div',
       detailHeader({
-        back: { label: 'Purchase orders', href: '#/purchase-orders' },
-        title: `Purchase order #${po.number}`,
+        back: { label: '采购单', href: '#/purchase-orders' },
+        title: `采购单 #${po.number}`,
         meta: [statusPill('po', po.status), po.vendorId ? vendorCell(po.vendorId) : null, h('span.money.strong', money(t.total))],
         actions: editable
           ? [
-              po.status === 'draft' ? h('button.btn.primary', { type: 'button', onClick: () => (store.patch('purchaseOrders', id, { status: 'ordered' }), toast('Marked as ordered')) }, icon('send', 15), 'Mark as ordered') : null,
-              open ? h('button.btn.primary', { type: 'button', onClick: () => receive(po) }, icon('package-check', 16), 'Receive') : null,
-              h('button.btn', { type: 'button', onClick: () => print() }, icon('printer', 15), 'Print'),
-              po.status !== 'received' ? h('a.btn', { href: `#/purchase-orders/${id}/edit` }, icon('pencil', 15), 'Edit') : null,
+              po.status === 'draft' ? h('button.btn.primary', { type: 'button', onClick: () => (store.patch('purchaseOrders', id, { status: 'ordered' }), toast('已标记为已下单')) }, icon('send', 15), '标记为已下单') : null,
+              open ? h('button.btn.primary', { type: 'button', onClick: () => receive(po) }, icon('package-check', 16), '收货入库') : null,
+              h('button.btn', { type: 'button', onClick: () => print() }, icon('printer', 15), '打印'),
+              po.status !== 'received' ? h('a.btn', { href: `#/purchase-orders/${id}/edit` }, icon('pencil', 15), '编辑') : null,
               moreMenuButton([
-                po.status !== 'received' && po.status !== 'cancelled' ? { label: 'Cancel order', icon: 'ban', run: () => (store.patch('purchaseOrders', id, { status: 'cancelled' }), toast('Purchase order cancelled')) } : null,
-                { label: 'Delete', icon: 'trash', danger: true, run: () => deleteWithUndo('purchaseOrders', po, { label: 'purchase order', message: po.status === 'received' || po.status === 'partial' ? 'Stock already received stays in inventory.' : null, onDeleted: () => navigate('/purchase-orders') }) },
+                po.status !== 'received' && po.status !== 'cancelled' ? { label: '取消订单', icon: 'ban', run: () => (store.patch('purchaseOrders', id, { status: 'cancelled' }), toast('采购单已取消')) } : null,
+                { label: '删除', icon: 'trash', danger: true, run: () => deleteWithUndo('purchaseOrders', po, { label: '采购单', message: po.status === 'received' || po.status === 'partial' ? '已入库的配件库存将保留。' : null, onDeleted: () => navigate('/purchase-orders') }) },
               ]),
             ]
           : [],
@@ -47,33 +47,33 @@ export function render(ctx) {
           'div.col',
           h(
             'section.card.panel',
-            h('div.card-head', h('h2.grow', 'Parts')),
+            h('div.card-head', h('h2.grow', '配件明细')),
             h(
               'div.table-wrap',
               h(
                 'table.table.compact',
-                h('thead', h('tr', h('th', { scope: 'col' }, 'Part'), h('th.r', { scope: 'col' }, 'Ordered'), h('th.r', { scope: 'col' }, 'Received'), h('th.r', { scope: 'col' }, 'Unit cost'), h('th.r', { scope: 'col' }, 'Total'))),
+                h('thead', h('tr', h('th', { scope: 'col' }, '配件'), h('th.r', { scope: 'col' }, '订购数'), h('th.r', { scope: 'col' }, '已收货'), h('th.r', { scope: 'col' }, '单价'), h('th.r', { scope: 'col' }, '小计'))),
                 h(
                   'tbody',
                   (po.items || []).map((it) => {
                     const p = lookup.part(it.partId);
-                    return h('tr', h('td', p ? h('a', { href: `#/parts/${p.id}` }, p.description || p.number) : 'Deleted part', h('div.cell-sub', p?.number || '')), h('td.r.num', formatDecimal(it.qty, 2)), h('td.r.num', formatDecimal(it.received || 0, 2)), h('td.r.money', money(it.unitCost)), h('td.r.money', money(Math.round((Number(it.qty) || 0) * (Number(it.unitCost) || 0)))));
+                    return h('tr', h('td', p ? h('a', { href: `#/parts/${p.id}` }, p.description || p.number) : '已删除配件', h('div.cell-sub', p?.number || '')), h('td.r.num', formatDecimal(it.qty, 2)), h('td.r.num', formatDecimal(it.received || 0, 2)), h('td.r.money', money(it.unitCost)), h('td.r.money', money(Math.round((Number(it.qty) || 0) * (Number(it.unitCost) || 0)))));
                   }),
                 ),
               ),
             ),
-            h('dl.totals.readonly', h('div', h('dt', 'Subtotal'), h('dd.money', money(t.subtotal))), h('div', h('dt', `Tax (${po.taxPercent || 0}%)`), h('dd.money', money(t.tax))), h('div', h('dt', 'Shipping'), h('dd.money', money(t.shipping))), h('div.grand', h('dt', 'Total'), h('dd.money', money(t.total)))),
+            h('dl.totals.readonly', h('div', h('dt', '小计'), h('dd.money', money(t.subtotal))), h('div', h('dt', `税费 (${po.taxPercent || 0}%)`), h('dd.money', money(t.tax))), h('div', h('dt', '运费'), h('dd.money', money(t.shipping))), h('div.grand', h('dt', '总计'), h('dd.money', money(t.total)))),
           ),
         ),
         h(
           'div.col',
-          sectionCard('Details', kvList([
-            ['Vendor', po.vendorId ? vendorCell(po.vendorId) : null],
-            ['Order date', formatDate(po.date)],
-            ['Expected', po.expectedDate ? formatDate(po.expectedDate) : null],
-            ['Received', po.receivedDate ? formatDate(po.receivedDate) : null],
-            ['Receive into', po.location],
-            ['Notes', po.notes ? h('span.pre-wrap', po.notes) : null],
+          sectionCard('详细信息', kvList([
+            ['供应商', po.vendorId ? vendorCell(po.vendorId) : null],
+            ['下单日期', formatDate(po.date)],
+            ['预计到货', po.expectedDate ? formatDate(po.expectedDate) : null],
+            ['收货日期', po.receivedDate ? formatDate(po.receivedDate) : null],
+            ['入库位置', po.location],
+            ['备注', po.notes ? h('span.pre-wrap', po.notes) : null],
           ])),
         ),
       ),
@@ -83,25 +83,25 @@ export function render(ctx) {
   function receive(po) {
     const fields = (po.items || [])
       .filter((it) => (Number(it.received) || 0) < (Number(it.qty) || 0))
-      .map((it) => ({ id: `r_${it.id}`, label: `${lookup.part(it.partId)?.description || 'Part'} (${formatDecimal((Number(it.qty) || 0) - (Number(it.received) || 0), 2)} outstanding)`, type: 'number', min: 0, step: '0.01', span: 2 }));
+      .map((it) => ({ id: `r_${it.id}`, label: `${lookup.part(it.partId)?.description || '配件'}（待收 ${formatDecimal((Number(it.qty) || 0) - (Number(it.received) || 0), 2)}）`, type: 'number', min: 0, step: '0.01', span: 2 }));
     const rec = Object.fromEntries((po.items || []).map((it) => [`r_${it.id}`, Math.max(0, (Number(it.qty) || 0) - (Number(it.received) || 0))]));
     openFormDialog({
-      title: `Receive purchase order #${po.number}`,
-      intro: `Received parts are added to stock at ${po.location || 'the default location'}.`,
+      title: `采购单 #${po.number} 收货入库`,
+      intro: `收货配件将自动入库至 ${po.location || '默认仓库'}。`,
       record: { ...rec, date: app.today() },
-      fields: [{ id: 'date', label: 'Received on', type: 'date', required: true, span: 2 }, ...fields],
-      saveLabel: 'Receive',
+      fields: [{ id: 'date', label: '收货日期', type: 'date', required: true, span: 2 }, ...fields],
+      saveLabel: '确认收货',
       onSave: (v) => {
         const received = Object.fromEntries((po.items || []).map((it) => [it.id, Number(v[`r_${it.id}`]) || 0]));
         if (!Object.values(received).some((q) => q > 0)) {
-          toast('Enter the quantity received for at least one part.', { type: 'error' });
+          toast('请至少为一项配件输入收货数量。', { type: 'error' });
           return false;
         }
         // Add to what is received now, which may have changed on another device.
         const out = receivePurchaseOrder(store, get() || po, received, v.date);
-        toast(out.status === 'received' ? 'All parts received and added to stock' : 'Parts received. Some are still outstanding.');
+        toast(out.status === 'received' ? '全部配件已收货入库' : '已收货入库，仍有部分配件待到货。');
       },
     });
   }
-  return { node: h('div.page.detail-page', body, h('div.two-col.top-gap', h('div.col', attachmentsPanel('purchaseOrders', id, { title: 'Invoices and documents' })), h('div.col', commentsPanel('purchaseOrders', id)))), title: `PO #${get().number}` };
+  return { node: h('div.page.detail-page', body, h('div.two-col.top-gap', h('div.col', attachmentsPanel('purchaseOrders', id, { title: '发票与文档' })), h('div.col', commentsPanel('purchaseOrders', id)))), title: `采购单 #${get().number}` };
 }

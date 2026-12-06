@@ -15,7 +15,7 @@ export function render(ctx) {
   const store = app.store;
   const s = app.settings();
   const existing = ctx.params.id ? store.get('purchaseOrders', ctx.params.id) : null;
-  if (ctx.params.id && !existing) return emptyPage('Purchase order not found', 'It may have been deleted.');
+  if (ctx.params.id && !existing) return emptyPage('未找到采购单', '该采购单可能已被删除。');
   const first = ctx.query.part ? lookup.part(ctx.query.part) : null;
   let items = structuredClone(existing?.items || (first ? [{ id: newId(), partId: first.id, qty: 1, unitCost: first.unitCost || 0, received: 0 }] : []));
   const totalsNode = h('dl.totals.readonly');
@@ -24,14 +24,14 @@ export function render(ctx) {
   let tax = existing?.taxPercent || 0;
   const drawTotals = () => {
     const t = poTotals({ items, shipping, taxPercent: tax });
-    totalsNode.replaceChildren(h('div', h('dt', 'Subtotal'), h('dd.money', money(t.subtotal))), h('div', h('dt', 'Tax'), h('dd.money', money(t.tax))), h('div', h('dt', 'Shipping'), h('dd.money', money(t.shipping))), h('div.grand', h('dt', 'Total'), h('dd.money', money(t.total))));
+    totalsNode.replaceChildren(h('div', h('dt', '小计'), h('dd.money', money(t.subtotal))), h('div', h('dt', '税费'), h('dd.money', money(t.tax))), h('div', h('dt', '运费'), h('dd.money', money(t.shipping))), h('div.grand', h('dt', '总计'), h('dd.money', money(t.total))));
   };
   function draw() {
     list.replaceChildren(
       ...items.map((it, i) => {
         const part = lookup.part(it.partId);
-        const qty = h('input.input.sm.num', { type: 'text', inputmode: 'decimal', value: it.qty ?? '', 'aria-label': `Quantity of ${part?.description || 'part'}` });
-        const cost = h('input.input.sm.num', { type: 'text', inputmode: 'decimal', value: it.unitCost ? centsToInput(it.unitCost) : '', 'aria-label': `Unit cost of ${part?.description || 'part'}` });
+        const qty = h('input.input.sm.num', { type: 'text', inputmode: 'decimal', value: it.qty ?? '', 'aria-label': `${part?.description || '配件'} 数量` });
+        const cost = h('input.input.sm.num', { type: 'text', inputmode: 'decimal', value: it.unitCost ? centsToInput(it.unitCost) : '', 'aria-label': `${part?.description || '配件'} 单价` });
         const line = h('span.money.li-amount', money(Math.round((Number(it.qty) || 0) * (Number(it.unitCost) || 0))));
         const upd = () => {
           it.qty = parseDecimal(qty.value) || 0;
@@ -42,15 +42,15 @@ export function render(ctx) {
         };
         qty.addEventListener('input', upd);
         cost.addEventListener('input', upd);
-        return h('div.li-part', icon('package', 15), h('span.grow.truncate', part?.description || 'Part', h('span.cell-sub', `${part?.number || ''}${part ? ` · ${stockOnHand(part)} on hand` : ''}`)), h('label.li-mini', h('span', 'Qty'), qty), h('label.li-mini', h('span', 'Unit cost'), cost), line, h('button.icon-btn.sm', { type: 'button', 'aria-label': 'Remove item', onClick: () => (items.splice(i, 1), draw()) }, icon('x', 15)));
+        return h('div.li-part', icon('package', 15), h('span.grow.truncate', part?.description || '配件', h('span.cell-sub', `${part?.number || ''}${part ? ` · 库存 ${stockOnHand(part)}` : ''}`)), h('label.li-mini', h('span', '数量'), qty), h('label.li-mini', h('span', '单价'), cost), line, h('button.icon-btn.sm', { type: 'button', 'aria-label': '移除明细', onClick: () => (items.splice(i, 1), draw()) }, icon('x', 15)));
       }),
     );
-    if (!items.length) list.append(h('p.mini-empty', 'No parts on this order yet.'));
+    if (!items.length) list.append(h('p.mini-empty', '此采购单尚未添加配件。'));
     drawTotals();
   }
   const add = picker({
-    label: 'Add part',
-    placeholder: 'Add part',
+    label: '添加配件',
+    placeholder: '添加配件',
     items: options.parts(),
     allowClear: false,
     onChange: (pid) => {
@@ -66,30 +66,30 @@ export function render(ctx) {
   Object.defineProperty(editor, 'value', { get: () => JSON.stringify(items) });
 
   const page = formPage({
-    title: existing ? `Edit purchase order #${existing.number}` : 'New purchase order',
-    crumbs: [{ label: 'Purchase orders', href: '#/purchase-orders' }, { label: existing ? `#${existing.number}` : 'New' }],
+    title: existing ? `编辑采购单 #${existing.number}` : '新建采购单',
+    crumbs: [{ label: '采购单', href: '#/purchase-orders' }, { label: existing ? `#${existing.number}` : '新建' }],
     record: existing || { status: 'draft', date: app.today(), location: s.partLocations[0], vendorId: null },
-    saveLabel: existing ? 'Save purchase order' : 'Create purchase order',
+    saveLabel: existing ? '保存采购单' : '创建采购单',
     sections: [
       {
         id: 'details',
-        title: 'Details',
+        title: '详细信息',
         fields: [
-          { id: 'vendorId', label: 'Vendor', type: 'picker', required: true, options: options.vendors('parts', existing?.vendorId), span: 2 },
-          { id: 'status', label: 'Status', type: 'select', required: true, options: () => [{ value: 'draft', label: 'Draft' }, { value: 'ordered', label: 'Ordered' }, ...(existing && ['partial', 'received', 'cancelled'].includes(existing.status) ? [{ value: existing.status, label: statusMeta('po', existing.status).label }] : []), { value: 'cancelled', label: 'Cancelled' }].filter((x, i, a) => a.findIndex((y) => y.value === x.value) === i) },
-          { id: 'location', label: 'Receive into', type: 'select', required: true, options: () => s.partLocations },
-          { id: 'date', label: 'Order date', type: 'date', required: true },
-          { id: 'expectedDate', label: 'Expected delivery', type: 'date' },
-          { id: 'notes', label: 'Notes', type: 'textarea', rows: 2, span: 2 },
+          { id: 'vendorId', label: '供应商', type: 'picker', required: true, options: options.vendors('parts', existing?.vendorId), span: 2 },
+          { id: 'status', label: '状态', type: 'select', required: true, options: () => [{ value: 'draft', label: '草稿' }, { value: 'ordered', label: '已下单' }, ...(existing && ['partial', 'received', 'cancelled'].includes(existing.status) ? [{ value: existing.status, label: statusMeta('po', existing.status).label }] : []), { value: 'cancelled', label: '已取消' }].filter((x, i, a) => a.findIndex((y) => y.value === x.value) === i) },
+          { id: 'location', label: '入库位置', type: 'select', required: true, options: () => s.partLocations },
+          { id: 'date', label: '下单日期', type: 'date', required: true },
+          { id: 'expectedDate', label: '预计到货日期', type: 'date' },
+          { id: 'notes', label: '备注', type: 'textarea', rows: 2, span: 2 },
         ],
       },
       {
         id: 'items',
-        title: 'Parts',
+        title: '采购配件',
         fields: [
-          { id: 'items', label: 'Parts', type: 'custom', noLabel: true, span: 2, render: () => editor },
-          { id: 'taxPercent', label: 'Tax', type: 'number', min: 0, step: '0.01', unit: '%' },
-          { id: 'shipping', label: 'Shipping', type: 'money' },
+          { id: 'items', label: '配件', type: 'custom', noLabel: true, span: 2, render: () => editor },
+          { id: 'taxPercent', label: '税率', type: 'number', min: 0, step: '0.01', unit: '%' },
+          { id: 'shipping', label: '运费', type: 'money' },
         ],
       },
     ],
@@ -106,20 +106,20 @@ export function render(ctx) {
       // and other changes may have arrived meanwhile.
       const cur = existing && store.get('purchaseOrders', existing.id);
       if (existing && !cur) {
-        toast('This purchase order was deleted, so the changes were not saved.', { type: 'error' });
+        toast('该采购单已被删除，更改未保存。', { type: 'error' });
         return false;
       }
       if (!items.length) {
-        toast('Add at least one part.', { type: 'error' });
+        toast('请至少添加一项配件。', { type: 'error' });
         return false;
       }
       if (items.some((it) => !(Number(it.qty) > 0) || Number(it.unitCost) < 0)) {
-        toast('Each part needs a quantity above zero and a cost of zero or more.', { type: 'error' });
+        toast('每项配件的数量需大于 0，单价不能为负数。', { type: 'error' });
         return false;
       }
       const short = items.find((it) => Number(it.qty) < (Number(it.received) || 0));
       if (short) {
-        toast(`${lookup.part(short.partId)?.description || 'A part'} already has ${short.received} received. Order at least that many.`, { type: 'error' });
+        toast(`${lookup.part(short.partId)?.description || '某配件'} 已收货 ${short.received}，订购数量不能少于已收数量。`, { type: 'error' });
         return false;
       }
       const data = { ...(cur || {}), ...v, items, taxPercent: Number(v.taxPercent) || 0, shipping: v.shipping || 0 };
@@ -128,9 +128,9 @@ export function render(ctx) {
       delete data.items_;
       const saved = existing ? store.put('purchaseOrders', data) : store.put('purchaseOrders', { ...data, number: await store.nextNumber('purchaseOrders') });
       page.form.markClean();
-      toast(existing ? 'Purchase order saved' : `Purchase order #${saved.number} created`);
+      toast(existing ? '采购单已保存' : `采购单 #${saved.number} 已创建`);
       navigate(`/purchase-orders/${saved.id}`, { replace: !existing });
     },
   });
-  return { node: page.node, title: 'Purchase order', dirty: () => page.form.dirty() };
+  return { node: page.node, title: '采购单', dirty: () => page.form.dirty() };
 }

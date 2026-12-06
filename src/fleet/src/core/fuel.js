@@ -141,10 +141,10 @@ export function fuelWarnings(entry, vehicle, others = [], { volumeUnit = '' } = 
     const before = (o) => o.date < entry.date || (o.date === entry.date && (!o.time || !entry.time || o.time <= entry.time));
     const earlier = others.filter((o) => o.id !== entry.id && o.vehicleId === entry.vehicleId && before(o) && o.meter != null && o.meter !== '');
     const maxEarlier = earlier.reduce((m, o) => Math.max(m, Number(o.meter) || 0), 0);
-    if (maxEarlier && meter < maxEarlier) out.push(`The odometer is lower than an earlier fuel entry (${maxEarlier.toLocaleString()}).`);
+    if (maxEarlier && meter < maxEarlier) out.push(`里程表读数低于更早的加油记录（${maxEarlier.toLocaleString()}）。`);
   }
   // The tank holds fuel; a charging session's kWh are not compared with it.
   const tank = Number(vehicle?.specs?.fuelCapacity);
-  if (entry.kind !== 'charge' && tank > 0 && Number(entry.volume) > tank * 1.05) out.push(`The volume is more than this vehicle's tank holds (${formatDecimal(tank, 1)}${volumeUnit ? ` ${volumeUnit}` : ''}).`);
+  if (entry.kind !== 'charge' && tank > 0 && Number(entry.volume) > tank * 1.05) out.push(`加油量超过了该车油箱容量（${formatDecimal(tank, 1)}${volumeUnit ? ` ${volumeUnit}` : ''}）。`);
   return out;
 }

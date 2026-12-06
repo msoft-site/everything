@@ -183,7 +183,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
     let t;
     return Promise.race([
       promise,
-      new Promise((_, reject) => (t = setTimeout(() => reject(Object.assign(new Error('The request timed out'), { code: 'timeout' })), timeoutMs))),
+      new Promise((_, reject) => (t = setTimeout(() => reject(Object.assign(new Error('请求超时，请稍后重试。'), { code: 'timeout' })), timeoutMs))),
     ]).finally(() => clearTimeout(t));
   }
 
@@ -322,7 +322,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
       }
       if (rejected.size) {
         console.error(`[${log}] changes rejected by the server`, permanent);
-        state.error = permanent?.status === 403 ? 'You do not have permission to make some of these changes.' : 'Some changes were rejected by the server and could not be saved.';
+        state.error = permanent?.status === 403 ? '您没有权限执行部分更改。' : '部分更改被服务器拒绝，无法保存。';
         notify(['sync']);
         // Bring back what the server really has for those buckets.
         const only = [...rejected];

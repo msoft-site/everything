@@ -19,8 +19,8 @@ import { options, emptyPage } from './common.js';
 export function render(ctx) {
   const store = app.store;
   const existing = ctx.params.id ? store.get('inspectionForms', ctx.params.id) : null;
-  if (ctx.params.id && !existing) return emptyPage('Form not found', 'It may have been deleted.');
-  let items = structuredClone(existing?.items || [{ id: newId(), type: 'meter', label: 'Odometer reading', required: true, help: '' }]);
+  if (ctx.params.id && !existing) return emptyPage('未找到该表单', '可能已被删除。');
+  let items = structuredClone(existing?.items || [{ id: newId(), type: 'meter', label: '里程表读数', required: true, help: '' }]);
   const list = h('ol.builder-list');
   let dragFrom = null;
 
@@ -32,19 +32,19 @@ export function render(ctx) {
   function itemRow(it, i) {
     const meta = itemTypeMeta(it.type);
     const labelId = uniqueId('lbl');
-    const label = h('input.input.sm', { id: labelId, type: 'text', value: it.label, placeholder: it.type === 'section' ? 'Section name' : 'What to check', 'aria-label': `Item ${i + 1} label` });
+    const label = h('input.input.sm', { id: labelId, type: 'text', value: it.label, placeholder: it.type === 'section' ? '分组标题' : '检查项名称', 'aria-label': `第 ${i + 1} 项名称` });
     label.addEventListener('input', () => (it.label = label.value));
-    const help = h('input.input.sm', { type: 'text', value: it.help || '', placeholder: 'Instructions (optional)', 'aria-label': `Item ${i + 1} instructions` });
+    const help = h('input.input.sm', { type: 'text', value: it.help || '', placeholder: '填写说明（选填）', 'aria-label': `第 ${i + 1} 项说明` });
     help.addEventListener('input', () => (it.help = help.value));
     const req = h('input', { type: 'checkbox', checked: Boolean(it.required) });
     req.addEventListener('change', () => (it.required = req.checked));
     let extra = null;
     if (it.type === 'choice') {
-      const opts = h('input.input.sm', { type: 'text', value: (it.options || []).join(', '), placeholder: 'Options, separated by commas', 'aria-label': `Item ${i + 1} options` });
+      const opts = h('input.input.sm', { type: 'text', value: (it.options || []).join(', '), placeholder: '选项，用英文逗号分隔', 'aria-label': `第 ${i + 1} 项选项` });
       const pass = h('div.pass-opts');
       const drawPass = () => {
         pass.replaceChildren(
-          h('span.subtle.small', 'Passing answers:'),
+          h('span.subtle.small', '视为合格的选项：'),
           ...(it.options || []).map((o) => {
             const cb = h('input', { type: 'checkbox', checked: (it.passOptions || []).includes(o) });
             cb.addEventListener('change', () => (it.passOptions = cb.checked ? [...new Set([...(it.passOptions || []), o])] : (it.passOptions || []).filter((x) => x !== o)));
@@ -62,13 +62,13 @@ export function render(ctx) {
       drawPass();
       extra = h('div.builder-extra', opts, pass);
     } else if (it.type === 'number') {
-      const min = h('input.input.sm.num', { type: 'text', inputmode: 'decimal', value: it.min ?? '', placeholder: 'Min', 'aria-label': 'Minimum passing value' });
-      const max = h('input.input.sm.num', { type: 'text', inputmode: 'decimal', value: it.max ?? '', placeholder: 'Max', 'aria-label': 'Maximum passing value' });
-      const unit = h('input.input.sm', { type: 'text', value: it.unit || '', placeholder: 'Unit, e.g. psi', 'aria-label': 'Unit' });
+      const min = h('input.input.sm.num', { type: 'text', inputmode: 'decimal', value: it.min ?? '', placeholder: '最小值', 'aria-label': '最小合格值' });
+      const max = h('input.input.sm.num', { type: 'text', inputmode: 'decimal', value: it.max ?? '', placeholder: '最大值', 'aria-label': '最大合格值' });
+      const unit = h('input.input.sm', { type: 'text', value: it.unit || '', placeholder: '单位，如 psi', 'aria-label': '单位' });
       min.addEventListener('input', () => (it.min = parseDecimal(min.value)));
       max.addEventListener('input', () => (it.max = parseDecimal(max.value)));
       unit.addEventListener('input', () => (it.unit = unit.value));
-      extra = h('div.builder-extra.row', h('span.subtle.small', 'Passes between'), min, h('span.subtle.small', 'and'), max, unit);
+      extra = h('div.builder-extra.row', h('span.subtle.small', '合格范围：'), min, h('span.subtle.small', '至'), max, unit);
     }
     const move = (d) => {
       const j = i + d;
@@ -88,15 +88,15 @@ export function render(ctx) {
     const row = h(
       `li.builder-item${it.type === 'section' ? '.is-section' : ''}`,
       { dataset: { id: it.id }, draggable: 'false' },
-      h('span.drag-handle', { title: 'Drag to reorder', 'aria-hidden': 'true' }, icon('grip', 16)),
+      h('span.drag-handle', { title: '拖拽排序', 'aria-hidden': 'true' }, icon('grip', 16)),
       h('span.builder-type', { title: meta.label }, icon(meta.icon, 16), h('span.small', meta.label)),
       h('div.builder-main', label, it.type === 'section' ? null : help, extra),
-      it.type === 'section' ? h('span') : h('label.check.small.builder-req', req, 'Required'),
+      it.type === 'section' ? h('span') : h('label.check.small.builder-req', req, '必填'),
       h(
         'div.builder-btns',
-        h('button.icon-btn.sm.move-up', { type: 'button', 'aria-label': `Move item ${i + 1} up`, disabled: i === 0 || null, onClick: () => move(-1) }, icon('chevron-up', 15)),
-        h('button.icon-btn.sm.move-down', { type: 'button', 'aria-label': `Move item ${i + 1} down`, disabled: i === items.length - 1 || null, onClick: () => move(1) }, icon('chevron-down', 15)),
-        h('button.icon-btn.sm.remove-item', { type: 'button', 'aria-label': `Remove item ${i + 1}`, onClick: remove }, icon('trash', 15)),
+        h('button.icon-btn.sm.move-up', { type: 'button', 'aria-label': `上移第 ${i + 1} 项`, disabled: i === 0 || null, onClick: () => move(-1) }, icon('chevron-up', 15)),
+        h('button.icon-btn.sm.move-down', { type: 'button', 'aria-label': `下移第 ${i + 1} 项`, disabled: i === items.length - 1 || null, onClick: () => move(1) }, icon('chevron-down', 15)),
+        h('button.icon-btn.sm.remove-item', { type: 'button', 'aria-label': `移除第 ${i + 1} 项`, onClick: remove }, icon('trash', 15)),
       ),
     );
     const handle = row.querySelector('.drag-handle');
@@ -145,34 +145,34 @@ export function render(ctx) {
     return row;
   }
 
-  const addBtn = h('button.btn.sm', { type: 'button', onClick: (e) => openMenu(e.currentTarget, ITEM_TYPES.map((t) => ({ label: t.label, icon: t.icon, run: () => addItem(t.id) })), { label: 'Item type' }) }, icon('plus', 15), 'Add item', icon('chevron-down', 14));
+  const addBtn = h('button.btn.sm', { type: 'button', onClick: (e) => openMenu(e.currentTarget, ITEM_TYPES.map((t) => ({ label: t.label, icon: t.icon, run: () => addItem(t.id) })), { label: '项目类型' }) }, icon('plus', 15), '添加检查项', icon('chevron-down', 14));
   function addItem(type) {
     const it = { id: newId(), type, label: '', help: '', required: type !== 'section' && type !== 'photo' && type !== 'text' };
-    if (type === 'choice') Object.assign(it, { options: ['Good', 'Fair', 'Poor'], passOptions: ['Good', 'Fair'] });
+    if (type === 'choice') Object.assign(it, { options: ['正常', '一般', '异常'], passOptions: ['正常', '一般'] });
     items.push(it);
     draw(it.id);
   }
   draw();
   const builder = h('div.builder', list, h('div.builder-add', addBtn));
   Object.defineProperty(builder, 'value', { get: () => JSON.stringify(items) });
-  const vehicles = multiPicker({ items: options.vehicles({ keep: existing?.vehicleIds }), value: existing?.vehicleIds || [], label: 'Vehicles', placeholder: 'Add vehicle' });
+  const vehicles = multiPicker({ items: options.vehicles({ keep: existing?.vehicleIds }), value: existing?.vehicleIds || [], label: '适用车辆', placeholder: '添加车辆' });
 
   const page = formPage({
-    title: existing ? existing.name : 'New inspection form',
-    crumbs: [{ label: 'Inspection forms', href: '#/inspection-forms' }, { label: existing ? 'Edit' : 'New' }],
+    title: existing ? existing.name : '新建点检表单',
+    crumbs: [{ label: '点检表单', href: '#/inspection-forms' }, { label: existing ? '编辑' : '新建' }],
     record: existing ? { ...existing, scheduled: Boolean(existing.schedule?.every), every: existing.schedule?.every || 1, unit: existing.schedule?.unit || 'days' } : { scheduled: false, every: 1, unit: 'days' },
-    saveLabel: existing ? 'Save form' : 'Create form',
+    saveLabel: existing ? '保存表单' : '创建表单',
     sections: [
-      { id: 'about', title: 'Form', fields: [{ id: 'name', label: 'Name', required: true, span: 2, placeholder: 'e.g. Pre-trip inspection' }, { id: 'description', label: 'Description', type: 'textarea', rows: 2, span: 2 }] },
-      { id: 'items', title: 'Items', intro: 'Pass or fail items and multiple choice answers that do not pass open an issue when the inspection is submitted.', fields: [{ id: 'items', label: 'Items', type: 'custom', noLabel: true, span: 2, render: () => builder }] },
+      { id: 'about', title: '表单信息', fields: [{ id: 'name', label: '表单名称', required: true, span: 2, placeholder: '例如：出车前例行检查' }, { id: 'description', label: '说明', type: 'textarea', rows: 2, span: 2 }] },
+      { id: 'items', title: '检查项', intro: '点检提交后，未通过的“合格/不合格”项和单选题会自动生成故障单。', fields: [{ id: 'items', label: '检查项', type: 'custom', noLabel: true, span: 2, render: () => builder }] },
       {
         id: 'where',
-        title: 'Vehicles and schedule',
+        title: '适用车辆与周期',
         fields: [
-          { id: 'veh', label: 'Applies to', type: 'custom', span: 2, render: () => vehicles, hint: 'Leave empty to use this form on every vehicle.' },
-          { id: 'scheduled', label: 'Schedule', type: 'switch', checkLabel: 'Inspect on a schedule', span: 2 },
-          { id: 'every', label: 'Every', type: 'number', min: 1, show: (v) => v.scheduled },
-          { id: 'unit', label: 'Unit', type: 'select', required: true, options: () => INTERVAL_UNITS.map((u) => ({ value: u.id, label: u.label })), show: (v) => v.scheduled },
+          { id: 'veh', label: '适用车辆', type: 'custom', span: 2, render: () => vehicles, hint: '留空则默认适用于所有车辆。' },
+          { id: 'scheduled', label: '定期点检', type: 'switch', checkLabel: '按周期提醒点检', span: 2 },
+          { id: 'every', label: '每隔', type: 'number', min: 1, show: (v) => v.scheduled },
+          { id: 'unit', label: '单位', type: 'select', required: true, options: () => INTERVAL_UNITS.map((u) => ({ value: u.id, label: u.label })), show: (v) => v.scheduled },
         ],
       },
     ],
@@ -182,19 +182,19 @@ export function render(ctx) {
       // and other changes may have arrived meanwhile.
       const cur = existing && store.get('inspectionForms', existing.id);
       if (existing && !cur) {
-        toast('This form was deleted, so the changes were not saved.', { type: 'error' });
+        toast('该表单已被删除，更改未保存。', { type: 'error' });
         return false;
       }
       const clean = items.filter((it) => it.label.trim());
       if (!clean.some((it) => it.type !== 'section')) {
-        toast('Add at least one item with a label.', { type: 'error' });
+        toast('请至少添加一个带名称的检查项。', { type: 'error' });
         return false;
       }
       // A choice item without options can never be answered, so a required
       // one would block every inspection on this form.
       const noOptions = clean.find((it) => it.type === 'choice' && !it.options?.length);
       if (noOptions) {
-        toast(`Add at least one option to "${noOptions.label.trim()}".`, { type: 'error' });
+        toast(`请至少为“${noOptions.label.trim()}”添加一个选项。`, { type: 'error' });
         list.querySelector(`[data-id="${noOptions.id}"] .builder-extra input`)?.focus();
         return false;
       }
@@ -202,16 +202,16 @@ export function render(ctx) {
       // would fail the item on every inspection.
       const badRange = clean.find((it) => it.type === 'number' && (Number.isNaN(it.min) || Number.isNaN(it.max) || (it.min != null && it.max != null && it.min > it.max)));
       if (badRange) {
-        toast(Number.isNaN(badRange.min) || Number.isNaN(badRange.max) ? `Enter numbers for the passing range of "${badRange.label.trim()}".` : `The minimum of "${badRange.label.trim()}" is more than its maximum.`, { type: 'error' });
+        toast(Number.isNaN(badRange.min) || Number.isNaN(badRange.max) ? `请为“${badRange.label.trim()}”的合格范围输入有效数字。` : `“${badRange.label.trim()}”的最小值大于最大值。`, { type: 'error' });
         list.querySelector(`[data-id="${badRange.id}"] .builder-extra input`)?.focus();
         return false;
       }
       const f = store.put('inspectionForms', { ...(cur || { archived: false, color: 'blue' }), name: v.name, description: v.description, items: clean, vehicleIds: vehicles.value, schedule: v.scheduled && v.every ? { every: v.every, unit: v.unit } : null });
       page.form.markClean();
-      toast(existing ? 'Form saved' : 'Form created');
+      toast(existing ? '表单已保存' : '表单已创建');
       navigate('/inspection-forms', { replace: !existing });
       return f;
     },
   });
-  return { node: page.node, title: existing ? existing.name : 'New form', dirty: () => page.form.dirty() };
+  return { node: page.node, title: existing ? existing.name : '新建表单', dirty: () => page.form.dirty() };
 }

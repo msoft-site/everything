@@ -33,16 +33,16 @@ async function lookup(year, make, model, fetchFn) {
   try {
     res = await fetchFn(`${ENDPOINT}?${q}`);
   } catch {
-    throw new Error('The recall service could not be reached. Check your connection.');
+    throw new Error('无法连接到车辆召回查询服务，请检查网络连接。');
   }
-  if (!res.ok) throw new Error('The recall service did not answer. Try again later.');
+  if (!res.ok) throw new Error('车辆召回查询服务未响应，请稍后重试。');
   let data = null;
   try {
     data = await res.json();
   } catch {
     // An error page from a proxy or an outage, not recall data.
   }
-  if (!Array.isArray(data?.results)) throw new Error('The recall service sent an answer the app could not read. Try again later.');
+  if (!Array.isArray(data?.results)) throw new Error('车辆召回查询服务返回了无法解析的数据，请稍后重试。');
   return parseRecalls(data);
 }
 
@@ -53,7 +53,7 @@ async function lookup(year, make, model, fetchFn) {
  * without its last word.
  */
 export async function fetchRecalls({ year, make, model }, fetchFn = globalThis.fetch) {
-  if (!year || !make || !model) throw new Error('Add the year, make, and model to check for recalls.');
+  if (!year || !make || !model) throw new Error('请先填写年份、品牌和型号以查询召回信息。');
   const name = String(model).trim();
   const list = await lookup(year, make, name, fetchFn);
   const shorter = name.replace(/\s+\S+$/, '');

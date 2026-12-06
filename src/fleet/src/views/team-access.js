@@ -8,40 +8,40 @@ import { toast } from '../ui/toast.js';
 import * as team from '../team.js';
 import { formatDate, toISODate } from '../core/dates.js';
 
-const ROLE_LABEL = { owner: 'Owner', admin: 'Admin', member: 'Member', driver: 'Driver' };
+const ROLE_LABEL = { owner: '所有者', admin: '管理员', member: '成员', driver: '驾驶员' };
 const ROLE_OPTIONS = [
-  { value: 'driver', label: 'Driver' },
-  { value: 'member', label: 'Member' },
-  { value: 'admin', label: 'Admin' },
+  { value: 'driver', label: '驾驶员' },
+  { value: 'member', label: '成员' },
+  { value: 'admin', label: '管理员' },
 ];
-const A = (r) => (r === 'admin' ? 'an admin' : r === 'driver' ? 'a driver' : 'a member');
+const A = (r) => (r === 'admin' ? '管理员' : r === 'driver' ? '驾驶员' : '成员');
 
 export function teamAccessCard() {
   const card = h('section.card', { 'aria-labelledby': 'team-access-title' });
-  const head = (extra) => h('div.card-head', h('h2.grow#team-access-title', 'Team access'), extra || null);
+  const head = (extra) => h('div.card-head', h('h2.grow#team-access-title', '团队协作'), extra || null);
 
   if (app.demo) {
-    card.append(head(), h('div.card-body', h('p.muted', 'In your own account, you can invite drivers, technicians, and managers to sign in with their own accounts and work on the same fleet. This is not available in the demo.')));
+    card.append(head(), h('div.card-body', h('p.muted', '在您自己的账户中，您可以邀请驾驶员、技师和管理员使用各自的账号登录并共同管理同一车队。演示模式不支持此功能。')));
     return card;
   }
 
   const t = app.team;
   if (!t) {
     const status = h('p.subtle', { 'aria-live': 'polite' });
-    const btn = h('button.btn.primary', { type: 'button' }, icon('users', 16), 'Turn on team access');
+    const btn = h('button.btn.primary', { type: 'button' }, icon('users', 16), '开启团队协作');
     btn.addEventListener('click', async () => {
       const ok = await confirmDialog({
-        title: 'Turn on team access?',
+        title: '开启团队协作？',
         message:
-          'A small server (a Puter worker) is created in local storage to share this fleet with people you invite. Your data is copied to it and stays in your account. This may take a minute.',
-        confirmLabel: 'Turn on',
+          '系统将在您的本地账户中创建一个小型团队服务器，用于与您邀请的成员共享此车队。您的车队数据将复制到该服务器并保留在您的账户中，此过程可能需要约一分钟。',
+        confirmLabel: '开启',
       });
       if (!ok) return;
       btn.disabled = true;
       // A blocking dialog: nothing may change while the data is copied, or
       // the change would be left behind in the old storage.
-      const progress = h('p', { role: 'status', 'aria-live': 'polite' }, 'Starting...');
-      const dlg = h('dialog.dialog.narrow', { 'aria-label': 'Turning on team access' }, h('div.dialog-body', { style: { padding: '24px' } }, h('div.row', icon('loader', 20, 'spin'), h('strong', 'Turning on team access')), h('p.muted', { style: { margin: '8px 0' } }, 'Keep this tab open. This can take a minute.'), progress));
+      const progress = h('p', { role: 'status', 'aria-live': 'polite' }, '正在启动...');
+      const dlg = h('dialog.dialog.narrow', { 'aria-label': '正在开启团队协作' }, h('div.dialog-body', { style: { padding: '24px' } }, h('div.row', icon('loader', 20, 'spin'), h('strong', '正在开启团队协作')), h('p.muted', { style: { margin: '8px 0' } }, '请保持此标签页打开，可能需要约一分钟。'), progress));
       dlg.addEventListener('cancel', (e) => e.preventDefault());
       document.body.append(dlg);
       dlg.showModal();
@@ -51,7 +51,7 @@ export function teamAccessCard() {
         const ws = { ...app.workspaces, own, current: 'own' };
         await team.saveWorkspaces(globalThis.puter.kv, ws);
         app.workspaces = ws; // this device made the switch; it reloads below
-        progress.textContent = skipped.length ? `Done. ${skipped.length} file${skipped.length === 1 ? ' was' : 's were'} not copied: ${skipped.slice(0, 3).join(', ')}${skipped.length > 3 ? '...' : ''}. Reloading...` : 'Done. Reloading...';
+        progress.textContent = skipped.length ? `完成。有 ${skipped.length} 个文件未复制：${skipped.slice(0, 3).join('、')}${skipped.length > 3 ? '...' : ''}。正在刷新...` : '完成，正在刷新...';
         setTimeout(() => {
           location.hash = '#/settings/team';
           reloadApp();
@@ -61,18 +61,18 @@ export function teamAccessCard() {
         dlg.remove();
         btn.disabled = false;
         status.textContent = '';
-        toast(err.message || 'Team access could not be turned on.', { type: 'error', duration: 9000 });
+        toast(err.message || '无法开启团队协作。', { type: 'error', duration: 9000 });
       }
     });
     card.append(
       head(),
       h(
         'div.card-body.stack',
-        h('p', 'Invite drivers, technicians, and managers to sign in with their own accounts. Everyone works on the same vehicles, inspections, and service records, and changes sync between devices.'),
+        h('p', '邀请驾驶员、技师和管理员使用各自的账号登录。团队成员共同维护车辆、点检和维保记录，所有更改会在各设备间实时同步。'),
         h('ul.welcome-points', [
-          ['shield', 'Your data stays in your local account. You can remove anyone at any time.'],
-          ['users', 'Admins manage the team and settings. Members can do everything else.'],
-          ['clipboard-check', 'Drivers see the fleet and can submit inspections, fuel, meter readings, and issues.'],
+          ['shield', '数据始终保存在您的本地账户中，您可随时移除任何成员。'],
+          ['users', '管理员可管理团队与系统设置；普通成员可操作其余全部业务记录。'],
+          ['clipboard-check', '驾驶员可查看车队，并提交点检、加油、里程读数和故障上报。'],
         ].map(([ic, text]) => h('li', icon(ic), h('span', text)))),
         h('div.row', btn),
         status,
@@ -83,8 +83,8 @@ export function teamAccessCard() {
 
   const manage = t.role === 'owner' || t.role === 'admin';
   const body = h('div.card-body.stack');
-  card.append(head(h('span.pill.success', 'On')), body);
-  body.append(h('p.muted', t.role === 'owner' ? 'People you invite sign in with their own account and work in this fleet.' : `You are signed in to ${t.business || 'this fleet'} as ${A(t.role)}.`));
+  card.append(head(h('span.pill.success', '已开启')), body);
+  body.append(h('p.muted', t.role === 'owner' ? '您邀请的成员可使用各自账号登录并在此车队中协作。' : `您当前以${A(t.role)}身份登录“${t.business || '此车队'}”。`));
 
   // Everyone but the owner can leave.
   const leaveBtn = () => {
@@ -93,16 +93,16 @@ export function teamAccessCard() {
       {
         type: 'button',
         onClick: async () => {
-          if (!(await confirmDialog({ title: `Leave ${t.business || 'this fleet'}?`, message: 'You will need a new invitation to come back.', confirmLabel: 'Leave', danger: true }))) return;
+          if (!(await confirmDialog({ title: `退出“${t.business || '此车队'}”？`, message: '退出后需要新的邀请链接才能重新加入。', confirmLabel: '退出', danger: true }))) return;
           btn.disabled = true;
           team.leaveWorkspace(t.url).catch((err) => {
             btn.disabled = false;
-            toast(`Could not leave this fleet. ${err?.message || 'Try again.'}`, { type: 'error' });
+            toast(`无法退出此车队。${err?.message || '请重试。'}`, { type: 'error' });
           });
         },
       },
       icon('log-out', 16),
-      'Leave this fleet',
+      '退出此车队',
     );
     return btn;
   };
@@ -112,9 +112,9 @@ export function teamAccessCard() {
     return card;
   }
 
-  const list = h('div.stack', { style: { gap: '16px' } }, h('p.subtle', 'Loading team...'));
+  const list = h('div.stack', { style: { gap: '16px' } }, h('p.subtle', '正在加载团队成员...'));
   body.append(
-    h('div.row', { style: { flexWrap: 'wrap' } }, h('button.btn.primary', { type: 'button', onClick: () => inviteDialog(refresh) }, icon('user-plus', 16), 'Invite someone'), t.role !== 'owner' ? leaveBtn() : null),
+    h('div.row', { style: { flexWrap: 'wrap' } }, h('button.btn.primary', { type: 'button', onClick: () => inviteDialog(refresh) }, icon('user-plus', 16), '邀请成员'), t.role !== 'owner' ? leaveBtn() : null),
     list,
   );
 
@@ -124,17 +124,17 @@ export function teamAccessCard() {
       list.replaceChildren(
         h(
           'div',
-          h('div.section-title', { style: { marginBottom: '6px' } }, 'People'),
+          h('div.section-title', { style: { marginBottom: '6px' } }, '团队成员'),
           h(
             'ul.list.bordered-list',
-            owner ? h('li', h('div.list-item', icon('user', 18), h('div.grow', h('div.title', owner.username), h('div.meta', 'Owner')))) : null,
+            owner ? h('li', h('div.list-item', icon('user', 18), h('div.grow', h('div.title', owner.username), h('div.meta', '所有者')))) : null,
             members.map((m) =>
               h(
                 'li',
                 h(
                   'div.list-item',
                   icon('user', 18),
-                  h('div.grow', h('div.title', m.username || 'Unknown', m.uuid === app.user?.uuid ? ' (you)' : ''), h('div.meta', `Joined ${formatDate(toISODate(new Date(m.joinedAt)))}`)),
+                  h('div.grow', h('div.title', m.username || '未知用户', m.uuid === app.user?.uuid ? '（当前账号）' : ''), h('div.meta', `加入于 ${formatDate(toISODate(new Date(m.joinedAt)))}`)),
                   // Your own role and access are not changed from here (that
                   // would lock you out mid-click); use "Leave this fleet".
                   m.uuid === app.user?.uuid
@@ -143,7 +143,7 @@ export function teamAccessCard() {
                         select({
                           value: m.role,
                           cls: 'sm',
-                          'aria-label': `Role for ${m.username}`,
+                          'aria-label': `${m.username} 的角色`,
                           style: { width: 'auto' },
                           options: ROLE_OPTIONS,
                           onChange: async (e) => {
@@ -152,7 +152,7 @@ export function teamAccessCard() {
                             try {
                               await team.call(t.url, 'setRole', { uuid: m.uuid, role: sel.value });
                               m.role = sel.value;
-                              toast('Role updated');
+                              toast('角色已更新');
                             } catch (err) {
                               // Show the role they really have.
                               sel.value = m.role;
@@ -166,13 +166,13 @@ export function teamAccessCard() {
                           'button.icon-btn.sm',
                           {
                             type: 'button',
-                            'aria-label': `Remove ${m.username}`,
-                            title: 'Remove from fleet',
+                            'aria-label': `移除 ${m.username}`,
+                            title: '从车队中移除',
                             onClick: async () => {
-                              if (!(await confirmDialog({ title: `Remove ${m.username}?`, message: 'They lose access to this fleet right away.', confirmLabel: 'Remove', danger: true }))) return;
+                              if (!(await confirmDialog({ title: `移除 ${m.username}？`, message: '移除后该成员将立即失去此车队的访问权限。', confirmLabel: '移除', danger: true }))) return;
                               try {
                                 await team.call(t.url, 'removeMember', { uuid: m.uuid });
-                                toast(`${m.username} removed`);
+                                toast(`已移除 ${m.username}`);
                                 refresh();
                               } catch (err) {
                                 toast(err.message, { type: 'error' });
@@ -186,12 +186,12 @@ export function teamAccessCard() {
               ),
             ),
           ),
-          !members.length ? h('p.subtle', { style: { marginTop: '8px' } }, 'Nobody has joined yet. Invite your drivers and technicians to get started.') : null,
+          !members.length ? h('p.subtle', { style: { marginTop: '8px' } }, '暂未有其他成员加入，请邀请您的驾驶员和技师开始协作。') : null,
         ),
         invites.length
           ? h(
               'div',
-              h('div.section-title', { style: { marginBottom: '6px' } }, 'Open invitations'),
+              h('div.section-title', { style: { marginBottom: '6px' } }, '有效邀请'),
               h(
                 'ul.list.bordered-list',
                 invites.map((inv) =>
@@ -200,24 +200,24 @@ export function teamAccessCard() {
                     h(
                       'div.list-item',
                       icon('link', 18),
-                      h('div.grow', h('div.title', inv.label || 'Invitation link'), h('div.meta', `${ROLE_LABEL[inv.role]} · expires ${formatDate(toISODate(new Date(inv.expiresAt)))}`)),
+                      h('div.grow', h('div.title', inv.label || '邀请链接'), h('div.meta', `${ROLE_LABEL[inv.role]} · 有效期至 ${formatDate(toISODate(new Date(inv.expiresAt)))}`)),
                       h(
                         'button.btn.sm.ghost',
                         {
                           type: 'button',
-                          'aria-label': `Revoke ${inv.label ? `the invitation for ${inv.label}` : 'this invitation'}`,
+                          'aria-label': `撤销${inv.label ? `发给 ${inv.label} 的邀请` : '此邀请'}`,
                           onClick: async () => {
-                            if (!(await confirmDialog({ title: 'Revoke this invitation?', message: `The link${inv.label ? ` for ${inv.label}` : ''} stops working right away. You can create a new one at any time.`, confirmLabel: 'Revoke', danger: true }))) return;
+                            if (!(await confirmDialog({ title: '撤销此邀请？', message: `${inv.label ? `发给 ${inv.label} 的` : '此'}邀请链接将立即失效，您可随时重新生成。`, confirmLabel: '撤销', danger: true }))) return;
                             try {
                               await team.call(t.url, 'revokeInvite', { id: inv.id });
-                              toast('Invitation revoked');
+                              toast('邀请已撤销');
                               refresh();
                             } catch (err) {
                               toast(err.message, { type: 'error' });
                             }
                           },
                         },
-                        'Revoke',
+                        '撤销',
                       ),
                     ),
                   ),
@@ -228,10 +228,10 @@ export function teamAccessCard() {
       );
     } catch (err) {
       const retry = () => {
-        list.replaceChildren(h('p.subtle', 'Loading team...'));
+        list.replaceChildren(h('p.subtle', '正在加载团队成员...'));
         refresh();
       };
-      list.replaceChildren(h('div.notice.danger', { role: 'alert' }, icon('alert'), h('span.grow', err.message), h('button.btn.sm', { type: 'button', onClick: retry }, 'Try again')));
+      list.replaceChildren(h('div.notice.danger', { role: 'alert' }, icon('alert'), h('span.grow', err.message), h('button.btn.sm', { type: 'button', onClick: retry }, '重试')));
     }
   }
   refresh();
@@ -240,15 +240,15 @@ export function teamAccessCard() {
 
 function inviteDialog(onDone) {
   const t = app.team;
-  const label = textInput({ placeholder: 'e.g. Jordan, night shift driver' });
-  const role = select({ value: 'driver', options: [{ value: 'driver', label: 'Driver (inspections, fuel, issues)' }, { value: 'member', label: 'Member (all fleet records)' }, { value: 'admin', label: 'Admin (also team and settings)' }] });
+  const label = textInput({ placeholder: '例如：张三，夜班驾驶员' });
+  const role = select({ value: 'driver', options: [{ value: 'driver', label: '驾驶员（提交点检、加油、故障）' }, { value: 'member', label: '成员（管理全部业务记录）' }, { value: 'admin', label: '管理员（含团队与系统设置）' }] });
   const out = h('div');
   openDialog({
-    title: 'Invite someone',
+    title: '邀请成员',
     body: h(
       'div.stack',
-      h('p.muted', 'Create a link and send it to the person you want to invite. It works once, for 7 days. They sign in with their own account to join.'),
-      h('div.form-grid', field('Who is it for?', label, { hint: 'Only the owner and admins see this' }), field('Role', role)),
+      h('p.muted', '生成邀请链接并发送给受邀人。链接单次有效，有效期 7 天，受邀人可使用自己的账号登录加入。'),
+      h('div.form-grid', field('受邀人备注', label, { hint: '仅车队所有者和管理员可见' }), field('角色', role)),
       out,
     ),
     footer: ({ close }) => {
@@ -261,13 +261,13 @@ function inviteDialog(onDone) {
             try {
               const res = await team.call(t.url, 'invite', { role: role.value, label: label.value.trim() });
               const link = team.inviteLink(t.url, res.token);
-              const input = textInput({ value: link, readonly: true, 'aria-label': 'Invitation link' });
+              const input = textInput({ value: link, readonly: true, 'aria-label': '邀请链接' });
               out.replaceChildren(
-                h('div.notice.accent', icon('link'), h('span', 'Copy this link and send it by text or email.')),
-                h('div.row', { style: { marginTop: '10px' } }, h('div.grow', input), h('button.btn', { type: 'button', onClick: () => copy(link) }, icon('copy', 16), 'Copy')),
+                h('div.notice.accent', icon('link'), h('span', '复制此链接并通过微信、短信或邮件发送给对方。')),
+                h('div.row', { style: { marginTop: '10px' } }, h('div.grow', input), h('button.btn', { type: 'button', onClick: () => copy(link) }, icon('copy', 16), '复制')),
               );
               copy(link, true);
-              create.textContent = 'Create another';
+              create.textContent = '再生成一个';
               onDone?.();
             } catch (err) {
               toast(err.message, { type: 'error' });
@@ -277,9 +277,9 @@ function inviteDialog(onDone) {
           },
         },
         icon('link', 16),
-        'Create invitation link',
+        '生成邀请链接',
       );
-      return [h('button.btn', { type: 'button', onClick: () => close() }, 'Done'), create];
+      return [h('button.btn', { type: 'button', onClick: () => close() }, '完成'), create];
     },
   });
 }
@@ -287,9 +287,9 @@ function inviteDialog(onDone) {
 async function copy(text, quiet = false) {
   try {
     await navigator.clipboard.writeText(text);
-    toast(quiet ? 'Invitation link created and copied' : 'Copied');
+    toast(quiet ? '邀请链接已生成并复制' : '已复制');
   } catch {
-    if (!quiet) toast('Select the link and copy it manually.', { type: 'error' });
+    if (!quiet) toast('请选中链接后手动复制。', { type: 'error' });
   }
 }
 

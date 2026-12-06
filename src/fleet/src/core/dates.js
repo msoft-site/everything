@@ -84,7 +84,7 @@ function fmt(opts) {
   const key = JSON.stringify(opts);
   let f = fmtCache.get(key);
   if (!f) {
-    f = new Intl.DateTimeFormat(undefined, opts);
+    f = new Intl.DateTimeFormat('zh-CN', opts);
     fmtCache.set(key, f);
   }
   return f;
@@ -109,18 +109,18 @@ export function formatTime(t) {
 }
 
 export function formatTimeRange(start, end) {
-  if (!start) return 'Anytime';
+  if (!start) return '全天任意时间';
   return end ? `${formatTime(start)} - ${formatTime(end)}` : formatTime(start);
 }
 
-/** Relative description used in lists: "Today", "Tomorrow", "3 days ago". */
+/** Relative description used in lists: "今天", "明天", "3天前". */
 export function relativeDay(iso, ref = today()) {
   const n = diffDays(ref, iso);
-  if (n === 0) return 'Today';
-  if (n === 1) return 'Tomorrow';
-  if (n === -1) return 'Yesterday';
+  if (n === 0) return '今天';
+  if (n === 1) return '明天';
+  if (n === -1) return '昨天';
   if (n > 1 && n < 7) return formatDate(iso, { weekday: 'long' });
-  if (n < 0 && n > -30) return `${-n} days ago`;
+  if (n < 0 && n > -30) return `${-n} 天前`;
   return formatDate(iso);
 }
 
@@ -128,13 +128,13 @@ export function relativeDay(iso, ref = today()) {
 export function timeAgo(isoDateTime, now = Date.now()) {
   if (!isoDateTime) return '';
   const s = Math.round((now - new Date(isoDateTime).getTime()) / 1000);
-  if (s < 45) return 'just now';
+  if (s < 45) return '刚刚';
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} min ago`;
+  if (m < 60) return `${m} 分钟前`;
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} hr ago`;
+  if (h < 24) return `${h} 小时前`;
   const d = Math.round(h / 24);
-  if (d < 30) return `${d} day${d === 1 ? '' : 's'} ago`;
+  if (d < 30) return `${d} 天前`;
   // The local calendar day, not the UTC one the timestamp is written in.
   return formatDate(toISODate(new Date(isoDateTime)));
 }
@@ -148,10 +148,10 @@ export function nowISO() {
 }
 
 export const INTERVAL_UNITS = [
-  { id: 'days', label: 'days', one: 'day' },
-  { id: 'weeks', label: 'weeks', one: 'week' },
-  { id: 'months', label: 'months', one: 'month' },
-  { id: 'years', label: 'years', one: 'year' },
+  { id: 'days', label: '天', one: '天' },
+  { id: 'weeks', label: '周', one: '周' },
+  { id: 'months', label: '个月', one: '月' },
+  { id: 'years', label: '年', one: '年' },
 ];
 
 /** Add a { every, unit } interval to a date. */
@@ -174,10 +174,10 @@ export function formatInterval(interval) {
   const n = Number(interval?.every) || 0;
   if (!n) return '';
   const u = INTERVAL_UNITS.find((x) => x.id === interval.unit) || INTERVAL_UNITS[2];
-  return n === 1 ? `Every ${u.one}` : `Every ${n} ${u.label}`;
+  return n === 1 ? `每${u.one}` : `每 ${n} ${u.label}`;
 }
 
-/** Month key "2026-10" -> "Oct 2026" (short) */
+/** Month key "2026-10" -> "2026年10月" (short) */
 export function monthShort(key) {
   return formatDate(`${key}-01`, { month: 'short', year: 'numeric' });
 }
@@ -193,14 +193,14 @@ export function lastMonths(iso, n) {
 export function relativeDays(iso, ref = today()) {
   if (!iso) return '';
   const n = diffDays(ref, iso);
-  if (n === 0) return 'today';
-  if (n === 1) return 'tomorrow';
-  if (n === -1) return 'yesterday';
+  if (n === 0) return '今天';
+  if (n === 1) return '明天';
+  if (n === -1) return '昨天';
   const abs = Math.abs(n);
   let text;
-  if (abs < 14) text = `${abs} days`;
-  else if (abs < 60) text = `${Math.round(abs / 7)} weeks`;
-  else if (abs < 730) text = `${Math.round(abs / 30.44)} months`;
-  else text = `${Math.round(abs / 365.25)} years`;
-  return n > 0 ? `in ${text}` : `${text} ago`;
+  if (abs < 14) text = `${abs} 天`;
+  else if (abs < 60) text = `${Math.round(abs / 7)} 周`;
+  else if (abs < 730) text = `${Math.round(abs / 30.44)} 个月`;
+  else text = `${Math.round(abs / 365.25)} 年`;
+  return n > 0 ? `${text}后` : `${text}前`;
 }

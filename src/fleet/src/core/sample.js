@@ -29,13 +29,13 @@ export function buildSampleData(today, { seed = 7 } = {}) {
   const stamp = (r) => ({ createdAt: ts, updatedAt: ts, ...r });
 
   const groups = [
-    { id: 'g-north', name: 'North depot' },
-    { id: 'g-south', name: 'South depot' },
-    { id: 'g-yard', name: 'Yard and warehouse' },
+    { id: 'g-north', name: '北区车队' },
+    { id: 'g-south', name: '南区车队' },
+    { id: 'g-yard', name: '场站与仓库' },
   ];
 
   const settings = mergeSettings(defaultSettings(), {
-    company: { name: 'Riverside Logistics' },
+    company: { name: '滨江物流' },
     groups,
     numbering: { issue: 1, workOrder: 1, purchaseOrder: 1 },
     onboarded: true,
@@ -43,27 +43,27 @@ export function buildSampleData(today, { seed = 7 } = {}) {
 
   // ---- Contacts ----
   const people = [
-    ['Maya', 'Okafor', ['manager', 'employee'], 'g-north'],
-    ['Daniel', 'Reyes', ['operator', 'employee'], 'g-north'],
-    ['Priya', 'Natarajan', ['operator', 'employee'], 'g-south'],
-    ['Tom', 'Becker', ['operator', 'employee'], 'g-south'],
-    ['Lena', 'Kowalski', ['operator', 'employee'], 'g-north'],
-    ['Sam', 'Whitfield', ['technician', 'employee'], 'g-yard'],
-    ['Grace', 'Liu', ['technician', 'employee'], 'g-yard'],
-    ['Omar', 'Haddad', ['operator', 'employee'], 'g-yard'],
+    ['陈', '志远', ['manager', 'employee'], 'g-north', 'chen.zhiyuan'],
+    ['林', '芳', ['operator', 'employee'], 'g-north', 'lin.fang'],
+    ['张', '伟', ['operator', 'employee'], 'g-south', 'zhang.wei'],
+    ['李', '敏', ['operator', 'employee'], 'g-south', 'li.min'],
+    ['王', '强', ['operator', 'employee'], 'g-north', 'wang.qiang'],
+    ['赵', '明', ['technician', 'employee'], 'g-yard', 'zhao.ming'],
+    ['刘', '静', ['technician', 'employee'], 'g-yard', 'liu.jing'],
+    ['周', '杰', ['operator', 'employee'], 'g-yard', 'zhou.jie'],
   ];
-  const contacts = people.map(([firstName, lastName, roles, groupId], i) =>
+  const contacts = people.map(([firstName, lastName, roles, groupId, mail], i) =>
     stamp({
       id: `c${i + 1}`,
       firstName,
       lastName,
-      email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}@example.com`,
-      phone: `(555) 01${String(20 + i).padStart(2, '0')}-${String(1000 + i * 137).slice(0, 4)}`,
+      email: `${mail}@example.com`,
+      phone: `138-01${String(20 + i).padStart(2, '0')}-${String(1000 + i * 137).slice(0, 4)}`,
       roles,
       groupId,
-      jobTitle: roles.includes('manager') ? 'Fleet manager' : roles.includes('technician') ? 'Mechanic' : 'Driver',
+      jobTitle: roles.includes('manager') ? '车队主管' : roles.includes('technician') ? '维修技师' : '驾驶员',
       employeeNumber: `E-${1040 + i}`,
-      license: roles.includes('operator') ? { number: `D${7000000 + i * 3911}`, class: i % 2 ? 'B' : 'A', state: 'OR' } : null,
+      license: roles.includes('operator') ? { number: `D${7000000 + i * 3911}`, class: i % 2 ? 'B2' : 'A2', state: '沪' } : null,
       hourlyRate: roles.includes('technician') ? 4800 + i * 100 : null,
       startDate: addMonths(today, -(14 + i * 5)),
       archived: false,
@@ -73,41 +73,41 @@ export function buildSampleData(today, { seed = 7 } = {}) {
 
   // ---- Vendors ----
   const vendorList = [
-    ['Harbor Fuel Stop', ['fuel'], '1200 Harbor Way'],
-    ['Summit Gas and Diesel', ['fuel'], '88 Summit Ave'],
-    ['Precision Auto Repair', ['service'], '415 Elm St'],
-    ['Northside Tire Center', ['tires', 'service'], '22 Industrial Pkwy'],
-    ['Bay Truck Parts', ['parts'], '9 Commerce Ct'],
-    ['VoltPoint Charging', ['charging'], '310 Grid Rd'],
+    ['海港加油站', ['fuel'], '港口大道1200号'],
+    ['山峰汽柴油站', ['fuel'], '峰岭路88号'],
+    ['精修汽车维修中心', ['service'], '榆林路415号'],
+    ['北郊轮胎服务中心', ['tires', 'service'], '工业园区22号'],
+    ['海湾卡车配件行', ['parts'], '商贸城9号'],
+    ['电点快充站', ['charging'], '电网路310号'],
   ];
   const vendors = vendorList.map(([name, kinds, street], i) =>
-    stamp({ id: `vd${i + 1}`, name, kinds, address: `${street}, Portland, OR`, phone: `(555) 02${String(10 + i)}-4${String(100 + i * 7).slice(0, 3)}`, email: '', website: '', contactName: '', archived: false }),
+    stamp({ id: `vd${i + 1}`, name, kinds, address: `滨江市 ${street}`, phone: `021-52${String(10 + i)}4${String(100 + i * 7).slice(0, 3)}`, email: '', website: '', contactName: '', archived: false }),
   );
   const fuelVendors = ['vd1', 'vd2'];
 
   // ---- Vehicles ----
   const fleet = [
-    ['101', 2022, 'Ford', 'Transit 250', 'Van', 'Gasoline', 'g-north', 'active', 'white', 41200, 'mi', 18.2, 25],
-    ['102', 2021, 'Ford', 'Transit 250', 'Van', 'Gasoline', 'g-north', 'active', 'white', 58750, 'mi', 17.5, 25],
-    ['103', 2020, 'Ram', 'ProMaster 2500', 'Van', 'Gasoline', 'g-south', 'in_shop', 'white', 77400, 'mi', 16.1, 24],
-    ['201', 2023, 'Chevrolet', 'Silverado 1500', 'Pickup truck', 'Gasoline', 'g-south', 'active', 'silver', 22900, 'mi', 19.4, 24],
-    ['202', 2019, 'Toyota', 'Tacoma', 'Pickup truck', 'Gasoline', 'g-north', 'active', 'gray', 88300, 'mi', 20.3, 21],
-    ['301', 2018, 'Isuzu', 'NPR-HD', 'Box truck', 'Diesel', 'g-yard', 'active', 'white', 132600, 'mi', 11.2, 30],
-    ['401', 2017, 'Freightliner', 'Cascadia', 'Semi truck', 'Diesel', 'g-yard', 'out_of_service', 'blue', 612400, 'mi', 6.4, 150],
-    ['501', 2024, 'Tesla', 'Model Y', 'SUV', 'Electric', 'g-north', 'active', 'black', 9800, 'mi', 3.6, 75],
-    ['502', 2022, 'Toyota', 'Prius', 'Car', 'Hybrid', 'g-south', 'active', 'blue', 35400, 'mi', 52, 11.3],
-    ['601', 2016, 'Great Dane', 'Reefer 53 ft', 'Trailer', null, 'g-yard', 'inactive', 'white', null, 'mi', null, null],
-    ['701', 2019, 'Toyota', '8FGCU25 Forklift', 'Forklift', 'Propane', 'g-yard', 'active', 'orange', 3120, 'hr', 0.9, 8],
+    ['101', 2022, '福特', '全顺 250', '面包车', '汽油', 'g-north', 'active', '白色', 41200, 'mi', 18.2, 25],
+    ['102', 2021, '福特', '全顺 250', '面包车', '汽油', 'g-north', 'active', '白色', 58750, 'mi', 17.5, 25],
+    ['103', 2020, '大通', 'V90 厢式车', '面包车', '汽油', 'g-south', 'in_shop', '白色', 77400, 'mi', 16.1, 24],
+    ['201', 2023, '长城', '炮商用皮卡', '皮卡', '汽油', 'g-south', 'active', '银色', 22900, 'mi', 19.4, 24],
+    ['202', 2019, '丰田', '坦途皮卡', '皮卡', '汽油', 'g-north', 'active', '灰色', 88300, 'mi', 20.3, 21],
+    ['301', 2018, '五十铃', 'NPR 轻卡', '厢式货车', '柴油', 'g-yard', 'active', '白色', 132600, 'mi', 11.2, 30],
+    ['401', 2017, '解放', 'J6P 牵引车', '半挂牵引车', '柴油', 'g-yard', 'out_of_service', '蓝色', 612400, 'mi', 6.4, 150],
+    ['501', 2024, '比亚迪', '唐 EV', 'SUV', '纯电动', 'g-north', 'active', '黑色', 9800, 'mi', 3.6, 75],
+    ['502', 2022, '丰田', '普锐斯', '轿车', '油电混动', 'g-south', 'active', '蓝色', 35400, 'mi', 52, 11.3],
+    ['601', 2016, '中集', '53尺冷藏挂车', '挂车', null, 'g-yard', 'inactive', '白色', null, 'mi', null, null],
+    ['701', 2019, '丰田', '8FGCU25 叉车', '叉车', '液化石油气', 'g-yard', 'active', '橙色', 3120, 'hr', 0.9, 8],
   ];
   const vinChars = 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789';
   const vin = () => Array.from({ length: 17 }, () => pick(vinChars.split(''))).join('');
   const vehicles = fleet.map(([num, year, make, model, type, fuelType, groupId, status, color, meter, unit, econ, tank], i) =>
     stamp({
       id: `v${num}`,
-      name: `${num} ${make} ${model}`,
-      vin: type === 'Forklift' ? `FL${num}${year}X${i}` : vin(),
-      plate: type === 'Forklift' ? '' : `${pick(['7', '8', '9'])}${pick(['K', 'L', 'M', 'R'])}${pick(['A', 'B', 'T', 'Z'])}${Math.floor(between(100, 999))}`,
-      registrationState: type === 'Forklift' ? '' : 'OR',
+      name: `${num} ${make}${model}`,
+      vin: type === '叉车' ? `FL${num}${year}X${i}` : vin(),
+      plate: type === '叉车' ? '' : `${pick(['沪', '苏', '浙'])}${pick(['A', 'B', 'C', 'D'])}·${pick(['K', 'L', 'M', 'R'])}${Math.floor(between(1000, 9999))}`,
+      registrationState: type === '叉车' ? '' : '沪',
       type,
       fuelType,
       year,
@@ -124,12 +124,12 @@ export function buildSampleData(today, { seed = 7 } = {}) {
       meterDate: null,
       inServiceDate: `${year}-0${1 + (i % 8)}-15`,
       inServiceMeter: 0,
-      estServiceLifeMonths: type === 'Semi truck' ? 120 : 96,
-      estServiceLifeMeter: type === 'Semi truck' ? 1000000 : unit === 'hr' ? 15000 : 250000,
+      estServiceLifeMonths: type === '半挂牵引车' ? 120 : 96,
+      estServiceLifeMeter: type === '半挂牵引车' ? 1000000 : unit === 'hr' ? 15000 : 250000,
       estResaleValue: Math.round(between(4000, 22000)) * 100,
-      purchase: { date: `${year}-0${1 + (i % 8)}-10`, price: Math.round(between(28000, type === 'Semi truck' ? 140000 : 52000)) * 100, vendorName: `${make} dealer` },
-      specs: { fuelCapacity: tank, econ, engine: fuelType === 'Electric' ? 'Dual motor' : fuelType === 'Diesel' ? 'Turbo diesel' : '' },
-      labels: i % 4 === 0 ? ['Priority'] : [],
+      purchase: { date: `${year}-0${1 + (i % 8)}-10`, price: Math.round(between(28000, type === '半挂牵引车' ? 140000 : 52000)) * 100, vendorName: `${make}授权经销商` },
+      specs: { fuelCapacity: tank, econ, engine: fuelType === '纯电动' ? '双电机四驱' : fuelType === '柴油' ? '涡轮增压柴油机' : '' },
+      labels: i % 4 === 0 ? ['重点关注'] : [],
       notes: '',
       archived: false,
       attachments: [],
@@ -156,16 +156,16 @@ export function buildSampleData(today, { seed = 7 } = {}) {
   for (const v of vehicles) {
     if (v._start === null) continue;
     let meter = v._start;
-    const perDay = v.meterUnit === 'hr' ? 6 : v.type === 'Semi truck' ? 0 : v.type === 'Box truck' ? 95 : between(35, 70);
+    const perDay = v.meterUnit === 'hr' ? 6 : v.type === '半挂牵引车' ? 0 : v.type === '厢式货车' ? 95 : between(35, 70);
     const econ = v.specs.econ;
-    const isEv = v.fuelType === 'Electric';
+    const isEv = v.fuelType === '纯电动';
     let d = addDays(start, Math.floor(between(0, 5)));
     const step = v.meterUnit === 'hr' ? 10 : isEv ? 6 : Math.max(4, Math.round((v.specs.fuelCapacity * econ * 0.7) / Math.max(perDay, 1)));
     while (d <= today && perDay > 0) {
       const usage = perDay * step * between(0.85, 1.15);
       meter = Math.round(meter + usage);
       const volume = v.meterUnit === 'hr' ? Math.round((usage * econ) * 1000) / 1000 : Math.round((usage / (econ * between(0.9, 1.08))) * 1000) / 1000;
-      const price = isEv ? Math.round(between(0.28, 0.42) * 1000) / 1000 : v.fuelType === 'Diesel' ? Math.round(between(3.9, 4.6) * 1000) / 1000 : v.fuelType === 'Propane' ? 2.89 : Math.round(between(3.4, 4.1) * 1000) / 1000;
+      const price = isEv ? Math.round(between(0.28, 0.42) * 1000) / 1000 : v.fuelType === '柴油' ? Math.round(between(3.9, 4.6) * 1000) / 1000 : v.fuelType === '液化石油气' ? 2.89 : Math.round(between(3.4, 4.1) * 1000) / 1000;
       const fid = id('f');
       fuel.push(
         stamp({
@@ -184,7 +184,7 @@ export function buildSampleData(today, { seed = 7 } = {}) {
           reset: false,
           reference: '',
           notes: '',
-          by: v.operatorId ? contacts.find((c) => c.id === v.operatorId)?.firstName : '',
+          by: v.operatorId ? `${contacts.find((c) => c.id === v.operatorId)?.firstName || ''}${contacts.find((c) => c.id === v.operatorId)?.lastName || ''}` : '',
           attachments: [],
         }),
       );
@@ -193,7 +193,7 @@ export function buildSampleData(today, { seed = 7 } = {}) {
     }
     if (perDay === 0) {
       // Out of service: last reading a while ago.
-      meters.push(stamp({ id: id('m'), vehicleId: v.id, date: addDays(today, -40), value: meter, source: null, note: 'Parked for repairs', void: false }));
+      meters.push(stamp({ id: id('m'), vehicleId: v.id, date: addDays(today, -40), value: meter, source: null, note: '停场待修', void: false }));
     }
     v.meter = meter;
     v.meterDate = meters.filter((m) => m.vehicleId === v.id).reduce((a, m) => (m.date > a ? m.date : a), '') || null;
@@ -217,38 +217,38 @@ export function buildSampleData(today, { seed = 7 } = {}) {
 
   // ---- Service tasks ----
   const taskList = [
-    ['Engine oil and filter replacement', 'Engine', 'oil'],
-    ['Tire rotation', 'Tires and wheels', 'rot'],
-    ['Brake inspection', 'Brakes', 'brk'],
-    ['Brake pad replacement', 'Brakes', 'pad'],
-    ['Air filter replacement', 'Engine', 'air'],
-    ['Cabin air filter replacement', 'HVAC', 'cab'],
-    ['Transmission fluid service', 'Transmission', 'trn'],
-    ['Coolant flush', 'Fluids', 'cool'],
-    ['Battery test', 'Electrical', 'bat'],
-    ['Wiper blade replacement', 'Body', 'wip'],
-    ['Annual DOT inspection', 'Inspection', 'dot'],
-    ['Wheel alignment', 'Tires and wheels', 'aln'],
-    ['Tire replacement', 'Tires and wheels', 'tire'],
-    ['Spark plug replacement', 'Engine', 'spk'],
-    ['Propane tank inspection', 'Inspection', 'lp'],
-    ['DEF fluid top-off', 'Fluids', 'def'],
+    ['更换发动机机油及机滤', '发动机', 'oil'],
+    ['轮胎换位', '轮胎与轮毂', 'rot'],
+    ['制动系统检查', '制动系统', 'brk'],
+    ['更换刹车片', '制动系统', 'pad'],
+    ['更换空气滤清器', '发动机', 'air'],
+    ['更换空调滤清器', '空调暖通', 'cab'],
+    ['变速箱油保养', '变速箱', 'trn'],
+    ['更换冷却液', '油液更换', 'cool'],
+    ['蓄电池检测', '电气系统', 'bat'],
+    ['更换雨刮片', '车身外观', 'wip'],
+    ['年度安全运营检测', '例行检查', 'dot'],
+    ['四轮定位', '轮胎与轮毂', 'aln'],
+    ['更换轮胎', '轮胎与轮毂', 'tire'],
+    ['更换火花塞', '发动机', 'spk'],
+    ['液化气罐安全检查', '例行检查', 'lp'],
+    ['补充柴油尾气处理液', '油液更换', 'def'],
   ];
   const serviceTasks = taskList.map(([name, category, key]) => stamp({ id: `t-${key}`, name, category, description: '', archived: false }));
 
   // ---- Parts ----
   const partList = [
-    ['OF-1029', 'Oil filter, light duty', 'Filters', 'FilterPro', 'each', 899, 14, 5],
-    ['OF-2210', 'Oil filter, diesel', 'Filters', 'FilterPro', 'each', 2450, 4, 3],
-    ['AF-3301', 'Engine air filter', 'Filters', 'FilterPro', 'each', 2199, 6, 2],
-    ['CF-1180', 'Cabin air filter', 'Filters', 'FilterPro', 'each', 1499, 8, 2],
-    ['MO-5W30', 'Motor oil 5W-30', 'Fluids', 'Lubrico', 'quart', 649, 48, 20],
-    ['MO-15W40', 'Diesel engine oil 15W-40', 'Fluids', 'Lubrico', 'gallon', 2799, 6, 4],
-    ['BP-7720', 'Brake pad set, front', 'Brakes', 'StopRight', 'each', 6895, 3, 2],
-    ['WB-22', 'Wiper blade 22 in', 'Other', 'ClearView', 'each', 1295, 1, 4],
-    ['BAT-65', 'Battery group 65', 'Electrical', 'PowerCell', 'each', 18999, 2, 1],
-    ['DEF-25', 'Diesel exhaust fluid 2.5 gal', 'Fluids', 'BlueFlow', 'each', 1599, 10, 4],
-    ['HL-9005', 'Headlight bulb 9005', 'Lighting', 'BrightLine', 'each', 1899, 5, 2],
+    ['OF-1029', '轻型车机油滤清器', '滤清器', '滤清宝', '个', 899, 14, 5],
+    ['OF-2210', '柴油车机油滤清器', '滤清器', '滤清宝', '个', 2450, 4, 3],
+    ['AF-3301', '发动机空气滤清器', '滤清器', '滤清宝', '个', 2199, 6, 2],
+    ['CF-1180', '车厢空调滤清器', '滤清器', '滤清宝', '个', 1499, 8, 2],
+    ['MO-5W30', '全合成机油 5W-30', '油液化学品', '润通油品', '夸脱', 649, 48, 20],
+    ['MO-15W40', '柴油机油 15W-40', '油液化学品', '润通油品', '加仑', 2799, 6, 4],
+    ['BP-7720', '前轮刹车片套装', '制动配件', '安刹配件', '套', 6895, 3, 2],
+    ['WB-22', '22寸无骨雨刮片', '其他', '明晰视界', '支', 1295, 1, 4],
+    ['BAT-65', '65型启动蓄电池', '电气配件', '劲能电源', '块', 18999, 2, 1],
+    ['DEF-25', '柴油车用尿素 2.5加仑装', '油液化学品', '蓝净环保', '桶', 1599, 10, 4],
+    ['HL-9005', '9005型号前大灯灯泡', '照明灯具', '亮途照明', '只', 1899, 5, 2],
   ];
   const parts = partList.map(([number, description, category, manufacturer, unit, unitCost, qty, reorderPoint], i) =>
     stamp({
@@ -257,10 +257,10 @@ export function buildSampleData(today, { seed = 7 } = {}) {
       description,
       category,
       manufacturer,
-      mpn: `${manufacturer.slice(0, 3).toUpperCase()}-${number}`,
+      mpn: `${manufacturer.slice(0, 2)}-${number}`,
       unit,
       unitCost,
-      locations: [{ location: 'Main shop', qty, aisle: `A${1 + (i % 4)}-${String(i + 1).padStart(2, '0')}`, reorderPoint }],
+      locations: [{ location: '主维修车间', qty, aisle: `A${1 + (i % 4)}-${String(i + 1).padStart(2, '0')}`, reorderPoint }],
       archived: false,
       attachments: [],
     }),
@@ -270,8 +270,8 @@ export function buildSampleData(today, { seed = 7 } = {}) {
   const lightDuty = ['v101', 'v102', 'v103', 'v201', 'v202', 'v502'];
   const program = stamp({
     id: 'sp-light',
-    name: 'Light duty maintenance',
-    description: 'Standard schedule for vans, pickups, and cars.',
+    name: '轻型车辆标准保养方案',
+    description: '适用于面包车、皮卡及乘用轿车的常规保养计划。',
     vehicleIds: lightDuty,
     schedules: [
       { id: 'ps1', taskId: 't-oil', interval: { every: 6, unit: 'months' }, meterInterval: 7500 },
@@ -283,8 +283,8 @@ export function buildSampleData(today, { seed = 7 } = {}) {
   });
   const heavy = stamp({
     id: 'sp-heavy',
-    name: 'Heavy duty maintenance',
-    description: 'Diesel trucks and tractors.',
+    name: '重型商用车保养方案',
+    description: '适用于柴油厢式货车及半挂牵引车。',
     vehicleIds: ['v301', 'v401'],
     schedules: [
       { id: 'ph1', taskId: 't-oil', interval: { every: 3, unit: 'months' }, meterInterval: 15000 },
@@ -330,15 +330,15 @@ export function buildSampleData(today, { seed = 7 } = {}) {
   // ---- Renewals ----
   const renewals = [];
   for (const v of vehicles) {
-    if (v.type === 'Forklift') continue;
-    renewals.push(stamp({ id: id('rn'), kind: 'vehicle', vehicleId: v.id, type: 'Registration', dueDate: addDays(today, Math.round(between(-12, 300))), repeat: { every: 1, unit: 'years' }, notes: '', history: [] }));
-    if (rand() < 0.5) renewals.push(stamp({ id: id('rn'), kind: 'vehicle', vehicleId: v.id, type: 'Emission test', dueDate: addDays(today, Math.round(between(-20, 90))), repeat: { every: 2, unit: 'years' }, notes: '', history: [] }));
+    if (v.type === '叉车') continue;
+    renewals.push(stamp({ id: id('rn'), kind: 'vehicle', vehicleId: v.id, type: '行驶证年审', dueDate: addDays(today, Math.round(between(-12, 300))), repeat: { every: 1, unit: 'years' }, notes: '', history: [] }));
+    if (rand() < 0.5) renewals.push(stamp({ id: id('rn'), kind: 'vehicle', vehicleId: v.id, type: '尾气检测', dueDate: addDays(today, Math.round(between(-20, 90))), repeat: { every: 2, unit: 'years' }, notes: '', history: [] }));
   }
-  renewals.push(stamp({ id: id('rn'), kind: 'vehicle', vehicleId: 'v401', type: 'Insurance', dueDate: addDays(today, 9), repeat: { every: 6, unit: 'months' }, notes: 'Fleet policy', history: [] }));
+  renewals.push(stamp({ id: id('rn'), kind: 'vehicle', vehicleId: 'v401', type: '商业保险', dueDate: addDays(today, 9), repeat: { every: 6, unit: 'months' }, notes: '车队统保保单', history: [] }));
   for (const c of contacts) {
     if (!c.license) continue;
-    renewals.push(stamp({ id: id('rn'), kind: 'contact', contactId: c.id, type: 'Driver license', dueDate: addDays(today, Math.round(between(-5, 700))), repeat: { every: 4, unit: 'years' }, notes: '', history: [] }));
-    if (c.license.class === 'A') renewals.push(stamp({ id: id('rn'), kind: 'contact', contactId: c.id, type: 'Medical card', dueDate: addDays(today, Math.round(between(5, 200))), repeat: { every: 2, unit: 'years' }, notes: '', history: [] }));
+    renewals.push(stamp({ id: id('rn'), kind: 'contact', contactId: c.id, type: '驾驶证', dueDate: addDays(today, Math.round(between(-5, 700))), repeat: { every: 4, unit: 'years' }, notes: '', history: [] }));
+    if (c.license.class === 'A2') renewals.push(stamp({ id: id('rn'), kind: 'contact', contactId: c.id, type: '体检证明', dueDate: addDays(today, Math.round(between(5, 200))), repeat: { every: 2, unit: 'years' }, notes: '', history: [] }));
   }
 
   // ---- Service history ----
@@ -399,14 +399,14 @@ export function buildSampleData(today, { seed = 7 } = {}) {
 
   // ---- Issues ----
   const issueSpecs = [
-    ['v103', 'Grinding noise when braking', 'Front left, worse at low speed.', 'high', 'open', 6, 'c3', 'c6', 3],
-    ['v401', 'Coolant leak under engine', 'Puddle after parking overnight.', 'critical', 'open', 42, 'c8', 'c7', -30],
-    ['v202', 'Check engine light on', 'Came on during highway driving.', 'medium', 'open', 3, 'c4', null, 10],
-    ['v101', 'Passenger mirror cracked', '', 'low', 'open', 12, 'c2', null, null],
-    ['v301', 'Liftgate slow to raise', 'Hydraulic pressure seems low.', 'medium', 'open', 20, 'c8', 'c6', 2],
-    ['v502', 'Rear tire low pressure', 'Slow leak, rear right.', 'medium', 'resolved', 61, 'c3', 'c7', null],
-    ['v102', 'Wiper streaking', '', 'low', 'resolved', 140, 'c5', null, null],
-    ['v201', 'Rattle from dashboard', 'Only on rough roads.', 'none', 'closed', 90, 'c3', null, null],
+    ['v103', '制动时有明显异响', '左前轮位置，低速行驶时更为明显。', 'high', 'open', 6, 'c3', 'c6', 3],
+    ['v401', '发动机下方冷却液渗漏', '夜间停放后地面有明显水渍。', 'critical', 'open', 42, 'c8', 'c7', -30],
+    ['v202', '发动机故障灯常亮', '高速路段行驶过程中突然亮起。', 'medium', 'open', 3, 'c4', null, 10],
+    ['v101', '副驾驶侧后视镜镜片开裂', '', 'low', 'open', 12, 'c2', null, null],
+    ['v301', '尾板举升速度缓慢', '液压系统压力似乎偏低。', 'medium', 'open', 20, 'c8', 'c6', 2],
+    ['v502', '右后轮胎压偏低', '右后胎存在慢漏气现象。', 'medium', 'resolved', 61, 'c3', 'c7', null],
+    ['v102', '雨刮器刮拭有水痕', '', 'low', 'resolved', 140, 'c5', null, null],
+    ['v201', '仪表台行驶中有异响', '仅在颠簸路段出现。', 'none', 'closed', 90, 'c3', null, null],
   ];
   let issueNo = 0;
   const issues = issueSpecs.map(([vehicleId, summary, description, priority, status, daysAgo, reporter, assignee, dueIn]) =>
@@ -419,13 +419,13 @@ export function buildSampleData(today, { seed = 7 } = {}) {
       priority,
       status,
       reportedDate: addDays(today, -daysAgo),
-      reportedBy: contacts.find((c) => c.id === reporter) ? `${contacts.find((c) => c.id === reporter).firstName} ${contacts.find((c) => c.id === reporter).lastName}` : '',
+      reportedBy: contacts.find((c) => c.id === reporter) ? `${contacts.find((c) => c.id === reporter).firstName}${contacts.find((c) => c.id === reporter).lastName}` : '',
       assigneeId: assignee,
       dueDate: dueIn === null ? null : addDays(today, dueIn),
       labels: [],
       attachments: [],
       resolvedAt: status === 'resolved' ? addDays(today, -daysAgo + 3) : null,
-      resolution: status === 'resolved' ? { type: 'note', note: 'Fixed', date: addDays(today, -daysAgo + 3) } : null,
+      resolution: status === 'resolved' ? { type: 'note', note: '已修复', date: addDays(today, -daysAgo + 3) } : null,
     }),
   );
 
@@ -449,7 +449,7 @@ export function buildSampleData(today, { seed = 7 } = {}) {
       reminderIds: [],
       discount: null,
       taxPercent: 0,
-      notes: 'Waiting on rotor measurement before ordering.',
+      notes: '等待测量刹车盘厚度后再决定是否订购配件。',
       attachments: [],
     }),
     stamp({
@@ -469,7 +469,7 @@ export function buildSampleData(today, { seed = 7 } = {}) {
       reminderIds: [],
       discount: null,
       taxPercent: 8,
-      notes: 'Water pump on backorder.',
+      notes: '水泵配件缺货，正在等待供应商调拨。',
       attachments: [],
     }),
     stamp({
@@ -484,7 +484,7 @@ export function buildSampleData(today, { seed = 7 } = {}) {
       assigneeId: 'c6',
       vendorId: null,
       meter: null,
-      lineItems: [{ id: id('li'), taskId: null, description: 'Inspect liftgate hydraulics', laborHours: 1.5, laborRate, laborCost: 0, parts: [] }],
+      lineItems: [{ id: id('li'), taskId: null, description: '检修尾板液压系统', laborHours: 1.5, laborRate, laborCost: 0, parts: [] }],
       issueIds: [issues[4].id],
       reminderIds: [],
       discount: null,
@@ -518,10 +518,10 @@ export function buildSampleData(today, { seed = 7 } = {}) {
             pass = !fail;
           } else if (it.type === 'meter') value = v.meter ? meterOn(v, date) : null;
           else if (it.type === 'choice') {
-            value = pick(['Full', '3/4', '1/2', '1/4']);
+            value = pick(['满箱', '3/4', '1/2', '1/4']);
             pass = true;
           } else if (it.type === 'signature') value = 'signed';
-          return { itemId: it.id, label: it.label, type: it.type, value, pass, note: pass === false ? 'Needs a look' : '', photos: [] };
+          return { itemId: it.id, label: it.label, type: it.type, value, pass, note: pass === false ? '需要进一步检查' : '', photos: [] };
         });
       const h = 6 + Math.floor(rand() * 3);
       const startedAt = `${date}T${String(h).padStart(2, '0')}:${String(Math.floor(rand() * 50)).padStart(2, '0')}:00`;
@@ -534,7 +534,7 @@ export function buildSampleData(today, { seed = 7 } = {}) {
           date,
           startedAt,
           submittedAt: new Date(new Date(startedAt).getTime() + between(4, 14) * 60000).toISOString(),
-          by: op ? `${op.firstName} ${op.lastName}` : '',
+          by: op ? `${op.firstName}${op.lastName}` : '',
           meter: results.find((r) => r.type === 'meter')?.value ?? null,
           results,
           failed: results.filter((r) => r.pass === false).length,
@@ -546,13 +546,13 @@ export function buildSampleData(today, { seed = 7 } = {}) {
   // ---- Expenses ----
   const expenses = [];
   for (const v of vehicles) {
-    if (v.type === 'Forklift' || v.type === 'Trailer') continue;
+    if (v.type === '叉车' || v.type === '挂车') continue;
     for (let m = 0; m < 6; m++) {
       const date = addDays(addMonths(today, -m), -Math.floor(between(0, 20)));
       if (date > today) continue;
-      if (rand() < 0.5) expenses.push(stamp({ id: id('ex'), vehicleId: v.id, date, type: 'Tolls', amount: Math.round(between(8, 60)) * 100, vendorId: null, notes: '', attachments: [] }));
-      expenses.push(stamp({ id: id('ex'), vehicleId: v.id, date: addDays(addMonths(today, -m), -Math.min(10, Number(today.slice(8)) - 1)), type: 'Insurance', amount: Math.round(between(90, 160)) * 100, vendorId: null, notes: 'Monthly premium', attachments: [] }));
-      if (rand() < 0.15) expenses.push(stamp({ id: id('ex'), vehicleId: v.id, date, type: 'Parking', amount: Math.round(between(10, 45)) * 100, vendorId: null, notes: '', attachments: [] }));
+      if (rand() < 0.5) expenses.push(stamp({ id: id('ex'), vehicleId: v.id, date, type: '过路费', amount: Math.round(between(8, 60)) * 100, vendorId: null, notes: '', attachments: [] }));
+      expenses.push(stamp({ id: id('ex'), vehicleId: v.id, date: addDays(addMonths(today, -m), -Math.min(10, Number(today.slice(8)) - 1)), type: '保险费', amount: Math.round(between(90, 160)) * 100, vendorId: null, notes: '月度保费分摊', attachments: [] }));
+      if (rand() < 0.15) expenses.push(stamp({ id: id('ex'), vehicleId: v.id, date, type: '停车费', amount: Math.round(between(10, 45)) * 100, vendorId: null, notes: '', attachments: [] }));
     }
   }
 
@@ -566,7 +566,7 @@ export function buildSampleData(today, { seed = 7 } = {}) {
       status: 'ordered',
       date: addDays(today, -3),
       expectedDate: addDays(today, 4),
-      location: 'Main shop',
+      location: '主维修车间',
       items: [
         { id: id('pi'), partId: 'p8', qty: 10, unitCost: 1195, received: 0 },
         { id: id('pi'), partId: 'p7', qty: 4, unitCost: 6650, received: 0 },
