@@ -10,8 +10,8 @@ export function defaultSettings() {
       address: '',
       licenseNumber: '',
     },
-    currency: 'USD',
-    weekStart: 0,
+    currency: 'CNY',
+    weekStart: 1,
     hours: { open: '07:00', close: '18:00' },
     numbering: { invoice: 1001 },
     access: {
@@ -23,11 +23,11 @@ export function defaultSettings() {
     billing: {
       dueDays: 7,
       lateFeeCents: 0,
-      message: 'Thank you! Please reach out with any questions about this statement.',
+      message: '感谢您的支持！如对本账单有任何疑问，请随时联系园所。',
     },
-    mealTypes: ['Breakfast', 'AM snack', 'Lunch', 'PM snack', 'Dinner'],
-    absenceReasons: ['Sick', 'Vacation', 'Appointment', 'Family', 'Other'],
-    incidentTypes: ['Bump or bruise', 'Scrape or cut', 'Bite', 'Fall', 'Allergic reaction', 'Behavior', 'Other'],
+    mealTypes: ['早餐', '上午加餐', '午餐', '下午加餐', '晚餐'],
+    absenceReasons: ['生病', '休假/出行', '就医/预约', '家庭事务', '其他'],
+    incidentTypes: ['磕碰/淤青', '擦伤/划伤', '咬伤', '跌倒', '过敏反应', '行为情绪', '其他'],
     kioskPinHash: '',
     onboarded: false,
   };
@@ -45,15 +45,15 @@ export function mergeSettings(base, changes) {
 }
 
 export const PAYMENT_METHODS = [
-  { id: 'cash', label: 'Cash' },
-  { id: 'check', label: 'Check' },
-  { id: 'card', label: 'Credit or debit card' },
-  { id: 'bank', label: 'Bank transfer' },
-  { id: 'subsidy', label: 'Subsidy' },
-  { id: 'other', label: 'Other' },
+  { id: 'cash', label: '现金' },
+  { id: 'check', label: '支票' },
+  { id: 'card', label: '银行卡/信用卡' },
+  { id: 'bank', label: '银行转账' },
+  { id: 'subsidy', label: '补贴/减免' },
+  { id: 'other', label: '其他方式' },
 ];
 
 export const BILLING_FREQUENCIES = [
-  { id: 'weekly', label: 'Weekly' },
-  { id: 'monthly', label: 'Monthly' },
+  { id: 'weekly', label: '按周' },
+  { id: 'monthly', label: '按月' },
 ];

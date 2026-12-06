@@ -77,9 +77,9 @@ async function writeBlob(path, blob) {
  * area: 'media' (activity photos; owner = month), 'students', 'messages', 'staff', 'school'.
  */
 export async function saveFile(file, { area, owner }) {
-  if (file.size > MAX_BYTES) throw new Error(`${file.name} is larger than 25 MB.`);
+  if (file.size > MAX_BYTES) throw new Error(`${file.name} 超过 25 MB 上限。`);
   const { blob, thumb, w, h } = await preparePhoto(file);
-  if (app.team?.url && blob.size > TEAM_MAX_BYTES) throw new Error(`${file.name} is larger than 12 MB, the limit for a shared school.`);
+  if (app.team?.url && blob.size > TEAM_MAX_BYTES) throw new Error(`${file.name} 超过共享园所 12 MB 的单文件上限。`);
   const id = newId();
   // A photo converted to JPEG gets a name that says so.
   const name = blob !== file && blob.type === 'image/jpeg' && !/\.jpe?g$/i.test(file.name) ? `${String(file.name || 'photo').replace(/\.[^.]*$/, '')}.jpg` : file.name;
@@ -139,7 +139,7 @@ export function fileUrl(att, { thumb = false, ref, id } = {}) {
   const p = (async () => {
     let blob = memory.get(path) || (await blobCache.get(path));
     if (!blob) {
-      if (app.demo || typeof puter === 'undefined') throw new Error('File not available');
+      if (app.demo || typeof puter === 'undefined') throw new Error('文件不可用');
       blob = app.team?.url ? await downloadFile(app.team.url, path, { ref, id, type: att.type }) : await puter.fs.read(path);
       blobCache.put(path, blob);
     }

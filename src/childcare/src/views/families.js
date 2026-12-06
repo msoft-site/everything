@@ -11,11 +11,11 @@ import { guardianAvatar, childAvatar, rememberSort, saveSort } from './common.js
 import { inviteGuardian } from './invite.js';
 
 const FILTERS = [
-  { id: 'all', label: 'Everyone', match: () => true },
-  { id: 'parents', label: 'Parents and guardians', match: (g) => !isPickupOnly(g) },
-  { id: 'pickup', label: 'Approved pickups', match: (g) => isPickupOnly(g) },
-  { id: 'app', label: 'Using the app', match: (g) => !!g.memberUuid },
-  { id: 'noapp', label: 'Not invited', match: (g) => !g.memberUuid && !isPickupOnly(g) },
+  { id: 'all', label: '全部', match: () => true },
+  { id: 'parents', label: '家长与监护人', match: (g) => !isPickupOnly(g) },
+  { id: 'pickup', label: '授权接送人', match: (g) => isPickupOnly(g) },
+  { id: 'app', label: '已使用应用', match: (g) => !!g.memberUuid },
+  { id: 'noapp', label: '未邀请', match: (g) => !g.memberUuid && !isPickupOnly(g) },
 ];
 
 const isPickupOnly = (g) => !!g.pickupOnly;
@@ -30,48 +30,48 @@ export function render(ctx) {
     const all = store.all('guardians');
     const active = new Set(store.all('students').filter((s) => s.status !== 'inactive' && s.status !== 'graduated').map((s) => s.id));
     const list = all.filter((g) => FILTERS.find((f) => f.id === filter).match(g) && matches(`${personName(g)} ${g.email || ''} ${g.phone || ''} ${(g.studentIds || []).map((id) => personName(store.get('students', id))).join(' ')}`, q));
-    if (!all.length) return emptyState({ icon: 'users', title: 'No families yet', text: 'Add parents and guardians from a child\'s Family tab, or add one here.', actions: [h('button.btn.primary', { type: 'button', onClick: () => openGuardianForm() }, 'Add family member')] });
+    if (!all.length) return emptyState({ icon: 'users', title: '暂无家长记录', text: '可在幼儿档案的“家长”标签页添加家长和监护人，或直接在此添加。', actions: [h('button.btn.primary', { type: 'button', onClick: () => openGuardianForm() }, '添加家长')] });
     const kids = (g) => (g.studentIds || []).map((id) => store.get('students', id)).filter(Boolean);
     return [
       h(
         'div.toolbar',
-        chips({ label: 'Show', items: FILTERS.map((f) => ({ id: f.id, label: f.label, count: all.filter(f.match).length })), selected: filter, onSelect: (v) => ((filter = v), body.redraw()) }),
+        chips({ label: '筛选', items: FILTERS.map((f) => ({ id: f.id, label: f.label, count: all.filter(f.match).length })), selected: filter, onSelect: (v) => ((filter = v), body.redraw()) }),
         h('span.grow'),
-        searchBox({ value: q, placeholder: 'Search families', onInput: (v) => ((q = v), body.redraw()) }),
+        searchBox({ value: q, placeholder: '搜索家长姓名、电话或幼儿', onInput: (v) => ((q = v), body.redraw()) }),
       ),
       dataTable({
         columns: [
-          { id: 'name', label: 'Name', render: (g) => h('button.person-link.plain-btn', { type: 'button', onClick: () => openGuardianForm({ guardian: g }) }, guardianAvatar(g, { size: 'sm' }), h('span.person-text', h('span.person-name', personName(g)), h('span.person-sub', g.relation || ''))), sort: (g) => personName(g).toLowerCase() },
-          { id: 'kids', label: 'Children', render: (g) => h('span.kid-links', kids(g).map((s) => h('a.person-link', { href: `#/children/${s.id}?tab=family` }, childAvatar(s, { size: 'xs' }), h('span', s.preferredName || s.firstName), !active.has(s.id) ? h('span.subtle.small', ' (former)') : null))), sort: (g) => personName(kids(g)[0]) },
-          { id: 'phone', label: 'Phone', render: (g) => (g.phone ? h('a', { href: telHref(g.phone) }, g.phone) : h('span.subtle', '-')) },
-          { id: 'email', label: 'Email', render: (g) => (g.email ? h('a.truncate', { href: `mailto:${g.email}` }, g.email) : h('span.subtle', '-')), cls: 'truncate-cell' },
-          { id: 'roles', label: 'Can', render: (g) => h('span.flags', g.canPickup ? h('span.flag', 'Pick up') : null, g.emergency ? h('span.flag', 'Emergency') : null, g.billing ? h('span.flag', 'Billing') : null) },
+          { id: 'name', label: '姓名', render: (g) => h('button.person-link.plain-btn', { type: 'button', onClick: () => openGuardianForm({ guardian: g }) }, guardianAvatar(g, { size: 'sm' }), h('span.person-text', h('span.person-name', personName(g)), h('span.person-sub', g.relation || ''))), sort: (g) => personName(g).toLowerCase() },
+          { id: 'kids', label: '关联幼儿', render: (g) => h('span.kid-links', kids(g).map((s) => h('a.person-link', { href: `#/children/${s.id}?tab=family` }, childAvatar(s, { size: 'xs' }), h('span', s.preferredName || s.firstName), !active.has(s.id) ? h('span.subtle.small', '（已离园）') : null))), sort: (g) => personName(kids(g)[0]) },
+          { id: 'phone', label: '电话', render: (g) => (g.phone ? h('a', { href: telHref(g.phone) }, g.phone) : h('span.subtle', '-')) },
+          { id: 'email', label: '邮箱', render: (g) => (g.email ? h('a.truncate', { href: `mailto:${g.email}` }, g.email) : h('span.subtle', '-')), cls: 'truncate-cell' },
+          { id: 'roles', label: '权限', render: (g) => h('span.flags', g.canPickup ? h('span.flag', '可接送') : null, g.emergency ? h('span.flag', '紧急联系人') : null, g.billing ? h('span.flag', '接收账单') : null) },
           {
             id: 'app',
-            label: 'Family app',
-            render: (g) => (isPickupOnly(g) ? h('span.subtle', '-') : g.memberUuid ? pill('Signed up', 'success') : isManager() ? h('button.btn.sm', { type: 'button', onClick: () => inviteGuardian(g) }, icon('send', 14), 'Invite') : pill('Not invited', 'plain')),
+            label: '家长端',
+            render: (g) => (isPickupOnly(g) ? h('span.subtle', '-') : g.memberUuid ? pill('已加入', 'success') : isManager() ? h('button.btn.sm', { type: 'button', onClick: () => inviteGuardian(g) }, icon('send', 14), '邀请') : pill('未邀请', 'plain')),
             sort: (g) => (g.memberUuid ? 0 : 1),
           },
         ],
         rows: list,
         sort,
         onSort: (s) => ((sort = s), saveSort('families', s), body.redraw()),
-        caption: 'Families',
-        mobile: (g) => h('button.list-item.plain-btn', { type: 'button', onClick: () => openGuardianForm({ guardian: g }) }, guardianAvatar(g), h('span.grow', h('span.title', personName(g)), h('span.meta', [g.relation, kids(g).map((s) => s.firstName).join(', ')].filter(Boolean).join(' · '))), g.memberUuid ? pill('App', 'success') : null),
-        empty: emptyState({ icon: 'search', title: 'Nobody matches', compact: true }),
+        caption: '家长通讯录',
+        mobile: (g) => h('button.list-item.plain-btn', { type: 'button', onClick: () => openGuardianForm({ guardian: g }) }, guardianAvatar(g), h('span.grow', h('span.title', personName(g)), h('span.meta', [g.relation, kids(g).map((s) => s.firstName).join('、')].filter(Boolean).join(' · '))), g.memberUuid ? pill('已加入', 'success') : null),
+        empty: emptyState({ icon: 'search', title: '未找到匹配的家长', compact: true }),
       }),
-      h('p.subtle.small.list-foot', pluralize(list.length, 'person', 'people')),
+      h('p.subtle.small.list-foot', `共 ${list.length} 人`),
     ];
   }, ['guardians', 'students']);
 
-  return h('div.page', pageHeader({ title: 'Families', actions: [h('button.btn.primary', { type: 'button', onClick: () => openGuardianForm() }, icon('user-plus', 16), 'Add family member')] }), body);
+  return h('div.page', pageHeader({ title: '家长通讯录', actions: [h('button.btn.primary', { type: 'button', onClick: () => openGuardianForm() }, icon('user-plus', 16), '添加家长')] }), body);
 }
 
 /**
  * Add or edit a family member or approved pickup.
  * opts: { guardian, studentIds, relation, pickupOnly }
  */
-export function openGuardianForm({ guardian = null, studentIds = [], relation = 'Mother', pickupOnly = false } = {}) {
+export function openGuardianForm({ guardian = null, studentIds = [], relation = '母亲', pickupOnly = false } = {}) {
   const store = app.store;
   const g = structuredClone(guardian || { firstName: '', lastName: '', relation, phone: '', email: '', studentIds, canPickup: true, emergency: !pickupOnly, primary: false, billing: !pickupOnly, pickupOnly });
   const taken = () => [...store.all('guardians'), ...store.all('staff')].map((x) => x.pin);
@@ -86,7 +86,7 @@ export function openGuardianForm({ guardian = null, studentIds = [], relation = 
     i.addEventListener('input', () => (g[k] = i.value));
     return i;
   };
-  const rel = select({ options: RELATIONS, value: RELATIONS.includes(g.relation) ? g.relation : 'Other' });
+  const rel = select({ options: RELATIONS, value: RELATIONS.includes(g.relation) ? g.relation : '其他' });
   rel.addEventListener('change', () => (g.relation = rel.value));
   const flag = (k, label, hint) => {
     const c = h('input', { type: 'checkbox', checked: !!g[k], onChange: () => (g[k] = c.checked) });
@@ -103,16 +103,16 @@ export function openGuardianForm({ guardian = null, studentIds = [], relation = 
   const first = inp('firstName', { required: true });
 
   openDialog({
-    title: guardian ? personName(guardian) : pickupOnly ? 'Add an approved pickup' : 'Add a family member',
+    title: guardian ? personName(guardian) : pickupOnly ? '添加授权接送人' : '添加家长',
     size: 'wide',
     body: h(
       'div.stack',
-      h('div.form-grid', field('First name', first, { required: true }), field('Last name', inp('lastName')), field('Relationship', rel), field('Phone', inp('phone', { type: 'tel' })), field('Email', inp('email', { type: 'email' }), { span2: true, hint: 'Used to send the family app invitation.' })),
-      h('div.field', h('span.field-label', 'Children'), kidList, kidsLocked ? h('span.hint', `${personName(guardian)} uses the family app, so only the director or an admin can change their children.`) : null),
-      h('div.check-grid', flag('canPickup', 'Can pick up'), flag('emergency', 'Emergency contact'), !g.pickupOnly ? flag('primary', 'Primary contact') : null, !g.pickupOnly ? flag('billing', 'Receives statements') : null),
-      h('div.field', h('span.field-label', 'Kiosk PIN'), h('div.row', pinOut, h('button.btn.sm.ghost', { type: 'button', onClick: () => ((g.pin = newPin(taken())), (pinOut.textContent = g.pin)) }, icon('refresh', 14), 'New PIN')), h('span.hint', 'Used to check children in and out on the kiosk.')),
-      field('Notes', (() => {
-        const t = textarea({ value: g.notes || '', rows: 2, placeholder: 'Custody notes, language, best time to reach' });
+      h('div.form-grid', field('名字', first, { required: true }), field('姓氏', inp('lastName')), field('与幼儿关系', rel), field('电话', inp('phone', { type: 'tel' })), field('邮箱', inp('email', { type: 'email' }), { span2: true, hint: '用于发送家长端邀请链接。' })),
+      h('div.field', h('span.field-label', '关联幼儿'), kidList, kidsLocked ? h('span.hint', `${personName(guardian)} 已开通家长端，仅园长或管理员可修改其关联的幼儿。`) : null),
+      h('div.check-grid', flag('canPickup', '允许接送'), flag('emergency', '紧急联系人'), !g.pickupOnly ? flag('primary', '主要联系人') : null, !g.pickupOnly ? flag('billing', '接收费用账单') : null),
+      h('div.field', h('span.field-label', '签到台 PIN 码'), h('div.row', pinOut, h('button.btn.sm.ghost', { type: 'button', onClick: () => ((g.pin = newPin(taken())), (pinOut.textContent = g.pin)) }, icon('refresh', 14), '重新生成')), h('span.hint', '用于在自助签到台为幼儿签到和签退。')),
+      field('备注', (() => {
+        const t = textarea({ value: g.notes || '', rows: 2, placeholder: '监护说明、常用语言、方便联系时段等' });
         t.addEventListener('input', () => (g.notes = t.value));
         return t;
       })()),
@@ -124,19 +124,19 @@ export function openGuardianForm({ guardian = null, studentIds = [], relation = 
             {
               type: 'button',
               onClick: async () => {
-                if (!(await confirmDialog({ title: `Remove ${personName(guardian)}?`, message: 'They are removed from every child they are linked to. If they use the family app, remove their access in Settings too.', confirmLabel: 'Remove', danger: true }))) return;
+                if (!(await confirmDialog({ title: `移除 ${personName(guardian)}？`, message: '将从所有关联幼儿中移除此人。若其已开通家长端，请同时在“系统设置”中移除其访问权限。', confirmLabel: '确认移除', danger: true }))) return;
                 store.remove('guardians', guardian.id);
-                toast(`${personName(guardian)} removed`);
+                toast(`已移除 ${personName(guardian)}`);
                 close();
               },
             },
             icon('trash', 16),
-            'Remove',
+            '移除',
           )
         : null,
-      guardian && !guardian.memberUuid && !guardian.pickupOnly && isManager() ? h('button.btn', { type: 'button', onClick: () => inviteGuardian(guardian) }, icon('send', 16), 'Invite to app') : null,
+      guardian && !guardian.memberUuid && !guardian.pickupOnly && isManager() ? h('button.btn', { type: 'button', onClick: () => inviteGuardian(guardian) }, icon('send', 16), '邀请加入应用') : null,
       h('span.spacer'),
-      h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
+      h('button.btn', { type: 'button', onClick: () => close() }, '取消'),
       h(
         'button.btn.primary',
         {
@@ -148,11 +148,11 @@ export function openGuardianForm({ guardian = null, studentIds = [], relation = 
               return;
             }
             const saved = store.put('guardians', { ...g, firstName: g.firstName.trim(), lastName: (g.lastName || '').trim(), email: (g.email || '').trim(), phone: (g.phone || '').trim(), studentIds: [...kids] });
-            toast(guardian ? 'Changes saved' : `${personName(saved)} added`);
+            toast(guardian ? '修改已保存' : `已添加 ${personName(saved)}`);
             close();
           },
         },
-        guardian ? 'Save' : 'Add',
+        guardian ? '保存' : '添加',
       ),
     ],
   });
@@ -163,7 +163,7 @@ export function linkExisting(child) {
   const store = app.store;
   // Staff cannot add a child to a family member who uses the app (see openGuardianForm).
   const list = sortByName(store.all('guardians').filter((g) => !(g.studentIds || []).includes(child.id) && (!g.memberUuid || isManager())));
-  if (!list.length) return toast('Nobody else on file yet.', { type: 'info' });
+  if (!list.length) return toast('通讯录中暂无其他可关联的家长。', { type: 'info' });
   let q = '';
   const results = h('ul.list.link-list');
   const draw = () =>
@@ -180,17 +180,17 @@ export function linkExisting(child) {
                 type: 'button',
                 onClick: () => {
                   store.patch('guardians', g.id, { studentIds: [...(g.studentIds || []), child.id] });
-                  toast(`${personName(g)} linked`);
+                  toast(`已关联 ${personName(g)}`);
                   api.close();
                 },
               },
               guardianAvatar(g),
-              h('span.grow', h('span.title', personName(g)), h('span.meta', (g.studentIds || []).map((id) => personName(store.get('students', id))).join(', '))),
+              h('span.grow', h('span.title', personName(g)), h('span.meta', (g.studentIds || []).map((id) => personName(store.get('students', id))).join('、'))),
               icon('link', 16),
             ),
           ),
         ),
     );
-  const api = openDialog({ title: 'Link a family member', body: h('div.stack', searchBox({ placeholder: 'Search by name', onInput: (v) => ((q = v), draw()) }), results) });
+  const api = openDialog({ title: '关联已有家长', body: h('div.stack', searchBox({ placeholder: '按姓名搜索', onInput: (v) => ((q = v), draw()) }), results) });
   draw();
 }

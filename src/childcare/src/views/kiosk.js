@@ -82,7 +82,7 @@ export function render(ctx) {
   // keeps focus, and this one live region (never redrawn) announces it.
   const live = h('span.sr-only', { 'aria-live': 'polite' });
   let dots = null;
-  const root = h('div.kiosk', { role: 'application', 'aria-label': 'Check-in kiosk' }, live);
+  const root = h('div.kiosk', { role: 'application', 'aria-label': '自助签到台' }, live);
   const clock = h('span.kiosk-clock');
   const tick = () => (clock.textContent = formatTime(nowHHMM()));
   tick();
@@ -115,7 +115,7 @@ export function render(ctx) {
       fails = 0;
       await store.open([attendanceName(today())]);
     } catch (err) {
-      toast(err.message || 'Could not check that PIN. Try again.', { type: 'error' });
+      toast(err.message || '无法验证该 PIN 码，请重试。', { type: 'error' });
       return;
     }
     draw();
@@ -127,15 +127,15 @@ export function render(ctx) {
     if (fails >= 5) {
       lockedUntil = Date.now() + 30000;
       fails = 0;
-      toast('Too many tries. Please wait 30 seconds or ask a teacher.', { type: 'error' });
+      toast('尝试次数过多，请等待 30 秒或联系老师。', { type: 'error' });
       setTimeout(draw, 30100);
       draw();
-    } else toast('That PIN was not recognized. Try again or ask a teacher.', { type: 'error' });
+    } else toast('未识别到该 PIN 码，请重试或询问老师。', { type: 'error' });
   }
 
   function showPin() {
     dots?.replaceChildren(...[0, 1, 2, 3].map((i) => h(`span${i < pin.length ? '.on' : ''}`)));
-    live.textContent = mode === 'pin' || mode === 'exit' ? `${pin.length} of 4 digits entered` : '';
+    live.textContent = mode === 'pin' || mode === 'exit' ? `已输入 ${pin.length} / 4 位数字` : '';
   }
 
   function press(k) {
@@ -154,13 +154,13 @@ export function render(ctx) {
       'div.keypad',
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'del'].map((k) =>
         k === 'clear'
-          ? h('button.key.key-ghost', { type: 'button', onClick: () => press('clear') }, 'Clear')
+          ? h('button.key.key-ghost', { type: 'button', onClick: () => press('clear') }, '清空')
           : k === 'del'
-            ? h('button.key.key-ghost', { type: 'button', 'aria-label': 'Delete', onClick: () => press('del') }, icon('arrow-left', 22))
+            ? h('button.key.key-ghost', { type: 'button', 'aria-label': '删除', onClick: () => press('del') }, icon('arrow-left', 22))
             : h('button.key', { type: 'button', onClick: () => press(k) }, k),
       ),
     );
-    return h('div.kiosk-pin', h('h2', label), dots, Date.now() < lockedUntil ? h('p.notice.warning', 'Please wait a moment before trying again.') : null, pad);
+    return h('div.kiosk-pin', h('h2', label), dots, Date.now() < lockedUntil ? h('p.notice.warning', '请稍候再试。') : null, pad);
   }
 
   function familyPanel() {
@@ -170,8 +170,8 @@ export function render(ctx) {
     const rooms = sortRooms(store.all('rooms'));
     return h(
       'div.kiosk-family',
-      h('h2', `Hi ${firstName(who)}`),
-      h('p.subtle', 'Tap to check in or out.'),
+      h('h2', `您好，${firstName(who)}`),
+      h('p.subtle', '点击幼儿卡片办理入园签到或离园签退。'),
       h(
         'div.kiosk-kids',
         kids.map((s) => {
@@ -187,20 +187,20 @@ export function render(ctx) {
               onClick: () => {
                 if (Date.now() - (lastTap.get(s.id) || 0) < REPEAT_TAP_MS) return;
                 lastTap.set(s.id, Date.now());
-                if (inNow) checkOut(store, day, s.id, { by: 'Kiosk', person: personName(who) });
-                else checkIn(store, day, s.id, { roomId, by: 'Kiosk', person: personName(who) });
-                toast(inNow ? `${firstName(s)} checked out. See you soon!` : `${firstName(s)} checked in. Have a great day!`);
+                if (inNow) checkOut(store, day, s.id, { by: '签到台', person: personName(who) });
+                else checkIn(store, day, s.id, { roomId, by: '签到台', person: personName(who) });
+                toast(inNow ? `${firstName(s)} 已签退，明天见！` : `${firstName(s)} 已签到，祝今天愉快！`);
                 bump();
               },
             },
             childAvatar(s, { size: 'xl' }),
             h('span.kiosk-kid-name', personName(s)),
             h('span.kiosk-kid-room', rooms.find((r) => r.id === roomId)?.name || ''),
-            h(`span.kiosk-action${inNow ? '.out' : ''}`, icon(inNow ? 'log-out' : 'log-in', 18), inNow ? 'Check out' : state === 'out' ? 'Check in again' : 'Check in'),
+            h(`span.kiosk-action${inNow ? '.out' : ''}`, icon(inNow ? 'log-out' : 'log-in', 18), inNow ? '签退离园' : state === 'out' ? '再次签到' : '签到入园'),
           );
         }),
       ),
-      h('button.btn.lg', { type: 'button', onClick: reset }, 'Done'),
+      h('button.btn.lg', { type: 'button', onClick: reset }, '完成'),
     );
   }
 
@@ -210,19 +210,19 @@ export function render(ctx) {
     const inNow = statusOf(rec) === 'in';
     const rooms = sortRooms(store.all('rooms'));
     const go = (roomId) => {
-      if (inNow) staffClockOut(store, day, who.id, { by: 'Kiosk' });
-      else staffClockIn(store, day, who.id, { roomId, by: 'Kiosk' });
-      toast(inNow ? `${firstName(who)} clocked out` : `${firstName(who)} clocked in`);
+      if (inNow) staffClockOut(store, day, who.id, { by: '签到台' });
+      else staffClockIn(store, day, who.id, { roomId, by: '签到台' });
+      toast(inNow ? `${firstName(who)} 已下班签退` : `${firstName(who)} 已上班打卡`);
       reset();
     };
     return h(
       'div.kiosk-family',
       staffAvatar(who, { size: 'xl' }),
-      h('h2', `Hi ${firstName(who)}`),
+      h('h2', `您好，${firstName(who)}`),
       inNow
-        ? h('button.btn.lg.primary', { type: 'button', onClick: () => go() }, icon('log-out', 18), 'Clock out')
-        : h('div.stack', h('p.subtle', 'Which room are you starting in?'), h('div.kiosk-rooms', rooms.map((r) => h('button.btn.lg', { type: 'button', onClick: () => go(r.id) }, r.name)), h('button.btn.lg.ghost', { type: 'button', onClick: () => go(who.roomIds?.[0] || null) }, 'Not in a room'))),
-      h('button.btn.ghost', { type: 'button', onClick: reset }, 'Cancel'),
+        ? h('button.btn.lg.primary', { type: 'button', onClick: () => go() }, icon('log-out', 18), '下班签退')
+        : h('div.stack', h('p.subtle', '请选择今日所在班级：'), h('div.kiosk-rooms', rooms.map((r) => h('button.btn.lg', { type: 'button', onClick: () => go(r.id) }, r.name)), h('button.btn.lg.ghost', { type: 'button', onClick: () => go(who.roomIds?.[0] || null) }, '不指定班级'))),
+      h('button.btn.ghost', { type: 'button', onClick: reset }, '取消'),
     );
   }
 
@@ -235,7 +235,7 @@ export function render(ctx) {
     root.append(
       h(
         'header.kiosk-head',
-        h('div', h('strong', s.school.name || 'Welcome'), h('span.subtle', ' · '), clock),
+        h('div', h('strong', s.school.name || '欢迎光临'), h('span.subtle', ' · '), clock),
         h(
           'button.btn.ghost.sm',
           {
@@ -251,11 +251,11 @@ export function render(ctx) {
             },
           },
           icon('lock', 15),
-          'Exit kiosk',
+          '退出签到台',
         ),
       ),
-      h('div.kiosk-main', mode === 'family' ? familyPanel() : mode === 'staff' ? staffPanel() : keypad(mode === 'exit' ? 'Director PIN to exit' : 'Enter your 4-digit PIN')),
-      mode === 'exit' ? h('button.btn.ghost.kiosk-back', { type: 'button', onClick: reset }, 'Back') : h('footer.kiosk-foot.subtle.small', 'Ask a teacher if you do not know your PIN.'),
+      h('div.kiosk-main', mode === 'family' ? familyPanel() : mode === 'staff' ? staffPanel() : keypad(mode === 'exit' ? '请输入园长退出 PIN 码' : '请输入您的 4 位 PIN 码')),
+      mode === 'exit' ? h('button.btn.ghost.kiosk-back', { type: 'button', onClick: reset }, '返回') : h('footer.kiosk-foot.subtle.small', '如忘记 PIN 码，请联系前台老师。'),
     );
     showPin();
     if (kid) [...root.querySelectorAll('[data-kid]')].find((b) => b.dataset.kid === kid)?.focus();
@@ -271,5 +271,5 @@ export function render(ctx) {
   const off = store.subscribe((c) => c.has('attendance') && (mode === 'family' || mode === 'staff') && draw());
   ctx.onDispose(off);
   draw();
-  return { node: root, title: 'Check-in kiosk' };
+  return { node: root, title: '自助签到台' };
 }

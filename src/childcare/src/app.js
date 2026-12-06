@@ -86,8 +86,8 @@ export function myName() {
     const g = s.get('guardians', app.me.guardianId);
     if (g) return personName(g);
   }
-  if (app.demo) return app.demoRole === 'family' ? 'Family' : 'Director';
-  return app.user?.username || 'Staff';
+  if (app.demo) return app.demoRole === 'family' ? '家长' : '园长';
+  return app.user?.username || '教职工';
 }
 
 export const lookup = {

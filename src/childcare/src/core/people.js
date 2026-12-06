@@ -16,16 +16,16 @@ import { personName, normalize } from './format.js';
 import { nextBirthday, diffDays, today as todayISO } from './dates.js';
 
 export const STUDENT_STATUSES = [
-  { id: 'active', label: 'Enrolled', tone: 'success' },
-  { id: 'waitlist', label: 'Waitlist', tone: 'warning' },
-  { id: 'inquiry', label: 'Inquiry', tone: 'info' },
-  { id: 'inactive', label: 'Inactive', tone: 'neutral' },
-  { id: 'graduated', label: 'Graduated', tone: 'neutral' },
+  { id: 'active', label: '在园', tone: 'success' },
+  { id: 'waitlist', label: '候补', tone: 'warning' },
+  { id: 'inquiry', label: '咨询中', tone: 'info' },
+  { id: 'inactive', label: '已离园', tone: 'neutral' },
+  { id: 'graduated', label: '已毕业', tone: 'neutral' },
 ];
 
 export const statusMeta = (id) => STUDENT_STATUSES.find((s) => s.id === id) || STUDENT_STATUSES[0];
 
-export const RELATIONS = ['Mother', 'Father', 'Parent', 'Guardian', 'Grandparent', 'Aunt', 'Uncle', 'Sibling', 'Nanny', 'Family friend', 'Other'];
+export const RELATIONS = ['母亲', '父亲', '家长', '监护人', '祖父母/外祖父母', '姑姨', '叔舅', '兄弟姐妹', '保姆/育儿嫂', '亲友', '其他'];
 
 export const ROOM_COLORS = ['#2563eb', '#0d9488', '#c2410c', '#7c3aed', '#be185d', '#4d7c0f', '#b45309', '#0369a1', '#475569', '#9f1239'];
 
@@ -121,4 +121,4 @@ export function immunizationSummary(student) {
   return [...by].map(([vaccine, dates]) => ({ vaccine, dates: dates.filter(Boolean).sort() }));
 }
 
-export const VACCINES = ['DTaP', 'Hep B', 'Hib', 'Polio (IPV)', 'PCV', 'MMR', 'Varicella', 'Hep A', 'Rotavirus', 'Influenza', 'COVID-19'];
+export const VACCINES = ['百白破 (DTaP)', '乙肝疫苗', 'b型流感嗜血杆菌 (Hib)', '脊灰疫苗 (IPV)', '肺炎球菌疫苗 (PCV)', '麻腮风疫苗 (MMR)', '水痘疫苗', '甲肝疫苗', '轮状病毒疫苗', '流感疫苗', '新冠疫苗'];

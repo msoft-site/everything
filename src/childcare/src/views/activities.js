@@ -50,7 +50,7 @@ export function render(ctx) {
   const drawHeader = () =>
     header.replaceChildren(
       pageHeader({
-        title: 'Activities',
+        title: '照护记录',
         subtitle: dayNav({
           value: day,
           max: app.today(),
@@ -64,7 +64,7 @@ export function render(ctx) {
             body.redraw();
           },
         }),
-        actions: [h('button.btn.primary', { type: 'button', onClick: () => openLogActivity({ studentIds: [...selected], day }) }, icon('plus', 17), 'Log activity')],
+        actions: [h('button.btn.primary', { type: 'button', onClick: () => openLogActivity({ studentIds: [...selected], day }) }, icon('plus', 17), '记录照护')],
       }),
     );
   drawHeader();
@@ -85,13 +85,13 @@ export function render(ctx) {
 
     const quickBar = h(
       'div.quick-log',
-      { role: 'group', 'aria-label': 'Log for selected children' },
+      { role: 'group', 'aria-label': '为已选幼儿快捷记录' },
       ACTIVITY_TYPES.map((t) =>
         h(
           'button.quick-type',
           {
             type: 'button',
-            title: `Log ${t.label.toLowerCase()}`,
+            title: `记录${t.label}`,
             onClick: () => openLogActivity({ type: t.id, studentIds: [...selected], roomId: room === 'all' ? null : room, day }),
           },
           typeTile(t.id, 'md'),
@@ -109,9 +109,9 @@ export function render(ctx) {
         return h(
           `label.kid-tile${on ? '.on' : ''}${statusOf(idx.get(s.id)) !== 'in' && day === app.today() ? '.away' : ''}`,
           cb,
-          h('span.kid-av', childAvatar(s, { size: 'lg' }), sleeping ? h('span.kid-badge.sleep', { title: 'Napping' }, icon('moon', 11)) : null),
+          h('span.kid-av', childAvatar(s, { size: 'lg' }), sleeping ? h('span.kid-badge.sleep', { title: '午睡中' }, icon('moon', 11)) : null),
           h('span.kid-name', firstName(s)),
-          h('span.kid-count', perKid.get(s.id) ? pluralize(perKid.get(s.id), 'entry', 'entries') : 'No entries'),
+          h('span.kid-count', perKid.get(s.id) ? `${perKid.get(s.id)} 条记录` : '暂无记录'),
           h('span.pick-check', icon('check', 14)),
         );
       }),
@@ -135,8 +135,8 @@ export function render(ctx) {
       h(
         'div.toolbar',
         chips({
-          label: 'Room',
-          items: [{ id: 'all', label: 'All rooms' }, ...rooms.map((r) => ({ id: r.id, label: r.name }))],
+          label: '班级',
+          items: [{ id: 'all', label: '全部班级' }, ...rooms.map((r) => ({ id: r.id, label: r.name }))],
           selected: room,
           onSelect: (id) => {
             room = id;
@@ -151,17 +151,17 @@ export function render(ctx) {
         'div.activity-layout',
         h(
           'section.card.kid-panel',
-          { 'aria-label': 'Children' },
+          { 'aria-label': '幼儿列表' },
           h(
             'div.card-head',
-            h('h2.grow', 'Children', h('span.count', ` ${shown.length}`)),
-            h('label.check.inline.small', h('input', { type: 'checkbox', checked: onlyIn, dataset: { key: 'only-in' }, onChange: (e) => ((onlyIn = e.target.checked), body.redraw()) }), h('span', 'Here only')),
+            h('h2.grow', '幼儿', h('span.count', ` ${shown.length}`)),
+            h('label.check.inline.small', h('input', { type: 'checkbox', checked: onlyIn, dataset: { key: 'only-in' }, onChange: (e) => ((onlyIn = e.target.checked), body.redraw()) }), h('span', '仅看在园')),
           ),
           h(
             'div.card-body',
             h(
               'div.kid-panel-bar',
-              h('span.subtle.small', selected.size ? `${selected.size} selected` : 'Select children, then choose what to log'),
+              h('span.subtle.small', selected.size ? `已选 ${selected.size} 人` : '先选择幼儿，再点击下方项目记录'),
               h('span.spacer'),
               shown.length
                 ? h(
@@ -175,22 +175,22 @@ export function render(ctx) {
                         body.redraw();
                       },
                     },
-                    shown.every((s) => selected.has(s.id)) ? 'Clear' : 'Select all',
+                    shown.every((s) => selected.has(s.id)) ? '清空选择' : '全选',
                   )
                 : null,
             ),
             quickBar,
-            shown.length ? kidGrid : h('p.subtle.pick-empty', onlyIn ? 'Nobody is checked in here yet.' : 'No children in this room.'),
+            shown.length ? kidGrid : h('p.subtle.pick-empty', onlyIn ? '当前暂无在园幼儿。' : '该班级暂无幼儿。'),
           ),
         ),
         h(
           'section.activity-feed',
-          { 'aria-label': 'Feed' },
+          { 'aria-label': '照护动态' },
           naps.length
             ? h(
                 'div.nap-bar',
                 icon('moon', 16),
-                h('span.grow', `${pluralize(naps.length, 'child', 'children')} napping: `, naps.map((n) => firstName(store.get('students', n.studentId))).join(', ')),
+                h('span.grow', `${naps.length} 名幼儿午睡中：`, naps.map((n) => firstName(store.get('students', n.studentId))).join('、')),
                 h(
                   'button.btn.sm',
                   {
@@ -199,18 +199,18 @@ export function render(ctx) {
                       const at = day === app.today() ? nowHHMM() : '15:00';
                       // A nap that started later (a typed start, or a past day) ends at its start.
                       for (const n of naps) updateActivity(store, n, { details: { end: n.details.start > at ? n.details.start : at } });
-                      toast(`Ended ${pluralize(naps.length, 'nap')} at ${formatTime(at)}`);
+                      toast(`已在 ${formatTime(at)} 结束 ${naps.length} 条午睡记录`);
                     },
                   },
-                  'Everyone is up',
+                  '全部起床',
                 ),
               )
             : null,
           h(
             'div.feed-filter',
             chips({
-              label: 'Type',
-              items: [{ id: 'all', label: 'All', count: all.length }, ...ACTIVITY_TYPES.filter((t) => typeCounts.has(t.id)).map((t) => ({ id: t.id, label: t.short || t.label, count: typeCounts.get(t.id) }))],
+              label: '记录类型',
+              items: [{ id: 'all', label: '全部', count: all.length }, ...ACTIVITY_TYPES.filter((t) => typeCounts.has(t.id)).map((t) => ({ id: t.id, label: t.short || t.label, count: typeCounts.get(t.id) }))],
               selected: type,
               onSelect: (id) => ((type = id), body.redraw()),
             }),
@@ -221,9 +221,9 @@ export function render(ctx) {
               ? h(
                   'div.feed',
                   grouped.slice(0, 150).map(({ a, n }) => activityCard(a, { groupCount: n, onEdit: (rec) => openLogActivity({ edit: rec }) })),
-                  grouped.length > 150 ? h('p.subtle.center', `Showing the latest 150 of ${grouped.length}. Pick a room or type to narrow it down.`) : null,
+                  grouped.length > 150 ? h('p.subtle.center', `仅显示最新 150 条（共 ${grouped.length} 条），可按班级或类型筛选。`) : null,
                 )
-              : emptyState({ icon: 'notebook-pen', title: 'Nothing logged', text: day === app.today() ? 'Select children on the left and tap what to log.' : 'Nothing was logged for these children on this day.', compact: true }),
+              : emptyState({ icon: 'notebook-pen', title: '暂无照护记录', text: day === app.today() ? '在左侧勾选幼儿，再点击上方项目即可快速记录。' : '当日暂无这些幼儿的照护记录。', compact: true }),
         ),
       ),
     ];
@@ -236,7 +236,7 @@ export function render(ctx) {
       if (!rollover()) return;
       e.preventDefault();
       e.stopPropagation();
-      toast('It is a new day, so this page now shows today.', { type: 'info' });
+      toast('已进入新的一天，页面已自动切换至今日。', { type: 'info' });
     },
     true,
   );

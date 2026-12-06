@@ -107,7 +107,7 @@ export function guardianAvatar(g, { size = '' } = {}) {
 
 /** "Ava Chen" with avatar and room, linking to the child's page. */
 export function childLink(student, { sub = true, href } = {}) {
-  if (!student) return h('span.subtle', 'Unknown child');
+  if (!student) return h('span.subtle', '未知幼儿');
   const room = app.store.get('rooms', student.roomId);
   return h(
     'a.person-link',
@@ -129,7 +129,7 @@ export function typeTile(type, size = 'md') {
 }
 
 export function staffOnlyBadge() {
-  return h('span.badge-private', { title: 'Only staff can see this' }, icon('eye-off', 13), 'Staff only');
+  return h('span.badge-private', { title: '仅教职工可见' }, icon('eye-off', 13), '仅教职工可见');
 }
 
 /**
@@ -143,10 +143,10 @@ export function activityCard(a, { showChild = true, onEdit = null, groupCount = 
   const ref = `activities:${a.day}`;
   const extra = [];
   if (a.type === 'incident') {
-    if (d.action) extra.push(h('p.act-detail', h('strong', 'Action taken: '), d.action));
-    if (d.notified) extra.push(h('p.act-detail', h('strong', 'Family notified: '), d.notified));
+    if (d.action) extra.push(h('p.act-detail', h('strong', '处理措施：'), d.action));
+    if (d.notified) extra.push(h('p.act-detail', h('strong', '已通知家长：'), d.notified));
   }
-  if (a.type === 'meds' && d.time) extra.push(h('p.act-detail', `Given at ${formatTime(d.time)}`));
+  if (a.type === 'meds' && d.time) extra.push(h('p.act-detail', `服药时间：${formatTime(d.time)}`));
   return h(
     'article.act-card',
     { dataset: { type: a.type } },
@@ -157,17 +157,17 @@ export function activityCard(a, { showChild = true, onEdit = null, groupCount = 
         'div.act-head',
         h('span.act-type', t.label),
         showChild && student ? h('a.act-child', { href: `#/children/${student.id}` }, personName(student)) : null,
-        groupCount > 1 ? h('span.subtle', `+${groupCount - 1} more`) : null,
+        groupCount > 1 ? h('span.subtle', `等共 ${groupCount} 人`) : null,
         a.staffOnly ? staffOnlyBadge() : null,
         h('span.spacer'),
         h('time.act-time', { datetime: `${a.day}T${a.at}` }, formatTime(a.at)),
-        onEdit ? h('button.icon-btn.sm', { type: 'button', 'aria-label': `Edit ${t.label.toLowerCase()} entry`, title: 'Edit', onClick: () => onEdit(a) }, icon('pencil', 15)) : null,
+        onEdit ? h('button.icon-btn.sm', { type: 'button', 'aria-label': `编辑${t.label}记录`, title: '编辑', onClick: () => onEdit(a) }, icon('pencil', 15)) : null,
       ),
       a.type !== 'note' && a.type !== 'photo' ? h('p.act-desc', describe(a)) : null,
       a.note ? h('p.act-note', a.note) : null,
       extra,
       a.media?.length ? mediaGrid(a.media, { ref, id: a.id }) : null,
-      a.by && !isFamily() ? h('p.act-by', `Logged by ${a.by}`) : a.by ? h('p.act-by', a.by) : null,
+      a.by && !isFamily() ? h('p.act-by', `记录人：${a.by}`) : a.by ? h('p.act-by', a.by) : null,
     ),
   );
 }
@@ -178,7 +178,7 @@ export function mediaGrid(media, { ref, id } = {}) {
   media.slice(0, 4).forEach((m, i) => {
     const btn = h(
       'button.media-item',
-      { type: 'button', 'aria-label': `Open photo ${i + 1} of ${media.length}`, onClick: () => openLightbox(media, i, { ref, id }) },
+      { type: 'button', 'aria-label': `查看第 ${i + 1} 张照片（共 ${media.length} 张）`, onClick: () => openLightbox(media, i, { ref, id }) },
       lazyImage(m, { thumb: true, ref, id }),
       i === 3 && media.length > 4 ? h('span.media-more', `+${media.length - 4}`) : null,
     );
@@ -192,25 +192,25 @@ export function openLightbox(media, start = 0, { ref, id } = {}) {
   const img = h('img', { alt: '' });
   const counter = h('span.lightbox-count');
   // A button, not a link to the object URL, which "Open in new tab" would render (an SVG would run its scripts).
-  const download = h('button.btn.sm', { type: 'button', onClick: () => downloadAttachment(media[i], { ref, id }).catch(() => {}) }, icon('download', 16), 'Download');
+  const download = h('button.btn.sm', { type: 'button', onClick: () => downloadAttachment(media[i], { ref, id }).catch(() => {}) }, icon('download', 16), '下载');
   function show() {
     const m = media[i];
-    counter.textContent = media.length > 1 ? `${i + 1} of ${media.length}` : '';
+    counter.textContent = media.length > 1 ? `${i + 1} / ${media.length}` : '';
     img.removeAttribute('src');
-    img.alt = m.name || 'Photo';
+    img.alt = m.name || '照片';
     fileUrl(m, { ref, id })
       .then((url) => (img.src = url))
-      .catch(() => (img.alt = 'This photo could not be loaded.'));
+      .catch(() => (img.alt = '无法加载此照片。'));
   }
   const api = openDialog({
-    label: 'Photo',
+    label: '照片预览',
     size: 'lightbox',
     body: ({ close }) => {
-      const prev = h('button.icon-btn.lightbox-nav.prev', { type: 'button', 'aria-label': 'Previous photo', onClick: () => go(-1) }, icon('chevron-left', 24));
-      const next = h('button.icon-btn.lightbox-nav.next', { type: 'button', 'aria-label': 'Next photo', onClick: () => go(1) }, icon('chevron-right', 24));
+      const prev = h('button.icon-btn.lightbox-nav.prev', { type: 'button', 'aria-label': '上一张照片', onClick: () => go(-1) }, icon('chevron-left', 24));
+      const next = h('button.icon-btn.lightbox-nav.next', { type: 'button', 'aria-label': '下一张照片', onClick: () => go(1) }, icon('chevron-right', 24));
       return h(
         'div.lightbox',
-        h('div.lightbox-bar', counter, h('span.spacer'), download, h('button.icon-btn', { type: 'button', 'aria-label': 'Close', onClick: () => close() }, icon('x'))),
+        h('div.lightbox-bar', counter, h('span.spacer'), download, h('button.icon-btn', { type: 'button', 'aria-label': '关闭', onClick: () => close() }, icon('x'))),
         h('div.lightbox-stage', media.length > 1 ? prev : null, img, media.length > 1 ? next : null),
       );
     },
@@ -230,17 +230,17 @@ export function openLightbox(media, start = 0, { ref, id } = {}) {
  * Previous / today / next and a date input. onChange(isoDate).
  * Days after `max` cannot be chosen.
  */
-export function dayNav({ value, onChange, max = null, label = 'Date' }) {
+export function dayNav({ value, onChange, max = null, label = '日期' }) {
   const input = h('input.input.date-input', { type: 'date', value, max: max || null, 'aria-label': label });
   input.addEventListener('change', () => input.value && onChange(input.value));
   const canNext = !max || value < max;
   return h(
     'div.day-nav',
-    h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Previous day', onClick: () => onChange(addDays(value, -1)) }, icon('chevron-left')),
-    h('button.btn.day-label', { type: 'button', onClick: () => input.showPicker?.() }, relativeDay(value, app.today()) === 'Today' ? `Today, ${formatDate(value, { month: 'short', day: 'numeric' })}` : formatDate(value, { weekday: 'short', month: 'short', day: 'numeric' })),
+    h('button.icon-btn.bordered', { type: 'button', 'aria-label': '前一天', onClick: () => onChange(addDays(value, -1)) }, icon('chevron-left')),
+    h('button.btn.day-label', { type: 'button', onClick: () => input.showPicker?.() }, value === app.today() ? `今天，${formatDate(value, { month: 'short', day: 'numeric' })}` : formatDate(value, { weekday: 'short', month: 'short', day: 'numeric' })),
     input,
-    h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Next day', disabled: !canNext || null, onClick: () => onChange(addDays(value, 1)) }, icon('chevron-right')),
-    value !== app.today() ? h('button.btn.sm.ghost', { type: 'button', onClick: () => onChange(app.today()) }, 'Today') : null,
+    h('button.icon-btn.bordered', { type: 'button', 'aria-label': '后一天', disabled: !canNext || null, onClick: () => onChange(addDays(value, 1)) }, icon('chevron-right')),
+    value !== app.today() ? h('button.btn.sm.ghost', { type: 'button', onClick: () => onChange(app.today()) }, '今天') : null,
   );
 }
 
@@ -255,10 +255,10 @@ export function isWeekend(iso) {
 
 /** Tone pill for a child's attendance state. */
 export function attendancePill(state, roomName = '') {
-  if (state === 'in') return pill(roomName ? `In ${roomName}` : 'Checked in', 'success');
-  if (state === 'out') return pill('Checked out', 'neutral');
-  if (state === 'absent') return pill('Absent', 'warning');
-  return pill('Not here yet', 'plain');
+  if (state === 'in') return pill(roomName ? `在${roomName}` : '已入园', 'success');
+  if (state === 'out') return pill('已离园', 'neutral');
+  if (state === 'absent') return pill('缺勤', 'warning');
+  return pill('未到园', 'plain');
 }
 
 export function sectionEmpty(text, action) {

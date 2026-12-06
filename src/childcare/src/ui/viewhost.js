@@ -96,10 +96,10 @@ export function startViews(main) {
     }
     if (active?.dirty?.()) {
       const leave = await confirmDialog({
-        title: 'Discard unsaved changes?',
-        message: 'You have changes on this page that have not been saved.',
-        confirmLabel: 'Discard changes',
-        cancelLabel: 'Keep editing',
+        title: '放弃未保存的更改？',
+        message: '此页面上有尚未保存的更改，离开后将丢失。',
+        confirmLabel: '放弃更改',
+        cancelLabel: '继续编辑',
         danger: true,
       });
       if (!leave) {
@@ -154,8 +154,8 @@ export function startViews(main) {
     };
     main.replaceChildren(view.node);
     main.scrollTop = 0;
-    const title = view.title || main.querySelector('h1')?.textContent || 'Childcare';
-    document.title = `${title} · Childcare`;
+    const title = view.title || main.querySelector('h1')?.textContent || '幼托管理';
+    document.title = `${title} · 幼托管理`;
     // Move focus for keyboard and screen reader users, without scrolling.
     if (document.activeElement === document.body || !document.activeElement || main.contains(document.activeElement) === false) {
       if (!document.querySelector('dialog[open]')) main.focus({ preventScroll: true });
@@ -203,10 +203,10 @@ function notFound() {
     'div.page',
     emptyState({
       icon: 'search',
-      title: 'Page not found',
-      text: 'The page you were looking for does not exist or was deleted.',
+      title: '未找到页面',
+      text: '您访问的页面不存在或已被删除。',
       headingLevel: 1,
-      actions: [h('a.btn.primary', { href: '#/' }, 'Go home')],
+      actions: [h('a.btn.primary', { href: '#/' }, '返回首页')],
     }),
   );
 }
@@ -216,10 +216,10 @@ function crashed(err) {
     'div.page',
     emptyState({
       icon: 'alert',
-      title: 'Something went wrong',
-      text: `This page failed to load. ${err?.message || ''}`,
+      title: '页面加载出错',
+      text: `加载此页面时发生错误。${err?.message || ''}`,
       headingLevel: 1,
-      actions: [h('button.btn', { type: 'button', onClick: () => location.reload() }, 'Reload')],
+      actions: [h('button.btn', { type: 'button', onClick: () => location.reload() }, '重新加载')],
     }),
   );
 }

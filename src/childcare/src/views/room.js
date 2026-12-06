@@ -22,7 +22,7 @@ export function render(ctx) {
 
   const body = ctx.live(() => {
     const room = store.get('rooms', id);
-    if (!room) return emptyState({ icon: 'search', title: 'Room not found', headingLevel: 1, actions: [h('a.btn', { href: '#/rooms' }, 'All rooms')] });
+    if (!room) return emptyState({ icon: 'search', title: '未找到该班级', headingLevel: 1, actions: [h('a.btn', { href: '#/rooms' }, '全部班级')] });
     const att = store.all(attendanceName(day));
     const idx = indexDay(att);
     const enrolled = sortByName(store.all('students').filter((s) => s.status === 'active' && s.roomId === id));
@@ -35,30 +35,30 @@ export function render(ctx) {
     const panel =
       tab === 'staff'
         ? staff.length
-          ? h('ul.checkin-list', staff.map((m) => h('li.checkin-row', h('a.person-link', { href: `#/staff/${m.id}` }, staffAvatar(m), h('span.person-text', h('span.person-name', personName(m)), h('span.person-sub', m.title || ''))), h('div.checkin-state', currentRoom(idx.staff.get(m.id)) === id ? pill('In this room', 'success') : statusOf(idx.staff.get(m.id)) === 'in' ? pill(`In ${store.get('rooms', currentRoom(idx.staff.get(m.id)))?.name || 'another room'}`, 'info') : pill('Not in', 'plain')), h('div'))))
-          : emptyState({ icon: 'id-card', title: 'No staff assigned', text: 'Assign staff to this room from their profile.', compact: true })
+          ? h('ul.checkin-list', staff.map((m) => h('li.checkin-row', h('a.person-link', { href: `#/staff/${m.id}` }, staffAvatar(m), h('span.person-text', h('span.person-name', personName(m)), h('span.person-sub', m.title || ''))), h('div.checkin-state', currentRoom(idx.staff.get(m.id)) === id ? pill('在本班在岗', 'success') : statusOf(idx.staff.get(m.id)) === 'in' ? pill(`在${store.get('rooms', currentRoom(idx.staff.get(m.id)))?.name || '其他班级'}`, 'info') : pill('未到岗', 'plain')), h('div'))))
+          : emptyState({ icon: 'id-card', title: '暂未分配教职工', text: '请在教职工档案中将其分配到本班。', compact: true })
         : tab === 'feed'
           ? feed.length
             ? h('div.feed', feed.slice(0, 100).map((a) => activityCard(a, { onEdit: (rec) => openLogActivity({ edit: rec }) })))
-            : emptyState({ icon: 'notebook-pen', title: 'Nothing logged today', compact: true })
+            : emptyState({ icon: 'notebook-pen', title: '今日暂无照护记录', compact: true })
           : enrolled.length || visiting.length
             ? h(
                 'ul.checkin-list',
                 [...enrolled, ...visiting].map((s) => {
                   const rec = idx.students.get(s.id);
-                  return h('li.checkin-row', childLink(s, { sub: false }), h('div.checkin-state', attendancePill(statusOf(rec), ''), firstIn(rec) ? h('span.subtle.small', `In ${formatTime(firstIn(rec))}`) : null), h('div.subtle.small', visiting.includes(s) ? 'Visiting' : ageLabel(s.birthday)));
+                  return h('li.checkin-row', childLink(s, { sub: false }), h('div.checkin-state', attendancePill(statusOf(rec), ''), firstIn(rec) ? h('span.subtle.small', `${formatTime(firstIn(rec))} 入园`) : null), h('div.subtle.small', visiting.includes(s) ? '临时转班' : ageLabel(s.birthday)));
                 }),
               )
-            : emptyState({ icon: 'baby', title: 'No children in this room', compact: true, actions: [h('a.btn.primary', { href: `#/children/new?room=${id}` }, 'Add a child')] });
+            : emptyState({ icon: 'baby', title: '本班暂无幼儿', compact: true, actions: [h('a.btn.primary', { href: `#/children/new?room=${id}` }, '添加幼儿')] });
 
     return [
       pageHeader({
         title: room.name,
-        crumbs: [{ label: 'Rooms', href: '#/rooms' }],
-        subtitle: h('span.row', { style: { gap: '10px', flexWrap: 'wrap' } }, room.ageRange || null, `${ratio.students} here`, `${ratio.staff} staff`, room.ratio ? `1:${room.ratio} required` : null, ratio.ok ? pill('In ratio', 'success') : pill('Out of ratio', 'danger')),
-        actions: [isManager() ? h('button.btn', { type: 'button', onClick: () => openRoomForm(room) }, icon('settings', 16), 'Room settings') : null, h('a.btn', { href: `#/attendance?room=${id}` }, icon('user-check', 16), 'Check in'), h('button.btn.primary', { type: 'button', onClick: () => openLogActivity({ roomId: id }) }, icon('plus', 16), 'Log activity')],
+        crumbs: [{ label: '班级教室', href: '#/rooms' }],
+        subtitle: h('span.row', { style: { gap: '10px', flexWrap: 'wrap' } }, room.ageRange || null, `在园 ${ratio.students} 人`, `在岗 ${ratio.staff} 人`, room.ratio ? `标准 1:${room.ratio}` : null, ratio.ok ? pill('师幼比达标', 'success') : pill('师幼比超限', 'danger')),
+        actions: [isManager() ? h('button.btn', { type: 'button', onClick: () => openRoomForm(room) }, icon('settings', 16), '班级设置') : null, h('a.btn', { href: `#/attendance?room=${id}` }, icon('user-check', 16), '考勤签到'), h('button.btn.primary', { type: 'button', onClick: () => openLogActivity({ roomId: id }) }, icon('plus', 16), '记录照护')],
       }),
-      tabs({ label: 'Room', items: [{ id: 'children', label: 'Children', count: enrolled.length }, { id: 'staff', label: 'Staff', count: staff.length }, { id: 'feed', label: 'Today', count: feed.length }], selected: tab, onSelect: (t) => ((tab = t), setQuery({ tab: t === 'children' ? null : t }), body.redraw()) }),
+      tabs({ label: '班级视图', items: [{ id: 'children', label: '幼儿', count: enrolled.length }, { id: 'staff', label: '教职工', count: staff.length }, { id: 'feed', label: '今日动态', count: feed.length }], selected: tab, onSelect: (t) => ((tab = t), setQuery({ tab: t === 'children' ? null : t }), body.redraw()) }),
       h('div.tab-panel', panel),
     ];
   }, ['rooms', 'students', 'staff', 'attendance', 'activities']);

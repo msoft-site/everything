@@ -23,16 +23,16 @@ export function maybeOnboard() {
 
 function show() {
   const store = app.store;
-  const name = textInput({ placeholder: 'Sunny Days Early Learning', autocomplete: 'organization' });
-  const rooms = textInput({ value: 'Infants, Toddlers, Preschool', placeholder: 'Infants, Toddlers, Preschool' });
+  const name = textInput({ placeholder: '例如：晴禾托育园', autocomplete: 'organization' });
+  const rooms = textInput({ value: '乳儿班、托小班、托大班', placeholder: '乳儿班、托小班、托大班' });
   let done = false;
   openDialog({
-    title: 'Welcome! Let\'s set up your school',
+    title: '欢迎使用！先完成园所基础设置',
     body: h(
       'div.stack',
-      h('p', 'Two quick things and you are ready to check children in. You can change all of this later in Settings.'),
-      field('School name', name),
-      field('Rooms', rooms, { hint: 'Separate with commas. Set capacity and ratios later on the Rooms page.' }),
+      h('p', '只需两步即可开始为幼儿办理签到。之后可随时在“系统设置”中修改这些信息。'),
+      field('园所名称', name),
+      field('班级教室', rooms, { hint: '多个班级请用逗号或顿号分隔，之后可在“班级教室”页面设置人数上限和师幼比。' }),
     ),
     footer: ({ close }) => [
       h(
@@ -46,12 +46,12 @@ function show() {
             const sample = buildSampleData(app.today());
             for (const [n, list] of Object.entries(sample.collections)) store.bulkPut(n, list);
             store.saveSettings({ ...sample.settings, onboarded: true });
-            toast('Sample school loaded. Explore, then replace it with your own.');
+            toast('已加载示例园所数据，您可以先体验后再替换为真实数据。');
             navigate('/');
           },
         },
         icon('sprout', 16),
-        'Use sample data',
+        '加载示例数据',
       ),
       h('span.spacer'),
       h(
@@ -60,15 +60,15 @@ function show() {
           type: 'button',
           onClick: () => {
             done = true;
-            const list = rooms.value.split(',').map((r) => r.trim()).filter(Boolean);
+            const list = rooms.value.split(/[,，、]/).map((r) => r.trim()).filter(Boolean);
             store.bulkPut('rooms', list.map((r, i) => ({ name: r, order: i, color: ROOM_COLORS[i % ROOM_COLORS.length], ratio: 0, capacity: 0 })));
             store.saveSettings({ school: { name: name.value.trim() }, onboarded: true });
             close();
-            toast('Your school is ready. Add your first child next.');
+            toast('园所已就绪，接下来添加第一位幼儿吧。');
             navigate('/children/new');
           },
         },
-        'Get started',
+        '开始使用',
       ),
     ],
     onClose: () => !done && store.saveSettings({ onboarded: true }),

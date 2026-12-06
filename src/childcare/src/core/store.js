@@ -235,7 +235,7 @@ export function createStore({
     let t;
     return Promise.race([
       promise,
-      new Promise((_, reject) => (t = setTimeout(() => reject(Object.assign(new Error('The request timed out'), { code: 'timeout' })), timeoutMs))),
+      new Promise((_, reject) => (t = setTimeout(() => reject(Object.assign(new Error('请求超时'), { code: 'timeout' })), timeoutMs))),
     ]).finally(() => clearTimeout(t));
   }
 
@@ -298,7 +298,7 @@ export function createStore({
             if (isPermanent(err)) {
               console.error(`${LOG} changes to ${name} rejected by the server`, err);
               rejected.add(name);
-              state.error = err?.message || 'Some changes were rejected by the server and could not be saved.';
+              state.error = err?.message || '部分更改被服务器拒绝，未能保存。';
             } else failure = err;
           }
         };

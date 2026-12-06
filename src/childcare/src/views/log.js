@@ -20,17 +20,17 @@ import { childAvatar, typeTile } from './common.js';
 /** Today's menu item for a meal, if the menu has one. */
 function menuItemFor(day, meal) {
   const week = app.store.get('menus', startOfWeek(day, 1));
-  const key = { Breakfast: 'breakfast', 'AM snack': 'amSnack', Lunch: 'lunch', 'PM snack': 'pmSnack', Dinner: 'dinner' }[meal];
+  const key = { 早餐: 'breakfast', 上午加餐: 'amSnack', 午餐: 'lunch', 下午加餐: 'pmSnack', 晚餐: 'dinner', Breakfast: 'breakfast', 'AM snack': 'amSnack', Lunch: 'lunch', 'PM snack': 'pmSnack', Dinner: 'dinner' }[meal];
   return (key && week?.days?.[weekday(day)]?.[key]) || '';
 }
 
 function defaultMeal(at) {
   const m = Number(at.slice(0, 2));
-  if (m < 9) return 'Breakfast';
-  if (m < 11) return 'AM snack';
-  if (m < 14) return 'Lunch';
-  if (m < 17) return 'PM snack';
-  return 'Dinner';
+  if (m < 9) return '早餐';
+  if (m < 11) return '上午加餐';
+  if (m < 14) return '午餐';
+  if (m < 17) return '下午加餐';
+  return '晚餐';
 }
 
 /**
@@ -43,7 +43,7 @@ export function openLogActivity({ type = null, studentIds = [], roomId = null, d
   return new Promise((resolve) => {
     let chosen = null;
     openDialog({
-      title: 'Log an activity',
+      title: '记录照护动态',
       size: 'narrow',
       body: ({ close }) =>
         h(
@@ -90,7 +90,7 @@ function openForm({ type, studentIds, roomId, day, edit = null }) {
     const kids = h('div.kid-chips');
     const timeInput = textInput({ type: 'time', value: at, name: 'at', required: true });
     const dayInput = textInput({ type: 'date', value: day, name: 'day', max: app.today(), required: true });
-    const note = textarea({ name: 'note', value: edit?.note || '', rows: type === 'note' || type === 'incident' ? 4 : 2, placeholder: type === 'photo' ? 'Add a caption' : type === 'note' ? 'What happened today?' : 'Add a note (optional)' });
+    const note = textarea({ name: 'note', value: edit?.note || '', rows: type === 'note' || type === 'incident' ? 4 : 2, placeholder: type === 'photo' ? '添加照片说明' : type === 'note' ? '今天发生了什么趣事？' : '添加备注（选填）' });
     const staffOnly = h('input', { type: 'checkbox', name: 'staffOnly', checked: edit ? !!edit.staffOnly : type !== 'incident' && type !== 'meds' && !!settings.access?.staffOnlyByDefault });
     const fileInput = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
     const previews = h('div.upload-previews');
@@ -99,27 +99,29 @@ function openForm({ type, studentIds, roomId, day, edit = null }) {
 
     function drawKids() {
       kids.replaceChildren(
-        ...selected.map((id) => {
-          const s = store.get('students', id);
-          if (!s) return null;
-          return h(
-            'span.kid-chip',
-            childAvatar(s, { size: 'xs' }),
-            h('span', personName(s)),
-            edit ? null : h('button.icon-btn.xs', { type: 'button', 'aria-label': `Remove ${personName(s)}`, onClick: () => ((selected = selected.filter((x) => x !== id)), drawKids()) }, icon('x', 13)),
-          );
-        }),
-        edit ? null : h('button.btn.sm', { type: 'button', onClick: () => pickChildren({ selected, roomId, day: dayInput.value }).then((ids) => ids && ((selected = ids), drawKids())) }, icon(selected.length ? 'pencil' : 'plus', 15), selected.length ? 'Change' : 'Choose children'),
+        ...[
+          ...selected.map((id) => {
+            const s = store.get('students', id);
+            if (!s) return null;
+            return h(
+              'span.kid-chip',
+              childAvatar(s, { size: 'xs' }),
+              h('span', personName(s)),
+              edit ? null : h('button.icon-btn.xs', { type: 'button', 'aria-label': `移除 ${personName(s)}`, onClick: () => ((selected = selected.filter((x) => x !== id)), drawKids()) }, icon('x', 13)),
+            );
+          }),
+          edit ? null : h('button.btn.sm', { type: 'button', onClick: () => pickChildren({ selected, roomId, day: dayInput.value }).then((ids) => ids && ((selected = ids), drawKids())) }, icon(selected.length ? 'pencil' : 'plus', 15), selected.length ? '更换幼儿' : '选择幼儿'),
+        ].filter(Boolean),
       );
-      submitBtn.textContent = edit ? 'Save changes' : selected.length > 1 ? `Log for ${selected.length} children` : 'Log activity';
+      submitBtn.textContent = edit ? '保存修改' : selected.length > 1 ? `为 ${selected.length} 名幼儿保存记录` : '保存记录';
     }
 
     function drawPreviews() {
       previews.replaceChildren(
-        ...keepMedia.map((m) => h('span.upload-thumb', h('span.upload-name', m.name || 'Photo'), h('button.icon-btn.xs', { type: 'button', 'aria-label': `Remove ${m.name || 'photo'}`, onClick: () => ((keepMedia = keepMedia.filter((x) => x !== m)), drawPreviews()) }, icon('x', 13)))),
+        ...keepMedia.map((m) => h('span.upload-thumb', h('span.upload-name', m.name || '照片'), h('button.icon-btn.xs', { type: 'button', 'aria-label': `移除 ${m.name || '照片'}`, onClick: () => ((keepMedia = keepMedia.filter((x) => x !== m)), drawPreviews()) }, icon('x', 13)))),
         ...files.map((f) => {
           const url = URL.createObjectURL(f);
-          return h('span.upload-thumb', h('img', { src: url, alt: '', onLoad: () => URL.revokeObjectURL(url) }), h('button.icon-btn.xs', { type: 'button', 'aria-label': `Remove ${f.name}`, onClick: () => ((files = files.filter((x) => x !== f)), drawPreviews()) }, icon('x', 13)));
+          return h('span.upload-thumb', h('img', { src: url, alt: '', onLoad: () => URL.revokeObjectURL(url) }), h('button.icon-btn.xs', { type: 'button', 'aria-label': `移除 ${f.name}`, onClick: () => ((files = files.filter((x) => x !== f)), drawPreviews()) }, icon('x', 13)));
         }),
       );
     }
@@ -128,7 +130,7 @@ function openForm({ type, studentIds, roomId, day, edit = null }) {
       files = [...files, ...picked].slice(0, 12);
       fileInput.value = '';
       drawPreviews();
-      status.textContent = `${files.length} photo${files.length === 1 ? '' : 's'} attached`;
+      status.textContent = `已添加 ${files.length} 张照片`;
     });
 
     const fields = typeFields(type, d, { day, at });
@@ -136,38 +138,38 @@ function openForm({ type, studentIds, roomId, day, edit = null }) {
     const form = h(
       'form.log-form',
       { id: formId, novalidate: true },
-      h('div.field', h('span.field-label', 'Children'), kids),
+      h('div.field', h('span.field-label', '幼儿'), kids),
       fields,
-      field(type === 'photo' ? 'Caption' : 'Note', note),
+      field(type === 'photo' ? '照片说明' : '备注', note),
       h(
         'div.attach-row',
-        h('button.btn.sm', { type: 'button', onClick: () => fileInput.click() }, icon('camera', 16), type === 'photo' ? 'Add photos' : 'Attach photo'),
+        h('button.btn.sm', { type: 'button', onClick: () => fileInput.click() }, icon('camera', 16), type === 'photo' ? '添加照片' : '附加照片'),
         fileInput,
         previews,
       ),
-      h('div.form-grid', field('Date', dayInput), field('Time', timeInput)),
-      h('label.check', staffOnly, h('span', 'Staff only', h('span.hint.block', 'Families will not see this entry'))),
+      h('div.form-grid', field('日期', dayInput), field('时间', timeInput)),
+      h('label.check', staffOnly, h('span', '仅教职工可见', h('span.hint.block', '勾选后家长将看不到此记录'))),
       status,
     );
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!selected.length) {
-        toast('Choose at least one child.', { type: 'error' });
+        toast('请至少选择一名幼儿。', { type: 'error' });
         return;
       }
       if (!timeInput.value) {
-        toast('Enter the time.', { type: 'error' });
+        toast('请填写时间。', { type: 'error' });
         timeInput.focus();
         return;
       }
       if (dayInput.value > app.today()) {
-        toast('The date cannot be in the future.', { type: 'error' });
+        toast('日期不能晚于今天。', { type: 'error' });
         dayInput.focus();
         return;
       }
       if (type === 'photo' && !files.length && !keepMedia.length) {
-        toast('Add at least one photo.', { type: 'error' });
+        toast('请至少添加一张照片。', { type: 'error' });
         return;
       }
       const details = fields.collect ? fields.collect() : {};
@@ -179,7 +181,7 @@ function openForm({ type, studentIds, roomId, day, edit = null }) {
       try {
         let media = keepMedia;
         if (files.length) {
-          submitBtn.textContent = 'Uploading photos';
+          submitBtn.textContent = '正在上传照片';
           const uploaded = [];
           for (const f of files) uploaded.push(await saveFile(f, { area: 'media', owner: day2.slice(0, 7) }));
           // Cancelled while the photos were uploading: nothing is saved.
@@ -197,17 +199,17 @@ function openForm({ type, studentIds, roomId, day, edit = null }) {
             deleteActivity(store, edit);
             saved = logActivity(store, { type, day: day2, at: timeInput.value, studentIds: [edit.studentId], roomOf: () => edit.roomId, details, note: note.value, media, staffOnly: staffOnly.checked, by: edit.by, byId: edit.byId });
           } else saved = [updateActivity(store, edit, { at: timeInput.value, details, note: note.value.trim(), media: media.length ? media : undefined, staffOnly: staffOnly.checked || undefined })];
-          toast('Entry updated');
+          toast('记录已更新');
         } else {
           const roomIdx = indexDay(store.all(attendanceName(day2))).students;
           const roomOf = (sid) => roomIdx.get(sid)?.roomId || store.get('students', sid)?.roomId;
           saved = logActivity(store, { type, day: day2, at: timeInput.value, studentIds: selected, roomOf, details, note: note.value, media, staffOnly: staffOnly.checked, by: myName(), byId: app.me.staffId || app.user?.uuid || '' });
-          toast(selected.length > 1 ? `${t.label} logged for ${selected.length} children` : `${t.label} logged for ${personName(store.get('students', selected[0]))}`);
+          toast(selected.length > 1 ? `已为 ${selected.length} 名幼儿记录${t.label}` : `已为 ${personName(store.get('students', selected[0]))} 记录${t.label}`);
         }
         api.close();
       } catch (err) {
         console.error(err);
-        toast(err.message || 'Could not save this entry.', { type: 'error' });
+        toast(err.message || '无法保存此记录。', { type: 'error' });
         submitBtn.disabled = false;
         drawKids();
       }
@@ -216,7 +218,7 @@ function openForm({ type, studentIds, roomId, day, edit = null }) {
     drawKids();
     drawPreviews();
     const api = openDialog({
-      title: h('span.row', { style: { gap: '10px' } }, typeTile(type, 'sm'), edit ? `Edit ${t.label.toLowerCase()}` : t.label),
+      title: h('span.row', { style: { gap: '10px' } }, typeTile(type, 'sm'), edit ? `编辑${t.label}` : t.label),
       body: form,
       footer: ({ close }) => [
         edit
@@ -225,20 +227,20 @@ function openForm({ type, studentIds, roomId, day, edit = null }) {
               {
                 type: 'button',
                 onClick: async () => {
-                  const ok = await confirmDialog({ title: 'Delete this entry?', message: 'It is removed from the child\'s feed and daily report.', confirmLabel: 'Delete', danger: true });
+                  const ok = await confirmDialog({ title: '删除此记录？', message: '将从幼儿的动态流和每日报告中移除。', confirmLabel: '删除', danger: true });
                   if (!ok) return;
                   deleteActivity(store, edit);
                   for (const m of edit.media || []) if (!app.demo && !store.all(activityName(edit.day)).some((a) => a.media?.some((x) => x.path === m.path))) deleteFile(m).catch(() => {});
-                  toast('Entry deleted');
+                  toast('记录已删除');
                   close();
                 },
               },
               icon('trash', 16),
-              'Delete',
+              '删除',
             )
           : null,
         h('span.spacer'),
-        h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
+        h('button.btn', { type: 'button', onClick: () => close() }, '取消'),
         submitBtn,
       ],
       onClose: () => {
@@ -287,19 +289,19 @@ function typeFields(type, d, { day, at }) {
       const inner = h('div');
       const drawMeal = () => {
         if (d.kind === 'bottle') {
-          const amount = textInput({ type: 'number', min: '0', step: '0.5', value: d.amount || '', inputmode: 'decimal' });
+          const amount = textInput({ type: 'number', min: '0', step: '5', value: d.amount || '', inputmode: 'decimal' });
           amount.addEventListener('input', () => (d.amount = amount.value));
-          const unit = select({ options: [{ value: 'oz', label: 'oz' }, { value: 'ml', label: 'ml' }], value: d.unit || 'oz' });
+          const unit = select({ options: [{ value: 'ml', label: 'ml' }, { value: 'oz', label: 'oz' }], value: d.unit || 'ml' });
           unit.addEventListener('change', () => (d.unit = unit.value));
-          d.unit ||= 'oz';
-          inner.replaceChildren(h('div.form-grid', field('Amount', h('div.row', amount, unit)), field('Contents', (() => {
-            const s = select({ options: [{ value: '', label: 'Choose' }, ...BOTTLE_CONTENTS], value: d.contents || '' });
+          d.unit ||= 'ml';
+          inner.replaceChildren(h('div.form-grid', field('饮用量', h('div.row', amount, unit)), field('内容', (() => {
+            const s = select({ options: [{ value: '', label: '请选择' }, ...BOTTLE_CONTENTS], value: d.contents || '' });
             s.addEventListener('change', () => (d.contents = s.value));
             return s;
           })())));
         } else {
           d.meal ||= defaultMeal(at);
-          const items = textInput({ value: d.items ?? menuItemFor(day, d.meal), placeholder: 'What was served' });
+          const items = textInput({ value: d.items ?? menuItemFor(day, d.meal), placeholder: '餐点内容' });
           if (d.items === undefined && items.value) d.items = items.value;
           items.addEventListener('input', () => (d.items = items.value.trim()));
           const meal = select({ options: settings.mealTypes, value: d.meal });
@@ -309,8 +311,8 @@ function typeFields(type, d, { day, at }) {
             if (m) items.value = d.items = m;
           });
           inner.replaceChildren(
-            h('div.form-grid', field('Meal', meal), field('Food', items)),
-            seg('How much', MEAL_AMOUNTS.map((a) => ({ value: a.id, label: a.label })), d.amount || '', (v) => (d.amount = v)),
+            h('div.form-grid', field('餐次', meal), field('食物内容', items)),
+            seg('进食情况', MEAL_AMOUNTS.map((a) => ({ value: a.id, label: a.label })), d.amount || '', (v) => (d.amount = v)),
           );
         }
       };
@@ -321,7 +323,7 @@ function typeFields(type, d, { day, at }) {
         d.kind = v;
         drawMeal();
       };
-      wrap.append(seg('Type', [{ value: 'food', label: 'Food' }, { value: 'bottle', label: 'Bottle' }], d.kind, setKind), inner);
+      wrap.append(seg('餐饮类型', [{ value: 'food', label: '餐点' }, { value: 'bottle', label: '奶瓶' }], d.kind, setKind), inner);
       drawMeal();
       break;
     }
@@ -331,10 +333,10 @@ function typeFields(type, d, { day, at }) {
       const end = textInput({ type: 'time', value: d.end || '' });
       start.addEventListener('input', () => (d.start = start.value));
       end.addEventListener('input', () => (d.end = end.value));
-      wrap.append(h('div.form-grid', field('Fell asleep', start), field('Woke up', end, { hint: 'Leave empty while still sleeping' })));
+      wrap.append(h('div.form-grid', field('入睡时间', start), field('醒来时间', end, { hint: '如仍在午睡中请留空' })));
       wrap.collect = () => {
         if (d.end && d.start && d.end < d.start) {
-          toast('Wake time is before the start of the nap.', { type: 'error' });
+          toast('醒来时间不能早于入睡时间。', { type: 'error' });
           return false;
         }
         return d;
@@ -344,29 +346,29 @@ function typeFields(type, d, { day, at }) {
     case 'toilet': {
       d.kind ||= 'diaper';
       wrap.append(
-        seg('Type', [{ value: 'diaper', label: 'Diaper' }, { value: 'potty', label: 'Potty' }, { value: 'accident', label: 'Accident' }], d.kind, (v) => (d.kind = v)),
-        h('div.check-row', check('Wet', 'wet'), check('BM', 'bm'), check('Dry', 'dry'), check('Cream applied', 'cream')),
+        seg('类型', [{ value: 'diaper', label: '换尿布' }, { value: 'potty', label: '如厕' }, { value: 'accident', label: '尿湿/弄脏裤子' }], d.kind, (v) => (d.kind = v)),
+        h('div.check-row', check('小便', 'wet'), check('大便', 'bm'), check('干爽', 'dry'), check('已涂护臀膏', 'cream')),
       );
       break;
     }
     case 'mood':
-      wrap.append(choiceChips('Mood', MOODS, 'mood'));
+      wrap.append(choiceChips('情绪状态', MOODS, 'mood'));
       break;
     case 'kudos':
-      wrap.append(choiceChips('For', KUDOS, 'category'));
+      wrap.append(choiceChips('表扬项目', KUDOS, 'category'));
       break;
     case 'observation': {
-      const domain = select({ options: [{ value: '', label: 'Choose an area' }, ...DOMAINS], value: d.domain || '' });
+      const domain = select({ options: [{ value: '', label: '请选择发展领域' }, ...DOMAINS], value: d.domain || '' });
       domain.addEventListener('change', () => (d.domain = domain.value));
-      wrap.append(h('div.form-grid', field('Learning area', domain), text('Skill or milestone', 'skill', { placeholder: 'Counts objects up to 10' })), seg('Progress', MILESTONE_LEVELS.map((l) => ({ value: l.id, label: l.label })), d.level || '', (v) => (d.level = v)));
+      wrap.append(h('div.form-grid', field('发展领域', domain), text('观察技能/里程碑', 'skill', { placeholder: '例如：能够点数 10 以内物品' })), seg('发展阶段', MILESTONE_LEVELS.map((l) => ({ value: l.id, label: l.label })), d.level || '', (v) => (d.level = v)));
       break;
     }
     case 'meds':
       d.time ||= at;
-      wrap.append(h('div.form-grid', text('Medication', 'medication', { placeholder: 'Name', required: true }), text('Dose', 'dose', { placeholder: '5 ml' })));
+      wrap.append(h('div.form-grid', text('药物名称', 'medication', { placeholder: '请输入药名', required: true }), text('剂量', 'dose', { placeholder: '例如：5 ml' })));
       wrap.collect = () => {
         if (!d.medication) {
-          toast('Enter the medication name.', { type: 'error' });
+          toast('请填写药物名称。', { type: 'error' });
           return false;
         }
         return d;
@@ -374,29 +376,30 @@ function typeFields(type, d, { day, at }) {
       break;
     case 'health': {
       d.result ||= 'ok';
-      const temp = textInput({ type: 'number', step: '0.1', value: d.temperature || '', inputmode: 'decimal', placeholder: '98.6' });
+      const temp = textInput({ type: 'number', step: '0.1', value: d.temperature || '', inputmode: 'decimal', placeholder: '36.5' });
       temp.addEventListener('input', () => (d.temperature = temp.value));
-      const unit = select({ options: [{ value: 'F', label: 'F' }, { value: 'C', label: 'C' }], value: d.tempUnit || 'F' });
+      const unit = select({ options: [{ value: 'C', label: '°C' }, { value: 'F', label: '°F' }], value: d.tempUnit || 'C' });
       unit.addEventListener('change', () => (d.tempUnit = unit.value));
+      d.tempUnit ||= 'C';
       wrap.append(
-        seg('Result', [{ value: 'ok', label: 'Healthy' }, { value: 'concern', label: 'Needs attention' }], d.result, (v) => (d.result = v)),
-        h('div.form-grid', field('Temperature', h('div.row', temp, unit)), text('Symptoms', 'symptoms', { placeholder: 'None' })),
+        seg('晨检结果', [{ value: 'ok', label: '正常' }, { value: 'concern', label: '需关注' }], d.result, (v) => (d.result = v)),
+        h('div.form-grid', field('体温', h('div.row', temp, unit)), text('症状描述', 'symptoms', { placeholder: '无' })),
       );
       break;
     }
     case 'incident': {
-      const kind = select({ options: [{ value: '', label: 'Choose' }, ...settings.incidentTypes], value: d.kind || '' });
+      const kind = select({ options: [{ value: '', label: '请选择' }, ...settings.incidentTypes], value: d.kind || '' });
       kind.addEventListener('change', () => (d.kind = kind.value));
-      const action = textarea({ value: d.action || '', rows: 2, placeholder: 'First aid given, comfort, follow-up' });
+      const action = textarea({ value: d.action || '', rows: 2, placeholder: '急救处理、安抚方式及后续观察' });
       action.addEventListener('input', () => (d.action = action.value.trim()));
       wrap.append(
-        h('div.form-grid', field('What happened', kind), text('Where', 'location', { placeholder: 'Playground' })),
-        field('Action taken', action),
-        text('Family notified', 'notified', { placeholder: 'Phone call at pickup' }),
+        h('div.form-grid', field('事件类型', kind), text('发生地点', 'location', { placeholder: '例如：户外操场' })),
+        field('处理措施', action),
+        text('家长通知情况', 'notified', { placeholder: '例如：已电话告知 / 接园时当面说明' }),
       );
       wrap.collect = () => {
         if (!d.kind) {
-          toast('Choose what happened.', { type: 'error' });
+          toast('请选择事件类型。', { type: 'error' });
           return false;
         }
         return d;
@@ -414,7 +417,7 @@ function typeFields(type, d, { day, at }) {
  * Choose children, grouped by room. Defaults to children checked in today;
  * "Everyone" shows the whole roster. Resolves the ids, or null.
  */
-export function pickChildren({ selected = [], roomId = null, day = app.today(), title = 'Choose children', onlyIn = true } = {}) {
+export function pickChildren({ selected = [], roomId = null, day = app.today(), title = '选择幼儿', onlyIn = true } = {}) {
   const store = app.store;
   const picked = new Set(selected);
   let scope = onlyIn ? 'in' : 'all';
@@ -436,7 +439,7 @@ export function pickChildren({ selected = [], roomId = null, day = app.today(), 
       // Children with no room, or a room that was deleted, can be chosen too.
       if (room === 'all') {
         const known = new Set(rooms.map((r) => r.id));
-        groups.push({ room: { id: '', name: 'No room' }, kids: students.filter((s) => !known.has(roomOf(s)) && shown(s)) });
+        groups.push({ room: { id: '', name: '未分班' }, kids: students.filter((s) => !known.has(roomOf(s)) && shown(s)) });
       }
       list.replaceChildren(
         ...groups
@@ -457,7 +460,7 @@ export function pickChildren({ selected = [], roomId = null, day = app.today(), 
                       draw();
                     },
                   },
-                  g.kids.every((k) => picked.has(k.id)) ? 'Clear room' : 'Select room',
+                  g.kids.every((k) => picked.has(k.id)) ? '取消全选本班' : '全选本班',
                 ),
               ),
               h(
@@ -471,11 +474,11 @@ export function pickChildren({ selected = [], roomId = null, day = app.today(), 
             ),
           ),
       );
-      if (!list.children.length) list.append(h('p.subtle.pick-empty', scope === 'in' ? 'No children are checked in here. Show everyone to choose from the whole roster.' : 'No children enrolled in this room.'));
+      if (!list.children.length) list.append(h('p.subtle.pick-empty', scope === 'in' ? '当前暂无在园幼儿，可切换为“全部在册”以选择所有幼儿。' : '该班级暂无在册幼儿。'));
       updateCount();
     };
-    const updateCount = () => (count.textContent = `${picked.size} selected`);
-    const roomSel = select({ options: [{ value: 'all', label: 'All rooms' }, ...sortRooms(store.all('rooms')).map((r) => ({ value: r.id, label: r.name }))], value: room, 'aria-label': 'Room' });
+    const updateCount = () => (count.textContent = `已选 ${picked.size} 人`);
+    const roomSel = select({ options: [{ value: 'all', label: '全部班级' }, ...sortRooms(store.all('rooms')).map((r) => ({ value: r.id, label: r.name }))], value: room, 'aria-label': '班级' });
     roomSel.addEventListener('change', () => ((room = roomSel.value), draw()));
     openDialog({
       title,
@@ -483,14 +486,14 @@ export function pickChildren({ selected = [], roomId = null, day = app.today(), 
       body: () =>
         h(
           'div.picker',
-          h('div.toolbar', roomSel, segmented({ label: 'Show', items: [{ value: 'in', label: 'Checked in' }, { value: 'all', label: 'Everyone' }], value: scope, onChange: (v) => ((scope = v), draw()) }), h('span.spacer'), count),
+          h('div.toolbar', roomSel, segmented({ label: '显示范围', items: [{ value: 'in', label: '仅看在园' }, { value: 'all', label: '全部在册' }], value: scope, onChange: (v) => ((scope = v), draw()) }), h('span.spacer'), count),
           list,
         ),
       footer: ({ close }) => [
-        h('button.btn.ghost', { type: 'button', onClick: () => (picked.clear(), draw()) }, 'Clear'),
+        h('button.btn.ghost', { type: 'button', onClick: () => (picked.clear(), draw()) }, '清空'),
         h('span.spacer'),
-        h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
-        h('button.btn.primary', { type: 'button', onClick: () => ((result = [...picked]), close()) }, 'Done'),
+        h('button.btn', { type: 'button', onClick: () => close() }, '取消'),
+        h('button.btn.primary', { type: 'button', onClick: () => ((result = [...picked]), close()) }, '确定'),
       ],
       onClose: () => resolve(result),
     });

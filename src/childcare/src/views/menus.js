@@ -12,11 +12,11 @@ import { app, isFamily } from '../app.js';
 import { startOfWeek, addDays, formatDate } from '../core/dates.js';
 
 export const MEALS = [
-  { key: 'breakfast', label: 'Breakfast' },
-  { key: 'amSnack', label: 'AM snack' },
-  { key: 'lunch', label: 'Lunch' },
-  { key: 'pmSnack', label: 'PM snack' },
-  { key: 'dinner', label: 'Dinner' },
+  { key: 'breakfast', label: '早餐' },
+  { key: 'amSnack', label: '上午加餐' },
+  { key: 'lunch', label: '午餐' },
+  { key: 'pmSnack', label: '下午加餐' },
+  { key: 'dinner', label: '晚餐' },
 ];
 
 export function render(ctx) {
@@ -36,10 +36,10 @@ export function render(ctx) {
     };
     const nav = h(
       'div.toolbar',
-      h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Previous week', onClick: () => go(-7) }, icon('chevron-left')),
-      h('strong.month-label', `Week of ${formatDate(week, { month: 'long', day: 'numeric' })}`),
-      h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Next week', onClick: () => go(7) }, icon('chevron-right')),
-      week !== startOfWeek(app.today(), 1) ? h('button.btn.sm.ghost', { type: 'button', onClick: () => ((week = startOfWeek(app.today(), 1)), setQuery({ week: null }), body.redraw()) }, 'This week') : null,
+      h('button.icon-btn.bordered', { type: 'button', 'aria-label': '上一周', onClick: () => go(-7) }, icon('chevron-left')),
+      h('strong.month-label', `${formatDate(week, { month: 'long', day: 'numeric' })}当周`),
+      h('button.icon-btn.bordered', { type: 'button', 'aria-label': '下一周', onClick: () => go(7) }, icon('chevron-right')),
+      week !== startOfWeek(app.today(), 1) ? h('button.btn.sm.ghost', { type: 'button', onClick: () => ((week = startOfWeek(app.today(), 1)), setQuery({ week: null }), body.redraw()) }, '本周') : null,
       h('span.grow'),
       edit
         ? h(
@@ -48,32 +48,32 @@ export function render(ctx) {
               type: 'button',
               onClick: async () => {
                 const prev = store.get('menus', addDays(week, -7));
-                if (!prev) return toast('Last week has no menu to copy.', { type: 'info' });
+                if (!prev) return toast('上周没有可复制的食谱。', { type: 'info' });
                 const target = week;
                 const cur = store.get('menus', target);
                 const hasMenu = cur && Object.values(cur.days || {}).some((d) => Object.values(d || {}).some(Boolean));
-                if (hasMenu && !(await confirmDialog({ title: 'Replace this week\'s menu?', message: 'This week already has a menu. Copying last week replaces it.', confirmLabel: 'Replace' }))) return;
+                if (hasMenu && !(await confirmDialog({ title: '替换本周食谱？', message: '本周已填写食谱，复制上周食谱将覆盖当前内容。', confirmLabel: '确认替换' }))) return;
                 store.put('menus', { ...structuredClone(prev), id: target, weekStart: target, createdAt: undefined });
-                toast('Copied last week\'s menu');
+                toast('已复制上周食谱');
                 // Editors do not redraw on menu changes, so show the copy now.
                 if (week === target) body.redraw();
               },
             },
             icon('copy', 16),
-            'Copy last week',
+            '复制上周食谱',
           )
         : null,
-      h('button.btn', { type: 'button', onClick: () => window.print() }, icon('printer', 16), 'Print'),
+      h('button.btn', { type: 'button', onClick: () => window.print() }, icon('printer', 16), '打印'),
     );
-    if (!rec && !edit) return [nav, emptyState({ icon: 'utensils', title: 'No menu posted for this week', compact: true })];
+    if (!rec && !edit) return [nav, emptyState({ icon: 'utensils', title: '本周暂未发布食谱', compact: true })];
     return [
       nav,
       h(
         'div.table-wrap.menu-wrap',
         h(
           'table.table.menu-table',
-          h('caption.sr-only', `Menu for the week of ${formatDate(week)}`),
-          h('thead', h('tr', h('th', { scope: 'col' }, h('span.sr-only', 'Meal')), days.map((d) => h(`th${addDays(week, d - 1) === app.today() ? '.today' : ''}`, { scope: 'col' }, formatDate(addDays(week, d - 1), { weekday: 'short', month: 'short', day: 'numeric' }))))),
+          h('caption.sr-only', `${formatDate(week)}当周食谱`),
+          h('thead', h('tr', h('th', { scope: 'col' }, h('span.sr-only', '餐次')), days.map((d) => h(`th${addDays(week, d - 1) === app.today() ? '.today' : ''}`, { scope: 'col' }, formatDate(addDays(week, d - 1), { weekday: 'short', month: 'short', day: 'numeric' }))))),
           h(
             'tbody',
             meals.map((m) =>
@@ -83,7 +83,7 @@ export function render(ctx) {
                 days.map((d) => {
                   const v = rec?.days?.[d]?.[m.key] || '';
                   if (!edit) return h('td', v || h('span.subtle', '-'));
-                  const t = h('textarea.menu-cell', { rows: 2, 'aria-label': `${m.label}, ${formatDate(addDays(week, d - 1), { weekday: 'long' })}`, placeholder: 'Add' });
+                  const t = h('textarea.menu-cell', { rows: 2, 'aria-label': `${m.label}，${formatDate(addDays(week, d - 1), { weekday: 'long' })}`, placeholder: '添加菜品' });
                   t.value = v;
                   t.addEventListener('change', () => save(d, m.key, t.value.trim()));
                   return h('td', t);
@@ -94,7 +94,7 @@ export function render(ctx) {
         ),
       ),
       edit
-        ? h('p.subtle.small.mt', 'Changes save as you go. Meal entries for children are prefilled from this menu.')
+        ? h('p.subtle.small.mt', '修改会自动保存。记录幼儿餐饮动态时将自动预填对应食谱。')
         : rec?.notes
           ? h('p.mt', rec.notes)
           : null,
@@ -107,5 +107,5 @@ export function render(ctx) {
     body.redraw();
   }
 
-  return h('div.page.wide-page', pageHeader({ title: 'Menus' }), body);
+  return h('div.page.wide-page', pageHeader({ title: '每周食谱' }), body);
 }

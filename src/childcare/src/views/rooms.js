@@ -16,7 +16,7 @@ export function render(ctx) {
   store.open([attendanceName(day)]);
   const body = ctx.live(() => {
     const rooms = sortRooms(store.all('rooms'));
-    if (!rooms.length) return emptyState({ icon: 'door-open', title: 'Add your first room', text: 'Rooms are your classrooms. Set a capacity and the staff ratio your license requires, and the app watches ratios for you.', actions: [h('button.btn.primary', { type: 'button', onClick: () => openRoomForm() }, 'Add a room')] });
+    if (!rooms.length) return emptyState({ icon: 'door-open', title: '添加第一个班级', text: '班级即园所的各个教室。设置人数上限和合规师幼比后，系统将自动为您实时监测师幼比。', actions: [h('button.btn.primary', { type: 'button', onClick: () => openRoomForm() }, '添加班级')] });
     const ratios = roomRatios(rooms, store.all(attendanceName(day)));
     const enrolled = store.all('students').filter((s) => s.status === 'active');
     return h(
@@ -30,17 +30,17 @@ export function render(ctx) {
           h('div.room-card-head', h('h2', r.room.name), r.room.ageRange ? h('span.subtle.small', r.room.ageRange) : null),
           h(
             'dl.room-facts',
-            h('div', h('dt', 'Enrolled'), h('dd', String(count), r.room.capacity ? h('span.subtle', ` / ${r.room.capacity}`) : null)),
-            h('div', h('dt', 'Here now'), h('dd', String(r.students))),
-            h('div', h('dt', 'Staff'), h('dd', String(r.staff))),
-            h('div', h('dt', 'Ratio'), h('dd', r.room.ratio ? `1:${r.room.ratio}` : '-')),
+            h('div', h('dt', '在册人数'), h('dd', String(count), r.room.capacity ? h('span.subtle', ` / ${r.room.capacity}`) : null)),
+            h('div', h('dt', '当前在园'), h('dd', String(r.students))),
+            h('div', h('dt', '在岗教职工'), h('dd', String(r.staff))),
+            h('div', h('dt', '师幼比'), h('dd', r.room.ratio ? `1:${r.room.ratio}` : '-')),
           ),
-          h('div.room-card-foot', r.ok ? pill(r.students ? 'In ratio' : 'Empty', r.students ? 'success' : 'plain') : pill(r.staff ? `Needs ${r.needed - r.staff} more staff` : 'No staff', 'danger'), full ? pill('Full', 'warning') : r.room.capacity ? h('span.subtle.small', `${pluralize(r.room.capacity - count, 'open spot')}`) : null),
+          h('div.room-card-foot', r.ok ? pill(r.students ? '师幼比达标' : '暂无幼儿', r.students ? 'success' : 'plain') : pill(r.staff ? `需增配 ${r.needed - r.staff} 名老师` : '暂无在岗老师', 'danger'), full ? pill('已满员', 'warning') : r.room.capacity ? h('span.subtle.small', `余 ${r.room.capacity - count} 个学位`) : null),
         );
       }),
     );
   }, ['rooms', 'students', 'attendance']);
-  return h('div.page', pageHeader({ title: 'Rooms', actions: isManager() ? [h('button.btn.primary', { type: 'button', onClick: () => openRoomForm() }, icon('plus', 16), 'Add room')] : null }), body);
+  return h('div.page', pageHeader({ title: '班级教室', actions: isManager() ? [h('button.btn.primary', { type: 'button', onClick: () => openRoomForm() }, icon('plus', 16), '添加班级')] : null }), body);
 }
 
 export function openRoomForm(room = null) {
@@ -51,10 +51,10 @@ export function openRoomForm(room = null) {
     i.addEventListener('input', () => (r[k] = i.value));
     return i;
   };
-  const name = inp('name', { required: true, placeholder: 'Toddlers' });
+  const name = inp('name', { required: true, placeholder: '例如：托小班' });
   const colors = h(
     'div.color-pick',
-    { role: 'radiogroup', 'aria-label': 'Color' },
+    { role: 'radiogroup', 'aria-label': '颜色' },
     ROOM_COLORS.map((c) => {
       const b = h('button.color-swatch', { type: 'button', role: 'radio', 'aria-checked': String(r.color === c), 'aria-label': c, style: { '--c': c } });
       b.addEventListener('click', () => {
@@ -65,11 +65,11 @@ export function openRoomForm(room = null) {
     }),
   );
   openDialog({
-    title: room ? `Edit ${room.name}` : 'Add a room',
+    title: room ? `编辑 ${room.name}` : '添加班级',
     body: h(
       'div.stack',
-      h('div.form-grid', field('Name', name, { required: true }), field('Ages', inp('ageRange', { placeholder: '1 to 2 years' })), field('Capacity', inp('capacity', { type: 'number', min: '0', inputmode: 'numeric' }), { hint: 'Most children enrolled at once' }), field('Children per staff member', inp('ratio', { type: 'number', min: '0', inputmode: 'numeric', placeholder: '6' }), { hint: 'From your license, for example 6 for 1:6' })),
-      h('div.field', h('span.field-label', 'Color'), colors),
+      h('div.form-grid', field('班级名称', name, { required: true }), field('适龄范围', inp('ageRange', { placeholder: '例如：1-2 岁' })), field('核定容量', inp('capacity', { type: 'number', min: '0', inputmode: 'numeric' }), { hint: '本班最多可招收的在册幼儿数' }), field('每位老师照护幼儿数', inp('ratio', { type: 'number', min: '0', inputmode: 'numeric', placeholder: '6' }), { hint: '按备案标准填写，例如 1:6 则填 6' })),
+      h('div.field', h('span.field-label', '标识颜色'), colors),
     ),
     footer: ({ close }) => [
       room
@@ -79,18 +79,18 @@ export function openRoomForm(room = null) {
               type: 'button',
               onClick: async () => {
                 const kids = store.all('students').filter((s) => s.roomId === room.id && s.status === 'active').length;
-                if (!(await confirmDialog({ title: `Delete ${room.name}?`, message: kids ? `${pluralize(kids, 'child is', 'children are')} in this room and will have no room until you move them.` : 'This room is removed.', confirmLabel: 'Delete room', danger: true }))) return;
+                if (!(await confirmDialog({ title: `删除 ${room.name}？`, message: kids ? `该班级当前有 ${kids} 名在册幼儿，删除后这些幼儿将处于未分班状态，直到您重新分班。` : '该班级将被永久删除。', confirmLabel: '删除班级', danger: true }))) return;
                 store.remove('rooms', room.id);
                 close();
                 navigate('/rooms');
               },
             },
             icon('trash', 16),
-            'Delete',
+            '删除',
           )
         : null,
       h('span.spacer'),
-      h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
+      h('button.btn', { type: 'button', onClick: () => close() }, '取消'),
       h(
         'button.btn.primary',
         {
@@ -100,11 +100,11 @@ export function openRoomForm(room = null) {
             // Whole, non-negative numbers: a ratio of -2 read as "Needs -3 more staff".
             const count = (v) => Math.max(0, Math.round(Number(v) || 0));
             store.put('rooms', { ...r, name: r.name.trim(), capacity: count(r.capacity), ratio: count(r.ratio) });
-            toast(room ? 'Room saved' : `${r.name.trim()} added`);
+            toast(room ? '班级已保存' : `已添加 ${r.name.trim()}`);
             close();
           },
         },
-        room ? 'Save' : 'Add room',
+        room ? '保存' : '添加班级',
       ),
     ],
   });

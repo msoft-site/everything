@@ -68,11 +68,11 @@ export function allAccounts(invoices, payments, today) {
 }
 
 export const STATUS_META = {
-  paid: { label: 'Paid', tone: 'success' },
-  partial: { label: 'Partly paid', tone: 'info' },
-  due: { label: 'Due', tone: 'neutral' },
-  overdue: { label: 'Overdue', tone: 'danger' },
-  void: { label: 'Void', tone: 'neutral' },
+  paid: { label: '已结清', tone: 'success' },
+  partial: { label: '部分已付', tone: 'info' },
+  due: { label: '待支付', tone: 'neutral' },
+  overdue: { label: '已逾期', tone: 'danger' },
+  void: { label: '已作废', tone: 'neutral' },
 };
 
 /** Receivables aging buckets in cents: current, 1-30, 31-60, 61-90, 90+. */
@@ -97,7 +97,7 @@ export function aging(accounts, today) {
 export function periodFor(frequency, day, weekStart = 1) {
   if (frequency === 'weekly') {
     const start = startOfWeek(day, weekStart);
-    return { key: `weekly:${start}`, start, label: `Week of ${formatDate(start, { month: 'short', day: 'numeric' })}` };
+    return { key: `weekly:${start}`, start, label: `${formatDate(start, { month: 'short', day: 'numeric' })}当周` };
   }
   const start = startOfMonth(day);
   return { key: `monthly:${start.slice(0, 7)}`, start, label: formatDate(start, { month: 'long', year: 'numeric' }) };

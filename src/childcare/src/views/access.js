@@ -11,13 +11,13 @@ import { sortByName } from '../core/people.js';
 import { formatDate, toISODate } from '../core/dates.js';
 import { inviteStaff } from './invite.js';
 
-const ROLE_LABEL = { owner: 'Director', admin: 'Admin', staff: 'Staff', parent: 'Family' };
+const ROLE_LABEL = { owner: '园长', admin: '管理员', staff: '教职工', parent: '家长' };
 
 export function accessCard() {
   if (app.demo)
     return card({
-      title: 'Staff and family access',
-      body: h('p.subtle', 'In your own account, staff and families sign in with their own accounts: teachers log activities from any device, and families see their own children\'s day, message the school, and view statements. This is not available in the demo.'),
+      title: '教职工与家长访问权限',
+      body: h('p.subtle', '使用您自己的账号登录后，教职工和家长可使用各自账号登录：老师可在任意设备上记录照护动态，家长可查看自己孩子的每日情况、与园所沟通并查看账单。演示模式暂不支持此功能。'),
     });
 
   const t = app.team;
@@ -25,7 +25,7 @@ export function accessCard() {
 
   const manage = t.role === 'owner' || t.role === 'admin';
   const body = h('div.stack');
-  body.append(h('p.subtle', t.role === 'owner' ? 'Staff and families sign in with their own accounts and see this school through your school server.' : `You are signed in to ${t.school || 'this school'} as ${ROLE_LABEL[t.role] === 'Admin' ? 'an admin' : ROLE_LABEL[t.role] === 'Family' ? 'a family member' : 'staff'}.`));
+  body.append(h('p.subtle', t.role === 'owner' ? '教职工和家长可通过各自账号登录，经由您的园所服务访问本园数据。' : `您当前以${ROLE_LABEL[t.role] || '成员'}身份登录 ${t.school || '本园所'}。`));
 
   if (!manage) {
     body.append(
@@ -36,19 +36,19 @@ export function accessCard() {
           {
             type: 'button',
             onClick: async () => {
-              if (await confirmDialog({ title: `Leave ${t.school || 'this school'}?`, message: 'You will need a new invitation to come back.', confirmLabel: 'Leave', danger: true })) team.leaveWorkspace(t.url);
+              if (await confirmDialog({ title: `退出 ${t.school || '本园所'}？`, message: '退出后如需重新加入，需要园长重新发送邀请。', confirmLabel: '确认退出', danger: true })) team.leaveWorkspace(t.url);
             },
           },
           icon('log-out', 16),
-          'Leave this school',
+          '退出本园所',
         ),
       ),
     );
-    return card({ title: 'Your access', body });
+    return card({ title: '我的访问权限', body });
   }
 
-  const list = h('div.stack', h('p.subtle', 'Loading people...'));
-  body.append(h('div.row', h('button.btn.primary', { type: 'button', onClick: inviteStaffDialog }, icon('user-plus', 16), 'Invite staff'), h('a.btn', { href: '#/families?show=noapp' }, icon('users', 16), 'Invite families')), list);
+  const list = h('div.stack', h('p.subtle', '正在加载成员列表...'));
+  body.append(h('div.row', h('button.btn.primary', { type: 'button', onClick: inviteStaffDialog }, icon('user-plus', 16), '邀请教职工'), h('a.btn', { href: '#/families?show=noapp' }, icon('users', 16), '邀请家长')), list);
 
   async function refresh() {
     try {
@@ -63,22 +63,22 @@ export function accessCard() {
           h(
             'div.list-item',
             icon(m.role === 'parent' ? 'users' : 'id-card', 18),
-            h('div.grow', h('div.title', profile(m) || m.username || 'Unknown'), h('div.meta', `${m.username || ''} · joined ${formatDate(toISODate(new Date(m.joinedAt)))}`)),
+            h('div.grow', h('div.title', profile(m) || m.username || '未知成员'), h('div.meta', `${m.username || ''} · 加入于 ${formatDate(toISODate(new Date(m.joinedAt)))}`)),
             m.role !== 'parent' && t.role === 'owner'
               ? select({
                   value: m.role,
                   cls: 'sm',
-                  'aria-label': `Role for ${m.username}`,
+                  'aria-label': `${m.username} 的角色`,
                   options: [
-                    { value: 'staff', label: 'Staff' },
-                    { value: 'admin', label: 'Admin' },
+                    { value: 'staff', label: '教职工' },
+                    { value: 'admin', label: '管理员' },
                   ],
                   onChange: async (e) => {
                     const sel = e.target;
                     try {
                       await team.call(t.url, 'setRole', { uuid: m.uuid, role: sel.value });
                       m.role = sel.value;
-                      toast('Role updated');
+                      toast('角色已更新');
                     } catch (err) {
                       // Show the role they still have.
                       sel.value = m.role;
@@ -91,13 +91,13 @@ export function accessCard() {
               'button.icon-btn.sm',
               {
                 type: 'button',
-                'aria-label': `Remove ${m.username}`,
-                title: 'Remove access',
+                'aria-label': `移除 ${m.username}`,
+                title: '移除访问权限',
                 onClick: async () => {
-                  if (!(await confirmDialog({ title: `Remove ${profile(m) || m.username}?`, message: 'They lose access to this school right away.', confirmLabel: 'Remove access', danger: true }))) return;
+                  if (!(await confirmDialog({ title: `移除 ${profile(m) || m.username}？`, message: '对方将立即失去本园所的访问权限。', confirmLabel: '移除权限', danger: true }))) return;
                   try {
                     await team.call(t.url, 'removeMember', { uuid: m.uuid });
-                    toast('Access removed');
+                    toast('已移除访问权限');
                     app.store.sync({ only: ['staff', 'guardians'] });
                     refresh();
                   } catch (err) {
@@ -110,75 +110,77 @@ export function accessCard() {
           ),
         );
       list.replaceChildren(
-        h('div', h('div.section-title', 'Staff'), h('ul.list.bordered-list', owner ? h('li', h('div.list-item', icon('shield', 18), h('div.grow', h('div.title', owner.username), h('div.meta', 'Director')))) : null, staffish.map(row))),
-        h('div', h('div.section-title', `Families (${families.length})`), families.length ? h('ul.list.bordered-list', families.map(row)) : h('p.subtle', 'No families have joined yet. Invite them from the Families page.')),
-        invites.length
-          ? h(
-              'div',
-              h('div.section-title', 'Pending invitations'),
-              h(
-                'ul.list.bordered-list',
-                invites.map((i) =>
-                  h(
-                    'li',
+        ...[
+          h('div', h('div.section-title', '教职工'), h('ul.list.bordered-list', owner ? h('li', h('div.list-item', icon('shield', 18), h('div.grow', h('div.title', owner.username), h('div.meta', '园长')))) : null, staffish.map(row))),
+          h('div', h('div.section-title', `家长（${families.length}）`), families.length ? h('ul.list.bordered-list', families.map(row)) : h('p.subtle', '暂未有家长加入，可前往“家长通讯录”页面发送邀请。')),
+          invites.length
+            ? h(
+                'div',
+                h('div.section-title', '待接受的邀请'),
+                h(
+                  'ul.list.bordered-list',
+                  invites.map((i) =>
                     h(
-                      'div.list-item',
-                      icon('mail', 18),
-                      h('div.grow', h('div.title', i.label || ROLE_LABEL[i.role]), h('div.meta', `${ROLE_LABEL[i.role]} · expires ${formatDate(toISODate(new Date(i.expiresAt)))}`)),
+                      'li',
                       h(
-                        'button.btn.sm.ghost',
-                        {
-                          type: 'button',
-                          'aria-label': `Revoke the invitation for ${i.label || ROLE_LABEL[i.role]}`,
-                          onClick: async () => {
-                            await team.call(t.url, 'revokeInvite', { id: i.id }).catch((err) => toast(err.message, { type: 'error' }));
-                            refresh();
+                        'div.list-item',
+                        icon('mail', 18),
+                        h('div.grow', h('div.title', i.label || ROLE_LABEL[i.role]), h('div.meta', `${ROLE_LABEL[i.role]} · 有效期至 ${formatDate(toISODate(new Date(i.expiresAt)))}`)),
+                        h(
+                          'button.btn.sm.ghost',
+                          {
+                            type: 'button',
+                            'aria-label': `撤销对 ${i.label || ROLE_LABEL[i.role]} 的邀请`,
+                            onClick: async () => {
+                              await team.call(t.url, 'revokeInvite', { id: i.id }).catch((err) => toast(err.message, { type: 'error' }));
+                              refresh();
+                            },
                           },
-                        },
-                        'Revoke',
+                          '撤销',
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            )
-          : null,
+              )
+            : null,
+        ].filter(Boolean),
       );
     } catch (err) {
-      list.replaceChildren(h('p.notice.danger', icon('alert', 16), h('span', err.message || 'Could not load people.')));
+      list.replaceChildren(h('p.notice.danger', icon('alert', 16), h('span', err.message || '无法加载成员列表。')));
     }
   }
   refresh();
 
   function inviteStaffDialog() {
     const staff = sortByName(app.store.all('staff').filter((m) => m.active !== false && !m.memberUuid));
-    if (!staff.length) return toast('Add the staff member on the Staff page first.', { type: 'info' });
+    if (!staff.length) return toast('请先在“教职工”页面添加成员。', { type: 'info' });
     const who = select({ options: staff.map((m) => ({ value: m.id, label: personName(m) })), value: staff[0].id });
-    const role = select({ options: [{ value: 'staff', label: 'Staff: classrooms, children, families, messages' }, ...(t.role === 'owner' ? [{ value: 'admin', label: 'Admin: everything, including billing and settings' }] : [])], value: 'staff' });
+    const role = select({ options: [{ value: 'staff', label: '教职工：班级、幼儿、家长通讯录与家园消息' }, ...(t.role === 'owner' ? [{ value: 'admin', label: '管理员：全部权限（含账单与系统设置）' }] : [])], value: 'staff' });
     openDialog({
-      title: 'Invite staff',
+      title: '邀请教职工',
       size: 'narrow',
-      body: h('div.stack', field('Staff member', who), field('Access', role)),
-      footer: ({ close }) => [h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'), h('button.btn.primary', { type: 'button', onClick: () => (close(), inviteStaff(app.store.get('staff', who.value), role.value).then(refresh)) }, 'Create link')],
+      body: h('div.stack', field('教职工', who), field('权限角色', role)),
+      footer: ({ close }) => [h('button.btn', { type: 'button', onClick: () => close() }, '取消'), h('button.btn.primary', { type: 'button', onClick: () => (close(), inviteStaff(app.store.get('staff', who.value), role.value).then(refresh)) }, '生成邀请链接')],
     });
   }
 
-  return card({ title: 'Staff and family access', actions: pill('On', 'success'), body });
+  return card({ title: '教职工与家长访问权限', actions: pill('已开启', 'success'), body });
 }
 
 function enableCard() {
-  const btn = h('button.btn.primary', { type: 'button' }, icon('key', 16), 'Turn on staff and family access');
+  const btn = h('button.btn.primary', { type: 'button' }, icon('key', 16), '开启教职工与家长访问权限');
   btn.addEventListener('click', async () => {
     const ok = await confirmDialog({
-      title: 'Turn on staff and family access?',
-      message: 'A small server (a Puter worker) is created in local storage to share this school with people you invite. Your records and photos are copied to it and stay in your account. This can take a minute.',
-      confirmLabel: 'Turn on',
+      title: '开启教职工与家长访问权限？',
+      message: '系统将在您的本地存储中创建一个轻量服务，用于向您邀请的成员共享本园所数据。您的记录和照片将复制到该服务中并保留在您的账户内，过程可能需要约一分钟。',
+      confirmLabel: '确认开启',
     });
     if (!ok) return;
     btn.disabled = true;
     // A blocking dialog: nothing may change while the data is copied.
-    const progress = h('p', { role: 'status', 'aria-live': 'polite' }, 'Starting...');
-    const dlg = h('dialog.dialog.narrow', { 'aria-label': 'Turning on staff and family access' }, h('div.dialog-body', { style: { padding: '24px' } }, h('div.row', icon('loader', 20, 'spin'), h('strong', 'Setting up your school server')), h('p.subtle', { style: { margin: '8px 0' } }, 'Keep this tab open. This can take a minute.'), progress));
+    const progress = h('p', { role: 'status', 'aria-live': 'polite' }, '正在初始化...');
+    const dlg = h('dialog.dialog.narrow', { 'aria-label': '正在开启教职工与家长访问权限' }, h('div.dialog-body', { style: { padding: '24px' } }, h('div.row', icon('loader', 20, 'spin'), h('strong', '正在配置园所共享服务')), h('p.subtle', { style: { margin: '8px 0' } }, '请保持此页面打开，可能需要约一分钟。'), progress));
     dlg.addEventListener('cancel', (e) => e.preventDefault());
     document.body.append(dlg);
     dlg.showModal();
@@ -187,7 +189,7 @@ function enableCard() {
       const { own, skipped } = await team.enableTeam({ store: app.store, onProgress: (text) => (progress.textContent = text) });
       const ws = { ...app.workspaces, own, current: 'own' };
       await team.saveWorkspaces(globalThis.puter.kv, ws);
-      progress.textContent = skipped.length ? `Done. ${skipped.length} file${skipped.length === 1 ? ' was' : 's were'} too large to copy. Reloading...` : 'Done. Reloading...';
+      progress.textContent = skipped.length ? `配置完成。有 ${skipped.length} 个文件因体积过大未复制。正在重新加载...` : '配置完成，正在重新加载...';
       setTimeout(() => {
         location.hash = '#/settings/access';
         location.reload();
@@ -196,20 +198,20 @@ function enableCard() {
       dlg.close();
       dlg.remove();
       btn.disabled = false;
-      toast(err.message || 'Access could not be turned on.', { type: 'error', duration: 9000 });
+      toast(err.message || '无法开启访问权限。', { type: 'error', duration: 9000 });
     }
   });
   return card({
-    title: 'Staff and family access',
+    title: '教职工与家长访问权限',
     body: h(
       'div.stack',
-      h('p', 'Let your teachers and families sign in with their own free accounts.'),
+      h('p', '让老师和家长使用各自的免费账号登录使用。'),
       h(
         'ul.welcome-points',
         [
-          ['id-card', 'Staff check children in, log activities, and message families from any phone or tablet.'],
-          ['users', 'Families see only their own children: the day\'s updates and photos you share, messages, the calendar, and statements.'],
-          ['shield', 'Everything stays in your local account. You can remove anyone at any time.'],
+          ['id-card', '教职工可在任意手机或平板上办理幼儿签到、记录照护动态并与家长沟通。'],
+          ['users', '家长仅能查看自己孩子的动态、您分享的照片、家园消息、园所日历和费用账单。'],
+          ['shield', '所有数据均保留在您的本地账户中，您可随时移除任何成员的访问权限。'],
         ].map(([ic, text]) => h('li', icon(ic), h('span', text))),
       ),
       h('div.row', btn),

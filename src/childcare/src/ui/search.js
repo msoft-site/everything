@@ -10,29 +10,29 @@ import { createActions } from '../views/create.js';
 function jumps() {
   if (isFamily())
     return [
-      { label: 'Today', href: '#/', icon: 'home' },
-      { label: 'Messages', href: '#/messages', icon: 'messages' },
-      { label: 'Calendar', href: '#/calendar', icon: 'calendar-days' },
-      { label: 'Menus', href: '#/menus', icon: 'utensils' },
-      { label: 'Billing', href: '#/billing', icon: 'wallet' },
-      { label: 'Settings', href: '#/settings', icon: 'settings' },
+      { label: '今日动态', href: '#/', icon: 'home' },
+      { label: '家园消息', href: '#/messages', icon: 'messages' },
+      { label: '园所日历', href: '#/calendar', icon: 'calendar-days' },
+      { label: '每周食谱', href: '#/menus', icon: 'utensils' },
+      { label: '账单与收费', href: '#/billing', icon: 'wallet' },
+      { label: '设置', href: '#/settings', icon: 'settings' },
     ];
   return [
-    { label: 'Home', href: '#/', icon: 'home' },
-    { label: 'Check-in', href: '#/attendance', icon: 'user-check' },
-    { label: 'Check-in kiosk', href: '#/kiosk', icon: 'tablet' },
-    { label: 'Activities', href: '#/activities', icon: 'notebook-pen' },
-    { label: 'Messages', href: '#/messages', icon: 'messages' },
-    { label: 'Children', href: '#/children', icon: 'baby' },
-    { label: 'Families', href: '#/families', icon: 'users' },
-    { label: 'Rooms', href: '#/rooms', icon: 'door-open' },
-    { label: 'Staff', href: '#/staff', icon: 'id-card' },
-    { label: 'Calendar', href: '#/calendar', icon: 'calendar-days' },
-    { label: 'Menus', href: '#/menus', icon: 'utensils' },
-    ...(isManager() ? [{ label: 'Billing', href: '#/billing', icon: 'wallet' }] : []),
-    { label: 'Reports', href: '#/reports', icon: 'chart' },
-    { label: 'Settings', href: '#/settings', icon: 'settings' },
-    { label: 'Staff and family access', href: '#/settings/access', icon: 'key' },
+    { label: '首页', href: '#/', icon: 'home' },
+    { label: '考勤签到', href: '#/attendance', icon: 'user-check' },
+    { label: '签到终端', href: '#/kiosk', icon: 'tablet' },
+    { label: '照护记录', href: '#/activities', icon: 'notebook-pen' },
+    { label: '家园消息', href: '#/messages', icon: 'messages' },
+    { label: '幼儿档案', href: '#/children', icon: 'baby' },
+    { label: '家长通讯录', href: '#/families', icon: 'users' },
+    { label: '班级教室', href: '#/rooms', icon: 'door-open' },
+    { label: '教职工', href: '#/staff', icon: 'id-card' },
+    { label: '园所日历', href: '#/calendar', icon: 'calendar-days' },
+    { label: '每周食谱', href: '#/menus', icon: 'utensils' },
+    ...(isManager() ? [{ label: '账单与收费', href: '#/billing', icon: 'wallet' }] : []),
+    { label: '统计报表', href: '#/reports', icon: 'chart' },
+    { label: '设置', href: '#/settings', icon: 'settings' },
+    { label: '教职工与家长权限', href: '#/settings/access', icon: 'key' },
   ];
 }
 
@@ -48,7 +48,7 @@ export function searchRecords(store, query, { limit = 6 } = {}) {
   const add = (label, ic, items) => items.length && groups.push({ label, icon: ic, total: items.length, items: items.slice(0, limit) });
   const roomName = (id) => store.get('rooms', id)?.name || '';
   add(
-    'Children',
+    '幼儿',
     'baby',
     myStudents()
       .filter((s) => hit(`${personName(s, { preferred: false })} ${s.preferredName || ''} ${roomName(s.roomId)}`))
@@ -56,18 +56,18 @@ export function searchRecords(store, query, { limit = 6 } = {}) {
   );
   if (isFamily()) return groups;
   add(
-    'Families',
+    '家长',
     'users',
     store
       .all('guardians')
       .filter((g) => hit(`${personName(g)} ${g.email || ''} ${g.phone || ''}`))
       .map((g) => {
         const kids = (g.studentIds || []).map((id) => store.get('students', id)).filter(Boolean);
-        return { title: personName(g), sub: [g.relation, kids.map((k) => personName(k)).join(', ')].filter(Boolean).join(' of '), href: kids[0] ? `#/children/${kids[0].id}?tab=family` : '#/families' };
+        return { title: personName(g), sub: [kids.map((k) => personName(k)).join('、'), g.relation].filter(Boolean).join(' · '), href: kids[0] ? `#/children/${kids[0].id}?tab=family` : '#/families' };
       }),
   );
   add(
-    'Staff',
+    '教职工',
     'id-card',
     store
       .all('staff')
@@ -75,7 +75,7 @@ export function searchRecords(store, query, { limit = 6 } = {}) {
       .map((m) => ({ title: personName(m), sub: m.title || '', href: `#/staff/${m.id}` })),
   );
   add(
-    'Rooms',
+    '班级',
     'door-open',
     store
       .all('rooms')
@@ -94,19 +94,19 @@ export function openSearch(initial = '') {
     'aria-expanded': 'true',
     'aria-controls': listId,
     'aria-autocomplete': 'list',
-    'aria-label': 'Search',
-    placeholder: isFamily() ? 'Search or jump to a page' : 'Search children, families, staff, rooms, or jump to a page',
+    'aria-label': '搜索',
+    placeholder: isFamily() ? '搜索或跳转到页面' : '搜索幼儿、家长、教职工、班级或跳转到页面',
     autocomplete: 'off',
     spellcheck: 'false',
     value: initial,
   });
-  const results = h('div.palette-results', { id: listId, role: 'listbox', 'aria-label': 'Results' });
+  const results = h('div.palette-results', { id: listId, role: 'listbox', 'aria-label': '搜索结果' });
   const live = h('div.sr-only', { role: 'status', 'aria-live': 'polite' });
   let options = [];
   let active = 0;
 
   const api = openDialog({
-    label: 'Search',
+    label: '搜索',
     size: 'wide',
     body: () => h('div.palette', h('div.input-affix.palette-input', icon('search', 18), input), results, live),
   });
@@ -149,15 +149,15 @@ export function openSearch(initial = '') {
     const js = jumps().filter((j) => !nq || normalize(j.label).includes(nq));
     const creates = createActions().filter((a) => !a.separator && (!nq || normalize(a.label).includes(nq)));
     if (creates.length && (q || !groups.length)) {
-      results.append(h('div.palette-group', { role: 'presentation' }, 'Log or add'));
+      results.append(h('div.palette-group', { role: 'presentation' }, '记录或新增'));
       for (const a of creates.slice(0, q ? 4 : 6)) results.append(option({ title: a.label, ic: a.icon, run: a.run }));
     }
     if (js.length) {
-      results.append(h('div.palette-group', { role: 'presentation' }, 'Go to'));
+      results.append(h('div.palette-group', { role: 'presentation' }, '前往'));
       for (const j of js.slice(0, q ? 5 : 16)) results.append(option({ title: j.label, href: j.href, ic: j.icon }));
     }
-    if (!options.length) results.append(h('div.palette-empty', `No results for "${q}"`));
-    live.textContent = q ? `${count} matching records` : '';
+    if (!options.length) results.append(h('div.palette-empty', `未找到“${q}”的相关结果`));
+    live.textContent = q ? `找到 ${count} 条匹配记录` : '';
     setActive(0);
   }
 

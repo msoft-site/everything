@@ -35,8 +35,8 @@ function fold(line) {
 const compact = (d) => d.replace(/-/g, '');
 const stamp = (d = new Date()) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
-export function toICS(events, { name = 'School calendar', now = new Date() } = {}) {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Everything//Childcare//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${esc(name)}`];
+export function toICS(events, { name = '园所日历', now = new Date() } = {}) {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Everything//Childcare//ZH', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${esc(name)}`];
   for (const e of events) {
     if (!e.date) continue;
     const last = e.endDate && e.endDate > e.date ? e.endDate : e.date;
@@ -49,7 +49,7 @@ export function toICS(events, { name = 'School calendar', now = new Date() } = {
     } else {
       lines.push(`DTSTART;VALUE=DATE:${compact(e.date)}`, `DTEND;VALUE=DATE:${compact(addDays(last, 1))}`);
     }
-    lines.push(`SUMMARY:${esc(e.kind === 'closure' && !/closed/i.test(e.title) ? `Closed: ${e.title}` : e.title)}`);
+    lines.push(`SUMMARY:${esc(e.kind === 'closure' && !/closed|停课|放假|闭园/i.test(e.title) ? `闭园：${e.title}` : e.title)}`);
     if (e.description) lines.push(`DESCRIPTION:${esc(e.description)}`);
     lines.push('END:VEVENT');
   }

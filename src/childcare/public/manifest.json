@@ -1,7 +1,7 @@
 {
-  "name": "Childcare",
-  "short_name": "Childcare",
-  "description": "Childcare center management: check-in, daily reports, family messaging, and tuition billing.",
+  "name": "幼托管理",
+  "short_name": "幼托管理",
+  "description": "托育与幼教机构管理：入离园签到、每日照护与活动记录、家园沟通及学费账单管理。",
   "id": "childcare",
   "start_url": "./",
   "scope": "./",
@@ -15,7 +15,7 @@
     { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Check in", "url": "./#/attendance", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Messages", "url": "./#/messages", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "考勤签到", "url": "./#/attendance", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "家园消息", "url": "./#/messages", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

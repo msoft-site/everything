@@ -27,7 +27,7 @@ export function sendMessage(store, { studentId, text = '', from, author = '', au
     media: media.length ? media : undefined,
   });
   const cur = store.get('threads', studentId) || { id: studentId };
-  const preview = body || (media.length > 1 ? `${media.length} attachments` : 'Attachment');
+  const preview = body || (media.length > 1 ? `${media.length} 个附件` : '附件');
   const next = { ...cur, lastAt: at, lastText: preview.slice(0, 140), lastFrom: from, lastAuthor: author };
   // Sending counts as reading the conversation.
   if (from === 'staff') next.staffReadAt = at;

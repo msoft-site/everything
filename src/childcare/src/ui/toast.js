@@ -48,7 +48,7 @@ export function toast(message, { type = 'success', action = null, duration } = {
         },
         action.label,
       ),
-    h('button.icon-btn.sm.toast-close', { type: 'button', 'aria-label': 'Dismiss', onClick: close }, icon('x', 16)),
+    h('button.icon-btn.sm.toast-close', { type: 'button', 'aria-label': '关闭', onClick: close }, icon('x', 16)),
   );
   r.append(node);
   while (r.children.length > 3) r.firstElementChild.remove();

@@ -34,7 +34,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol ==
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 
-function loading(label = 'Loading') {
+function loading(label = '正在加载') {
   mount(root, h('div.boot', { role: 'status', 'aria-label': label }, h('img', { src: './icons/icon-192.png', alt: '' })));
 }
 
@@ -62,7 +62,7 @@ async function handleSignIn() {
   } catch (err) {
     const code = err?.error || err?.code || err?.message;
     if (code === 'auth_window_closed') return;
-    toast(code === 'popup_blocked' ? 'Allow pop-ups for this site to sign in.' : 'Sign in did not complete. Please try again.', { type: 'error' });
+    toast(code === 'popup_blocked' ? '请允许本网站弹出窗口以完成登录。' : '登录未完成，请重试。', { type: 'error' });
   }
 }
 
@@ -78,7 +78,7 @@ async function startSignedIn() {
     const refused = [401, 403].includes(Number(err?.status));
     user = refused ? null : await platform.lastUser();
     if (!user) {
-      showWelcome('We could not reach your local account. Check your connection and try again.');
+      showWelcome('无法连接到本地账号，请检查网络后重试。');
       return;
     }
   }
@@ -114,7 +114,7 @@ async function startSignedIn() {
       accessChanged = await refreshMe(kv, workerUrl);
     } catch (err) {
       if (err.code === 'not_a_member') {
-        toast('You no longer have access to that school. Switching back to your own.', { type: 'error', duration: 8000 });
+        toast('您已不再拥有该园所的访问权限，正在切换回您自己的园所。', { type: 'error', duration: 8000 });
         await team.leaveWorkspace(workerUrl);
         return;
       }
@@ -161,7 +161,7 @@ async function startSignedIn() {
   if (app.team?.role === 'owner') team.updateWorkerIfNeeded(ws.own);
   window.addEventListener('childcare:removed', () => {
     if (!app.team || app.team.role === 'owner') return;
-    toast('You no longer have access to this school. Switching back to your own.', { type: 'error', duration: 8000 });
+    toast('您已不再拥有此园所的访问权限，正在切换回您自己的园所。', { type: 'error', duration: 8000 });
     setTimeout(() => team.leaveWorkspace(app.team.url), 2500);
   });
   if (!app.kioskLock && (!app.team || app.team.role === 'owner')) import('./views/onboarding.js').then((m) => m.maybeOnboard());
@@ -200,24 +200,24 @@ async function acceptInvite(kv, ws, { url, token }) {
     // Joining sends your local session to that school's server, so ask first.
     const host = new URL(url).hostname;
     const ok = await confirmDialog({
-      title: 'Join a school?',
-      message: `You opened an invitation from a school whose server is ${host}. Joining lets the school see your Local username, and what you add there is stored in the school's account. Only accept invitations you were expecting.`,
-      confirmLabel: 'Join school',
+      title: '加入该园所？',
+      message: `您打开了来自园所服务器 ${host} 的邀请。加入后该园所将看到您的用户名，您在其中添加的数据也将保存在该园所账号中。请仅接受您预期的邀请。`,
+      confirmLabel: '加入园所',
     });
     if (!ok) return ws;
   }
   try {
     const res = await team.call(url, 'join', { token });
-    const entry = { url, school: res.school || 'School', role: res.role };
+    const entry = { url, school: res.school || '园所', role: res.role };
     const joined = [...ws.joined.filter((j) => j.url !== url), entry];
     const next = { ...ws, joined, current: url };
     await team.saveWorkspaces(kv, next);
-    const as = res.role === 'parent' ? 'a family member' : res.role === 'admin' ? 'an admin' : 'staff';
-    setTimeout(() => toast(res.already ? `You are already a member of ${entry.school}.` : `Welcome to ${entry.school}. You joined as ${as}.`), 600);
+    const as = res.role === 'parent' ? '家长成员' : res.role === 'admin' ? '管理员' : '教职工';
+    setTimeout(() => toast(res.already ? `您已经是 ${entry.school} 的成员。` : `欢迎加入 ${entry.school}，您的身份为${as}。`), 600);
     return next;
   } catch (err) {
     if (listed) return { ...ws, current: url }; // still a member: just open it
-    setTimeout(() => toast(err.message || 'This invitation could not be used.', { type: 'error' }), 600);
+    setTimeout(() => toast(err.message || '该邀请链接无法使用。', { type: 'error' }), 600);
     return ws;
   }
 }
@@ -247,7 +247,7 @@ function startApp() {
 function showWelcome(error) {
   const available = platform.puterAvailable();
   const demo = (as) => async () => {
-    loading('Loading demo');
+    loading('正在加载演示环境');
     history.replaceState(null, '', `?demo=${as === 'family' ? 'family' : '1'}${location.hash}`);
     await startDemo(as);
   };
@@ -257,37 +257,37 @@ function showWelcome(error) {
       'div.welcome',
       h(
         'main.welcome-main',
-        h('div.brand', h('img', { src: './icons/icon-192.png', alt: '' }), 'Childcare'),
-        h('h1', 'Everything your center does in a day, in one calm place.'),
-        h('p.lead', 'Check children in and out, log meals, naps, and photos, keep families in the loop, and get tuition paid. Free and open source.'),
+        h('div.brand', h('img', { src: './icons/icon-192.png', alt: '' }), '幼托管理'),
+        h('h1', '托育园所的日常事务，一处从容掌控。'),
+        h('p.lead', '幼儿入离园签到、膳食午睡与成长照片记录、家园即时沟通、学费账单与收费统计，免费开源。'),
         error ? h('div.notice.danger', { role: 'alert' }, icon('alert'), h('span', error)) : null,
-        location.hash.startsWith('#/join') ? h('div.notice.accent', icon('users'), h('span', 'You have been invited to a school. Sign in to accept the invitation.')) : null,
-        !available ? h('div.notice.warning', { role: 'alert' }, icon('warning'), h('span', 'Storage service could not be loaded, so signing in is unavailable right now. You can still explore the demo.')) : null,
+        location.hash.startsWith('#/join') ? h('div.notice.accent', icon('users'), h('span', '您收到了一份园所邀请，请登录后接受邀请。')) : null,
+        !available ? h('div.notice.warning', { role: 'alert' }, icon('warning'), h('span', '存储服务未能加载，暂时无法登录，您仍可体验演示模式。')) : null,
         h(
           'div.cta',
-          h('button.btn.primary.lg', { type: 'button', disabled: !available || null, onClick: handleSignIn }, icon('log-in', 18), 'Sign in'),
-          h('button.btn.lg', { type: 'button', onClick: demo('director') }, 'Explore the demo'),
+          h('button.btn.primary.lg', { type: 'button', disabled: !available || null, onClick: handleSignIn }, icon('log-in', 18), '登录'),
+          h('button.btn.lg', { type: 'button', onClick: demo('director') }, '体验演示版'),
         ),
-        h('p.welcome-alt', 'Or ', h('button.link-btn', { type: 'button', onClick: demo('family') }, 'preview the family app'), ' to see what parents see.'),
+        h('p.welcome-alt', '或者', h('button.link-btn', { type: 'button', onClick: demo('family') }, '预览家长端'), '，查看家长视角。'),
         h(
           'ul.welcome-points',
           [
-            ['user-check', 'Fast check-in and out, live room ratios, and a tablet kiosk for families'],
-            ['camera', 'Meals, naps, diapers, photos, and learning notes logged for a whole room at once'],
-            ['messages', 'Daily reports and two-way messages that families actually read'],
-            ['receipt', 'Tuition plans, statements, payments, and balances at a glance'],
+            ['user-check', '快速入离园签到、实时班级师生比与平板自助接送终端'],
+            ['camera', '膳食、午睡、换尿布、照片与学习笔记支持整班批量记录'],
+            ['messages', '每日照护日报与家园双向消息，让家长随时安心了解'],
+            ['receipt', '学费方案、账单对账、缴费记录与欠费余额一目了然'],
           ].map(([ic, text]) => h('li', icon(ic), h('span', text))),
         ),
         h(
           'div.welcome-foot',
-          h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'Source on GitHub'),
-          h('span', 'Your data is stored locally.'),
+          h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'GitHub 源码'),
+          h('span', '您的数据保存在本地。'),
         ),
       ),
       h('div.welcome-art', { 'aria-hidden': 'true', html: WELCOME_ART }),
     ),
   );
-  document.title = 'Childcare';
+  document.title = '幼托管理';
 }
 
 // Illustration: a classroom day at a glance. Uses theme tokens so it adapts

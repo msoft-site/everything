@@ -47,7 +47,7 @@ export function normalizeWorkerUrl(url) {
 /** One API call to a team worker. Throws TeamError with a readable message. */
 export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter = () => globalThis.puter } = {}) {
   const p = getPuter();
-  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Staff and family access needs Puter. Reload and try again.');
+  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', '教职工与家长协作功能需要 Puter 环境，请刷新后重试。');
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = setTimeout(() => ctl?.abort(), timeoutMs);
   let res;
@@ -59,7 +59,7 @@ export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter 
       ...(ctl ? { signal: ctl.signal } : {}),
     });
   } catch {
-    throw new TeamError(0, 'network', 'Could not reach the school server. Check your connection.');
+    throw new TeamError(0, 'network', '无法连接园所服务器，请检查网络连接。');
   } finally {
     clearTimeout(timer);
   }
@@ -73,7 +73,7 @@ export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter 
     globalThis.dispatchEvent?.(new CustomEvent('childcare:removed', { detail: { url } }));
   }
   if (!res.ok || !data?.ok) {
-    throw new TeamError(res.status, data?.error || `http_${res.status}`, data?.message || (res.status >= 500 ? 'The school server did not answer. Try again in a moment.' : `Request failed (${res.status})`));
+    throw new TeamError(res.status, data?.error || `http_${res.status}`, data?.message || (res.status >= 500 ? '园所服务器暂无响应，请稍后重试。' : `请求失败（${res.status}）`));
   }
   return data;
 }
@@ -135,14 +135,14 @@ export async function downloadFile(url, path, { ref, id, type, getPuter = () => 
 
 async function rawRequest(url, path, init, { getPuter, timeoutMs, raw = false }) {
   const p = getPuter();
-  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Staff and family access needs Puter. Reload and try again.');
+  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', '教职工与家长协作功能需要 Puter 环境，请刷新后重试。');
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = setTimeout(() => ctl?.abort(), timeoutMs);
   let res;
   try {
     res = await p.workers.exec(`${url}${path}`, { ...init, ...(ctl ? { signal: ctl.signal } : {}) });
   } catch {
-    throw new TeamError(0, 'network', 'Could not reach the school server. Check your connection.');
+    throw new TeamError(0, 'network', '无法连接园所服务器，请检查网络连接。');
   } finally {
     clearTimeout(timer);
   }
@@ -153,7 +153,7 @@ async function rawRequest(url, path, init, { getPuter, timeoutMs, raw = false })
   } catch {
     /* not json */
   }
-  if (!res.ok || !data?.ok) throw new TeamError(res.status, data?.error || `http_${res.status}`, data?.message || `Request failed (${res.status})`);
+  if (!res.ok || !data?.ok) throw new TeamError(res.status, data?.error || `http_${res.status}`, data?.message || `请求失败（${res.status}）`);
   return data;
 }
 
@@ -179,7 +179,7 @@ export function activeWorker(ws) {
 
 async function fetchBundle() {
   const res = await fetch(WORKER_BUNDLE_URL, { cache: 'no-cache' });
-  if (!res.ok) throw new Error('The team server code is missing from this build of the app.');
+  if (!res.ok) throw new Error('当前构建缺少园所协作服务端代码。');
   const source = await res.text();
   const m = /childcare-team-worker build=(\w+)/.exec(source.slice(0, 120));
   return { source, build: m ? m[1] : null };
@@ -248,7 +248,7 @@ async function ownFiles() {
 
 async function flushAll(store) {
   await store.flush();
-  if (store.pendingCount()) throw new Error('Some of your changes are not saved yet. Check your connection and try again.');
+  if (store.pendingCount()) throw new Error('部分更改尚未保存，请检查网络后重试。');
 }
 
 /**
@@ -256,7 +256,7 @@ async function flushAll(store) {
  * onProgress(text) reports each step. Resolves { own, skipped }.
  */
 export async function enableTeam({ store, onProgress = () => {} }) {
-  onProgress('Preparing your school server');
+  onProgress('正在准备园所服务器');
   // The copy reads this account's KV, and afterwards the app works only
   // through the worker: anything not saved yet would be left behind.
   await flushAll(store);
@@ -269,30 +269,30 @@ export async function enableTeam({ store, onProgress = () => {} }) {
   let lastErr = null;
   for (let attempt = 0; attempt < 4 && !dep; attempt++) {
     name = randomName();
-    onProgress(attempt ? 'Trying another server name' : 'Starting your school server');
+    onProgress(attempt ? '正在尝试其他服务器名称' : '正在启动园所服务器');
     try {
       dep = await puter.workers.create(name, path);
       if (dep && dep.success === false) {
-        lastErr = new Error((dep.errors || []).join(', ') || 'The worker could not be created.');
+        lastErr = new Error((dep.errors || []).join(', ') || '无法创建协作服务。');
         dep = null;
       }
     } catch (err) {
       lastErr = err;
     }
   }
-  if (!dep) throw new Error(`Could not create the school server in your local account. ${lastErr?.message || ''}`.trim());
+  if (!dep) throw new Error(`无法在您的账号中创建园所服务器。${lastErr?.message || ''}`.trim());
   const url = normalizeWorkerUrl(dep.url || `https://${name}.puter.work`);
-  onProgress('Waiting for the server to come online');
+  onProgress('正在等待服务器上线');
   await waitForHealth(url, build);
 
-  onProgress('Copying your school records');
+  onProgress('正在复制园所记录');
   const backend = createWorkerBackend(url);
   await flushAll(store);
   const byName = await ownRecords(puter.kv);
   let done = 0;
   for (const [n, recs] of byName) {
     await backend.putRecords(n, recs);
-    onProgress(`Copying your school records (${++done} of ${byName.size})`);
+    onProgress(`正在复制园所记录（${++done}/${byName.size}）`);
   }
   await backend.saveSettings(store.state.settings);
   await backend.bumpVersions([...byName.keys(), 'settings']);
@@ -302,7 +302,7 @@ export async function enableTeam({ store, onProgress = () => {} }) {
   const skipped = [];
   let copied = 0;
   await pool(files, 3, async (f) => {
-    onProgress(`Copying photos and files (${++copied} of ${files.length})`);
+    onProgress(`正在复制照片与文件（${++copied}/${files.length}）`);
     try {
       await uploadFile(url, f.path, await puter.fs.read(f.path));
     } catch (err) {

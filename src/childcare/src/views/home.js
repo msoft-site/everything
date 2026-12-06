@@ -19,7 +19,7 @@ export function render(ctx) {
 
 function greeting() {
   const hr = new Date().getHours();
-  return hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  return hr < 12 ? '早上好' : hr < 17 ? '下午好' : '晚上好';
 }
 
 // ---- Staff -----------------------------------------------------------------
@@ -56,10 +56,10 @@ function renderStaff(ctx) {
     return [
       h(
         'div.stats',
-        stat({ label: 'Children here', value: loaded ? `${here.length}` : '...', sub: `of ${enrolled.length} enrolled`, href: '#/attendance' }),
-        stat({ label: 'Absent today', value: loaded ? String(absent.length) : '...', sub: absent.length ? absent.slice(0, 2).map((s) => firstName(s)).join(', ') + (absent.length > 2 ? '...' : '') : 'Nobody reported', href: '#/attendance?filter=absent' }),
-        stat({ label: 'Staff on site', value: loaded ? String(staffIn.length) : '...', sub: pluralize(store.all('staff').filter((m) => m.active !== false).length, 'staff member'), href: '#/attendance?tab=staff' }),
-        stat({ label: 'Ratio alerts', value: loaded ? String(alerts) : '...', sub: alerts ? 'Rooms need more staff' : 'All rooms in ratio', tone: alerts ? 'danger' : 'success', href: '#/rooms' }),
+        stat({ label: '当前在园幼儿', value: loaded ? `${here.length}` : '...', sub: `在册共 ${enrolled.length} 人`, href: '#/attendance' }),
+        stat({ label: '今日缺勤', value: loaded ? String(absent.length) : '...', sub: absent.length ? absent.slice(0, 2).map((s) => firstName(s)).join('、') + (absent.length > 2 ? '等' : '') : '暂无请假报备', href: '#/attendance?filter=absent' }),
+        stat({ label: '在岗教职工', value: loaded ? String(staffIn.length) : '...', sub: `在职共 ${store.all('staff').filter((m) => m.active !== false).length} 名教职工`, href: '#/attendance?tab=staff' }),
+        stat({ label: '师幼比预警', value: loaded ? String(alerts) : '...', sub: alerts ? '部分班级需增配老师' : '全部班级师幼比达标', tone: alerts ? 'danger' : 'success', href: '#/rooms' }),
       ),
       h(
         'div.home-grid',
@@ -71,7 +71,7 @@ function renderStaff(ctx) {
 
   // The greeting and date follow the clock too (morning to evening, and the
   // new day after midnight).
-  const drawTitles = () => [h('h1', `${greeting()}`), h('div.subtitle', `${longDate(day)} · ${app.settings().school.name || 'Your school'}`)];
+  const drawTitles = () => [h('h1', `${greeting()}`), h('div.subtitle', `${longDate(day)} · ${app.settings().school.name || '我的园所'}`)];
   const titles = h('div.titles', drawTitles());
   return h(
     'div.page',
@@ -80,9 +80,9 @@ function renderStaff(ctx) {
       titles,
       h(
         'div.actions',
-        h('a.btn', { href: '#/kiosk' }, icon('tablet', 17), h('span.hide-mobile', 'Kiosk')),
-        h('a.btn', { href: '#/attendance' }, icon('user-check', 17), 'Check in'),
-        h('button.btn.primary', { type: 'button', onClick: () => openLogActivity() }, icon('plus', 17), 'Log activity'),
+        h('a.btn', { href: '#/kiosk' }, icon('tablet', 17), h('span.hide-mobile', '签到台')),
+        h('a.btn', { href: '#/attendance' }, icon('user-check', 17), '考勤签到'),
+        h('button.btn.primary', { type: 'button', onClick: () => openLogActivity() }, icon('plus', 17), '记录照护'),
       ),
     ),
     body,
@@ -92,8 +92,8 @@ function renderStaff(ctx) {
 function ratiosCard(ratios) {
   const rows = ratios.rows;
   return card({
-    title: 'Room ratios',
-    actions: h('span.subtle.small', `As of ${formatTime(nowHHMM())}`),
+    title: '各班师幼比',
+    actions: h('span.subtle.small', `截至 ${formatTime(nowHHMM())}`),
     flush: true,
     body: rows.length
       ? h(
@@ -103,17 +103,17 @@ function ratiosCard(ratios) {
               'a.ratio-row',
               { href: `#/rooms/${r.room.id}` },
               h('span.ratio-name', roomDot(r.room), r.room.ageRange ? h('span.subtle.small', r.room.ageRange) : null),
-              h('span.ratio-num', h('strong', String(r.students)), h('span.subtle', r.room.capacity ? ` / ${r.room.capacity}` : ''), h('span.ratio-cap', ' children')),
-              h('span.ratio-num', h('strong', String(r.staff)), h('span.ratio-cap', ' staff')),
+              h('span.ratio-num', h('strong', String(r.students)), h('span.subtle', r.room.capacity ? ` / ${r.room.capacity}` : ''), h('span.ratio-cap', ' 名幼儿')),
+              h('span.ratio-num', h('strong', String(r.staff)), h('span.ratio-cap', ' 名老师')),
               h(
                 'span.ratio-state',
-                r.room.ratio ? h('span.subtle.small.hide-mobile', `1:${r.room.ratio} required`) : null,
-                r.ok ? pill(r.students ? `1:${r.label} now` : 'Empty', r.students ? 'success' : 'plain') : pill(r.staff ? `Needs ${r.needed - r.staff} more staff` : 'No staff in room', 'danger'),
+                r.room.ratio ? h('span.subtle.small.hide-mobile', `标准 1:${r.room.ratio}`) : null,
+                r.ok ? pill(r.students ? `当前 1:${r.label}` : '暂无幼儿', r.students ? 'success' : 'plain') : pill(r.staff ? `需增配 ${r.needed - r.staff} 名老师` : '暂无在岗老师', 'danger'),
               ),
             ),
           ),
         )
-      : emptyState({ icon: 'door-open', title: 'No rooms yet', text: 'Add your classrooms to track who is where.', compact: true, actions: [h('a.btn.primary', { href: '#/rooms' }, 'Add a room')] }),
+      : emptyState({ icon: 'door-open', title: '暂无班级', text: '添加园所班级教室，实时掌握在园人数与师幼比。', compact: true, actions: [h('a.btn.primary', { href: '#/rooms' }, '添加班级')] }),
   });
 }
 
@@ -127,26 +127,26 @@ function activityCardToday(acts, rooms, idx, enrolled) {
     return { room: r, total: mine.length, missing: kids.filter((k) => !logged.has(k.id)) };
   });
   return card({
-    title: "Today's activities",
-    actions: h('a.btn.sm.ghost', { href: '#/activities' }, 'Open log', icon('arrow-right', 15)),
+    title: '今日照护记录',
+    actions: h('a.btn.sm.ghost', { href: '#/activities' }, '查看记录', icon('arrow-right', 15)),
     body: acts.length
       ? h(
           'div',
-          h('div.type-counts', h('span.big-num', String(acts.length)), h('span.subtle', 'entries'), counts.map((c) => h('span.type-count', typeTile(c.type.id, 'sm'), `${c.count} ${c.type.short || c.type.label}`))),
+          h('div.type-counts', h('span.big-num', String(acts.length)), h('span.subtle', '条记录'), counts.map((c) => h('span.type-count', typeTile(c.type.id, 'sm'), `${c.type.short || c.type.label} ${c.count}`))),
           h(
             'ul.room-activity',
             byRoom.map((r) =>
               h(
                 'li',
                 h('a', { href: `#/activities?room=${r.room.id}` }, roomDot(r.room)),
-                h('span.subtle', pluralize(r.total, 'entry', 'entries')),
+                h('span.subtle', `${r.total} 条记录`),
                 h('span.spacer'),
-                r.missing.length ? h('span.hint-warn', icon('alert', 14), `${r.missing.length} without entries`) : r.total ? h('span.hint-ok', icon('circle-check', 14), 'Everyone logged') : null,
+                r.missing.length ? h('span.hint-warn', icon('alert', 14), `${r.missing.length} 人尚无记录`) : r.total ? h('span.hint-ok', icon('circle-check', 14), '已全员记录') : null,
               ),
             ),
           ),
         )
-      : emptyState({ icon: 'notebook-pen', title: 'Nothing logged yet today', text: 'Log meals, naps, diapers, and photos for one child or a whole room at once.', compact: true, actions: [h('button.btn.primary', { type: 'button', onClick: () => openLogActivity() }, 'Log an activity')] }),
+      : emptyState({ icon: 'notebook-pen', title: '今日尚无照护记录', text: '可为单个幼儿或整个班级一键记录餐饮、午睡、如厕和精彩照片。', compact: true, actions: [h('button.btn.primary', { type: 'button', onClick: () => openLogActivity() }, '记录照护')] }),
   });
 }
 
@@ -163,12 +163,12 @@ function photosCard(acts) {
   if (!photos.length) return null;
   const list = photos.slice(0, 8);
   return card({
-    title: "Today's photos",
+    title: '今日精彩瞬间',
     count: photos.length,
     body: h(
       'div.photo-strip',
       list.map(({ m, a }, i) =>
-        h('button.media-item', { type: 'button', 'aria-label': `Open photo: ${a.note || 'photo'}`, onClick: () => openLightbox(list.map((x) => x.m), i, { ref: `activities:${a.day}`, id: a.id }) }, lazyImage(m, { ref: `activities:${a.day}`, id: a.id })),
+        h('button.media-item', { type: 'button', 'aria-label': `查看照片：${a.note || '照片'}`, onClick: () => openLightbox(list.map((x) => x.m), i, { ref: `activities:${a.day}`, id: a.id }) }, lazyImage(m, { ref: `activities:${a.day}`, id: a.id })),
       ),
     ),
   });
@@ -180,51 +180,51 @@ function attentionCard({ acts, idx, enrolled, day }) {
   const now = nowHHMM();
   const close = app.settings().hours?.close || '18:00';
   const sleeping = openNaps(acts);
-  if (sleeping.length) items.push({ icon: 'moon', tone: 'info', text: `${pluralize(sleeping.length, 'child', 'children')} still napping`, sub: sleeping.slice(0, 3).map((a) => firstName(store.get('students', a.studentId))).join(', '), href: '#/activities' });
+  if (sleeping.length) items.push({ icon: 'moon', tone: 'info', text: `${sleeping.length} 名幼儿午睡中`, sub: sleeping.slice(0, 3).map((a) => firstName(store.get('students', a.studentId))).join('、'), href: '#/activities' });
   if (timeToMinutes(now) > timeToMinutes(close)) {
     const late = enrolled.filter((s) => statusOf(idx.students.get(s.id)) === 'in');
-    if (late.length) items.push({ icon: 'clock', tone: 'warning', text: `${pluralize(late.length, 'child', 'children')} not checked out after closing`, href: '#/attendance' });
+    if (late.length) items.push({ icon: 'clock', tone: 'warning', text: `${late.length} 名幼儿超过闭园时间未签退`, href: '#/attendance' });
   }
   if (!isWeekend(day) && timeToMinutes(now) > 9 * 60 + 30) {
     const notHere = enrolled.filter((s) => statusOf(idx.students.get(s.id)) === 'none' && (s.schedule || [1, 2, 3, 4, 5]).includes(new Date().getDay()));
-    if (notHere.length) items.push({ icon: 'user-x', tone: 'neutral', text: `${pluralize(notHere.length, 'child has', 'children have')} not arrived`, sub: notHere.slice(0, 3).map((s) => firstName(s)).join(', ') + (notHere.length > 3 ? '...' : ''), href: '#/attendance?filter=none' });
+    if (notHere.length) items.push({ icon: 'user-x', tone: 'neutral', text: `${notHere.length} 名幼儿尚未到园`, sub: notHere.slice(0, 3).map((s) => firstName(s)).join('、') + (notHere.length > 3 ? '等' : ''), href: '#/attendance?filter=none' });
   }
   const allergic = enrolled.filter((s) => hasAllergy(s) && statusOf(idx.students.get(s.id)) === 'in');
-  if (allergic.length) items.push({ icon: 'warning', tone: 'warning', text: `${pluralize(allergic.length, 'child', 'children')} here with allergies`, sub: allergic.slice(0, 3).map((s) => `${firstName(s)} (${s.allergies})`).join(', '), href: '#/reports?r=allergies' });
+  if (allergic.length) items.push({ icon: 'warning', tone: 'warning', text: `${allergic.length} 名在园幼儿有过敏史`, sub: allergic.slice(0, 3).map((s) => `${firstName(s)}（${s.allergies}）`).join('、'), href: '#/reports?r=allergies' });
   const unread = unreadCount(store.all('threads'), { role: 'staff' });
-  if (unread) items.push({ icon: 'messages', tone: 'accent', text: `${pluralize(unread, 'unread message')}`, href: '#/messages' });
+  if (unread) items.push({ icon: 'messages', tone: 'accent', text: `${unread} 条未读家园消息`, href: '#/messages' });
   const certs = expiringCertifications(store.all('staff'), 30, day);
-  if (certs.length) items.push({ icon: 'shield', tone: certs.some((c) => c.left < 0) ? 'danger' : 'warning', text: `${pluralize(certs.length, 'certification')} expiring`, sub: certs.slice(0, 2).map((c) => `${firstName(c.member)}: ${c.cert.name}`).join(', '), href: '#/staff' });
+  if (certs.length) items.push({ icon: 'shield', tone: certs.some((c) => c.left < 0) ? 'danger' : 'warning', text: `${certs.length} 项资质证书即将到期或已过期`, sub: certs.slice(0, 2).map((c) => `${firstName(c.member)}：${c.cert.name}`).join('、'), href: '#/staff' });
   if (isManager()) {
     const accounts = allAccounts(store.all('invoices'), store.all('payments'), day);
     let overdue = 0;
     let n = 0;
     for (const acc of accounts.values()) if (acc.overdue > 0) (overdue += acc.overdue), n++;
-    if (n) items.push({ icon: 'wallet', tone: 'danger', text: `${money(overdue)} overdue`, sub: `${pluralize(n, 'family', 'families')}`, href: '#/billing/balances' });
+    if (n) items.push({ icon: 'wallet', tone: 'danger', text: `逾期欠费 ${money(overdue)}`, sub: `涉及 ${n} 个家庭`, href: '#/billing/balances' });
   }
   return card({
-    title: 'Needs attention',
+    title: '待关注事项',
     flush: true,
     body: items.length
       ? h(
           'ul.attention',
           items.map((it) => h('li', h('a', { href: it.href }, h(`span.att-icon.tone-${it.tone}`, icon(it.icon, 16)), h('span.grow', h('span.att-text', it.text), it.sub ? h('span.att-sub', it.sub) : null), icon('chevron-right', 16)))),
         )
-      : h('p.card-pad.subtle', 'All caught up. Nothing needs your attention right now.'),
+      : h('p.card-pad.subtle', '一切井井有条，当前暂无待处理事项。'),
   });
 }
 
 function birthdaysCard() {
   const list = upcomingBirthdays(app.store.all('students'), 30, app.today());
   return card({
-    title: 'Upcoming birthdays',
+    title: '近期生日',
     flush: true,
     body: list.length
       ? h(
           'ul.mini-list',
-          list.slice(0, 5).map((b) => h('li', h('a.person-link', { href: `#/children/${b.student.id}` }, childAvatar(b.student, { size: 'sm' }), h('span.person-text', h('span.person-name', personName(b.student)), h('span.person-sub', `Turns ${b.turning}`))), h('span.subtle.small', b.inDays === 0 ? h('strong', 'Today') : relativeDay(b.date, app.today())))),
+          list.slice(0, 5).map((b) => h('li', h('a.person-link', { href: `#/children/${b.student.id}` }, childAvatar(b.student, { size: 'sm' }), h('span.person-text', h('span.person-name', personName(b.student)), h('span.person-sub', `即将满 ${b.turning} 岁`))), h('span.subtle.small', b.inDays === 0 ? h('strong', '今天') : relativeDay(b.date, app.today())))),
         )
-      : h('p.card-pad.subtle', 'No birthdays in the next 30 days.'),
+      : h('p.card-pad.subtle', '未来 30 天内暂无幼儿过生日。'),
   });
 }
 
@@ -237,8 +237,8 @@ function eventsCard() {
     .sort((a, b) => a.date.localeCompare(b.date) || String(a.start || '').localeCompare(String(b.start || '')))
     .slice(0, 5);
   return card({
-    title: 'Coming up',
-    actions: h('a.btn.sm.ghost', { href: '#/calendar' }, 'Calendar'),
+    title: '近期日程',
+    actions: h('a.btn.sm.ghost', { href: '#/calendar' }, '园所日历'),
     flush: true,
     body: events.length
       ? h(
@@ -248,11 +248,11 @@ function eventsCard() {
               'li',
               h('span.date-chip', { 'aria-hidden': 'true' }, h('span', formatDate(e.date, { month: 'short' })), h('strong', formatDate(e.date, { day: 'numeric' }))),
               h('span.grow', h('span.person-name', e.title), h('span.person-sub', [relativeDay(e.date, today), e.allDay === false && e.start ? formatTime(e.start) : ''].filter(Boolean).join(' · '))),
-              e.kind === 'closure' ? pill('Closed', 'warning') : null,
+              e.kind === 'closure' ? pill('闭园放假', 'warning') : null,
             ),
           ),
         )
-      : h('p.card-pad.subtle', 'Nothing on the calendar for the next three weeks.'),
+      : h('p.card-pad.subtle', '未来三周内暂无安排日程。'),
   });
 }
 
@@ -267,7 +267,7 @@ function renderFamily(ctx) {
 
   const body = ctx.live(() => {
     const kids = myStudents().filter((s) => s.status === 'active' || s.status === 'waitlist');
-    if (!kids.length) return emptyState({ icon: 'baby', title: 'No children linked yet', text: 'Your school has not linked a child to your account yet. Ask them to check your family details.' });
+    if (!kids.length) return emptyState({ icon: 'baby', title: '暂未关联幼儿', text: '园所尚未将您的账号与幼儿档案关联，请联系老师核对家长信息。' });
     const child = kids.find((k) => k.id === childId) || kids[0];
     childId = child.id;
     const rec = indexDay(store.all(attendanceName(day))).students.get(child.id);
@@ -276,7 +276,7 @@ function renderFamily(ctx) {
       kids.length > 1
         ? h(
             'div.child-switch',
-            { role: 'group', 'aria-label': 'Child' },
+            { role: 'group', 'aria-label': '切换幼儿' },
             kids.map((k) => h('button', { type: 'button', 'aria-pressed': String(k.id === child.id), dataset: { key: `child-${k.id}` }, onClick: () => ((childId = k.id), body.redraw()) }, childAvatar(k, { size: 'sm' }), firstName(k))),
           )
         : null,
@@ -287,18 +287,18 @@ function renderFamily(ctx) {
           'div.home-main',
           h(
             'div.feed-day-head',
-            h('h2', day === app.today() ? 'Today' : formatDate(day, { weekday: 'long', month: 'long', day: 'numeric' })),
+            h('h2', day === app.today() ? '今日动态' : formatDate(day, { weekday: 'long', month: 'long', day: 'numeric' })),
             h(
               'div.row',
-              h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Previous day', onClick: () => ((day = addDays(day, -1)), load(), body.redraw()) }, icon('chevron-left')),
-              h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Next day', disabled: day >= app.today() || null, onClick: () => ((day = addDays(day, 1)), load(), body.redraw()) }, icon('chevron-right')),
-              h('a.btn.sm', { href: `#/children/${child.id}?tab=report&date=${day}` }, icon('file', 15), 'Daily report'),
+              h('button.icon-btn.bordered', { type: 'button', 'aria-label': '前一天', onClick: () => ((day = addDays(day, -1)), load(), body.redraw()) }, icon('chevron-left')),
+              h('button.icon-btn.bordered', { type: 'button', 'aria-label': '后一天', disabled: day >= app.today() || null, onClick: () => ((day = addDays(day, 1)), load(), body.redraw()) }, icon('chevron-right')),
+              h('a.btn.sm', { href: `#/children/${child.id}?tab=report&date=${day}` }, icon('file', 15), '每日报告'),
             ),
           ),
           store.isOpen(activityName(day))
             ? acts.length
               ? h('div.feed', acts.map((a) => activityCard(a, { showChild: false })))
-              : emptyState({ icon: 'sun', title: day === app.today() ? 'Nothing shared yet today' : 'Nothing shared this day', text: day === app.today() ? 'Meals, naps, photos, and notes appear here as teachers log them.' : 'Teachers did not share any updates on this day.', compact: true })
+              : emptyState({ icon: 'sun', title: day === app.today() ? '今日暂未分享动态' : '当日暂无动态', text: day === app.today() ? '老师记录的餐饮、午睡、照片和备注会实时显示在这里。' : '老师当日未分享动态。', compact: true })
             : h('div.skeleton-feed', h('div.skeleton'), h('div.skeleton'), h('div.skeleton')),
         ),
         h('div.home-aside', familyBalanceCard(kids), announcementsCard(child), eventsCard()),
@@ -317,30 +317,30 @@ function statusHero(child, rec, day) {
   let sub;
   let tone;
   if (state === 'in') {
-    title = `${firstName(child)} is at school`;
-    sub = `Checked in at ${formatTime(firstIn(rec))}${room ? ` · ${room.name}` : ''}`;
+    title = `${firstName(child)} 正在园中`;
+    sub = `${formatTime(firstIn(rec))} 入园${room ? ` · ${room.name}` : ''}`;
     tone = 'success';
   } else if (state === 'out') {
-    title = `${firstName(child)} went home`;
-    sub = `Here ${formatTime(firstIn(rec))} to ${formatTime(lastOut(rec))}`;
+    title = `${firstName(child)} 已安全离园`;
+    sub = `在园时段 ${formatTime(firstIn(rec))} 至 ${formatTime(lastOut(rec))}`;
     tone = 'neutral';
   } else if (state === 'absent') {
-    title = `${firstName(child)} is marked absent`;
-    sub = [rec.absent.reason, rec.absent.note].filter(Boolean).join(': ') || 'Absent';
+    title = `${firstName(child)} 今日已请假/缺勤`;
+    sub = [rec.absent.reason, rec.absent.note].filter(Boolean).join('：') || '缺勤';
     tone = 'warning';
   } else {
-    title = isToday ? `${firstName(child)} has not arrived yet` : `${firstName(child)} did not attend`;
+    title = isToday ? `${firstName(child)} 尚未入园` : `${firstName(child)} 当日未出勤`;
     sub = room ? room.name : '';
     tone = 'plain';
   }
   const canReport = isToday && state === 'none' && app.settings().access?.parentsCanReportAbsence !== false;
   return h(
     `section.status-hero.tone-${tone}`,
-    { 'aria-label': 'Attendance today' },
+    { 'aria-label': '今日考勤' },
     childAvatar(child, { size: 'lg' }),
     h('div.grow', h('h2', title), h('p', sub)),
-    canReport ? h('button.btn', { type: 'button', onClick: () => import('./child.js').then((m) => m.reportAbsence(child, day)) }, icon('calendar-x', 16), 'Report absence') : null,
-    state === 'absent' && rec.absent?.byFamily && isToday ? h('button.btn.ghost', { type: 'button', onClick: () => import('./child.js').then((m) => m.reportAbsence(child, day, rec.absent)) }, 'Change') : null,
+    canReport ? h('button.btn', { type: 'button', onClick: () => import('./child.js').then((m) => m.reportAbsence(child, day)) }, icon('calendar-x', 16), '请假报备') : null,
+    state === 'absent' && rec.absent?.byFamily && isToday ? h('button.btn.ghost', { type: 'button', onClick: () => import('./child.js').then((m) => m.reportAbsence(child, day, rec.absent)) }, '修改') : null,
   );
 }
 
@@ -356,13 +356,13 @@ function familyBalanceCard(kids) {
     }
   }
   return card({
-    title: 'Tuition',
-    actions: h('a.btn.sm.ghost', { href: '#/billing' }, 'Statements'),
+    title: '托育费用',
+    actions: h('a.btn.sm.ghost', { href: '#/billing' }, '查看账单'),
     body: h(
       'div.balance-mini',
-      h('span.subtle', balance < 0 ? 'Credit on account' : 'Balance'),
+      h('span.subtle', balance < 0 ? '账户预存余额' : '当前待缴'),
       h('strong.big-num', money(Math.abs(balance))),
-      overdue > 0 ? pill(`${money(overdue)} overdue`, 'danger') : balance > 0 ? pill('Due soon', 'info') : pill('All paid', 'success'),
+      overdue > 0 ? pill(`逾期 ${money(overdue)}`, 'danger') : balance > 0 ? pill('待缴纳', 'info') : pill('已结清', 'success'),
     ),
   });
 }
@@ -375,7 +375,7 @@ function announcementsCard(child) {
     .slice(0, 3);
   if (!list.length) return null;
   return card({
-    title: 'From the school',
+    title: '园所通知',
     flush: true,
     body: h(
       'ul.announce-mini',

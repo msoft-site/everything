@@ -4,7 +4,7 @@ import { personName } from './format.js';
 import { guardiansOf } from './people.js';
 import { newId } from './ids.js';
 
-const HEADERS = ['First name', 'Last name', 'Preferred name', 'Birthday', 'Status', 'Room', 'Start date', 'Allergies', 'Medications', 'Dietary needs', 'Family 1 name', 'Family 1 relation', 'Family 1 email', 'Family 1 phone', 'Family 2 name', 'Family 2 relation', 'Family 2 email', 'Family 2 phone'];
+const HEADERS = ['名', '姓', '常用名/小名', '出生日期', '状态', '班级', '入园日期', '过敏史', '用药情况', '饮食要求', '家长1姓名', '家长1关系', '家长1邮箱', '家长1电话', '家长2姓名', '家长2关系', '家长2邮箱', '家长2电话'];
 
 export function exportRosterCSV({ students, guardians, rooms }) {
   const roomName = (id) => rooms.find((r) => r.id === id)?.name || '';
@@ -55,23 +55,23 @@ export function importRosterCSV(text, { rooms = [] } = {}) {
   const [head, ...data] = rows;
   const col = (...aliases) => findColumn(head, aliases);
   const c = {
-    first: col('first name', 'firstname', 'child first name', 'first'),
-    last: col('last name', 'lastname', 'child last name', 'last', 'surname'),
-    name: col('name', 'child name', 'student name', 'child', 'student'),
-    preferred: col('preferred name', 'nickname'),
-    birthday: col('birthday', 'birth date', 'date of birth', 'dob', 'birthdate'),
-    status: col('status'),
-    room: col('room', 'classroom', 'class'),
-    start: col('start date', 'enrollment date', 'start'),
-    allergies: col('allergies', 'allergy'),
-    meds: col('medications', 'medication'),
-    dietary: col('dietary needs', 'dietary', 'diet'),
+    first: col('名', 'first name', 'firstname', 'child first name', 'first'),
+    last: col('姓', 'last name', 'lastname', 'child last name', 'last', 'surname'),
+    name: col('姓名', '幼儿姓名', 'name', 'child name', 'student name', 'child', 'student'),
+    preferred: col('常用名/小名', '小名', '常用名', 'preferred name', 'nickname'),
+    birthday: col('出生日期', '生日', 'birthday', 'birth date', 'date of birth', 'dob', 'birthdate'),
+    status: col('状态', 'status'),
+    room: col('班级', '教室', 'room', 'classroom', 'class'),
+    start: col('入园日期', 'start date', 'enrollment date', 'start'),
+    allergies: col('过敏史', '过敏', 'allergies', 'allergy'),
+    meds: col('用药情况', '用药', 'medications', 'medication'),
+    dietary: col('饮食要求', '饮食', 'dietary needs', 'dietary', 'diet'),
   };
   const fam = [1, 2].map((n) => ({
-    name: col(`family ${n} name`, `parent ${n} name`, `guardian ${n} name`, n === 1 ? 'parent name' : 'second parent name', n === 1 ? 'parent' : 'parent 2'),
-    relation: col(`family ${n} relation`, `parent ${n} relation`, `guardian ${n} relation`),
-    email: col(`family ${n} email`, `parent ${n} email`, `guardian ${n} email`, n === 1 ? 'parent email' : 'parent 2 email', n === 1 ? 'email' : 'second parent email'),
-    phone: col(`family ${n} phone`, `parent ${n} phone`, `guardian ${n} phone`, n === 1 ? 'parent phone' : 'parent 2 phone', n === 1 ? 'phone' : 'second parent phone'),
+    name: col(`家长${n}姓名`, `family ${n} name`, `parent ${n} name`, `guardian ${n} name`, n === 1 ? 'parent name' : 'second parent name', n === 1 ? 'parent' : 'parent 2'),
+    relation: col(`家长${n}关系`, `family ${n} relation`, `parent ${n} relation`, `guardian ${n} relation`),
+    email: col(`家长${n}邮箱`, `family ${n} email`, `parent ${n} email`, `guardian ${n} email`, n === 1 ? 'parent email' : 'parent 2 email', n === 1 ? 'email' : 'second parent email'),
+    phone: col(`家长${n}电话`, `family ${n} phone`, `parent ${n} phone`, `guardian ${n} phone`, n === 1 ? 'parent phone' : 'parent 2 phone', n === 1 ? 'phone' : 'second parent phone'),
   }));
   // Undo the apostrophe toCSV adds before =, +, - and @, so an exported roster imports unchanged.
   const get = (row, i) => (i >= 0 ? String(row[i] ?? '').trim().replace(/^'(?=[=+\-@])/, '') : '');
@@ -131,7 +131,7 @@ export function importRosterCSV(text, { rooms = [] } = {}) {
         existing.studentIds.push(s.id);
         return;
       }
-      const g = { id: newId(), ...n, relation: get(row, f.relation) || 'Parent', email, phone: get(row, f.phone), studentIds: [s.id], canPickup: true, emergency: true, primary: i === 0, billing: i === 0 };
+      const g = { id: newId(), ...n, relation: get(row, f.relation) || '家长', email, phone: get(row, f.phone), studentIds: [s.id], canPickup: true, emergency: true, primary: i === 0, billing: i === 0 };
       if (email) byEmail.set(email, g);
       guardians.push(g);
     });

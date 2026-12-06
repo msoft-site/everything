@@ -26,30 +26,30 @@ const RAIL_KEY = 'childcare.rail';
 const STAFF_NAV = [
   [
     { id: 'home', label: '首页', icon: 'home', href: '#/', key: 'h' },
-    { id: 'attendance', label: 'Check-in', icon: 'user-check', href: '#/attendance', key: 'a' },
-    { id: 'activities', label: 'Activities', icon: 'notebook-pen', href: '#/activities', key: 'l' },
-    { id: 'messages', label: '即时消息', icon: 'messages', href: '#/messages', key: 'm', badge: 'messages' },
+    { id: 'attendance', label: '考勤签到', icon: 'user-check', href: '#/attendance', key: 'a' },
+    { id: 'activities', label: '照护记录', icon: 'notebook-pen', href: '#/activities', key: 'l' },
+    { id: 'messages', label: '家园消息', icon: 'messages', href: '#/messages', key: 'm', badge: 'messages' },
   ],
   [
     { id: 'children', label: '幼儿档案', icon: 'baby', href: '#/children', key: 'c' },
-    { id: 'families', label: 'Families', icon: 'users', href: '#/families', key: 'f' },
+    { id: 'families', label: '家长通讯录', icon: 'users', href: '#/families', key: 'f' },
     { id: 'rooms', label: '班级教室', icon: 'door-open', href: '#/rooms', key: 'r' },
     { id: 'staff', label: '教职工', icon: 'id-card', href: '#/staff', key: 's' },
   ],
   [
-    { id: 'calendar', label: 'Calendar', icon: 'calendar-days', href: '#/calendar', key: 'e' },
-    { id: 'menus', label: 'Menus', icon: 'utensils', href: '#/menus', key: 'u' },
+    { id: 'calendar', label: '园所日历', icon: 'calendar-days', href: '#/calendar', key: 'e' },
+    { id: 'menus', label: '每周食谱', icon: 'utensils', href: '#/menus', key: 'u' },
     { id: 'billing', label: '账单与收费', icon: 'wallet', href: '#/billing', key: 'b', badge: 'billing', manager: true },
-    { id: 'reports', label: '报表', icon: 'chart', href: '#/reports', key: 'o' },
+    { id: 'reports', label: '统计报表', icon: 'chart', href: '#/reports', key: 'o' },
   ],
 ];
 
 const FAMILY_NAV = [
   [
-    { id: 'home', label: 'Today', icon: 'home', href: '#/', key: 'h' },
-    { id: 'messages', label: '即时消息', icon: 'messages', href: '#/messages', key: 'm', badge: 'messages' },
-    { id: 'calendar', label: 'Calendar', icon: 'calendar-days', href: '#/calendar', key: 'e' },
-    { id: 'menus', label: 'Menus', icon: 'utensils', href: '#/menus', key: 'u' },
+    { id: 'home', label: '今日动态', icon: 'home', href: '#/', key: 'h' },
+    { id: 'messages', label: '家园消息', icon: 'messages', href: '#/messages', key: 'm', badge: 'messages' },
+    { id: 'calendar', label: '园所日历', icon: 'calendar-days', href: '#/calendar', key: 'e' },
+    { id: 'menus', label: '每周食谱', icon: 'utensils', href: '#/menus', key: 'u' },
     { id: 'billing', label: '账单与收费', icon: 'wallet', href: '#/billing', key: 'b', badge: 'billing' },
   ],
 ];
@@ -87,7 +87,7 @@ export function buildShell({ onSignIn } = {}) {
   const TABBAR = tabbarIds();
   const nav = h(
     'nav.rail-nav',
-    { 'aria-label': 'Main' },
+    { 'aria-label': '主导航' },
     NAV.map((group) =>
       h(
         'div.nav-group',
@@ -111,8 +111,8 @@ export function buildShell({ onSignIn } = {}) {
   );
 
   const createBtn = isFamily()
-    ? h('a.btn.primary', { href: '#/messages', title: 'Message the school' }, icon('send', 18), h('span.label', 'Message school'))
-    : h('button.btn.primary', { type: 'button', title: 'Log or add (N)', onClick: (e) => openCreateMenu(e.currentTarget) }, icon('plus', 18), h('span.label', 'Log or add'));
+    ? h('a.btn.primary', { href: '#/messages', title: '给园所发消息' }, icon('send', 18), h('span.label', '联系园所'))
+    : h('button.btn.primary', { type: 'button', title: '记录或新增 (N)', onClick: (e) => openCreateMenu(e.currentTarget) }, icon('plus', 18), h('span.label', '记录或新增'));
 
   const railToggle = h('button.icon-btn.rail-toggle', {
     type: 'button',
@@ -135,10 +135,10 @@ export function buildShell({ onSignIn } = {}) {
       'div.rail-foot',
       h(
         'a.icon-btn',
-        { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Source code on GitHub (opens in a new tab)', title: 'Source code on GitHub' },
+        { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'GitHub 开源代码（在新标签页打开）', title: 'GitHub 开源代码' },
         icon('github', 18),
       ),
-      h('span.powered.grow', 'Powered by ', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, 'Puter')),
+      h('span.powered.grow', '技术支持 ', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, 'Puter')),
       railToggle,
     ),
   );
@@ -146,24 +146,24 @@ export function buildShell({ onSignIn } = {}) {
   // ---- Top bar ------------------------------------------------------------
 
   const syncEl = h('span.sync-status', { role: 'status', 'aria-live': 'polite' });
-  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': 'Account and appearance', title: 'Account' });
+  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': '账号与外观', title: '账号' });
 
   const topbar = h(
     'header.topbar',
     h('a.mobile-brand', { href: '#/', 'aria-label': '首页' }, h('img', { src: './icons/icon-192.png', alt: '' }), h('span.truncate.mobile-school')),
     h(
       'button.search-trigger',
-      { type: 'button', onClick: () => openSearch(), 'aria-label': 'Search', 'aria-keyshortcuts': '/' },
+      { type: 'button', onClick: () => openSearch(), 'aria-label': '搜索', 'aria-keyshortcuts': '/' },
       icon('search', 17),
-      h('span.label', isFamily() ? 'Search' : 'Search children, families, staff...'),
+      h('span.label', isFamily() ? '搜索' : '搜索幼儿、家长、教职工...'),
       h('span.kbd', '/'),
     ),
     h('div.spacer'),
     syncEl,
-    isFamily() ? null : h('button.icon-btn.show-mobile', { type: 'button', 'aria-label': 'Log or add', onClick: (e) => openCreateMenu(e.currentTarget) }, icon('plus', 20)),
+    isFamily() ? null : h('button.icon-btn.show-mobile', { type: 'button', 'aria-label': '记录或新增', onClick: (e) => openCreateMenu(e.currentTarget) }, icon('plus', 20)),
     h(
       'button.icon-btn.desktop-only',
-      { type: 'button', 'aria-label': 'Keyboard shortcuts', title: 'Keyboard shortcuts (?)', onClick: () => showShortcuts() },
+      { type: 'button', 'aria-label': '键盘快捷键', title: '键盘快捷键 (?)', onClick: () => showShortcuts() },
       icon('keyboard'),
     ),
     h('a.icon-btn.desktop-only', { href: '#/settings', 'aria-label': '设置', title: '设置' }, icon('settings')),
@@ -177,19 +177,19 @@ export function buildShell({ onSignIn } = {}) {
   const banner = app.demo
     ? h(
         'section.demo-banner',
-        { 'aria-label': 'Demo mode' },
+        { 'aria-label': '演示模式' },
         icon('info', 16),
         h(
           'span.grow',
-          h('span.long', app.demoRole === 'family' ? 'You are previewing the family app for a sample school. Changes stay in this tab.' : 'You are exploring a sample school. Changes stay in this tab and disappear when you leave.'),
-          h('span.short', app.demoRole === 'family' ? 'Family preview. Nothing is saved.' : 'Sample school. Nothing is saved.'),
+          h('span.long', app.demoRole === 'family' ? '您正在预览示例园所的家长端，所有更改仅保留在当前标签页。' : '您正在体验示例园所，所有更改仅保留在当前标签页，离开后不会保存。'),
+          h('span.short', app.demoRole === 'family' ? '家长端预览 · 不保存更改' : '示例园所 · 不保存更改'),
         ),
         h(
           'a.btn.sm.ghost.hide-mobile',
           { href: app.demoRole === 'family' ? '?demo=1' : '?demo=family' },
-          app.demoRole === 'family' ? 'Switch to director view' : 'Preview family app',
+          app.demoRole === 'family' ? '切换至园长视角' : '预览家长端',
         ),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', 'Sign in to start your own'), h('span.short', 'Sign in')),
+        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', '登录并创建自己的园所'), h('span.short', '登录')),
       )
     : null;
 
@@ -197,7 +197,7 @@ export function buildShell({ onSignIn } = {}) {
 
   const tabbar = h(
     'nav.tabbar',
-    { 'aria-label': 'Main' },
+    { 'aria-label': '底部导航' },
     TABBAR.map((id) => {
       const item = ALL_NAV.find((n) => n.id === id);
       const a = h('a', { href: item.href }, icon(item.icon, 22), h('span', item.label));
@@ -220,8 +220,8 @@ export function buildShell({ onSignIn } = {}) {
     railMode = mode;
     root.dataset.rail = mode;
     railToggle.replaceChildren(icon(mode === 'expanded' ? 'panel-close' : 'panel-open', 18));
-    railToggle.setAttribute('aria-label', mode === 'expanded' ? 'Collapse navigation' : 'Expand navigation');
-    railToggle.title = `${mode === 'expanded' ? 'Collapse' : 'Expand'} navigation ([)`;
+    railToggle.setAttribute('aria-label', mode === 'expanded' ? '收起导航栏' : '展开导航栏');
+    railToggle.title = `${mode === 'expanded' ? '收起' : '展开'}导航栏 ([)`;
     try {
       localStorage.setItem(RAIL_KEY, mode);
     } catch {}
@@ -240,7 +240,7 @@ export function buildShell({ onSignIn } = {}) {
 
   function updateBrand() {
     const s = store.state.settings;
-    const name = s.school.name || app.team?.school || 'Childcare';
+    const name = s.school.name || app.team?.school || '幼托管理';
     schoolName.textContent = name;
     schoolSub.textContent = roleLabel();
     const mb = topbar.querySelector('.mobile-school');
@@ -251,13 +251,13 @@ export function buildShell({ onSignIn } = {}) {
     const who = { role: isFamily() ? 'family' : 'staff', uuid: app.user?.uuid || 'family' };
     const threads = isFamily() ? store.all('threads').filter((t) => (app.me.studentIds || []).includes(t.id)) : store.all('threads');
     const unread = unreadCount(threads, who);
-    setBadge('messages', unread, `${unread} unread`, true);
+    setBadge('messages', unread, `${unread} 条未读`, true);
     if (isManager() || isFamily()) {
       const ids = new Set(myStudents().map((s) => s.id));
       const accounts = allAccounts(store.all('invoices'), store.all('payments'), app.today());
       let overdue = 0;
       for (const [sid, acc] of accounts) if (ids.has(sid) && acc.overdue > 0) overdue++;
-      setBadge('billing', overdue, isFamily() ? 'payment overdue' : `${overdue} overdue`, true);
+      setBadge('billing', overdue, isFamily() ? '有逾期账单' : `${overdue} 笔逾期`, true);
     }
   }
 
@@ -271,7 +271,7 @@ export function buildShell({ onSignIn } = {}) {
     b.badge.classList.toggle('alert', alert);
     const link = b.badge.closest('a');
     const base = link.querySelector('.label').textContent;
-    link.setAttribute('aria-label', n ? `${base}, ${label}` : base);
+    link.setAttribute('aria-label', n ? `${base}，${label}` : base);
   }
 
   function updateSync() {
@@ -279,26 +279,26 @@ export function buildShell({ onSignIn } = {}) {
     const pending = store.pendingCount();
     let cls = '';
     let ic = 'cloud-check';
-    let text = 'Saved';
+    let text = '已保存';
     if (app.demo) {
       cls = 'demo';
       ic = 'eye';
-      text = 'Demo';
+      text = '演示模式';
     } else if (!st.online) {
       cls = 'offline';
       ic = 'cloud-off';
-      text = pending ? `Offline, ${pending} unsaved` : 'Offline';
+      text = pending ? `离线 · ${pending} 项未保存` : '已离线';
     } else if (pending || st.syncing) {
       ic = 'refresh';
-      text = pending ? 'Saving' : 'Syncing';
+      text = pending ? '正在保存' : '正在同步';
     }
     syncEl.className = `sync-status ${cls}`;
     syncEl.replaceChildren(icon(ic, 15), h('span.label', text));
-    syncEl.title = st.error && !st.online ? `Changes are kept on this device and will sync when the connection returns. (${st.error})` : text;
+    syncEl.title = st.error && !st.online ? `更改已保存在本设备，网络恢复后将自动同步。（${st.error}）` : text;
   }
 
   function updateAccount() {
-    const name = app.demo ? myName() : app.user?.username || 'Guest';
+    const name = app.demo ? myName() : app.user?.username || '访客';
     accountBtn.replaceChildren(avatar(name, { color: '#55606e', img: app.avatarUrl }));
   }
 
@@ -311,7 +311,7 @@ export function buildShell({ onSignIn } = {}) {
   store.subscribe((changed) => {
     if (changed.has('settings')) updateBrand();
     if (changed.has('sync')) updateSync();
-    if (changed.has('rejected')) toast(store.state.error || 'A change could not be saved.', { type: 'error', duration: 8000 });
+    if (changed.has('rejected')) toast(store.state.error || '更改未能保存。', { type: 'error', duration: 8000 });
     if (changed.has('threads') || changed.has('invoices') || changed.has('payments') || changed.has('students')) updateBadges();
     else if (changed.size && !changed.has('sync')) updateSync();
   });
@@ -327,7 +327,7 @@ export function buildShell({ onSignIn } = {}) {
 
 export function openCreateMenu(anchor) {
   const items = createActions().map((a) => (a.separator ? a : { label: a.label, icon: a.icon, run: a.run, hint: a.hint }));
-  openMenu(anchor, items, { label: 'Log or add' });
+  openMenu(anchor, items, { label: '记录或新增' });
 }
 
 function openAccountMenu(anchor, onSignIn) {
@@ -339,20 +339,20 @@ function openAccountMenu(anchor, onSignIn) {
       const link = (label, ic, attrs) => h(attrs.href ? 'a.menu-item' : 'button.menu-item', { type: attrs.href ? null : 'button', ...attrs }, icon(ic, 16), h('span.grow', label));
       const items = [
         link('设置', 'settings', { href: '#/settings', onClick: () => close() }),
-        link('Keyboard shortcuts', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
-        link('Source code on GitHub', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
+        link('键盘快捷键', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
+        link('GitHub 开源代码', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
       ];
       let footer = null;
-      if (app.demo) footer = link('Sign in', 'log-in', { onClick: () => (close(), onSignIn?.()) });
+      if (app.demo) footer = link('登录', 'log-in', { onClick: () => (close(), onSignIn?.()) });
       else if (canSignOut())
         footer = link('退出登录', 'log-out', {
           onClick: async () => {
             close();
             if (app.store.pendingCount()) {
               const ok = await confirmDialog({
-                title: 'Sign out with unsaved changes?',
-                message: 'Some changes have not reached the cloud yet. Signing out now discards them.',
-                confirmLabel: 'Sign out anyway',
+                title: '存在未保存的更改，确定退出？',
+                message: '部分更改尚未同步至云端，立即退出将会丢失这些更改。',
+                confirmLabel: '仍要退出',
                 danger: true,
               });
               if (!ok) return;
@@ -367,47 +367,47 @@ function openAccountMenu(anchor, onSignIn) {
         h(
           'div.row',
           { style: { padding: '10px 10px 12px' } },
-          avatar(app.demo ? myName() : app.user?.username || 'Guest', { color: '#55606e', img: app.avatarUrl, size: 'lg' }),
+          avatar(app.demo ? myName() : app.user?.username || '访客', { color: '#55606e', img: app.avatarUrl, size: 'lg' }),
           h(
             'div.grow',
-            h('div', { style: { fontWeight: '700' } }, app.demo ? (app.demoRole === 'family' ? 'Family preview' : 'Demo mode') : app.user?.username || ''),
-            h('div.subtle', { style: { fontSize: '12px' } }, app.demo ? 'Nothing is saved' : `${roleLabel()} · Signed in`),
+            h('div', { style: { fontWeight: '700' } }, app.demo ? (app.demoRole === 'family' ? '家长端预览' : '演示模式') : app.user?.username || ''),
+            h('div.subtle', { style: { fontSize: '12px' } }, app.demo ? '不保存任何更改' : `${roleLabel()} · 已登录`),
           ),
         ),
         h('div.menu-sep'),
         h(
           'div',
           { style: { padding: '6px 10px 10px' } },
-          h('div.menu-label#theme-label', { style: { padding: '0 0 8px' } }, 'Appearance'),
+          h('div.menu-label#theme-label', { style: { padding: '0 0 8px' } }, '外观主题'),
           segmented({
-            label: 'Theme',
+            label: '主题',
             value: getThemeMode(),
             items: [
-              { value: 'system', label: 'System', icon: 'monitor' },
-              { value: 'light', label: 'Light', icon: 'sun' },
-              { value: 'dark', label: 'Dark', icon: 'moon' },
+              { value: 'system', label: '跟随系统', icon: 'monitor' },
+              { value: 'light', label: '浅色', icon: 'sun' },
+              { value: 'dark', label: '深色', icon: 'moon' },
             ],
             onChange: (v) => setThemeMode(v),
           }),
         ),
         schoolSwitcher(close),
         h('div.menu-sep'),
-        h('nav', { 'aria-label': 'Account' }, items),
+        h('nav', { 'aria-label': '账号菜单' }, items),
         footer ? [h('div.menu-sep'), footer] : null,
       );
     },
-    { align: 'end', label: 'Account and appearance', role: 'dialog' },
+    { align: 'end', label: '账号与外观', role: 'dialog' },
   );
 }
 
 function roleLabel() {
   const r = role();
-  if (app.demo) return app.demoRole === 'family' ? 'Family preview' : 'Sample school';
+  if (app.demo) return app.demoRole === 'family' ? '家长端预览' : '示例园所';
   if (r === 'parent') {
     const g = app.store.get('guardians', app.me.guardianId);
-    return g ? `Family · ${personName(g)}` : 'Family';
+    return g ? `家长 · ${personName(g)}` : '家长';
   }
-  return r === 'owner' ? 'Director' : r === 'admin' ? 'Admin' : '教职工';
+  return r === 'owner' ? '园长' : r === 'admin' ? '管理员' : '教职工';
 }
 
 /** Lists the person's own school and those they joined, when there is a choice. */
@@ -415,14 +415,14 @@ function schoolSwitcher(close) {
   const ws = app.workspaces;
   if (app.demo || !ws || !ws.joined?.length) return null;
   const current = app.team && app.team.role !== 'owner' ? app.team.url : 'own';
-  const label = (r) => (r === 'parent' ? 'Family' : r === 'admin' ? 'Admin' : '教职工');
-  const options = [{ id: 'own', label: 'My school', sub: app.team?.role === 'owner' || current === 'own' ? app.store.state.settings.school.name || '' : '' }, ...ws.joined.map((j) => ({ id: j.url, label: j.school || 'School', sub: label(j.role) }))];
+  const label = (r) => (r === 'parent' ? '家长' : r === 'admin' ? '管理员' : '教职工');
+  const options = [{ id: 'own', label: '我的园所', sub: app.team?.role === 'owner' || current === 'own' ? app.store.state.settings.school.name || '' : '' }, ...ws.joined.map((j) => ({ id: j.url, label: j.school || '园所', sub: label(j.role) }))];
   return [
     h('div.menu-sep'),
-    h('div.menu-label', 'School'),
+    h('div.menu-label', '园所'),
     h(
       'div',
-      { role: 'group', 'aria-label': 'Switch school' },
+      { role: 'group', 'aria-label': '切换园所' },
       options.map((o) =>
         h(
           'button.menu-item',
@@ -445,13 +445,13 @@ function schoolSwitcher(close) {
 
 function openMoreSheet() {
   const tabs = tabbarIds();
-  const more = [...allNav().filter((n) => !tabs.includes(n.id)), ...(isFamily() ? [] : [{ id: 'kiosk', label: 'Check-in kiosk', icon: 'tablet', href: '#/kiosk' }])];
+  const more = [...allNav().filter((n) => !tabs.includes(n.id)), ...(isFamily() ? [] : [{ id: 'kiosk', label: '签到终端', icon: 'tablet', href: '#/kiosk' }])];
   openDialog({
     title: '更多',
     body: ({ close }) =>
       h(
         'nav',
-        { 'aria-label': 'More sections' },
+        { 'aria-label': '更多栏目' },
         h(
           'ul.list',
           [...more, { id: 'settings', label: '设置', icon: 'settings', href: '#/settings' }].map((n) =>
@@ -463,7 +463,7 @@ function openMoreSheet() {
               'a.list-item',
               { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' },
               icon('github', 20),
-              h('span.title.grow', 'Source code on GitHub'),
+              h('span.title.grow', 'GitHub 开源代码'),
               icon('external', 16),
             ),
           ),
@@ -476,19 +476,19 @@ function openMoreSheet() {
 
 export function shortcuts() {
   return [
-    { keys: ['/'], label: 'Search' },
-    ...(isFamily() ? [] : [{ keys: ['N'], label: 'Log an activity or add something' }]),
-    { keys: ['?'], label: 'Show keyboard shortcuts' },
-    { keys: ['['], label: 'Collapse or expand navigation' },
-    ...allNav().map((n) => ({ keys: ['G', n.key.toUpperCase()], label: `Go to ${n.label}` })),
-    { keys: ['G', ','], label: 'Go to Settings' },
-    { keys: ['Esc'], label: 'Close dialog or menu' },
+    { keys: ['/'], label: '搜索' },
+    ...(isFamily() ? [] : [{ keys: ['N'], label: '记录照护活动或新增条目' }]),
+    { keys: ['?'], label: '显示键盘快捷键' },
+    { keys: ['['], label: '收起或展开侧边导航栏' },
+    ...allNav().map((n) => ({ keys: ['G', n.key.toUpperCase()], label: `前往${n.label}` })),
+    { keys: ['G', ','], label: '前往设置' },
+    { keys: ['Esc'], label: '关闭弹窗或菜单' },
   ];
 }
 
 export function showShortcuts() {
   openDialog({
-    title: 'Keyboard shortcuts',
+    title: '键盘快捷键',
     body: h(
       'dl.kv',
       { style: { gridTemplateColumns: 'max-content 1fr', alignItems: 'center' } },
@@ -498,7 +498,7 @@ export function showShortcuts() {
           h(
             'span.row',
             { style: { gap: '4px' } },
-            s.keys.map((k, i) => [i ? h('span.subtle', 'then') : null, h('kbd', k)]),
+            s.keys.map((k, i) => [i ? h('span.subtle', '然后') : null, h('kbd', k)]),
           ),
         ),
         h('dd', s.label),

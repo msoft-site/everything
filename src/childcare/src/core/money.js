@@ -15,7 +15,7 @@ function formatter(currency, locale) {
   return f;
 }
 
-let defaults = { currency: 'USD', locale: undefined };
+let defaults = { currency: 'CNY', locale: 'zh-CN' };
 
 export function setMoneyDefaults({ currency, locale } = {}) {
   if (currency) defaults.currency = currency;

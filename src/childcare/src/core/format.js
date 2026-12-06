@@ -1,9 +1,15 @@
 /** Display helpers for records. Pure functions, safe to unit test. */
 
 export function personName(p, { preferred = true } = {}) {
-  if (!p) return 'Unknown';
+  if (!p) return '未知';
   const first = (preferred && p.preferredName) || p.firstName || '';
-  return [first, p.lastName].filter(Boolean).join(' ').trim() || 'Unnamed';
+  const last = p.lastName || '';
+  const isCJK = /[\u4e00-\u9fff]/.test(first + last);
+  if (isCJK) {
+    if (preferred && p.preferredName) return p.preferredName.trim();
+    return `${last}${first}`.trim() || '未命名';
+  }
+  return [first, last].filter(Boolean).join(' ').trim() || '未命名';
 }
 
 export function firstName(p) {
@@ -29,7 +35,7 @@ export function telHref(number) {
   return digits ? `tel:${digits}` : null;
 }
 
-export function pluralize(n, one, many = `${one}s`) {
+export function pluralize(n, one, many = one) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
@@ -37,8 +43,8 @@ export function formatHours(minutes) {
   const m = Math.max(0, Math.round(minutes || 0));
   const hrs = Math.floor(m / 60);
   const mins = m % 60;
-  if (!hrs) return `${mins}m`;
-  return mins ? `${hrs}h ${mins}m` : `${hrs}h`;
+  if (!hrs) return `${mins}分钟`;
+  return mins ? `${hrs}小时${mins}分` : `${hrs}小时`;
 }
 
 export function formatDecimalHours(minutes) {
