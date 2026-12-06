@@ -75,13 +75,13 @@ export function shiftRange(from, to, dir) {
 // ---- Bills ----------------------------------------------------------------------------
 
 export const BILL_TABS = [
-  { id: 'draft', label: 'Draft', match: (s) => s === 'draft' },
-  { id: 'pending', label: 'Pending approval', match: (s) => s === 'pending' },
-  { id: 'unpaid', label: 'Unpaid', match: (s) => s === 'unpaid' || s === 'partial' || s === 'overdue' },
-  { id: 'overdue', label: 'Overdue', match: (s) => s === 'overdue' },
-  { id: 'paid', label: 'Paid', match: (s) => s === 'paid' },
-  { id: 'void', label: 'Void', match: (s) => s === 'void' },
-  { id: 'all', label: 'All', match: () => true },
+  { id: 'draft', label: '草稿', match: (s) => s === 'draft' },
+  { id: 'pending', label: '待审批', match: (s) => s === 'pending' },
+  { id: 'unpaid', label: '未付款', match: (s) => s === 'unpaid' || s === 'partial' || s === 'overdue' },
+  { id: 'overdue', label: '已逾期', match: (s) => s === 'overdue' },
+  { id: 'paid', label: '已付款', match: (s) => s === 'paid' },
+  { id: 'void', label: '已作废', match: (s) => s === 'void' },
+  { id: 'all', label: '全部', match: () => true },
 ];
 
 export function billTab(id) {

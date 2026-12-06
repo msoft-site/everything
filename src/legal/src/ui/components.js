@@ -32,7 +32,7 @@ export function pageHeader({ title, crumbs, subtitle, actions, after, tabs: tabN
         crumbs?.length
           ? h(
               'nav.crumbs',
-              { 'aria-label': 'Breadcrumb' },
+              { 'aria-label': '面包屑导航' },
               crumbs.map((c, i) => [i > 0 ? icon('chevron-right', 14) : null, c.href ? h('a', { href: c.href }, c.label) : h('span', c.label)]),
             )
           : null,
@@ -192,7 +192,7 @@ export function durationInput({ name, minutes = 0, placeholder = '0.0', ...rest 
   return input;
 }
 
-export function searchBox({ value = '', placeholder = 'Search', onInput, label = 'Search', delay = 120 }) {
+export function searchBox({ value = '', placeholder = '搜索', onInput, label = '搜索', delay = 120 }) {
   const input = h('input.input', { type: 'search', value, placeholder, 'aria-label': label, autocomplete: 'off', spellcheck: 'false' });
   const fire = debounce(() => onInput(input.value), delay);
   input.addEventListener('input', fire);
@@ -319,7 +319,7 @@ export function spinner(size = 16) {
 }
 
 /** Overflow ("more") icon button. */
-export function moreButton(onClick, label = 'More actions') {
+export function moreButton(onClick, label = '更多操作') {
   return h('button.icon-btn.bordered', { type: 'button', 'aria-label': label, title: label, onClick: (e) => onClick(e.currentTarget) }, icon('more'));
 }
 
@@ -398,7 +398,7 @@ export function dataTable({
   let hidden = columnsKey ? loadHidden(columnsKey, columns) : new Set(columns.filter((c) => c.hidden).map((c) => c.id));
   const selected = new Set();
   const node = h('div.dt');
-  const scroller = h('div.dt-scroll', { tabindex: '0', role: 'region', 'aria-label': caption || 'Table' });
+  const scroller = h('div.dt-scroll', { tabindex: '0', role: 'region', 'aria-label': caption || '表格' });
   if (maxHeight) scroller.style.maxHeight = maxHeight;
   const table = h('table.table');
   const thead = h('thead');
@@ -412,7 +412,7 @@ export function dataTable({
   node.append(scroller, mobileList, emptyWrap, foot);
 
   const visibleCols = () => columns.filter((c) => !hidden.has(c.id));
-  const headerCheckbox = selectable ? h('input', { type: 'checkbox', 'aria-label': 'Select all rows' }) : null;
+  const headerCheckbox = selectable ? h('input', { type: 'checkbox', 'aria-label': '全选所有行' }) : null;
   headerCheckbox?.addEventListener('change', () => {
     if (headerCheckbox.checked) for (const r of sorted) selected.add(r.id);
     else selected.clear();
@@ -488,7 +488,7 @@ export function dataTable({
     const extra = rowClass?.(row);
     if (extra) tr.classList.add(extra);
     if (selectable) {
-      const cb = h('input', { type: 'checkbox', checked: selected.has(row.id), 'aria-label': 'Select row' });
+      const cb = h('input', { type: 'checkbox', checked: selected.has(row.id), 'aria-label': '选择行' });
       cb.addEventListener('change', () => {
         if (cb.checked) selected.add(row.id);
         else selected.delete(row.id);
@@ -562,7 +562,7 @@ export function dataTable({
         // The button is gone; continue from the first item it revealed.
         mobileList.children[first]?.querySelector('a, button, input, [tabindex]')?.focus();
       };
-      const more = h('li.dt-more', h('button.btn', { type: 'button', onClick: showMore }, `Show more`, h('span.subtle', ` (${sorted.length - mobileShown} left)`)));
+      const more = h('li.dt-more', h('button.btn', { type: 'button', onClick: showMore }, `显示更多`, h('span.subtle', `（剩余 ${sorted.length - mobileShown} 项）`)));
       mobileList.append(more);
     }
   }
@@ -602,7 +602,7 @@ export function dataTable({
     },
     /** A "Columns" menu button for showing and hiding optional columns. */
     columnsButton() {
-      const btn = h('button.btn', { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': 'Columns' }, icon('columns', 16), h('span.hide-sm', 'Columns'));
+      const btn = h('button.btn', { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': '列显示' }, icon('columns', 16), h('span.hide-sm', '列显示'));
       btn.addEventListener('click', async () => {
         const { openPopover } = await import('./menu.js');
         openPopover(
@@ -610,7 +610,7 @@ export function dataTable({
           () =>
             h(
               'fieldset.cols-pop',
-              h('legend.menu-label', 'Show columns'),
+              h('legend.menu-label', '显示列'),
               columns
                 .filter((c) => c.label && !c.fixed)
                 .map((c) =>
@@ -631,7 +631,7 @@ export function dataTable({
                   }),
                 ),
             ),
-          { align: 'end', label: 'Columns' },
+          { align: 'end', label: '列显示' },
         );
       });
       return btn;
@@ -679,7 +679,7 @@ export function combobox({ placeholder, items, itemLabel, renderItem, onSelect, 
       list.append(li);
       return { it, li };
     });
-    if (!options.length && !footerAction) list.append(h('li.combo-empty', 'No matches'));
+    if (!options.length && !footerAction) list.append(h('li.combo-empty', '无匹配项'));
     if (footerAction) {
       const li = h('li.combo-action', { role: 'option', id: `${listId}-new`, 'aria-selected': 'false' }, icon('plus', 16), h('span', footerAction.label(q)));
       li.addEventListener('mousedown', (e) => {
@@ -749,7 +749,7 @@ export function combobox({ placeholder, items, itemLabel, renderItem, onSelect, 
     }
   });
   const clearBtn = clearable
-    ? h('button.icon-btn.sm.combo-clear', { type: 'button', 'aria-label': `Clear ${label || ''}`.trim(), onClick: () => ((input.value = ''), onClear?.(), input.focus()) }, icon('x', 14))
+    ? h('button.icon-btn.sm.combo-clear', { type: 'button', 'aria-label': `清除 ${label || ''}`.trim(), onClick: () => ((input.value = ''), onClear?.(), input.focus()) }, icon('x', 14))
     : null;
   const wrap = h('div.combo', h('div.input-affix', icon('search', 16), input, clearBtn), list);
   wrap.input = input;
@@ -761,7 +761,7 @@ export function combobox({ placeholder, items, itemLabel, renderItem, onSelect, 
  * records; labelOf(record) is the text shown. `value` is an id.
  * The node exposes .value (id) and fires 'change'.
  */
-export function recordPicker({ name, value = '', getItems, labelOf, subOf, placeholder = 'Search', label, required = false, onChange, footerAction, filterFn }) {
+export function recordPicker({ name, value = '', getItems, labelOf, subOf, placeholder = '搜索', label, required = false, onChange, footerAction, filterFn }) {
   let current = value || '';
   const hidden = h('input', { type: 'hidden', name: name || null, value: current });
   const find = (id) => getItems().find((r) => r.id === id);
@@ -826,7 +826,7 @@ function normalizeIncludes(hay, q) {
 }
 
 /** Tag editor: chips with an input; Enter or comma adds. Node has .tags. */
-export function tagInput({ name, tags = [], suggestions = [], placeholder = 'Add a tag', label = 'Tags' }) {
+export function tagInput({ name, tags = [], suggestions = [], placeholder = '添加标签', label = '标签' }) {
   let list = [...tags];
   const listId = uniqueId('tags');
   const input = h('input.tag-entry', { type: 'text', placeholder, 'aria-label': label, list: listId, autocomplete: 'off' });
@@ -834,7 +834,7 @@ export function tagInput({ name, tags = [], suggestions = [], placeholder = 'Add
   const hiddenInput = h('input', { type: 'hidden', name: name || null, value: list.join(',') });
   function draw() {
     chipsNode.replaceChildren(
-      ...list.map((t) => h('span.tag', t, h('button.tag-x', { type: 'button', 'aria-label': `Remove ${t}`, onClick: () => ((list = list.filter((x) => x !== t)), draw()) }, icon('x', 12)))),
+      ...list.map((t) => h('span.tag', t, h('button.tag-x', { type: 'button', 'aria-label': `移除 ${t}`, onClick: () => ((list = list.filter((x) => x !== t)), draw()) }, icon('x', 12)))),
     );
     hiddenInput.value = list.join(',');
   }

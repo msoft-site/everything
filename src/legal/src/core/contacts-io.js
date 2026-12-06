@@ -42,7 +42,7 @@ function pickField(row, key) {
 }
 
 /** Header names the importer recognizes, for help text. */
-export const IMPORT_COLUMNS = ['First name', 'Last name', 'Company', 'Job title', 'Email', 'Phone', 'Street', 'City', 'State', 'Zip', 'Country', 'Website', 'Tags', 'Notes'];
+export const IMPORT_COLUMNS = ['名', '姓', '公司', '职位', '电子邮箱', '电话', '街道地址', '城市', '省/州', '邮编', '国家/地区', '网站', '标签', '备注'];
 
 /**
  * CSV objects -> contact records (without ids). Rows with no usable name are
@@ -119,11 +119,11 @@ export function splitDuplicates(incoming, existing) {
 
 /** Contacts -> CSV rows (header first). companyOf(id) resolves a person's company. */
 export function contactsToRows(contacts, companyOf = () => '') {
-  const head = ['Type', 'Name', 'Prefix', 'First name', 'Middle name', 'Last name', 'Company', 'Job title', 'Email', 'Phone', 'Street', 'Address 2', 'City', 'State', 'Zip', 'Country', 'Website', 'Tags', 'Notes'];
+  const head = ['类型', '姓名', '称谓', '名', '中间名', '姓', '公司', '职位', '电子邮箱', '电话', '街道地址', '地址行2', '城市', '省/州', '邮编', '国家/地区', '网站', '标签', '备注'];
   const rows = contacts.map((c) => {
     const a = c.addresses?.find((x) => x.primary) || c.addresses?.[0] || {};
     return [
-      c.type === 'company' ? 'Company' : 'Person',
+      c.type === 'company' ? '公司' : '个人',
       contactName(c),
       c.prefix || '',
       c.firstName || '',

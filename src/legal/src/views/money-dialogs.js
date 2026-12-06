@@ -28,7 +28,7 @@ function accountOptions(type) {
 
 function needAccount(type) {
   if (lookup.defaultAccount(type)) return true;
-  toast(`Add a ${type} account first (Accounts, New account).`, { type: 'error', duration: 7000 });
+  toast(`请先添加${type === 'trust' ? '托管' : '运营'}账户（前往“账户”→“新建账户”）。`, { type: 'error', duration: 7000 });
   return false;
 }
 
@@ -43,7 +43,7 @@ function restoreTransactions(txs, restoreFirst = () => {}) {
     if (t.type !== 'withdrawal' || !trustIds.has(t.accountId) || !t.matterId) continue;
     const check = checkTrustWithdrawal({ matterId: t.matterId, accountId: t.accountId, amountCents: t.amountCents, transactions: all, date: t.date });
     if (!check.ok) {
-      toast(`This cannot be undone: the matter now has only ${formatMoney(check.available)} in trust.`, { type: 'error', duration: 7000 });
+      toast(`无法撤销：该案件当前托管余额仅为 ${formatMoney(check.available)}。`, { type: 'error', duration: 7000 });
       return;
     }
   }
@@ -65,7 +65,7 @@ export function openPaymentDialog({ billId = null, matterId = null, method: init
     .all('bills')
     .filter((b) => (!matterId || b.matterId === matterId) && balanceOf(b) > 0);
   if (!open.length) {
-    toast(matterId ? 'This matter has no unpaid bills.' : 'There are no unpaid bills.', { type: 'info' });
+    toast(matterId ? '该案件目前没有未结清账单。' : '目前没有未结清账单。', { type: 'info' });
     return Promise.resolve(null);
   }
   // Only bills with a balance are offered; a settled billId falls back to the first.
@@ -73,15 +73,15 @@ export function openPaymentDialog({ billId = null, matterId = null, method: init
   const billSel = select({
     name: 'billId',
     value: bill.id,
-    options: open.map((b) => ({ value: b.id, label: `Bill #${b.number} · ${lookup.contactName(b.clientId)} · ${formatMoney(balanceOf(b))} due` })),
+    options: open.map((b) => ({ value: b.id, label: `账单 #${b.number} · ${lookup.contactName(b.clientId)} · 待付 ${formatMoney(balanceOf(b))}` })),
   });
   const amount = moneyInput({ name: 'amount', cents: balanceOf(bill) });
   const method = select({ name: 'method', value: initialMethod, options: PAYMENT_METHODS.map((m) => ({ value: m.id, label: m.label })) });
   const trustAcct = select({ name: 'trustAccountId', value: lookup.defaultAccount('trust')?.id || '', options: accountOptions('trust') });
-  const opAcct = select({ name: 'accountId', value: lookup.defaultAccount('operating')?.id || '', options: [{ value: '', label: 'Not tracked' }, ...accountOptions('operating')] });
+  const opAcct = select({ name: 'accountId', value: lookup.defaultAccount('operating')?.id || '', options: [{ value: '', label: '不计入账户流水' }, ...accountOptions('operating')] });
   const info = h('div.notice.info', { hidden: true });
-  const trustField = field('Pay from trust account', trustAcct);
-  const depositField = field('Deposit into', opAcct);
+  const trustField = field('扣款托管账户', trustAcct);
+  const depositField = field('存入目标账户', opAcct);
   function sync() {
     bill = store().get('bills', billSel.value);
     const fromTrust = method.value === 'trust';
@@ -89,7 +89,7 @@ export function openPaymentDialog({ billId = null, matterId = null, method: init
     info.hidden = !fromTrust;
     if (fromTrust) {
       const avail = matterAccountBalance(bill.matterId, trustAcct.value, store().all('transactions'));
-      info.replaceChildren(icon('vault', 16), h('span', `Trust funds available for this matter: `, h('strong', formatMoney(avail))));
+      info.replaceChildren(icon('vault', 16), h('span', '该案件可用托管资金：', h('strong', formatMoney(avail))));
     }
   }
   billSel.addEventListener('change', () => {
@@ -100,30 +100,30 @@ export function openPaymentDialog({ billId = null, matterId = null, method: init
   trustAcct.addEventListener('change', sync);
   sync();
   return formDialog({
-    title: 'Record payment',
+    title: '登记收款',
     body: h(
       'div.stack',
-      field('Bill', billSel, { required: true }),
-      h('div.grid-2', field('Amount', amount, { required: true }), field('Date', textInput({ name: 'date', type: 'date', value: today() }), { required: true })),
-      h('div.grid-2', field('Method', method), field('Reference', textInput({ name: 'reference', placeholder: 'Check or confirmation number' }))),
+      field('账单', billSel, { required: true }),
+      h('div.grid-2', field('收款金额', amount, { required: true }), field('收款日期', textInput({ name: 'date', type: 'date', value: today() }), { required: true })),
+      h('div.grid-2', field('收款方式', method), field('凭证号/流水号', textInput({ name: 'reference', placeholder: '支票号或转账回单号' }))),
       trustField,
       info,
       depositField,
-      field('Note', textInput({ name: 'note' })),
+      field('备注', textInput({ name: 'note' })),
     ),
-    submitLabel: 'Record payment',
+    submitLabel: '确认登记',
     onSubmit: (fd) => {
       // The bill may have been paid, voided, or deleted since the dialog opened.
       bill = store().get('bills', billSel.value);
       if (!bill) {
-        toast('This bill was deleted.', { type: 'error' });
+        toast('该账单已被删除。', { type: 'error' });
         return false;
       }
       const cents = amount.cents;
       const balance = billBalance(bill, store().all('payments'));
       if (cents <= 0 || cents > balance) {
         amount.setAttribute('aria-invalid', 'true');
-        toast(cents > balance ? `The payment is more than the ${formatMoney(balance)} owed on this bill.` : 'Enter an amount greater than zero.', { type: 'error' });
+        toast(cents > balance ? `收款金额超过该账单待付余额（${formatMoney(balance)}）。` : '请输入大于零的金额。', { type: 'error' });
         return false;
       }
       const fromTrust = fd.get('method') === 'trust';
@@ -131,7 +131,7 @@ export function openPaymentDialog({ billId = null, matterId = null, method: init
         if (!needAccount('trust')) return false;
         const check = checkTrustWithdrawal({ matterId: bill.matterId, accountId: fd.get('trustAccountId'), amountCents: cents, transactions: store().all('transactions'), date: fd.get('date') });
         if (!check.ok) {
-          toast(`${check.reason} Available: ${formatMoney(check.available)}.`, { type: 'error', duration: 7000 });
+          toast(`${check.reason} 可用余额：${formatMoney(check.available)}。`, { type: 'error', duration: 7000 });
           return false;
         }
       }
@@ -149,7 +149,7 @@ export function openPaymentDialog({ billId = null, matterId = null, method: init
         recordedBy: meId(),
       });
       const txs = [];
-      const desc = `Payment for bill #${bill.number}`;
+      const desc = `账单 #${bill.number} 收款`;
       if (fromTrust)
         txs.push({
           accountId: fd.get('trustAccountId'),
@@ -178,7 +178,7 @@ export function openPaymentDialog({ billId = null, matterId = null, method: init
         });
       if (txs.length) store().bulkPut('transactions', txs);
       const left = balance - cents;
-      toast(left > 0 ? `Payment recorded. ${formatMoney(left)} still owed.` : `Bill #${bill.number} is paid in full.`);
+      toast(left > 0 ? `已登记收款，剩余待付 ${formatMoney(left)}。` : `账单 #${bill.number} 已全额结清。`);
       return pay;
     },
   });
@@ -187,9 +187,9 @@ export function openPaymentDialog({ billId = null, matterId = null, method: init
 /** Delete a payment and the account transactions it created. */
 export async function deletePayment(pay) {
   const ok = await confirmDialog({
-    title: 'Delete payment?',
-    message: `This removes the ${formatMoney(pay.amountCents)} payment and its account transactions. The bill becomes unpaid by that amount.`,
-    confirmLabel: 'Delete payment',
+    title: '删除收款记录？',
+    message: `将删除这笔 ${formatMoney(pay.amountCents)} 的收款记录及其关联账户流水，对应账单将恢复该金额的未付余额。`,
+    confirmLabel: '删除收款',
     danger: true,
   });
   if (!ok) return false;
@@ -201,14 +201,14 @@ export async function deletePayment(pay) {
     'transactions',
     linked.map((t) => t.id),
   );
-  toast('Payment deleted', {
+  toast('已删除收款记录', {
     action: {
-      label: 'Undo',
+      label: '撤销',
       run: () => {
         // Another payment (or a void) may have settled the bill meanwhile.
         const bill = pay.billId ? store().get('bills', pay.billId) : null;
         if (pay.billId && (!bill || billBalance(bill, store().all('payments')) < Number(pay.amountCents))) {
-          toast('This cannot be undone: the bill no longer owes that amount.', { type: 'error', duration: 7000 });
+          toast('无法撤销：该账单的待付余额已不足此金额。', { type: 'error', duration: 7000 });
           return;
         }
         restoreTransactions(linked, () => store().restore('payments', pay));
@@ -228,22 +228,22 @@ export function openTrustDialog({ type = 'deposit', matterId = '', accountId = '
   if (!needAccount('trust')) return Promise.resolve(null);
   let kind = type;
   const acct = select({ name: 'accountId', value: accountId || lookup.defaultAccount('trust')?.id, options: accountOptions('trust') });
-  const opAcct = select({ name: 'opAccountId', value: lookup.defaultAccount('operating')?.id || '', options: [{ value: '', label: 'Not tracked' }, ...accountOptions('operating')] });
+  const opAcct = select({ name: 'opAccountId', value: lookup.defaultAccount('operating')?.id || '', options: [{ value: '', label: '不计入运营账户' }, ...accountOptions('operating')] });
   const matter = matterPicker({ value: matterId, required: true, onChange: () => syncAvail() });
   const avail = h('div.notice.info');
   const amount = moneyInput({ name: 'amount' });
-  const payee = textInput({ name: 'payee', placeholder: 'Who receives the funds' });
-  const contact = contactPicker({ name: 'contactId', value: lookup.matter(matterId)?.clientId || '', label: 'Received from' });
+  const payee = textInput({ name: 'payee', placeholder: '收款人或单位名称' });
+  const contact = contactPicker({ name: 'contactId', value: lookup.matter(matterId)?.clientId || '', label: '付款方' });
   const method = select({ name: 'method', value: 'bank', options: PAYMENT_METHODS.filter((m) => m.id !== 'trust').map((m) => ({ value: m.id, label: m.label })) });
-  const contactField = field('Received from', contact);
-  const methodField = field('Method', method);
-  const payeeField = field('Paid to', payee);
-  const opField = field('Into operating account', opAcct);
+  const contactField = field('付款方', contact);
+  const methodField = field('收款方式', method);
+  const payeeField = field('收款方', payee);
+  const opField = field('转入运营账户', opAcct);
   function syncAvail() {
     const m = lookup.matter(matter.value);
     if (m && !contact.value && m.clientId) contact.value = m.clientId;
     const bal = m ? matterAccountBalance(m.id, acct.value, store().all('transactions')) : 0;
-    avail.replaceChildren(icon('vault', 16), h('span', m ? ['Trust funds held for this matter: ', h('strong', formatMoney(bal))] : 'Choose a matter to see its trust balance.'));
+    avail.replaceChildren(icon('vault', 16), h('span', m ? ['该案件当前托管资金余额：', h('strong', formatMoney(bal))] : '请选择案件以查看其托管余额。'));
   }
   function sync() {
     contactField.hidden = kind !== 'deposit';
@@ -254,35 +254,35 @@ export function openTrustDialog({ type = 'deposit', matterId = '', accountId = '
   }
   acct.addEventListener('change', syncAvail);
   sync();
-  const titles = { deposit: 'Trust deposit', withdrawal: 'Trust withdrawal', transfer: 'Transfer trust to operating' };
+  const titles = { deposit: '托管存入', withdrawal: '托管提取', transfer: '托管转运营' };
   return formDialog({
-    title: 'Trust transaction',
+    title: '托管资金交易',
     body: h(
       'div.stack',
       segmented({
-        label: 'Transaction type',
+        label: '交易类型',
         value: kind,
         items: [
-          { value: 'deposit', label: 'Deposit' },
-          { value: 'withdrawal', label: 'Withdrawal' },
-          { value: 'transfer', label: 'To operating' },
+          { value: 'deposit', label: '存入' },
+          { value: 'withdrawal', label: '提取' },
+          { value: 'transfer', label: '转运营' },
         ],
         onChange: (v) => {
           kind = v;
           sync();
         },
       }),
-      h('div.grid-2', field('Trust account', acct, { required: true }), field('Date', textInput({ name: 'date', type: 'date', value: today() }), { required: true })),
-      field('Matter', matter, { required: true }),
+      h('div.grid-2', field('托管账户', acct, { required: true }), field('日期', textInput({ name: 'date', type: 'date', value: today() }), { required: true })),
+      field('案件', matter, { required: true }),
       avail,
-      h('div.grid-2', field('Amount', amount, { required: true }), field('Reference', textInput({ name: 'reference', placeholder: 'Check or wire number' }))),
+      h('div.grid-2', field('金额', amount, { required: true }), field('凭证号/流水号', textInput({ name: 'reference', placeholder: '支票号或电汇单号' }))),
       contactField,
       methodField,
       payeeField,
       opField,
-      field('Description', textarea({ name: 'description', rows: 2 })),
+      field('摘要说明', textarea({ name: 'description', rows: 2 })),
     ),
-    submitLabel: 'Record transaction',
+    submitLabel: '登记交易',
     onSubmit: (fd) => {
       const m = lookup.matter(matter.value);
       if (!m) {
@@ -300,7 +300,7 @@ export function openTrustDialog({ type = 'deposit', matterId = '', accountId = '
       if (kind !== 'deposit') {
         const check = checkTrustWithdrawal({ matterId: m.id, accountId, amountCents: cents, transactions: store().all('transactions'), date: fd.get('date') });
         if (!check.ok) {
-          toast(`${check.reason} Available: ${formatMoney(check.available)}.`, { type: 'error', duration: 7000 });
+          toast(`${check.reason} 可用余额：${formatMoney(check.available)}。`, { type: 'error', duration: 7000 });
           return false;
         }
       }
@@ -316,7 +316,7 @@ export function openTrustDialog({ type = 'deposit', matterId = '', accountId = '
           amountCents: cents,
           contactId: contact.value || m.clientId || null,
           method: fd.get('method'),
-          description: description || 'Trust deposit',
+          description: description || '托管资金存入',
         });
       } else if (kind === 'withdrawal') {
         store().put('transactions', {
@@ -326,11 +326,11 @@ export function openTrustDialog({ type = 'deposit', matterId = '', accountId = '
           amountCents: cents,
           contactId: m.clientId || null,
           payee: String(fd.get('payee') || '').trim(),
-          description: description || 'Trust withdrawal',
+          description: description || '托管资金提取',
         });
       } else {
         const link = `tr-${Date.now().toString(36)}`;
-        const txs = [{ ...base, accountId, type: 'withdrawal', amountCents: cents, contactId: m.clientId || null, description: description || 'Transfer to operating', transferId: link }];
+        const txs = [{ ...base, accountId, type: 'withdrawal', amountCents: cents, contactId: m.clientId || null, description: description || '转至运营账户', transferId: link }];
         if (fd.get('opAccountId'))
           txs.push({
             ...base,
@@ -338,12 +338,12 @@ export function openTrustDialog({ type = 'deposit', matterId = '', accountId = '
             type: 'deposit',
             amountCents: cents,
             contactId: m.clientId || null,
-            description: description || 'Transfer from trust',
+            description: description || '由托管账户转入',
             transferId: link,
           });
         store().bulkPut('transactions', txs);
       }
-      toast(`${titles[kind]} of ${formatMoney(cents)} recorded for ${m.displayNumber || 'the matter'}`);
+      toast(`已为 ${m.displayNumber || '该案件'} 登记${titles[kind]} ${formatMoney(cents)}`);
       return true;
     },
   });
@@ -355,7 +355,7 @@ export function openTrustDialog({ type = 'deposit', matterId = '', accountId = '
  */
 export async function deleteTransaction(tx) {
   if (tx.paymentId) {
-    toast('This transaction belongs to a payment. Delete the payment from its bill instead.', { type: 'info', duration: 6000 });
+    toast('该流水关联账单收款记录，请前往对应账单删除该笔收款。', { type: 'info', duration: 6000 });
     return false;
   }
   const account = store().get('accounts', tx.accountId);
@@ -368,14 +368,14 @@ export async function deleteTransaction(tx) {
     if (account?.type !== 'trust' || tx.type !== 'deposit' || !tx.matterId) return false;
     // Without this deposit, the matter's ledger must stay at or above zero from its date on.
     const { available: remaining } = checkTrustWithdrawal({ matterId: tx.matterId, accountId: tx.accountId, amountCents: 1, transactions: store().all('transactions'), ignoreTxIds: [tx.id], date: tx.date });
-    if (remaining < 0) toast('Deleting this deposit would leave the matter with a negative trust balance.', { type: 'error', duration: 7000 });
+    if (remaining < 0) toast('删除此笔存入将导致该案件托管余额为负，操作已阻止。', { type: 'error', duration: 7000 });
     return remaining < 0;
   };
   if (overdraws()) return false;
   const ok = await confirmDialog({
-    title: 'Delete transaction?',
-    message: `This removes the ${formatMoney(tx.amountCents)} ${tx.type} from the ledger${group.length > 1 ? ' along with its linked transfer entry' : ''}.`,
-    confirmLabel: 'Delete',
+    title: '删除交易流水？',
+    message: `将从明细账中移除这笔 ${formatMoney(tx.amountCents)} 的${tx.type === 'deposit' ? '存入' : '支出'}记录${group.length > 1 ? '及其关联转账记录' : ''}。`,
+    confirmLabel: '删除',
     danger: true,
   });
   // A withdrawal may have been recorded while the question was open.
@@ -384,7 +384,7 @@ export async function deleteTransaction(tx) {
     'transactions',
     group.map((t) => t.id),
   );
-  toast('Transaction deleted', { action: { label: 'Undo', run: () => restoreTransactions(group) } });
+  toast('已删除交易流水', { action: { label: '撤销', run: () => restoreTransactions(group) } });
   return true;
 }
 
@@ -394,33 +394,33 @@ export function openAccountDialog({ account = null, type = 'trust' } = {}) {
   const a = account;
   const opening = moneyInput({ name: 'opening', cents: a?.openingBalanceCents || 0 });
   return formDialog({
-    title: a ? 'Edit account' : 'New bank account',
+    title: a ? '编辑账户' : '新建银行账户',
     body: h(
       'div.stack',
-      field('Account name', textInput({ name: 'name', value: a?.name || (type === 'trust' ? 'Client trust account' : 'Operating account'), autofocus: true }), { required: true }),
+      field('账户名称', textInput({ name: 'name', value: a?.name || (type === 'trust' ? '客户资金托管账户' : '律所运营账户'), autofocus: true }), { required: true }),
       h(
         'div.grid-2',
         field(
-          'Type',
+          '账户类型',
           select({
             name: 'type',
             value: a?.type || type,
             disabled: !!a,
             options: [
-              { value: 'trust', label: 'Trust (client funds)' },
-              { value: 'operating', label: 'Operating' },
+              { value: 'trust', label: '托管账户（客户资金）' },
+              { value: 'operating', label: '运营账户' },
             ],
           }),
         ),
-        field('Institution', textInput({ name: 'institution', value: a?.institution || '' })),
-        field('Last 4 digits', textInput({ name: 'last4', value: a?.last4 || '', maxlength: '4', inputmode: 'numeric', pattern: '[0-9]{0,4}' })),
-        field('Opening balance', opening, {
-          hint: a?.type === 'trust' || (!a && type === 'trust') ? 'Record existing client funds as deposits on each matter instead.' : null,
+        field('开户银行', textInput({ name: 'institution', value: a?.institution || '' })),
+        field('账号后 4 位', textInput({ name: 'last4', value: a?.last4 || '', maxlength: '4', inputmode: 'numeric', pattern: '[0-9]{0,4}' })),
+        field('期初余额', opening, {
+          hint: a?.type === 'trust' || (!a && type === 'trust') ? '建议将已有客户托管资金按案件分别录入为托管存入。' : null,
         }),
       ),
-      checkbox({ name: 'isDefault', label: 'Default account for this type', checked: a ? !!a.isDefault : !lookup.defaultAccount(type) }),
+      checkbox({ name: 'isDefault', label: '设为该类型默认账户', checked: a ? !!a.isDefault : !lookup.defaultAccount(type) }),
     ),
-    submitLabel: a ? 'Save changes' : 'Create account',
+    submitLabel: a ? '保存更改' : '创建账户',
     onSubmit: (fd) => {
       const t = a?.type || fd.get('type');
       const rec = store().put('accounts', {
@@ -435,7 +435,7 @@ export function openAccountDialog({ account = null, type = 'trust' } = {}) {
         isDefault: !!fd.get('isDefault'),
       });
       if (rec.isDefault) for (const o of store().all('accounts')) if (o.id !== rec.id && o.type === t && o.isDefault) store().patch('accounts', o.id, { isDefault: false });
-      toast(a ? 'Account updated' : 'Account created');
+      toast(a ? '账户已更新' : '账户已创建');
       return rec;
     },
   });
@@ -444,5 +444,5 @@ export function openAccountDialog({ account = null, type = 'trust' } = {}) {
 /** Short summary of a bill for headers and selects. */
 export function billSummary(bill) {
   const t = billTotals(bill);
-  return `Bill #${bill.number} · ${contactName(lookup.contact(bill.clientId))} · ${formatMoney(t.total)}`;
+  return `账单 #${bill.number} · ${contactName(lookup.contact(bill.clientId))} · ${formatMoney(t.total)}`;
 }

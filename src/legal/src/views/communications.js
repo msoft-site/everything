@@ -24,24 +24,24 @@ export function render(ctx) {
     q: ctx.query.q || '',
   };
 
-  const logBtn = h('button.btn.primary', { type: 'button' }, icon('plus', 16), 'Log communication', icon('chevron-down', 14));
+  const logBtn = h('button.btn.primary', { type: 'button' }, icon('plus', 16), '记录沟通', icon('chevron-down', 14));
   logBtn.addEventListener('click', async () => {
     const { LOG_KINDS, openLogDialog } = await import('./dialogs.js');
     openMenu(
       logBtn,
       LOG_KINDS.map((k) => ({ label: k.label, icon: k.icon, run: () => openLogDialog({ kind: k.id }) })),
-      { align: 'end', label: 'Log communication' },
+      { align: 'end', label: '记录沟通' },
     );
   });
 
   const header = pageHeader({
-    title: 'Communications',
-    subtitle: 'Calls, emails, meetings, and internal messages logged against matters and contacts.',
-    actions: [h('button.btn', { type: 'button', 'aria-label': 'Export', onClick: () => exportCsv(table.rows) }, icon('download', 16), h('span.hide-sm', 'Export')), logBtn],
+    title: '沟通记录',
+    subtitle: '关联到案件与联系人的通话、邮件、会谈和内部消息记录。',
+    actions: [h('button.btn', { type: 'button', 'aria-label': '导出', onClick: () => exportCsv(table.rows) }, icon('download', 16), h('span.hide-sm', '导出')), logBtn],
   });
 
   const kindWrap = h('div');
-  const rangeSel = select({ name: 'range', value: state.range, 'aria-label': 'Date range', options: RANGE_OPTIONS });
+  const rangeSel = select({ name: 'range', value: state.range, 'aria-label': '日期范围', options: RANGE_OPTIONS });
   rangeSel.addEventListener('change', () => {
     state.range = rangeSel.value;
     setQuery({ range: state.range === 'all' ? '' : state.range });
@@ -50,8 +50,8 @@ export function render(ctx) {
   const userSel = select({
     name: 'user',
     value: state.user,
-    'aria-label': 'Firm user',
-    options: [{ value: '', label: 'Everyone' }, { value: 'me', label: 'Me' }, ...lookup.activeUsers().map((u) => ({ value: u.id, label: u.name }))],
+    'aria-label': '律所用户',
+    options: [{ value: '', label: '全部人员' }, { value: 'me', label: '我' }, ...lookup.activeUsers().map((u) => ({ value: u.id, label: u.name }))],
   });
   userSel.addEventListener('change', () => {
     state.user = userSel.value;
@@ -60,7 +60,7 @@ export function render(ctx) {
   });
 
   const table = dataTable({
-    caption: 'Communications',
+    caption: '沟通记录',
     columns: commColumns(),
     columnsKey: 'communications',
     sort: rememberSort('communications', { id: 'date', dir: 'desc' }),
@@ -68,18 +68,18 @@ export function render(ctx) {
     mobile: commMobile,
     empty: () =>
       store.all('communications').length
-        ? emptyState({ compact: true, icon: 'search', title: 'No matching logs', text: 'Try a different type, date range, or search.', headingLevel: 3 })
+        ? emptyState({ compact: true, icon: 'search', title: '没有匹配的记录', text: '请尝试调整类型、日期范围或搜索词。', headingLevel: 3 })
         : emptyState({
             icon: 'messages',
-            title: 'No communications logged',
-            text: 'Log phone calls, emails, and meetings with clients and other parties, and send internal messages about a matter. A logged call can be recorded as billable time in the same step.',
-            actions: [h('button.btn.primary', { type: 'button', onClick: () => logBtn.click() }, icon('plus', 16), 'Log communication')],
+            title: '暂无沟通记录',
+            text: '记录与委托人及相关方的电话、邮件和会谈，并发送案件内部消息。通话记录还可在同一步中直接记为可计费工时。',
+            actions: [h('button.btn.primary', { type: 'button', onClick: () => logBtn.click() }, icon('plus', 16), '记录沟通')],
             headingLevel: 3,
           }),
     footer: (list) => {
       let minutes = 0;
       for (const c of list) minutes += Number(c.minutes) || 0;
-      return [h('span', h('strong', String(list.length)), list.length === 1 ? ' log' : ' logs'), minutes ? h('span', 'Time spent ', h('strong', `${formatHoursDecimal(minutes, 1)} h`)) : null];
+      return [h('span', '共 ', h('strong', String(list.length)), ' 条记录'), minutes ? h('span', '总用时 ', h('strong', `${formatHoursDecimal(minutes, 1)} 小时`)) : null];
     },
   });
 
@@ -105,9 +105,9 @@ export function render(ctx) {
     const count = (k) => all.filter((c) => c.kind === k).length;
     kindWrap.replaceChildren(
       segmented({
-        label: 'Communication type',
+        label: '沟通类型',
         value: state.kind,
-        items: [{ value: 'all', label: 'All', count: all.length }, ...KINDS.slice(1).map((k) => ({ value: k, label: k === 'message' ? 'Messages' : `${KIND_META[k].label}s`, count: count(k) }))],
+        items: [{ value: 'all', label: '全部', count: all.length }, ...KINDS.slice(1).map((k) => ({ value: k, label: KIND_META[k].label, count: count(k) }))],
         onChange: (v) => {
           state.kind = v;
           setQuery({ kind: v === 'all' ? '' : v });
@@ -118,7 +118,7 @@ export function render(ctx) {
   }
 
   function exportCsv(list) {
-    const head = ['Type', 'Subject', 'Date', 'Time', 'Matter', 'Contact', 'To (internal)', 'Logged by', 'Direction', 'Hours', 'Details'];
+    const head = ['类型', '主题', '日期', '时间', '案件', '联系人', '接收人（内部）', '记录人', '方向', '工时（小时）', '详情'];
     const out = list.map((c) => [
       KIND_META[c.kind]?.label || c.kind,
       c.subject || '',
@@ -128,7 +128,7 @@ export function render(ctx) {
       lookup.contactName(c.contactId),
       lookup.userName(c.toUserId),
       lookup.userName(c.fromUserId),
-      c.direction === 'in' ? 'Incoming' : c.direction === 'out' ? 'Outgoing' : '',
+      c.direction === 'in' ? '呼入/收件' : c.direction === 'out' ? '呼出/发件' : '',
       c.minutes ? formatHoursDecimal(c.minutes) : '',
       c.body || '',
     ]);
@@ -137,8 +137,8 @@ export function render(ctx) {
 
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search logs',
-    label: 'Search communications',
+    placeholder: '搜索沟通记录',
+    label: '搜索沟通记录',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -154,11 +154,11 @@ export function render(ctx) {
   ctx.watch(['communications', 'matters', 'contacts', 'users', 'activities'], refresh);
 
   return {
-    title: 'Communications',
+    title: '沟通记录',
     node: h(
       'div.page.fill',
       header,
-      h('section.card.list-card', { 'aria-label': 'Communication logs' }, h('div.toolbar', kindWrap, search, h('div.spacer'), rangeSel, userSel, table.columnsButton()), table.node),
+      h('section.card.list-card', { 'aria-label': '沟通记录列表' }, h('div.toolbar', kindWrap, search, h('div.spacer'), rangeSel, userSel, table.columnsButton()), table.node),
     ),
   };
 }

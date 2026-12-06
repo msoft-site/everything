@@ -23,38 +23,38 @@ import { CURRENCIES } from './settings-currencies.js';
 import { customFieldsSection } from './settings-fields.js';
 
 const SECTIONS = [
-  { id: 'firm', label: 'Firm', icon: 'building' },
-  { id: 'users', label: 'Users', icon: 'users' },
-  { id: 'billing', label: 'Billing', icon: 'receipt-text' },
-  { id: 'practice', label: 'Practice areas and stages', icon: 'scale' },
-  { id: 'categories', label: 'Activity categories', icon: 'tag' },
-  { id: 'tasks', label: 'Task lists', icon: 'list-todo' },
-  { id: 'lists', label: 'Documents and contacts', icon: 'list' },
-  { id: 'fields', label: 'Custom fields', icon: 'sliders' },
-  { id: 'team', label: 'Team sign-in', icon: 'shield-check' },
-  { id: 'appearance', label: 'Appearance', icon: 'sun' },
-  { id: 'data', label: 'Data and backup', icon: 'database' },
+  { id: 'firm', label: '律所信息', icon: 'building' },
+  { id: 'users', label: '律所用户', icon: 'users' },
+  { id: 'billing', label: '计费与编号', icon: 'receipt-text' },
+  { id: 'practice', label: '业务领域与阶段', icon: 'scale' },
+  { id: 'categories', label: '活动类别', icon: 'tag' },
+  { id: 'tasks', label: '任务清单', icon: 'list-todo' },
+  { id: 'lists', label: '文档与联系人列表', icon: 'list' },
+  { id: 'fields', label: '自定义字段', icon: 'sliders' },
+  { id: 'team', label: '团队协作登录', icon: 'shield-check' },
+  { id: 'appearance', label: '外观', icon: 'sun' },
+  { id: 'data', label: '数据与备份', icon: 'database' },
 ];
 
 export function render(ctx) {
   const section = SECTIONS.find((s) => s.id === ctx.params.section) || SECTIONS[0];
-  const saved = h('span.save-state.subtle.small', { role: 'status', 'aria-live': 'polite' }, 'Changes save automatically');
+  const saved = h('span.save-state.subtle.small', { role: 'status', 'aria-live': 'polite' }, '更改将自动保存');
   let savedTimer;
   const markSaved = () => {
-    saved.textContent = 'Saved';
+    saved.textContent = '已保存';
     clearTimeout(savedTimer);
-    savedTimer = setTimeout(() => (saved.textContent = 'Changes save automatically'), 2500);
+    savedTimer = setTimeout(() => (saved.textContent = '更改将自动保存'), 2500);
   };
 
   const nav = h(
     'nav.settings-nav',
-    { 'aria-label': 'Settings sections' },
+    { 'aria-label': '设置栏目' },
     h(
       'ul',
       SECTIONS.map((s) => h('li', h('a.settings-link', { href: `#/settings/${s.id}`, 'aria-current': s.id === section.id ? 'page' : null }, icon(s.icon, 17), h('span', s.label)))),
     ),
   );
-  const navSelect = select({ name: 'section', value: section.id, 'aria-label': 'Settings section', options: SECTIONS.map((s) => ({ value: s.id, label: s.label })) });
+  const navSelect = select({ name: 'section', value: section.id, 'aria-label': '设置栏目', options: SECTIONS.map((s) => ({ value: s.id, label: s.label })) });
   navSelect.addEventListener('change', () => navigate(`/settings/${navSelect.value}`));
 
   let content;
@@ -98,12 +98,12 @@ export function render(ctx) {
   }
 
   return {
-    title: `${section.label} settings`,
+    title: `${section.label} · 设置`,
     dispose,
     node: h(
       'div.page.settings-page',
-      pageHeader({ title: 'Settings', after: saved }),
-      h('div.settings-mobile-nav', field('Section', navSelect)),
+      pageHeader({ title: '设置', after: saved }),
+      h('div.settings-mobile-nav', field('栏目', navSelect)),
       h('div.settings-layout', nav, h('div.settings-content', h('h2.settings-section-title', icon(section.icon, 18), section.label), content)),
     ),
   };
@@ -151,9 +151,9 @@ function firmSection(markSaved) {
     name: 'weekStart',
     value: String(s.weekStart || 0),
     options: [
-      { value: '0', label: 'Sunday' },
-      { value: '1', label: 'Monday' },
-      { value: '6', label: 'Saturday' },
+      { value: '0', label: '星期日' },
+      { value: '1', label: '星期一' },
+      { value: '6', label: '星期六' },
     ],
   });
   autosave(week, (el) => ({ weekStart: Number(el.value) }), markSaved, { event: 'change' });
@@ -165,7 +165,7 @@ function firmSection(markSaved) {
     for (const x of [dayStart, dayEnd]) x.removeAttribute('aria-invalid');
     if (!ok) {
       el.setAttribute('aria-invalid', 'true');
-      toast('The workday must end after it starts.', { type: 'error' });
+      toast('下班时间必须晚于上班时间。', { type: 'error' });
       return null;
     }
     return { workday: { start: dayStart.value, end: dayEnd.value } };
@@ -175,30 +175,30 @@ function firmSection(markSaved) {
   return h(
     'div.stack',
     card({
-      title: 'Firm details',
+      title: '律所信息',
       body: h(
         'div.stack',
-        h('p.subtle', 'Shown on bills, statements, and generated documents.'),
-        h('div.grid-2', text('name', 'Firm name', { autocomplete: 'organization' }), text('taxId', 'Tax ID')),
-        h('div.grid-2', text('phone', 'Phone', { type: 'tel', autocomplete: 'tel' }), text('email', 'Email', { type: 'email', autocomplete: 'email' })),
-        text('website', 'Website', { type: 'url', placeholder: 'example.com' }),
+        h('p.subtle', '将显示在账单、对账单和生成的文档中。'),
+        h('div.grid-2', text('name', '律所名称', { autocomplete: 'organization' }), text('taxId', '税号')),
+        h('div.grid-2', text('phone', '电话', { type: 'tel', autocomplete: 'tel' }), text('email', '电子邮箱', { type: 'email', autocomplete: 'email' })),
+        text('website', '网站', { type: 'url', placeholder: 'example.com' }),
       ),
     }),
     card({
-      title: 'Address',
+      title: '地址',
       body: h(
         'div.stack',
-        text('street', 'Street address', { autocomplete: 'street-address' }),
-        h('div.grid-2', text('city', 'City'), text('region', 'State or province')),
-        h('div.grid-2', text('postal', 'Postal code', { autocomplete: 'postal-code' }), text('country', 'Country', { autocomplete: 'country-name' })),
+        text('street', '街道地址', { autocomplete: 'street-address' }),
+        h('div.grid-2', text('city', '城市'), text('region', '省/州')),
+        h('div.grid-2', text('postal', '邮政编码', { autocomplete: 'postal-code' }), text('country', '国家/地区', { autocomplete: 'country-name' })),
       ),
     }),
     card({
-      title: 'Regional',
+      title: '区域与工作时间',
       body: h(
         'div.stack',
-        h('div.grid-2', field('Currency', currency, { hint: 'Used for every amount in the app.' }), field('Week starts on', week)),
-        h('div.grid-2', field('Workday starts', dayStart), field('Workday ends', dayEnd, { hint: 'The calendar opens to these hours.' })),
+        h('div.grid-2', field('币种', currency, { hint: '用于应用中所有金额的显示与核算。' }), field('每周起始日', week)),
+        h('div.grid-2', field('工作开始时间', dayStart), field('工作结束时间', dayEnd, { hint: '日程视图将默认聚焦于该时间段。' })),
       ),
     }),
   );
@@ -213,10 +213,10 @@ function billingSection(markSaved) {
     name: 'increment',
     value: String(b.increment || 6),
     options: [
-      { value: '1', label: '1 minute (exact)' },
-      { value: '6', label: '6 minutes (tenth of an hour)' },
-      { value: '10', label: '10 minutes (sixth of an hour)' },
-      { value: '15', label: '15 minutes (quarter hour)' },
+      { value: '1', label: '1 分钟（精确）' },
+      { value: '6', label: '6 分钟（0.1 小时）' },
+      { value: '10', label: '10 分钟（1/6 小时）' },
+      { value: '15', label: '15 分钟（0.25 小时）' },
     ],
   });
   autosave(inc, (el) => ({ billing: { increment: Number(el.value) } }), markSaved, { event: 'change' });
@@ -228,7 +228,7 @@ function billingSection(markSaved) {
       const bad = el.cents < 0;
       if (bad) {
         el.setAttribute('aria-invalid', 'true');
-        toast('The default hourly rate cannot be negative.', { type: 'error' });
+        toast('默认小时费率不能为负数。', { type: 'error' });
       } else el.removeAttribute('aria-invalid');
       return bad ? null : { billing: { defaultRateCents: el.cents } };
     },
@@ -237,14 +237,14 @@ function billingSection(markSaved) {
   );
   const terms = textInput({ name: 'terms', type: 'number', min: '0', max: '365', step: '1', value: String(b.termsDays ?? 30), cls: 'num' });
   autosave(terms, (el) => (el.value === '' ? null : { billing: { termsDays: Math.max(0, Math.min(365, Math.round(Number(el.value) || 0))) } }), markSaved);
-  const taxName = textInput({ name: 'taxName', value: b.taxName || 'Tax' });
-  autosave(taxName, (el) => ({ billing: { taxName: el.value.trim() || 'Tax' } }), markSaved);
+  const taxName = textInput({ name: 'taxName', value: b.taxName || '税费' });
+  autosave(taxName, (el) => ({ billing: { taxName: el.value.trim() || '税费' } }), markSaved);
   const taxRate = textInput({ name: 'taxRate', type: 'number', min: '0', max: '100', step: '0.01', value: String(b.taxRate || 0), cls: 'num' });
   autosave(taxRate, (el) => (el.value === '' ? null : { billing: { taxRate: Math.max(0, Math.min(100, Number(el.value) || 0)) } }), markSaved);
-  const taxExp = toggle({ name: 'taxExpenses', label: 'Also tax expenses', checked: !!b.taxExpenses, onChange: (v) => (app.store.saveSettings({ billing: { taxExpenses: v } }), markSaved()) });
+  const taxExp = toggle({ name: 'taxExpenses', label: '同时对费用代垫计税', checked: !!b.taxExpenses, onChange: (v) => (app.store.saveSettings({ billing: { taxExpenses: v } }), markSaved()) });
   const keeper = toggle({
     name: 'showTimekeeper',
-    label: 'Show who did the work on each bill line',
+    label: '在账单明细中显示经办人',
     checked: b.showTimekeeper !== false,
     onChange: (v) => (app.store.saveSettings({ billing: { showTimekeeper: v } }), markSaved()),
   });
@@ -264,48 +264,48 @@ function billingSection(markSaved) {
     if (!matters.length) return;
     const format = app.settings().numbering?.format || 'number-client';
     const ok = await confirmDialog({
-      title: 'Update existing matter numbers?',
-      message: `All ${matters.length} matters will show their number in the "${NUMBER_FORMATS.find((x) => x.id === format)?.label}" format. The numbers themselves do not change.`,
-      confirmLabel: 'Update numbers',
+      title: '更新现有案件编号格式？',
+      message: `全部 ${matters.length} 个案件将按“${NUMBER_FORMATS.find((x) => x.id === format)?.label}”格式显示编号，案件的序号本身不会改变。`,
+      confirmLabel: '更新编号',
     });
     if (!ok) return;
     const changed = matters
       .map((m) => ({ ...m, displayNumber: displayNumber(m.number, { format, client: app.store.get('contacts', m.clientId), openDate: m.openDate }) }))
       .filter((m, i) => m.displayNumber !== matters[i].displayNumber);
     if (changed.length) app.store.bulkPut('matters', changed);
-    toast(changed.length ? `${changed.length} matter numbers updated` : 'Matter numbers already match this format');
+    toast(changed.length ? `已更新 ${changed.length} 个案件编号` : '所有案件编号已符合该格式');
   };
 
   return h(
     'div.stack',
     card({
-      title: 'Time and rates',
+      title: '工时与费率',
       body: h(
         'div.stack',
         h(
           'div.grid-2',
-          field('Billing increment', inc, { hint: 'Time entries round up to this increment.' }),
-          field('Default hourly rate', rate, { hint: 'Used when neither the matter nor the user has a rate.' }),
+          field('计费最小单位', inc, { hint: '工时记录将按此单位向上取整。' }),
+          field('默认小时费率', rate, { hint: '当案件与人员均未设置费率时使用。' }),
         ),
       ),
     }),
     card({
-      title: 'Bills',
+      title: '账单设置',
       body: h(
         'div.stack',
-        h('div.grid-2', field('Payment terms (days)', terms, { hint: 'Bills are due this many days after they are issued.' }), field('Tax name', taxName)),
-        h('div.grid-2', field('Tax rate (%)', taxRate, { hint: 'Applied to fees after discounts. Use 0 for no tax.' }), h('div.field.toggle-field', taxExp)),
+        h('div.grid-2', field('付款期限（天）', terms, { hint: '账单在开具后多少天内到期。' }), field('税费名称', taxName)),
+        h('div.grid-2', field('税率（%）', taxRate, { hint: '应用于折扣后的律师费。填 0 表示不计税。' }), h('div.field.toggle-field', taxExp)),
         keeper,
-        field('Default message on bills', message),
+        field('账单默认附言', message),
       ),
     }),
     card({
-      title: 'Numbering',
+      title: '编号规则',
       body: h(
         'div.stack',
-        h('div.grid-3', field('Matter number format', fmt), field('Next matter number', nextMatter), field('Next bill number', nextBill)),
-        h('p.subtle.small', 'Numbers never go backwards: if a higher number is already in use, the next one continues after it.'),
-        h('div', h('button.btn', { type: 'button', onClick: renumber }, icon('refresh', 15), 'Apply format to existing matters')),
+        h('div.grid-3', field('案件编号格式', fmt), field('下一个案件序号', nextMatter), field('下一个账单序号', nextBill)),
+        h('p.subtle.small', '编号只会递增不会回退：若已存在更大的序号，下一个编号将继续顺延。'),
+        h('div', h('button.btn', { type: 'button', onClick: renumber }, icon('refresh', 15), '将格式应用到现有案件')),
       ),
     }),
   );
@@ -315,21 +315,21 @@ function billingSection(markSaved) {
 
 function appearanceSection() {
   return card({
-    title: 'Theme',
+    title: '主题',
     body: h(
       'div.stack',
-      h('p.subtle', 'System follows your device and switches automatically between light and dark.'),
+      h('p.subtle', '选择“系统”将跟随您的设备设置自动切换浅色或深色模式。'),
       segmented({
-        label: 'Theme',
+        label: '主题',
         value: getThemeMode(),
         items: [
-          { value: 'system', label: 'System', icon: 'monitor' },
-          { value: 'light', label: 'Light', icon: 'sun' },
-          { value: 'dark', label: 'Dark', icon: 'moon' },
+          { value: 'system', label: '系统', icon: 'monitor' },
+          { value: 'light', label: '浅色', icon: 'sun' },
+          { value: 'dark', label: '深色', icon: 'moon' },
         ],
         onChange: (v) => setThemeMode(v),
       }),
-      h('p.subtle.small', 'The theme is remembered on this device.'),
+      h('p.subtle.small', '主题偏好将保存在当前设备上。'),
     ),
   });
 }

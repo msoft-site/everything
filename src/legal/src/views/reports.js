@@ -34,12 +34,12 @@ const money = (c) => formatMoney(c);
 const cents = (c) => ((Number(c) || 0) / 100).toFixed(2);
 const pct = (v) => (v === null || v === undefined ? '' : `${Math.round(v * 100)}%`);
 const hours = (m) => formatHoursDecimal(m, 1);
-const monthLabel = (ym, long = false) => new Intl.DateTimeFormat(undefined, long ? { month: 'long', year: 'numeric' } : { month: 'short' }).format(parseISODate(`${ym}-01`));
+const monthLabel = (ym, long = false) => new Intl.DateTimeFormat('zh-CN', long ? { month: 'long', year: 'numeric' } : { month: 'short' }).format(parseISODate(`${ym}-01`));
 
 const PERIODS = [
-  { value: '12m', label: 'Last 12 months' },
-  { value: 'year', label: 'This year' },
-  { value: 'last-year', label: 'Last year' },
+  { value: '12m', label: '近 12 个月' },
+  { value: 'year', label: '本年' },
+  { value: 'last-year', label: '去年' },
 ];
 
 function periodMonths(period, today) {
@@ -52,65 +52,71 @@ function periodMonths(period, today) {
 
 /** Report definitions. kind: 'period' (monthly charts), 'range' (date range), or 'none'. */
 const REPORTS = [
-  { id: 'revenue', group: 'Billing', icon: 'chart', title: 'Revenue', description: 'Billed and collected by month.', kind: 'period', build: buildRevenue },
-  { id: 'aging', group: 'Billing', icon: 'coins', title: 'Accounts receivable aging', description: 'Unpaid balances by client and how overdue they are.', kind: 'none', build: buildAging },
+  { id: 'revenue', group: '账单与收费', groupKey: 'billing', icon: 'chart', title: '营收统计', description: '按月统计开票金额与回款金额。', kind: 'period', build: buildRevenue },
+  { id: 'aging', group: '账单与收费', groupKey: 'billing', icon: 'coins', title: '应收账款账龄', description: '按客户汇总未付余额及逾期天数分布。', kind: 'none', build: buildAging },
   {
     id: 'ledger',
-    group: 'Billing',
+    group: '账单与收费',
+    groupKey: 'billing',
     icon: 'file-spreadsheet',
-    title: 'Client ledger',
-    description: 'A client statement of bills, payments, and running balance.',
+    title: '客户对账单',
+    description: '客户账单、付款记录与逐笔余额明细。',
     kind: 'range',
     defaultRange: 'year',
     build: buildLedger,
   },
   {
     id: 'hours',
-    group: 'Productivity',
+    group: '效率与工时',
+    groupKey: 'productivity',
     icon: 'timer',
-    title: 'Billable hours by user',
-    description: 'Hours against targets, utilization, and realization.',
+    title: '成员计费工时',
+    description: '统计工时与目标对比、工时利用率及变现率。',
     kind: 'range',
     defaultRange: 'month',
     build: buildHours,
   },
   {
     id: 'categories',
-    group: 'Productivity',
+    group: '效率与工时',
+    groupKey: 'productivity',
     icon: 'list',
-    title: 'Activity summary',
-    description: 'Time and expenses by activity category.',
+    title: '活动分类汇总',
+    description: '按活动分类统计工时与垫付费用。',
     kind: 'range',
     defaultRange: 'month',
     build: buildCategories,
   },
   {
     id: 'matters-area',
-    group: 'Matters',
+    group: '案件分析',
+    groupKey: 'matters',
     icon: 'scale',
-    title: 'Matters by practice area',
-    description: 'Open, pending, and closed matters, and where open matters sit by stage.',
+    title: '各业务领域案件',
+    description: '查看在办、待定、已结案件数量及在办案件阶段分布。',
     kind: 'none',
     build: buildMattersArea,
   },
-  { id: 'matters-month', group: 'Matters', icon: 'chart-line', title: 'New and closed matters', description: 'Matters opened and closed each month.', kind: 'period', build: buildMattersMonth },
+  { id: 'matters-month', group: '案件分析', groupKey: 'matters', icon: 'chart-line', title: '新立与结案趋势', description: '按月统计新立案件与结案数量。', kind: 'period', build: buildMattersMonth },
   {
     id: 'profitability',
-    group: 'Matters',
+    group: '案件分析',
+    groupKey: 'matters',
     icon: 'trending-up',
-    title: 'Matter profitability',
-    description: 'Work recorded, billed, collected, and unbilled per matter.',
+    title: '案件盈利分析',
+    description: '按案件统计已记录工费、已开票、已回款与未开票金额。',
     kind: 'range',
     defaultRange: 'all',
     build: buildProfitability,
   },
-  { id: 'trust-balances', group: 'Trust', icon: 'vault', title: 'Trust balances', description: 'Client funds held per matter, with low balances flagged.', kind: 'none', build: buildTrustBalances },
+  { id: 'trust-balances', group: '资金托管', groupKey: 'trust', icon: 'vault', title: '托管资金余额', description: '按案件查看客户托管资金余额，并标记低于限额的案件。', kind: 'none', build: buildTrustBalances },
   {
     id: 'trust-ledger',
-    group: 'Trust',
+    group: '资金托管',
+    groupKey: 'trust',
     icon: 'landmark',
-    title: 'Trust ledger',
-    description: 'Every trust deposit and withdrawal with running balances.',
+    title: '托管资金台账',
+    description: '记录每一笔托管存入与支取及逐笔余额。',
     kind: 'range',
     defaultRange: 'month',
     build: buildTrustLedger,
@@ -127,15 +133,16 @@ export function render(ctx) {
 function renderIndex() {
   const groups = [...new Set(REPORTS.map((r) => r.group))];
   return {
-    title: 'Reports',
+    title: '报表',
     node: h(
       'div.page',
-      pageHeader({ title: 'Reports', subtitle: 'Billing, productivity, matter, and trust reports. Every report can be exported to CSV or printed.' }),
-      groups.map((g) =>
-        h(
+      pageHeader({ title: '报表', subtitle: '账单收费、效率工时、案件分析与托管资金报表，支持导出 CSV 或打印。' }),
+      groups.map((g) => {
+        const key = REPORTS.find((r) => r.group === g)?.groupKey || g;
+        return h(
           'section.report-group',
-          { 'aria-labelledby': `rg-${g}` },
-          h('h2', { id: `rg-${g}` }, g),
+          { 'aria-labelledby': `rg-${key}` },
+          h('h2', { id: `rg-${key}` }, g),
           h(
             'ul.report-cards',
             REPORTS.filter((r) => r.group === g).map((r) =>
@@ -151,8 +158,8 @@ function renderIndex() {
               ),
             ),
           ),
-        ),
-      ),
+        );
+      }),
     ),
   };
 }
@@ -183,12 +190,12 @@ function renderReport(ctx, rep) {
   function drawControls() {
     const parts = [];
     if (rep.kind === 'period') {
-      const sel = select({ name: 'period', value: state.period, 'aria-label': 'Period', options: PERIODS });
+      const sel = select({ name: 'period', value: state.period, 'aria-label': '统计周期', options: PERIODS });
       sel.addEventListener('change', () => update({ period: sel.value }));
-      parts.push(field('Period', sel));
+      parts.push(field('统计周期', sel));
     }
     if (rep.kind === 'range') {
-      const sel = select({ name: 'range', value: state.range, 'aria-label': 'Date range', options: [...RANGE_OPTIONS, { value: 'custom', label: 'Custom range' }] });
+      const sel = select({ name: 'range', value: state.range, 'aria-label': '日期范围', options: [...RANGE_OPTIONS, { value: 'custom', label: '自定义范围' }] });
       sel.addEventListener('change', () => {
         const patch = { range: sel.value };
         if (sel.value === 'custom' && !state.from) {
@@ -198,19 +205,19 @@ function renderReport(ctx, rep) {
         }
         update(patch, true);
       });
-      parts.push(field('Date range', sel));
+      parts.push(field('日期范围', sel));
       if (state.range === 'custom') {
         const from = textInput({ name: 'from', type: 'date', value: state.from });
         const to = textInput({ name: 'to', type: 'date', value: state.to });
         from.addEventListener('change', () => update({ from: from.value }));
         to.addEventListener('change', () => update({ to: to.value }));
-        parts.push(field('From', from), field('To', to));
+        parts.push(field('开始日期', from), field('结束日期', to));
       }
     }
     if (rep.id === 'ledger') {
       const withBills = new Set(app.store.all('bills').map((b) => b.clientId));
       parts.push(
-        field('Client', contactPicker({ value: state.client, allowCreate: false, label: 'Client', filter: (c) => withBills.has(c.id), onChange: (v) => update({ client: v }) }), {
+        field('客户', contactPicker({ value: state.client, allowCreate: false, label: '客户', filter: (c) => withBills.has(c.id), onChange: (v) => update({ client: v }) }), {
           cls: 'report-picker',
         }),
       );
@@ -220,13 +227,13 @@ function renderReport(ctx, rep) {
       const sel = select({
         name: 'account',
         value: state.account,
-        'aria-label': 'Trust account',
-        options: [{ value: '', label: 'All trust accounts' }, ...accts.map((a) => ({ value: a.id, label: a.name }))],
+        'aria-label': '托管账户',
+        options: [{ value: '', label: '全部托管账户' }, ...accts.map((a) => ({ value: a.id, label: a.name }))],
       });
       sel.addEventListener('change', () => update({ account: sel.value }));
       parts.push(
-        field('Account', sel),
-        field('Matter', matterPicker({ value: state.matter, label: 'Matter', placeholder: 'All matters', onChange: (v) => update({ matter: v }) }), { cls: 'report-picker' }),
+        field('账户', sel),
+        field('案件', matterPicker({ value: state.matter, label: '案件', placeholder: '全部案件', onChange: (v) => update({ matter: v }) }), { cls: 'report-picker' }),
       );
     }
     controls.replaceChildren(...parts);
@@ -246,7 +253,7 @@ function renderReport(ctx, rep) {
     const out = rep.build({ state, from, to, today, months: periodMonths(state.period, today) });
     lastCsv = out.csv || null;
     exportBtn.disabled = !lastCsv?.length;
-    subtitle.textContent = out.subtitle || (rep.kind === 'period' ? PERIODS.find((p) => p.value === state.period)?.label : rep.kind === 'range' ? rangeText(from, to) : `As of ${formatDate(today)}`);
+    subtitle.textContent = out.subtitle || (rep.kind === 'period' ? PERIODS.find((p) => p.value === state.period)?.label : rep.kind === 'range' ? rangeText(from, to) : `截至 ${formatDate(today)}`);
     const parts = out.empty
       ? [emptyState({ icon: rep.icon, title: out.empty.title, text: out.empty.text, headingLevel: 2 })]
       : [
@@ -256,7 +263,7 @@ function renderReport(ctx, rep) {
                 out.stats.map((s) => stat(s)),
               )
             : null,
-          out.chart ? h('section.card.report-chart-card', { 'aria-label': 'Chart' }, h('div.card-body', out.chart)) : null,
+          out.chart ? h('section.card.report-chart-card', { 'aria-label': '图表' }, h('div.card-body', out.chart)) : null,
           out.extra || null,
           out.table ? reportTable(out.table, rep.title) : null,
         ];
@@ -273,9 +280,9 @@ function renderReport(ctx, rep) {
       },
     },
     icon('download', 16),
-    h('span.hide-sm', 'Export CSV'),
+    h('span.hide-sm', '导出 CSV'),
   );
-  const printBtn = h('button.btn', { type: 'button', onClick: () => window.print() }, icon('printer', 16), h('span.hide-sm', 'Print'));
+  const printBtn = h('button.btn', { type: 'button', onClick: () => window.print() }, icon('printer', 16), h('span.hide-sm', '打印'));
 
   drawControls();
   draw();
@@ -287,7 +294,7 @@ function renderReport(ctx, rep) {
       'div.page.report-page',
       pageHeader({
         title: rep.title,
-        crumbs: [{ label: 'Reports', href: '#/reports' }, { label: rep.group }],
+        crumbs: [{ label: '报表', href: '#/reports' }, { label: rep.group }],
         subtitle: [subtitle, h('span.print-only', app.settings().firm.name || '')],
         actions: [exportBtn, printBtn],
       }),
@@ -298,20 +305,20 @@ function renderReport(ctx, rep) {
 }
 
 function rangeText(from, to) {
-  if (!from && !to) return 'All dates';
+  if (!from && !to) return '全部日期';
   if (from === to) return formatDate(from);
-  return `${from ? formatDate(from) : 'Beginning'} to ${to ? formatDate(to) : 'today'}`;
+  return `${from ? formatDate(from) : '最早'} 至 ${to ? formatDate(to) : '今天'}`;
 }
 
 /** table: { columns: [{ label, align, render(row) }], rows, totals?: [cells], caption } */
 function reportTable(t, title) {
-  if (!t.rows.length) return h('section.card', h('div.card-body', h('p.subtle', t.emptyText || 'Nothing to show for this selection.')));
+  if (!t.rows.length) return h('section.card', h('div.card-body', h('p.subtle', t.emptyText || '当前筛选条件下暂无数据。')));
   return h(
     'section.card.report-table-card',
-    { 'aria-label': `${title} table` },
+    { 'aria-label': `${title}表格` },
     h(
       'div.report-table-wrap',
-      { tabindex: '0', role: 'region', 'aria-label': `${title} data` },
+      { tabindex: '0', role: 'region', 'aria-label': `${title}数据` },
       h(
         'table.table-plain.report-table',
         h('caption.sr-only', title),
@@ -357,28 +364,28 @@ function buildRevenue({ months }) {
   const collected = sum(rows, (r) => r.collected);
   return {
     stats: [
-      { label: 'Billed', value: formatMoney(billed), icon: 'receipt-text' },
-      { label: 'Collected', value: formatMoney(collected), icon: 'hand-coins', tone: 'success' },
-      { label: 'Collection rate', value: billed ? pct(collected / billed) : 'None', sub: 'Collected as a share of billed' },
-      { label: 'Average per month', value: formatMoney(Math.round(collected / Math.max(1, rows.length))), sub: 'Collected' },
+      { label: '已开票', value: formatMoney(billed), icon: 'receipt-text' },
+      { label: '已回款', value: formatMoney(collected), icon: 'hand-coins', tone: 'success' },
+      { label: '回款率', value: billed ? pct(collected / billed) : '无', sub: '回款占开票比例' },
+      { label: '月均回款', value: formatMoney(Math.round(collected / Math.max(1, rows.length))), sub: '已回款' },
     ],
     chart: columnChart({
-      title: 'Billed and collected by month',
+      title: '按月开票与回款统计',
       categories: rows.map((r) => ({ label: monthLabel(r.month), full: monthLabel(r.month, true), values: [r.billed, r.collected] })),
-      series: [{ name: 'Billed' }, { name: 'Collected' }],
+      series: [{ name: '已开票' }, { name: '已回款' }],
       format: money,
       short: (v) => formatMoneyShort(v),
     }),
     table: {
       columns: [
-        { label: 'Month', render: (r) => monthLabel(r.month, true) },
-        { label: 'Billed', align: 'r', render: (r) => money(r.billed) },
-        { label: 'Collected', align: 'r', render: (r) => money(r.collected) },
+        { label: '月份', render: (r) => monthLabel(r.month, true) },
+        { label: '已开票', align: 'r', render: (r) => money(r.billed) },
+        { label: '已回款', align: 'r', render: (r) => money(r.collected) },
       ],
       rows,
-      totals: ['Total', money(billed), money(collected)],
+      totals: ['合计', money(billed), money(collected)],
     },
-    csv: [['Month', 'Billed', 'Collected'], ...rows.map((r) => [r.month, cents(r.billed), cents(r.collected)])],
+    csv: [['月份', '已开票', '已回款'], ...rows.map((r) => [r.month, cents(r.billed), cents(r.collected)])],
   };
 }
 
@@ -386,66 +393,66 @@ function buildAging({ today }) {
   const rows = agingByClient({ bills: app.store.all('bills'), payments: app.store.all('payments'), today });
   const t = { current: sum(rows, (r) => r.current), d30: sum(rows, (r) => r.d30), d60: sum(rows, (r) => r.d60), d90: sum(rows, (r) => r.d90), d90plus: sum(rows, (r) => r.d90plus) };
   const total = t.current + t.d30 + t.d60 + t.d90 + t.d90plus;
-  if (!rows.length) return { empty: { title: 'Nothing is owed', text: 'Every issued bill is paid in full.' }, csv: null };
+  if (!rows.length) return { empty: { title: '暂无应收款项', text: '所有已开具账单均已全额付清。' }, csv: null };
   const buckets = [
-    ['Current', t.current],
-    ['1 to 30 days', t.d30],
-    ['31 to 60 days', t.d60],
-    ['61 to 90 days', t.d90],
-    ['Over 90 days', t.d90plus],
+    ['未逾期', t.current],
+    ['1 至 30 天', t.d30],
+    ['31 至 60 天', t.d60],
+    ['61 至 90 天', t.d90],
+    ['超过 90 天', t.d90plus],
   ];
   return {
     stats: [
-      { label: 'Total outstanding', value: formatMoney(total), icon: 'coins' },
-      { label: 'Overdue', value: formatMoney(total - t.current), tone: total - t.current ? 'danger' : '' },
-      { label: 'Over 90 days', value: formatMoney(t.d90plus), tone: t.d90plus ? 'danger' : '' },
-      { label: 'Clients with balances', value: String(rows.length) },
+      { label: '应收总额', value: formatMoney(total), icon: 'coins' },
+      { label: '已逾期', value: formatMoney(total - t.current), tone: total - t.current ? 'danger' : '' },
+      { label: '逾期超 90 天', value: formatMoney(t.d90plus), tone: t.d90plus ? 'danger' : '' },
+      { label: '有欠款客户数', value: String(rows.length) },
     ],
     chart: columnChart({
-      title: 'Outstanding by age',
+      title: '按账龄分布的未付金额',
       categories: buckets.map(([label, v]) => ({ label, values: [v] })),
-      series: [{ name: 'Outstanding' }],
+      series: [{ name: '未付金额' }],
       format: money,
       short: (v) => formatMoneyShort(v),
       height: 220,
     }),
     table: {
       columns: [
-        { label: 'Client', render: (r) => (r.clientId ? contactLink(r.clientId) : 'No client') },
-        { label: 'Current', align: 'r', render: (r) => money(r.current) },
-        { label: '1 to 30', align: 'r', render: (r) => money(r.d30) },
-        { label: '31 to 60', align: 'r', render: (r) => money(r.d60) },
-        { label: '61 to 90', align: 'r', render: (r) => money(r.d90) },
-        { label: 'Over 90', align: 'r', render: (r) => money(r.d90plus) },
-        { label: 'Total', align: 'r', render: (r) => h('strong', money(r.total)) },
+        { label: '客户', render: (r) => (r.clientId ? contactLink(r.clientId) : '无客户') },
+        { label: '未逾期', align: 'r', render: (r) => money(r.current) },
+        { label: '1 至 30 天', align: 'r', render: (r) => money(r.d30) },
+        { label: '31 至 60 天', align: 'r', render: (r) => money(r.d60) },
+        { label: '61 至 90 天', align: 'r', render: (r) => money(r.d90) },
+        { label: '超过 90 天', align: 'r', render: (r) => money(r.d90plus) },
+        { label: '合计', align: 'r', render: (r) => h('strong', money(r.total)) },
       ],
       rows,
-      totals: ['Total', money(t.current), money(t.d30), money(t.d60), money(t.d90), money(t.d90plus), money(total)],
+      totals: ['合计', money(t.current), money(t.d30), money(t.d60), money(t.d90), money(t.d90plus), money(total)],
     },
     csv: [
-      ['Client', 'Current', '1-30', '31-60', '61-90', 'Over 90', 'Total'],
+      ['客户', '未逾期', '1-30天', '31-60天', '61-90天', '超过90天', '合计'],
       ...rows.map((r) => [lookup.contactName(r.clientId), cents(r.current), cents(r.d30), cents(r.d60), cents(r.d90), cents(r.d90plus), cents(r.total)]),
     ],
   };
 }
 
 function buildLedger({ state, from, to }) {
-  if (!state.client) return { empty: { title: 'Choose a client', text: 'Pick a client above to see their statement of bills and payments.' } };
+  if (!state.client) return { empty: { title: '请选择客户', text: '在上方选择一位客户，查看其账单与付款对账明细。' } };
   const name = lookup.contactName(state.client);
   const l = clientLedger({ clientId: state.client, bills: app.store.all('bills'), payments: app.store.all('payments'), from, to });
-  const rows = from ? [{ date: from, description: 'Opening balance', charge: 0, credit: 0, balance: l.opening, opening: true }, ...l.rows] : l.rows;
+  const rows = from ? [{ date: from, description: '期初余额', charge: 0, credit: 0, balance: l.opening, opening: true }, ...l.rows] : l.rows;
   return {
     subtitle: `${name} · ${rangeText(from, to)}`,
     stats: [
-      { label: 'Billed', value: formatMoney(l.charges) },
-      { label: 'Paid', value: formatMoney(l.credits), tone: 'success' },
-      { label: 'Balance', value: formatMoney(l.closing), tone: l.closing > 0 ? 'warning' : '' },
+      { label: '已开票', value: formatMoney(l.charges) },
+      { label: '已收款', value: formatMoney(l.credits), tone: 'success' },
+      { label: '余额', value: formatMoney(l.closing), tone: l.closing > 0 ? 'warning' : '' },
     ],
     table: {
       columns: [
-        { label: 'Date', render: (r) => formatDate(r.date) },
+        { label: '日期', render: (r) => formatDate(r.date) },
         {
-          label: 'Description',
+          label: '摘要',
           render: (r) =>
             r.kind === 'bill'
               ? h('a.rec-link', { href: `#/bills/${r.ref.id}` }, r.description)
@@ -453,17 +460,17 @@ function buildLedger({ state, from, to }) {
                 ? `${r.description}${r.ref.reference ? ` (${r.ref.reference})` : ''}`
                 : h('em', r.description),
         },
-        { label: 'Matter', render: (r) => (r.ref?.matterId ? matterLink(r.ref.matterId, { short: true }) : '') },
-        { label: 'Charges', align: 'r', render: (r) => (r.charge ? money(r.charge) : '') },
-        { label: 'Payments', align: 'r', render: (r) => (r.credit ? money(r.credit) : '') },
-        { label: 'Balance', align: 'r', render: (r) => money(r.balance) },
+        { label: '案件', render: (r) => (r.ref?.matterId ? matterLink(r.ref.matterId, { short: true }) : '') },
+        { label: '应收金额', align: 'r', render: (r) => (r.charge ? money(r.charge) : '') },
+        { label: '已收金额', align: 'r', render: (r) => (r.credit ? money(r.credit) : '') },
+        { label: '余额', align: 'r', render: (r) => money(r.balance) },
       ],
       rows,
-      totals: ['Total', '', '', money(l.charges), money(l.credits), money(l.closing)],
-      emptyText: 'No bills or payments in this range.',
+      totals: ['合计', '', '', money(l.charges), money(l.credits), money(l.closing)],
+      emptyText: '该日期范围内暂无账单或收款记录。',
     },
     csv: [
-      ['Date', 'Description', 'Matter', 'Charges', 'Payments', 'Balance'],
+      ['日期', '摘要', '案件', '应收金额', '已收金额', '余额'],
       ...rows.map((r) => [r.date, r.description, r.ref?.matterId ? lookup.matter(r.ref.matterId)?.displayNumber || '' : '', cents(r.charge), cents(r.credit), cents(r.balance)]),
     ],
   };
@@ -473,7 +480,7 @@ function buildHours({ from, to }) {
   const rows = hoursByUser({ activities: app.store.all('activities'), users: app.store.all('users'), bills: app.store.all('bills'), from, to, today: app.today() }).sort(
     (a, b) => b.billableMinutes - a.billableMinutes,
   );
-  if (!rows.length) return { empty: { title: 'No time recorded', text: 'There are no time entries in this range.' } };
+  if (!rows.length) return { empty: { title: '暂无工时记录', text: '该日期范围内没有工时记录。' } };
   const bill = sum(rows, (r) => r.billableMinutes);
   const non = sum(rows, (r) => r.nonBillableMinutes);
   const target = sum(rows, (r) => r.targetMinutes);
@@ -481,44 +488,44 @@ function buildHours({ from, to }) {
   const billed = sum(rows, (r) => r.billedValue);
   return {
     stats: [
-      { label: 'Billable hours', value: hours(bill), icon: 'timer' },
-      { label: 'Non-billable hours', value: hours(non) },
-      { label: 'Utilization', value: target ? pct(bill / target) : 'No targets', sub: target ? `of ${hours(target)} target hours` : 'Set targets in Settings, Users' },
-      { label: 'Realization', value: worked ? pct(billed / worked) : 'None', sub: 'Billed value of billable work' },
+      { label: '计费工时', value: hours(bill), icon: 'timer' },
+      { label: '非计费工时', value: hours(non) },
+      { label: '工时利用率', value: target ? pct(bill / target) : '未设目标', sub: target ? `目标工时 ${hours(target)} 小时` : '请在「设置 → 团队成员」中设置目标' },
+      { label: '变现率', value: worked ? pct(billed / worked) : '无', sub: '已开票占计费工时的比例' },
     ],
     extra: h(
       'section.card.report-chart-card',
-      { 'aria-label': 'Billable hours by user' },
+      { 'aria-label': '成员计费工时' },
       h(
         'div.card-body',
         barList({
-          title: 'Billable hours by user',
+          title: '成员计费工时',
           rows: rows.map((r) => ({
             label: r.name,
             value: r.billableMinutes / 60,
-            display: `${hours(r.billableMinutes)} h`,
+            display: `${hours(r.billableMinutes)} 小时`,
             target: r.targetMinutes ? r.targetMinutes / 60 : null,
-            sub: r.targetMinutes ? `Target ${hours(r.targetMinutes)} h · ${pct(r.utilization)} utilized` : 'No target set',
+            sub: r.targetMinutes ? `目标 ${hours(r.targetMinutes)} 小时 · 利用率 ${pct(r.utilization)}` : '未设目标',
           })),
         }),
       ),
     ),
     table: {
       columns: [
-        { label: 'User', render: (r) => r.name },
-        { label: 'Billable', align: 'r', render: (r) => hours(r.billableMinutes) },
-        { label: 'Non-billable', align: 'r', render: (r) => hours(r.nonBillableMinutes) },
-        { label: 'Target', align: 'r', render: (r) => (r.targetMinutes ? hours(r.targetMinutes) : '') },
-        { label: 'Utilization', align: 'r', render: (r) => pct(r.utilization) },
-        { label: 'Value', align: 'r', render: (r) => money(r.workedValue) },
-        { label: 'Billed', align: 'r', render: (r) => money(r.billedValue) },
-        { label: 'Realization', align: 'r', render: (r) => pct(r.realization) },
+        { label: '成员', render: (r) => r.name },
+        { label: '计费工时', align: 'r', render: (r) => hours(r.billableMinutes) },
+        { label: '非计费工时', align: 'r', render: (r) => hours(r.nonBillableMinutes) },
+        { label: '目标工时', align: 'r', render: (r) => (r.targetMinutes ? hours(r.targetMinutes) : '') },
+        { label: '利用率', align: 'r', render: (r) => pct(r.utilization) },
+        { label: '工时价值', align: 'r', render: (r) => money(r.workedValue) },
+        { label: '已开票', align: 'r', render: (r) => money(r.billedValue) },
+        { label: '变现率', align: 'r', render: (r) => pct(r.realization) },
       ],
       rows,
-      totals: ['Total', hours(bill), hours(non), target ? hours(target) : '', target ? pct(bill / target) : '', money(worked), money(billed), worked ? pct(billed / worked) : ''],
+      totals: ['合计', hours(bill), hours(non), target ? hours(target) : '', target ? pct(bill / target) : '', money(worked), money(billed), worked ? pct(billed / worked) : ''],
     },
     csv: [
-      ['User', 'Billable hours', 'Non-billable hours', 'Target hours', 'Utilization', 'Value', 'Billed', 'Realization'],
+      ['成员', '计费工时', '非计费工时', '目标工时', '利用率', '工时价值', '已开票', '变现率'],
       ...rows.map((r) => [r.name, hours(r.billableMinutes), hours(r.nonBillableMinutes), hours(r.targetMinutes), pct(r.utilization), cents(r.workedValue), cents(r.billedValue), pct(r.realization)]),
     ],
   };
@@ -526,68 +533,68 @@ function buildHours({ from, to }) {
 
 function buildCategories({ from, to }) {
   const rows = activityByCategory({ activities: app.store.all('activities'), settings: app.settings(), from, to });
-  if (!rows.length) return { empty: { title: 'No activity recorded', text: 'There are no time or expense entries in this range.' } };
+  if (!rows.length) return { empty: { title: '暂无活动记录', text: '该日期范围内没有工时或费用记录。' } };
   const time = rows.filter((r) => r.kind === 'time');
   const exp = rows.filter((r) => r.kind === 'expense');
   return {
     stats: [
-      { label: 'Hours recorded', value: hours(sum(time, (r) => r.minutes)), icon: 'clock' },
-      { label: 'Time value', value: formatMoney(sum(time, (r) => r.amount)) },
-      { label: 'Expenses', value: formatMoney(sum(exp, (r) => r.amount)), icon: 'receipt' },
-      { label: 'Entries', value: String(sum(rows, (r) => r.count)) },
+      { label: '已记工时', value: hours(sum(time, (r) => r.minutes)), icon: 'clock' },
+      { label: '工时价值', value: formatMoney(sum(time, (r) => r.amount)) },
+      { label: '垫付费用', value: formatMoney(sum(exp, (r) => r.amount)), icon: 'receipt' },
+      { label: '记录条数', value: String(sum(rows, (r) => r.count)) },
     ],
     extra: time.length
       ? h(
           'section.card.report-chart-card',
-          { 'aria-label': 'Hours by category' },
-          h('div.card-head', h('h2', 'Hours by category')),
-          h('div.card-body', barList({ title: 'Hours by category', rows: time.filter((r) => r.minutes).map((r) => ({ label: r.name, value: r.minutes / 60, display: `${hours(r.minutes)} h` })) })),
+          { 'aria-label': '各分类工时分布' },
+          h('div.card-head', h('h2', '各分类工时分布')),
+          h('div.card-body', barList({ title: '各分类工时分布', rows: time.filter((r) => r.minutes).map((r) => ({ label: r.name, value: r.minutes / 60, display: `${hours(r.minutes)} 小时` })) })),
         )
       : null,
     table: {
       columns: [
-        { label: 'Category', render: (r) => r.name },
-        { label: 'Type', render: (r) => (r.kind === 'expense' ? 'Expense' : 'Time') },
-        { label: 'Entries', align: 'r', render: (r) => String(r.count) },
-        { label: 'Hours', align: 'r', render: (r) => (r.kind === 'time' ? hours(r.minutes) : '') },
-        { label: 'Value', align: 'r', render: (r) => money(r.amount) },
-        { label: 'Billable value', align: 'r', render: (r) => money(r.billableAmount) },
+        { label: '分类', render: (r) => r.name },
+        { label: '类型', render: (r) => (r.kind === 'expense' ? '费用' : '工时') },
+        { label: '条数', align: 'r', render: (r) => String(r.count) },
+        { label: '工时', align: 'r', render: (r) => (r.kind === 'time' ? hours(r.minutes) : '') },
+        { label: '金额', align: 'r', render: (r) => money(r.amount) },
+        { label: '计费金额', align: 'r', render: (r) => money(r.billableAmount) },
       ],
       rows,
-      totals: ['Total', '', String(sum(rows, (r) => r.count)), hours(sum(time, (r) => r.minutes)), money(sum(rows, (r) => r.amount)), money(sum(rows, (r) => r.billableAmount))],
+      totals: ['合计', '', String(sum(rows, (r) => r.count)), hours(sum(time, (r) => r.minutes)), money(sum(rows, (r) => r.amount)), money(sum(rows, (r) => r.billableAmount))],
     },
     csv: [
-      ['Category', 'Type', 'Entries', 'Hours', 'Value', 'Billable value'],
-      ...rows.map((r) => [r.name, r.kind, r.count, r.kind === 'time' ? hours(r.minutes) : '', cents(r.amount), cents(r.billableAmount)]),
+      ['分类', '类型', '条数', '工时', '金额', '计费金额'],
+      ...rows.map((r) => [r.name, r.kind === 'expense' ? '费用' : '工时', r.count, r.kind === 'time' ? hours(r.minutes) : '', cents(r.amount), cents(r.billableAmount)]),
     ],
   };
 }
 
 function buildMattersArea() {
   const rows = mattersByArea({ matters: app.store.all('matters'), settings: app.settings() });
-  if (!rows.length) return { empty: { title: 'No matters yet', text: 'Matters you open appear here by practice area.' } };
+  if (!rows.length) return { empty: { title: '暂无案件', text: '立案后，案件将按业务领域汇总显示在此。' } };
   const open = sum(rows, (r) => r.open);
   const pending = sum(rows, (r) => r.pending);
   const closed = sum(rows, (r) => r.closed);
   return {
     stats: [
-      { label: 'Open', value: String(open), icon: 'briefcase' },
-      { label: 'Pending', value: String(pending) },
-      { label: 'Closed', value: String(closed) },
-      { label: 'Practice areas in use', value: String(rows.filter((r) => r.practiceAreaId).length) },
+      { label: '在办', value: String(open), icon: 'briefcase' },
+      { label: '待定', value: String(pending) },
+      { label: '已结案', value: String(closed) },
+      { label: '涉及业务领域', value: String(rows.filter((r) => r.practiceAreaId).length) },
     ],
     chart: columnChart({
-      title: 'Matters by practice area',
+      title: '各业务领域案件数量',
       categories: rows.map((r) => ({ label: r.name, values: [r.open, r.pending, r.closed] })),
-      series: [{ name: 'Open' }, { name: 'Pending' }, { name: 'Closed' }],
+      series: [{ name: '在办' }, { name: '待定' }, { name: '已结案' }],
       format: String,
       short: (v) => String(Math.round(v)),
       stacked: true,
     }),
     extra: h(
       'section.card',
-      { 'aria-label': 'Open matters by stage' },
-      h('div.card-head', h('h2', 'Open and pending matters by stage')),
+      { 'aria-label': '在办案件阶段分布' },
+      h('div.card-head', h('h2', '在办与待定案件阶段分布')),
       h(
         'div.card-body.stage-breakdown',
         rows
@@ -606,16 +613,16 @@ function buildMattersArea() {
     ),
     table: {
       columns: [
-        { label: 'Practice area', render: (r) => r.name },
-        { label: 'Open', align: 'r', render: (r) => String(r.open) },
-        { label: 'Pending', align: 'r', render: (r) => String(r.pending) },
-        { label: 'Closed', align: 'r', render: (r) => String(r.closed) },
-        { label: 'Total', align: 'r', render: (r) => h('strong', String(r.total)) },
+        { label: '业务领域', render: (r) => r.name },
+        { label: '在办', align: 'r', render: (r) => String(r.open) },
+        { label: '待定', align: 'r', render: (r) => String(r.pending) },
+        { label: '已结案', align: 'r', render: (r) => String(r.closed) },
+        { label: '合计', align: 'r', render: (r) => h('strong', String(r.total)) },
       ],
       rows,
-      totals: ['Total', String(open), String(pending), String(closed), String(open + pending + closed)],
+      totals: ['合计', String(open), String(pending), String(closed), String(open + pending + closed)],
     },
-    csv: [['Practice area', 'Open', 'Pending', 'Closed', 'Total'], ...rows.map((r) => [r.name, r.open, r.pending, r.closed, r.total])],
+    csv: [['业务领域', '在办', '待定', '已结案', '合计'], ...rows.map((r) => [r.name, r.open, r.pending, r.closed, r.total])],
   };
 }
 
@@ -625,69 +632,69 @@ function buildMattersMonth({ months }) {
   const closed = sum(rows, (r) => r.closed);
   return {
     stats: [
-      { label: 'Opened', value: String(opened), icon: 'briefcase' },
-      { label: 'Closed', value: String(closed) },
-      { label: 'Net change', value: `${opened - closed >= 0 ? '+' : ''}${opened - closed}` },
+      { label: '新立案件', value: String(opened), icon: 'briefcase' },
+      { label: '已结案件', value: String(closed) },
+      { label: '净增案件', value: `${opened - closed >= 0 ? '+' : ''}${opened - closed}` },
     ],
     chart: columnChart({
-      title: 'Matters opened and closed by month',
+      title: '按月新立与结案数量',
       categories: rows.map((r) => ({ label: monthLabel(r.month), full: monthLabel(r.month, true), values: [r.opened, r.closed] })),
-      series: [{ name: 'Opened' }, { name: 'Closed' }],
+      series: [{ name: '新立' }, { name: '结案' }],
       format: String,
       short: (v) => String(Math.round(v * 10) / 10),
     }),
     table: {
       columns: [
-        { label: 'Month', render: (r) => monthLabel(r.month, true) },
-        { label: 'Opened', align: 'r', render: (r) => String(r.opened) },
-        { label: 'Closed', align: 'r', render: (r) => String(r.closed) },
+        { label: '月份', render: (r) => monthLabel(r.month, true) },
+        { label: '新立', align: 'r', render: (r) => String(r.opened) },
+        { label: '结案', align: 'r', render: (r) => String(r.closed) },
       ],
       rows,
-      totals: ['Total', String(opened), String(closed)],
+      totals: ['合计', String(opened), String(closed)],
     },
-    csv: [['Month', 'Opened', 'Closed'], ...rows.map((r) => [r.month, r.opened, r.closed])],
+    csv: [['月份', '新立', '结案'], ...rows.map((r) => [r.month, r.opened, r.closed])],
   };
 }
 
 function buildProfitability({ from, to }) {
   const rows = matterProfitability({ matters: app.store.all('matters'), activities: app.store.all('activities'), bills: app.store.all('bills'), payments: app.store.all('payments'), from, to });
-  if (!rows.length) return { empty: { title: 'No billable work in this range', text: 'Record time or expenses on matters to see profitability.' } };
+  if (!rows.length) return { empty: { title: '该范围内暂无计费工作', text: '在案件中记录工时或费用后，即可查看盈利分析。' } };
   const t = { worked: sum(rows, (r) => r.worked), billed: sum(rows, (r) => r.billed), collected: sum(rows, (r) => r.collected), wip: sum(rows, (r) => r.wip) };
   const top = rows.slice(0, 10);
   return {
     stats: [
-      { label: 'Work recorded', value: formatMoney(t.worked), icon: 'clock' },
-      { label: 'Billed', value: formatMoney(t.billed) },
-      { label: 'Collected', value: formatMoney(t.collected), tone: 'success' },
-      { label: 'Unbilled work', value: formatMoney(t.wip), tone: t.wip ? 'warning' : '' },
+      { label: '已记工费', value: formatMoney(t.worked), icon: 'clock' },
+      { label: '已开票', value: formatMoney(t.billed) },
+      { label: '已回款', value: formatMoney(t.collected), tone: 'success' },
+      { label: '未开票工费', value: formatMoney(t.wip), tone: t.wip ? 'warning' : '' },
     ],
     chart: columnChart({
-      title: 'Top matters by collections',
+      title: '回款额前十案件',
       categories: top.map((r) => {
         const m = lookup.matter(r.matterId);
         // The number itself: "2026-00012" and "00012-Lopez" both shorten to "00012".
         return { label: m?.number ? padNumber(m.number) : m?.displayNumber?.slice(0, 5) || '', full: matterLabel(m), values: [r.worked, r.billed, r.collected] };
       }),
-      series: [{ name: 'Recorded' }, { name: 'Billed' }, { name: 'Collected' }],
+      series: [{ name: '已记工费' }, { name: '已开票' }, { name: '已回款' }],
       format: money,
       short: (v) => formatMoneyShort(v),
     }),
     table: {
       columns: [
-        { label: 'Matter', render: (r) => matterLink(r.matterId) },
-        { label: 'Client', render: (r) => lookup.contactName(lookup.matter(r.matterId)?.clientId) },
-        { label: 'Hours', align: 'r', render: (r) => hours(r.workedMinutes) },
-        { label: 'Recorded', align: 'r', render: (r) => money(r.worked) },
-        { label: 'Billed', align: 'r', render: (r) => money(r.billed) },
-        { label: 'Collected', align: 'r', render: (r) => money(r.collected) },
-        { label: 'Collection rate', align: 'r', render: (r) => pct(r.collectionRate) },
-        { label: 'Unbilled', align: 'r', render: (r) => money(r.wip) },
+        { label: '案件', render: (r) => matterLink(r.matterId) },
+        { label: '客户', render: (r) => lookup.contactName(lookup.matter(r.matterId)?.clientId) },
+        { label: '工时', align: 'r', render: (r) => hours(r.workedMinutes) },
+        { label: '已记工费', align: 'r', render: (r) => money(r.worked) },
+        { label: '已开票', align: 'r', render: (r) => money(r.billed) },
+        { label: '已回款', align: 'r', render: (r) => money(r.collected) },
+        { label: '回款率', align: 'r', render: (r) => pct(r.collectionRate) },
+        { label: '未开票', align: 'r', render: (r) => money(r.wip) },
       ],
       rows,
-      totals: ['Total', '', hours(sum(rows, (r) => r.workedMinutes)), money(t.worked), money(t.billed), money(t.collected), t.billed ? pct(t.collected / t.billed) : '', money(t.wip)],
+      totals: ['合计', '', hours(sum(rows, (r) => r.workedMinutes)), money(t.worked), money(t.billed), money(t.collected), t.billed ? pct(t.collected / t.billed) : '', money(t.wip)],
     },
     csv: [
-      ['Matter', 'Client', 'Hours', 'Recorded', 'Billed', 'Collected', 'Collection rate', 'Unbilled'],
+      ['案件', '客户', '工时', '已记工费', '已开票', '已回款', '回款率', '未开票'],
       ...rows.map((r) => {
         const m = lookup.matter(r.matterId);
         return [matterLabel(m), lookup.contactName(m?.clientId), hours(r.workedMinutes), cents(r.worked), cents(r.billed), cents(r.collected), pct(r.collectionRate), cents(r.wip)];
@@ -698,61 +705,61 @@ function buildProfitability({ from, to }) {
 
 function buildTrustBalances() {
   const rows = trustByMatter({ matters: app.store.all('matters'), transactions: app.store.all('transactions'), accounts: app.store.all('accounts') });
-  if (!rows.length) return { empty: { title: 'No trust funds held', text: 'Record trust deposits on matters to see balances here.' } };
+  if (!rows.length) return { empty: { title: '暂无托管资金', text: '在案件中记录托管存入后，余额将显示在此。' } };
   const total = sum(rows, (r) => r.balance);
   const low = rows.filter((r) => r.low);
   return {
     stats: [
-      { label: 'Total held in trust', value: formatMoney(total), icon: 'vault' },
-      { label: 'Matters with funds', value: String(rows.filter((r) => r.balance > 0).length) },
-      { label: 'Below minimum', value: String(low.length), tone: low.length ? 'warning' : '' },
+      { label: '托管资金总额', value: formatMoney(total), icon: 'vault' },
+      { label: '有余额案件', value: String(rows.filter((r) => r.balance > 0).length) },
+      { label: '低于最低限额', value: String(low.length), tone: low.length ? 'warning' : '' },
     ],
     table: {
       columns: [
-        { label: 'Matter', render: (r) => matterLink(r.matterId) },
-        { label: 'Client', render: (r) => (r.clientId ? contactLink(r.clientId) : '') },
-        { label: 'Minimum', align: 'r', render: (r) => (r.minimum ? money(r.minimum) : '') },
-        { label: 'Balance', align: 'r', render: (r) => h(r.low ? 'strong.text-warning' : 'span', money(r.balance)) },
-        { label: 'Status', render: (r) => (r.low ? h('span.pill.warning', 'Below minimum') : r.balance > 0 ? h('span.pill.success', 'Funded') : h('span.pill', 'Empty')) },
+        { label: '案件', render: (r) => matterLink(r.matterId) },
+        { label: '客户', render: (r) => (r.clientId ? contactLink(r.clientId) : '') },
+        { label: '最低限额', align: 'r', render: (r) => (r.minimum ? money(r.minimum) : '') },
+        { label: '余额', align: 'r', render: (r) => h(r.low ? 'strong.text-warning' : 'span', money(r.balance)) },
+        { label: '状态', render: (r) => (r.low ? h('span.pill.warning', '低于限额') : r.balance > 0 ? h('span.pill.success', '充足') : h('span.pill', '无余额')) },
       ],
       rows,
-      totals: ['Total', '', '', money(total), ''],
+      totals: ['合计', '', '', money(total), ''],
     },
-    csv: [['Matter', 'Client', 'Minimum', 'Balance'], ...rows.map((r) => [matterLabel(lookup.matter(r.matterId)), contactName(lookup.contact(r.clientId)), cents(r.minimum), cents(r.balance)])],
+    csv: [['案件', '客户', '最低限额', '余额'], ...rows.map((r) => [matterLabel(lookup.matter(r.matterId)), contactName(lookup.contact(r.clientId)), cents(r.minimum), cents(r.balance)])],
   };
 }
 
 function buildTrustLedger({ state, from, to }) {
   const accounts = app.store.all('accounts');
-  if (!accounts.some((a) => a.type === 'trust')) return { empty: { title: 'No trust account', text: 'Add a trust account under Accounts to start recording client funds.' } };
+  if (!accounts.some((a) => a.type === 'trust')) return { empty: { title: '暂无托管账户', text: '请在「账户」中添加托管账户，以开始记录客户托管资金。' } };
   const l = trustLedgerRows({ transactions: app.store.all('transactions'), accounts, accountId: state.account, matterId: state.matter, from, to });
-  const rows = from ? [{ id: 'opening', date: from, description: 'Opening balance', amountCents: 0, balance: l.opening, opening: true }, ...l.rows] : l.rows;
+  const rows = from ? [{ id: 'opening', date: from, description: '期初余额', amountCents: 0, balance: l.opening, opening: true }, ...l.rows] : l.rows;
   return {
     stats: [
-      { label: 'Opening balance', value: formatMoney(l.opening) },
-      { label: 'Deposits', value: formatMoney(l.deposits), tone: 'success' },
-      { label: 'Withdrawals', value: formatMoney(l.withdrawals) },
-      { label: 'Closing balance', value: formatMoney(l.closing), icon: 'vault' },
+      { label: '期初余额', value: formatMoney(l.opening) },
+      { label: '存入总额', value: formatMoney(l.deposits), tone: 'success' },
+      { label: '支取总额', value: formatMoney(l.withdrawals) },
+      { label: '期末余额', value: formatMoney(l.closing), icon: 'vault' },
     ],
     table: {
       columns: [
-        { label: 'Date', render: (r) => formatDate(r.date) },
+        { label: '日期', render: (r) => formatDate(r.date) },
         {
-          label: 'Description',
-          render: (r) => (r.opening ? h('em', r.description) : [r.description || (r.type === 'withdrawal' ? 'Withdrawal' : 'Deposit'), r.reference ? h('span.subtle', ` (${r.reference})`) : null]),
+          label: '摘要',
+          render: (r) => (r.opening ? h('em', r.description) : [r.description || (r.type === 'withdrawal' ? '支取' : '存入'), r.reference ? h('span.subtle', ` (${r.reference})`) : null]),
         },
-        { label: 'Matter', render: (r) => (r.matterId ? matterLink(r.matterId, { short: true }) : '') },
-        { label: 'Account', render: (r) => (r.accountId ? app.store.get('accounts', r.accountId)?.name || '' : '') },
-        { label: 'Deposit', align: 'r', render: (r) => (!r.opening && r.type !== 'withdrawal' ? money(r.amountCents) : '') },
-        { label: 'Withdrawal', align: 'r', render: (r) => (r.type === 'withdrawal' ? money(r.amountCents) : '') },
-        { label: 'Balance', align: 'r', render: (r) => money(r.balance) },
+        { label: '案件', render: (r) => (r.matterId ? matterLink(r.matterId, { short: true }) : '') },
+        { label: '账户', render: (r) => (r.accountId ? app.store.get('accounts', r.accountId)?.name || '' : '') },
+        { label: '存入', align: 'r', render: (r) => (!r.opening && r.type !== 'withdrawal' ? money(r.amountCents) : '') },
+        { label: '支取', align: 'r', render: (r) => (r.type === 'withdrawal' ? money(r.amountCents) : '') },
+        { label: '余额', align: 'r', render: (r) => money(r.balance) },
       ],
       rows,
-      totals: ['Total', '', '', '', money(l.deposits), money(l.withdrawals), money(l.closing)],
-      emptyText: 'No trust transactions in this range.',
+      totals: ['合计', '', '', '', money(l.deposits), money(l.withdrawals), money(l.closing)],
+      emptyText: '该日期范围内暂无托管交易记录。',
     },
     csv: [
-      ['Date', 'Description', 'Reference', 'Matter', 'Account', 'Deposit', 'Withdrawal', 'Balance'],
+      ['日期', '摘要', '参考号', '案件', '账户', '存入', '支取', '余额'],
       ...rows.map((r) => [
         r.date,
         r.description || '',

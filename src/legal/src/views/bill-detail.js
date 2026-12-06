@@ -38,7 +38,7 @@ export function render(ctx) {
     const b = bill();
     if (!b) {
       root.replaceChildren(
-        emptyState({ icon: 'receipt-text', title: 'Bill not found', text: 'It may have been deleted.', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/billing' }, 'Back to billing')] }),
+        emptyState({ icon: 'receipt-text', title: '未找到该账单', text: '该账单可能已被删除。', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/billing' }, '返回账单列表')] }),
       );
       return;
     }
@@ -53,34 +53,34 @@ export function render(ctx) {
     const st = billStatus(b, pays, app.today());
     const actions = [];
     if (editing) {
-      actions.push(h('button.btn', { type: 'button', onClick: cancelEdit }, 'Cancel'), h('button.btn.primary', { type: 'button', onClick: saveEdit }, icon('save', 16), 'Save changes'));
+      actions.push(h('button.btn', { type: 'button', onClick: cancelEdit }, '取消'), h('button.btn.primary', { type: 'button', onClick: saveEdit }, icon('save', 16), '保存更改'));
     } else {
       if (b.status === 'draft') {
         actions.push(
-          h('button.btn', { type: 'button', onClick: startEdit }, icon('pencil', 16), 'Edit'),
-          h('button.btn', { type: 'button', onClick: () => approveBills([b]) }, 'Submit for approval'),
-          h('button.btn.primary', { type: 'button', onClick: () => issueBills([b]) }, icon('check', 16), 'Approve and issue'),
+          h('button.btn', { type: 'button', onClick: startEdit }, icon('pencil', 16), '编辑'),
+          h('button.btn', { type: 'button', onClick: () => approveBills([b]) }, '提交审批'),
+          h('button.btn.primary', { type: 'button', onClick: () => issueBills([b]) }, icon('check', 16), '审批并签发'),
         );
       } else if (b.status === 'pending') {
         actions.push(
-          h('button.btn', { type: 'button', onClick: () => (store.patch('bills', b.id, { status: 'draft' }), toast('Bill returned to draft')) }, 'Back to draft'),
-          h('button.btn.primary', { type: 'button', onClick: () => issueBills([b]) }, icon('check', 16), 'Approve'),
+          h('button.btn', { type: 'button', onClick: () => (store.patch('bills', b.id, { status: 'draft' }), toast('账单已退回草稿')) }, '退回草稿'),
+          h('button.btn.primary', { type: 'button', onClick: () => issueBills([b]) }, icon('check', 16), '审批签发'),
         );
       } else if (b.status !== 'void' && billBalance(b, pays) > 0) {
         actions.push(
           b.sentAt
             ? null
-            : h('button.btn', { type: 'button', onClick: () => (store.patch('bills', b.id, { sentAt: new Date().toISOString() }), toast('Marked as sent')) }, icon('send', 16), 'Mark sent'),
-          h('button.btn.primary', { type: 'button', onClick: () => openPaymentDialog({ billId: b.id }) }, icon('hand-coins', 16), 'Record payment'),
+            : h('button.btn', { type: 'button', onClick: () => (store.patch('bills', b.id, { sentAt: new Date().toISOString() }), toast('已标记为已发送')) }, icon('send', 16), '标记已发送'),
+          h('button.btn.primary', { type: 'button', onClick: () => openPaymentDialog({ billId: b.id }) }, icon('hand-coins', 16), '登记收款'),
         );
       }
-      actions.push(h('button.btn', { type: 'button', onClick: () => window.print() }, icon('printer', 16), h('span.hide-sm', 'Print or PDF')));
-      actions.push(h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'More bill actions', title: 'More', onClick: (e) => moreMenu(e.currentTarget, b) }, icon('more', 18)));
+      actions.push(h('button.btn', { type: 'button', onClick: () => window.print() }, icon('printer', 16), h('span.hide-sm', '打印或导出 PDF')));
+      actions.push(h('button.icon-btn.bordered', { type: 'button', 'aria-label': '更多账单操作', title: '更多', onClick: (e) => moreMenu(e.currentTarget, b) }, icon('more', 18)));
     }
     return pageHeader({
-      title: `Bill #${b.number}`,
-      crumbs: [{ label: 'Billing', href: '#/billing' }, { label: `Bill #${b.number}` }],
-      subtitle: [billStatusPill(st), contactLink(b.clientId), matterLink(b.matterId), b.sentAt ? h('span.subtle', `Sent ${formatDate(localDate(new Date(b.sentAt)))}`) : null],
+      title: `账单 #${b.number}`,
+      crumbs: [{ label: '账单与收费', href: '#/billing' }, { label: `账单 #${b.number}` }],
+      subtitle: [billStatusPill(st), contactLink(b.clientId), matterLink(b.matterId), b.sentAt ? h('span.subtle', `发送于 ${formatDate(localDate(new Date(b.sentAt)))}`) : null],
       actions,
     });
   }
@@ -90,23 +90,25 @@ export function render(ctx) {
     openMenu(
       anchor,
       [
-        { label: 'Download lines as CSV', icon: 'download', run: () => exportLines(b) },
-        { label: 'Email to client', icon: 'mail', disabled: !primaryEmail(c), run: () => emailBill(b) },
-        { label: 'View matter', icon: 'briefcase', run: () => navigate(`/matters/${b.matterId}`) },
+        { label: '导出明细为 CSV', icon: 'download', run: () => exportLines(b) },
+        { label: '邮件发送给客户', icon: 'mail', disabled: !primaryEmail(c), run: () => emailBill(b) },
+        { label: '查看关联案件', icon: 'briefcase', run: () => navigate(`/matters/${b.matterId}`) },
         { separator: true },
-        b.status !== 'void' ? { label: 'Void bill', icon: 'x', danger: true, run: () => voidBills([b]) } : null,
-        b.status === 'draft' || b.status === 'pending' ? { label: 'Delete draft', icon: 'trash', danger: true, run: async () => (await deleteDrafts([b])) && navigate('/billing?status=draft') } : null,
+        b.status !== 'void' ? { label: '作废账单', icon: 'x', danger: true, run: () => voidBills([b]) } : null,
+        b.status === 'draft' || b.status === 'pending' ? { label: '删除草稿', icon: 'trash', danger: true, run: async () => (await deleteDrafts([b])) && navigate('/billing?status=draft') } : null,
       ].filter(Boolean),
-      { align: 'end', label: 'Bill actions' },
+      { align: 'end', label: '账单操作' },
     );
   }
 
+  const kindLabel = (k) => ({ time: '工时', expense: '费用', flat: '固定收费', fee: '附加费', adjustment: '调整项' })[k] || k;
+
   function exportLines(b) {
-    downloadCsv(`bill-${b.number}.csv`, [
-      ['Date', 'Type', 'Timekeeper', 'Description', 'Hours', 'Rate', 'Quantity', 'Price', 'Amount'],
+    downloadCsv(`账单-${b.number}.csv`, [
+      ['日期', '类型', '计费人', '摘要', '工时', '费率', '数量', '单价', '金额'],
       ...b.lines.map((l) => [
         l.date,
-        l.kind,
+        kindLabel(l.kind),
         lookup.userName(l.userId),
         l.description,
         l.kind === 'time' ? formatHoursDecimal(l.minutes) : '',
@@ -120,24 +122,24 @@ export function render(ctx) {
 
   function emailBill(b) {
     const c = lookup.contact(b.clientId);
-    const firm = app.settings().firm.name || 'our firm';
+    const firm = app.settings().firm.name || '本所';
     const t = billTotals(b);
     const bal = billBalance(b, store.all('payments'));
     const m = lookup.matter(b.matterId);
     const body = [
-      `Dear ${c?.type === 'company' ? c.companyName : c?.firstName || contactName(c)},`,
+      `尊敬的 ${c?.type === 'company' ? c.companyName : c?.firstName || contactName(c)}：`,
       '',
-      `Please find bill #${b.number} for ${m?.description || 'your matter'} (${m?.displayNumber || ''}).`,
+      `现向您发送关于“${m?.description || '您的案件'}”（${m?.displayNumber || ''}）的账单 #${b.number}。`,
       '',
-      `Total: ${formatMoney(t.total)}`,
-      `Balance due: ${formatMoney(bal)}`,
-      `Due date: ${formatDate(b.dueDate)}`,
+      `账单总额：${formatMoney(t.total)}`,
+      `待付余额：${formatMoney(bal)}`,
+      `付款截止日：${formatDate(b.dueDate)}`,
       '',
       b.message || '',
       '',
       firm,
     ].join('\n');
-    location.href = `mailto:${encodeURIComponent(primaryEmail(c))}?subject=${encodeURIComponent(`Bill #${b.number} from ${firm}`)}&body=${encodeURIComponent(body)}`;
+    location.href = `mailto:${encodeURIComponent(primaryEmail(c))}?subject=${encodeURIComponent(`${firm} 账单 #${b.number}`)}&body=${encodeURIComponent(body)}`;
     if (!b.sentAt) store.patch('bills', b.id, { sentAt: new Date().toISOString() });
   }
 
@@ -154,25 +156,25 @@ export function render(ctx) {
         'div.doc-head',
         h(
           'div',
-          h('div.doc-firm', f.name || 'Your firm'),
+          h('div.doc-firm', f.name || '您的律所'),
           h('div.doc-muted.pre', formatAddress({ street: f.street, city: f.city, region: f.region, postal: f.postal, country: f.country }, { multiline: true })),
           h('div.doc-muted', [f.phone, f.email].filter(Boolean).join(' · ')),
         ),
         h(
           'div.doc-title-block',
-          h('h2.doc-title', 'Bill'),
-          h('dl.doc-meta', h('dt', 'Bill number'), h('dd', `#${b.number}`), h('dt', 'Issue date'), h('dd', formatDate(b.issueDate)), h('dt', 'Due date'), h('dd', formatDate(b.dueDate))),
+          h('h2.doc-title', '法律服务账单'),
+          h('dl.doc-meta', h('dt', '账单编号'), h('dd', `#${b.number}`), h('dt', '签发日期'), h('dd', formatDate(b.issueDate)), h('dt', '到期日期'), h('dd', formatDate(b.dueDate))),
         ),
       ),
       h(
         'div.doc-parties',
-        h('div', h('div.doc-label', 'Bill to'), h('div.strong', contactName(c)), addr ? h('div.doc-muted.pre', formatAddress(addr, { multiline: true })) : null),
+        h('div', h('div.doc-label', '收款客户'), h('div.strong', contactName(c)), addr ? h('div.doc-muted.pre', formatAddress(addr, { multiline: true })) : null),
         h(
           'div',
-          h('div.doc-label', 'Matter'),
+          h('div.doc-label', '关联案件'),
           h('div.strong', m?.displayNumber || ''),
           h('div', m?.description || ''),
-          b.periodFrom ? h('div.doc-muted', `Services from ${formatDate(b.periodFrom)} to ${formatDate(b.periodTo)}`) : null,
+          b.periodFrom ? h('div.doc-muted', `服务周期：${formatDate(b.periodFrom)} 至 ${formatDate(b.periodTo)}`) : null,
         ),
       ),
     ];
@@ -195,15 +197,15 @@ export function render(ctx) {
     };
     return h(
       'article.card.print-doc.bill-doc',
-      { 'aria-label': `Bill ${b.number}` },
-      b.status === 'void' ? h('div.doc-void', { role: 'note' }, 'Void') : null,
+      { 'aria-label': `账单 #${b.number}` },
+      b.status === 'void' ? h('div.doc-void', { role: 'note' }, '已作废') : null,
       docHead(b),
       // Each table scrolls on its own on narrow screens; the card clips overflow (for the void band).
       fees.length
         ? wrapX(
             'table.table-plain.doc-table',
-            h('caption', 'Professional services'),
-            h('thead', h('tr', h('th', 'Date'), showTk ? h('th', 'By') : null, h('th', 'Description'), h('th.r', 'Hours'), h('th.r', 'Rate'), h('th.r', 'Amount'))),
+            h('caption', '专业法律服务费'),
+            h('thead', h('tr', h('th', '日期'), showTk ? h('th', '经办人') : null, h('th', '工作内容'), h('th.r', '工时'), h('th.r', '费率'), h('th.r', '金额'))),
             h(
               'tbody',
               fees.map((l) =>
@@ -211,7 +213,7 @@ export function render(ctx) {
                   'tr',
                   h('td.nowrap', formatDate(l.date)),
                   showTk ? h('td', tk(l)) : null,
-                  h('td', l.description || (l.kind === 'flat' ? 'Flat fee' : '')),
+                  h('td', l.description || (l.kind === 'flat' ? '固定收费' : '')),
                   h('td.r.num', l.kind === 'time' ? formatHoursDecimal(l.minutes) : ''),
                   h('td.r.num', l.kind === 'time' ? formatMoney(l.rateCents) : ''),
                   h('td.r.num', formatMoney(lineAmount(l))),
@@ -222,7 +224,7 @@ export function render(ctx) {
               'tfoot',
               h(
                 'tr',
-                h('td', { colspan: showTk ? '3' : '2' }, 'Total professional services'),
+                h('td', { colspan: showTk ? '3' : '2' }, '专业服务费小计'),
                 h('td.r.num', formatHoursDecimal(fees.reduce((n, l) => n + (l.kind === 'time' ? Number(l.minutes) || 0 : 0), 0))),
                 h('td'),
                 h('td.r.num', formatMoney(t.fees)),
@@ -233,8 +235,8 @@ export function render(ctx) {
       expenses.length
         ? wrapX(
             'table.table-plain.doc-table',
-            h('caption', 'Expenses'),
-            h('thead', h('tr', h('th', 'Date'), h('th', 'Description'), h('th.r', 'Quantity'), h('th.r', 'Price'), h('th.r', 'Amount'))),
+            h('caption', '代垫费用明细'),
+            h('thead', h('tr', h('th', '日期'), h('th', '费用说明'), h('th.r', '数量'), h('th.r', '单价'), h('th.r', '金额'))),
             h(
               'tbody',
               expenses.map((l) =>
@@ -248,14 +250,14 @@ export function render(ctx) {
                 ),
               ),
             ),
-            h('tfoot', h('tr', h('td', { colspan: '4' }, 'Total expenses'), h('td.r.num', formatMoney(t.expenses)))),
+            h('tfoot', h('tr', h('td', { colspan: '4' }, '代垫费用小计'), h('td.r.num', formatMoney(t.expenses)))),
           )
         : null,
       totalsBlock(b, t, paid),
       pays.length
         ? wrapX(
             'table.table-plain.doc-table.doc-pays',
-            h('caption', 'Payments received'),
+            h('caption', '已收款项'),
             h(
               'tbody',
               pays.map((p) => h('tr', h('td.nowrap', formatDate(p.date)), h('td', methodLabel(p.method), p.reference ? ` ${p.reference}` : ''), h('td.r.num', formatMoney(-p.amountCents)))),
@@ -271,19 +273,19 @@ export function render(ctx) {
     const row = (label, value, cls = '') => h(`div.tot-row${cls ? '.' + cls : ''}`, h('span', label), h('span.num', value));
     return h(
       'div.doc-totals',
-      row('Professional services', formatMoney(t.fees)),
-      t.expenses ? row('Expenses', formatMoney(t.expenses)) : null,
-      t.discount ? row(b.discount?.type === 'amount' ? 'Discount' : `Discount (${b.discount.value}%)`, formatMoney(-t.discount)) : null,
-      t.tax ? row(`${b.taxName || 'Tax'} (${b.taxRate}%)`, formatMoney(t.tax)) : null,
-      row('Total', formatMoney(t.total), 'grand'),
-      paid ? row('Payments', formatMoney(-paid)) : null,
-      b.status === 'draft' || b.status === 'pending' ? null : row('Balance due', formatMoney(balance), 'due'),
+      row('专业服务费', formatMoney(t.fees)),
+      t.expenses ? row('代垫费用', formatMoney(t.expenses)) : null,
+      t.discount ? row(b.discount?.type === 'amount' ? '折扣优惠' : `折扣优惠 (${b.discount.value}%)`, formatMoney(-t.discount)) : null,
+      t.tax ? row(`${b.taxName || '税费'} (${b.taxRate}%)`, formatMoney(t.tax)) : null,
+      row('总计', formatMoney(t.total), 'grand'),
+      paid ? row('已收款', formatMoney(-paid)) : null,
+      b.status === 'draft' || b.status === 'pending' ? null : row('待付余额', formatMoney(balance), 'due'),
     );
   }
 
   const wrapX = (...args) => h('div.table-wrap-x', h(...args));
 
-  const methodLabel = (id) => PAYMENT_METHODS.find((m) => m.id === id)?.label || 'Payment';
+  const methodLabel = (id) => PAYMENT_METHODS.find((m) => m.id === id)?.label || '收款';
 
   // ---- Side panels -----------------------------------------------------------------------
 
@@ -298,13 +300,13 @@ export function render(ctx) {
     const issued = !['draft', 'pending', 'void'].includes(b.status);
     return [
       card({
-        title: 'Summary',
+        title: '账单摘要',
         body: kvList([
-          ['Total', h('span.num.strong', formatMoney(t.total))],
-          ['Paid', h('span.num', formatMoney(paid))],
-          ['Balance due', h(`span.num.strong${bal && billStatus(b, allPays, app.today()) === 'overdue' ? '.text-danger' : ''}`, issued ? formatMoney(bal) : 'Not issued')],
-          ['Due date', formatDate(b.dueDate)],
-          ['Lines', String(b.lines.length)],
+          ['账单总额', h('span.num.strong', formatMoney(t.total))],
+          ['已收金额', h('span.num', formatMoney(paid))],
+          ['待付余额', h(`span.num.strong${bal && billStatus(b, allPays, app.today()) === 'overdue' ? '.text-danger' : ''}`, issued ? formatMoney(bal) : '未签发')],
+          ['到期日期', formatDate(b.dueDate)],
+          ['明细条目', String(b.lines.length)],
         ]),
       }),
       issued && trust > 0 && bal > 0
@@ -313,15 +315,15 @@ export function render(ctx) {
             icon('vault', 16),
             h(
               'div.grow',
-              h('div', 'This matter has ', h('strong', formatMoney(trust)), ' in trust.'),
-              h('button.link-btn', { type: 'button', onClick: () => openPaymentDialog({ billId: b.id, method: 'trust' }) }, 'Pay from trust'),
+              h('div', '该案件托管账户现有余额 ', h('strong', formatMoney(trust)), '。'),
+              h('button.link-btn', { type: 'button', onClick: () => openPaymentDialog({ billId: b.id, method: 'trust' }) }, '从托管账户扣款'),
             ),
           )
         : null,
       card({
-        title: 'Payments',
+        title: '收款记录',
         count: pays.length,
-        actions: issued && bal > 0 ? h('button.btn.sm', { type: 'button', onClick: () => openPaymentDialog({ billId: b.id }) }, icon('plus', 14), 'Record') : null,
+        actions: issued && bal > 0 ? h('button.btn.sm', { type: 'button', onClick: () => openPaymentDialog({ billId: b.id }) }, icon('plus', 14), '登记') : null,
         flush: true,
         body: pays.length
           ? h(
@@ -332,13 +334,13 @@ export function render(ctx) {
                   h('span.grow', h('span.strong.num', formatMoney(p.amountCents)), h('span.sub', [formatDate(p.date), methodLabel(p.method), p.reference].filter(Boolean).join(' · '))),
                   h(
                     'button.icon-btn.sm',
-                    { type: 'button', 'aria-label': `Delete payment of ${formatMoney(p.amountCents)} on ${formatDate(p.date)}`, title: 'Delete payment', onClick: () => deletePayment(p) },
+                    { type: 'button', 'aria-label': `删除 ${formatDate(p.date)} 金额为 ${formatMoney(p.amountCents)} 的收款记录`, title: '删除收款', onClick: () => deletePayment(p) },
                     icon('trash', 15),
                   ),
                 ),
               ),
             )
-          : h('p.subtle.pad', issued ? 'No payments yet.' : 'Payments can be recorded once the bill is issued.'),
+          : h('p.subtle.pad', issued ? '暂无收款记录。' : '账单签发后方可登记收款。'),
       }),
     ];
   }
@@ -362,16 +364,16 @@ export function render(ctx) {
     if (!cur || !draft) return;
     if (cur.status !== 'draft') {
       // Someone approved, issued, or voided it while it was being edited.
-      toast('This bill is no longer a draft, so the changes were not saved.', { type: 'error', duration: 7000 });
+      toast('该账单已不再处于草稿状态，更改未保存。', { type: 'error', duration: 7000 });
       cancelEdit();
       return;
     }
     const dateError = !isISODate(draft.issueDate)
-      ? ['issue', 'Enter an issue date.']
+      ? ['issue', '请输入签发日期。']
       : !isISODate(draft.dueDate)
-        ? ['due', 'Enter a due date.']
+        ? ['due', '请输入到期日期。']
         : draft.dueDate < draft.issueDate
-          ? ['due', 'The due date cannot be before the issue date.']
+          ? ['due', '到期日期不能早于签发日期。']
           : null;
     if (dateError) {
       const el = dateInputs[dateError[0]];
@@ -390,7 +392,7 @@ export function render(ctx) {
     store.put('bills', { ...cur, lines, discount, taxRate, issueDate, dueDate, message, autoDates });
     editing = false;
     draft = null;
-    toast('Bill saved');
+    toast('账单已保存');
     draw();
   }
 
@@ -402,35 +404,35 @@ export function render(ctx) {
     function lineRow(l) {
       const amount = h('output.num');
       const upd = () => (amount.textContent = formatMoney(lineAmount(l)));
-      const date = textInput({ type: 'date', value: l.date, 'aria-label': 'Date' });
+      const date = textInput({ type: 'date', value: l.date, 'aria-label': '日期' });
       date.addEventListener('change', () => (l.date = date.value));
-      const desc = textInput({ value: l.description || '', 'aria-label': 'Description' });
+      const desc = textInput({ value: l.description || '', 'aria-label': '说明' });
       desc.addEventListener('input', () => (l.description = desc.value));
       let qtyCell = h('td');
       let rateCell = h('td');
       if (l.kind === 'time') {
-        const hrs = durationInput({ minutes: l.minutes, 'aria-label': 'Hours' });
+        const hrs = durationInput({ minutes: l.minutes, 'aria-label': '工时' });
         hrs.addEventListener('input', () => ((l.minutes = hrs.minutes), upd(), redrawTotals()));
-        const rate = moneyInput({ cents: l.rateCents, 'aria-label': 'Rate per hour' });
+        const rate = moneyInput({ cents: l.rateCents, 'aria-label': '小时费率' });
         rate.addEventListener('input', () => ((l.rateCents = rate.cents), upd(), redrawTotals()));
         qtyCell = h('td', hrs);
         rateCell = h('td', rate);
       } else if (l.kind === 'expense') {
-        const qty = textInput({ type: 'number', value: String(l.qty ?? 1), min: '0', step: 'any', cls: 'num', 'aria-label': 'Quantity' });
+        const qty = textInput({ type: 'number', value: String(l.qty ?? 1), min: '0', step: 'any', cls: 'num', 'aria-label': '数量' });
         qty.addEventListener('input', () => ((l.qty = Number(qty.value) || 0), upd(), redrawTotals()));
-        const price = moneyInput({ cents: l.priceCents, 'aria-label': 'Price' });
+        const price = moneyInput({ cents: l.priceCents, 'aria-label': '单价' });
         price.addEventListener('input', () => ((l.priceCents = price.cents), upd(), redrawTotals()));
         qtyCell = h('td', qty);
         rateCell = h('td', price);
       } else {
-        const amt = h('input.input.num', { inputmode: 'decimal', value: centsToInput(l.amountCents || 0), 'aria-label': 'Amount' });
+        const amt = h('input.input.num', { inputmode: 'decimal', value: centsToInput(l.amountCents || 0), 'aria-label': '金额' });
         amt.addEventListener('input', () => ((l.amountCents = parseMoney(amt.value) ?? 0), upd(), redrawTotals()));
         rateCell = h('td', amt);
       }
       upd();
       const tr = h(
         'tr',
-        h('td', h('span.line-kind', l.kind === 'time' ? 'Time' : l.kind === 'expense' ? 'Expense' : l.kind === 'flat' ? 'Flat fee' : l.kind === 'fee' ? 'Fee' : 'Adjustment')),
+        h('td', h('span.line-kind', kindLabel(l.kind))),
         h('td', date),
         h('td.wide', desc),
         qtyCell,
@@ -442,8 +444,8 @@ export function render(ctx) {
             'button.icon-btn.sm',
             {
               type: 'button',
-              'aria-label': `Remove line ${l.description || ''}`.trim(),
-              title: l.activityId ? 'Remove line (the entry becomes unbilled)' : 'Remove line',
+              'aria-label': `移除明细 ${l.description || ''}`.trim(),
+              title: l.activityId ? '移除此行（对应活动将恢复为未开票状态）' : '移除此行',
               onClick: (e) => {
                 draft.lines = draft.lines.filter((x) => x !== l);
                 // Keep keyboard focus on a neighbouring line (or the add buttons).
@@ -451,7 +453,7 @@ export function render(ctx) {
                 const hadFocus = e.currentTarget === document.activeElement;
                 tr.remove();
                 redrawTotals();
-                if (hadFocus) (near?.querySelector('button[aria-label^="Remove line"]') || addFeeBtn).focus();
+                if (hadFocus) (near?.querySelector('button[aria-label^="移除明细"]') || addFeeBtn).focus();
               },
             },
             icon('trash', 15),
@@ -462,9 +464,9 @@ export function render(ctx) {
     }
     linesBody.replaceChildren(...draft.lines.map(lineRow));
 
-    const addFeeBtn = h('button.btn.sm', { type: 'button', onClick: () => addLine('fee') }, icon('plus', 14), 'Add fee line');
+    const addFeeBtn = h('button.btn.sm', { type: 'button', onClick: () => addLine('fee') }, icon('plus', 14), '添加费用行');
     const addLine = (kind) => {
-      const l = { id: newId(), activityId: null, kind, date: app.today(), description: kind === 'adjustment' ? 'Adjustment' : 'Additional fee', userId: null, amountCents: 0 };
+      const l = { id: newId(), activityId: null, kind, date: app.today(), description: kind === 'adjustment' ? '账单调整项' : '附加服务费', userId: null, amountCents: 0 };
       draft.lines.push(l);
       const row = lineRow(l);
       linesBody.append(row);
@@ -473,27 +475,27 @@ export function render(ctx) {
 
     const discType = select({
       value: draft.discount?.type || 'percent',
-      'aria-label': 'Discount type',
+      'aria-label': '折扣方式',
       options: [
-        { value: 'percent', label: 'Percent' },
-        { value: 'amount', label: 'Amount' },
+        { value: 'percent', label: '百分比' },
+        { value: 'amount', label: '固定金额' },
       ],
     });
     const discVal = h('input.input.num', {
       inputmode: 'decimal',
-      'aria-label': 'Discount',
+      'aria-label': '折扣值',
       value: draft.discount?.type === 'amount' ? centsToInput(draft.discount.value || 0) : String(draft.discount?.value || 0),
     });
     const syncDisc = () => {
       const type = discType.value;
       // parseFloat so "10%" or "10 %" reads as 10.
-    const v = type === 'amount' ? (parseMoney(discVal.value) ?? 0) : Math.max(0, Math.min(100, Number.parseFloat(discVal.value.replace(',', '.')) || 0));
+      const v = type === 'amount' ? (parseMoney(discVal.value) ?? 0) : Math.max(0, Math.min(100, Number.parseFloat(discVal.value.replace(',', '.')) || 0));
       draft.discount = { type, value: v };
       redrawTotals();
     };
     discType.addEventListener('change', syncDisc);
     discVal.addEventListener('input', syncDisc);
-    const tax = h('input.input.num', { type: 'number', min: '0', max: '100', step: 'any', value: String(draft.taxRate || 0), 'aria-label': 'Tax rate percent' });
+    const tax = h('input.input.num', { type: 'number', min: '0', max: '100', step: 'any', value: String(draft.taxRate || 0), 'aria-label': '税率百分比' });
     tax.addEventListener('input', () => ((draft.taxRate = Math.max(0, Number(tax.value) || 0)), redrawTotals()));
     const issue = textInput({ type: 'date', value: draft.issueDate, required: true });
     const due = textInput({ type: 'date', value: draft.dueDate, required: true });
@@ -507,17 +509,17 @@ export function render(ctx) {
     const lab = (text, control) => h('label.edit-field', h('span', text), control);
     return h(
       'article.card.bill-doc.bill-edit',
-      { 'aria-label': `Editing bill ${draft.number}` },
-      h('div.notice.info', icon('pencil', 16), h('span', 'Editing a draft. Removed lines release their entries so they can be billed again.')),
-      h('div.edit-grid', lab('Issue date', issue), lab('Due date', due), lab('Discount', h('div.row.nowrap', discType, discVal)), lab(`${draft.taxName || 'Tax'} rate (%)`, tax)),
+      { 'aria-label': `编辑账单 #${draft.number}` },
+      h('div.notice.info', icon('pencil', 16), h('span', '正在编辑账单草稿。移除明细行后，对应工时或费用记录将恢复为未开票状态。')),
+      h('div.edit-grid', lab('签发日期', issue), lab('到期日期', due), lab('折扣优惠', h('div.row.nowrap', discType, discVal)), lab(`${draft.taxName || '税费'}税率 (%)`, tax)),
       h(
         'div.table-wrap-x',
         h(
           'table.table-plain.edit-lines',
-          h('caption.sr-only', 'Bill lines'),
+          h('caption.sr-only', '账单明细行'),
           h(
             'thead',
-            h('tr', h('th', 'Type'), h('th', 'Date'), h('th', 'Description'), h('th', 'Hours or qty'), h('th', 'Rate or amount'), h('th.r', 'Line total'), h('th', h('span.sr-only', 'Remove'))),
+            h('tr', h('th', '类型'), h('th', '日期'), h('th', '说明'), h('th', '工时/数量'), h('th', '费率/金额'), h('th.r', '小计'), h('th', h('span.sr-only', '移除'))),
           ),
           linesBody,
         ),
@@ -525,10 +527,10 @@ export function render(ctx) {
       h(
         'div.row',
         addFeeBtn,
-        h('button.btn.sm', { type: 'button', onClick: () => addLine('adjustment') }, icon('plus', 14), 'Add adjustment'),
+        h('button.btn.sm', { type: 'button', onClick: () => addLine('adjustment') }, icon('plus', 14), '添加调整项'),
       ),
       totals,
-      lab('Message to client', msg),
+      lab('客户附言', msg),
     );
   }
 
@@ -537,5 +539,5 @@ export function render(ctx) {
     if (!editing) draw();
   });
 
-  return { node: root, title: bill() ? `Bill #${bill().number}` : 'Bill', dirty: () => editing };
+  return { node: root, title: bill() ? `账单 #${bill().number}` : '账单', dirty: () => editing };
 }

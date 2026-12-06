@@ -20,7 +20,7 @@ import { matterLabel } from '../core/format.js';
 import { downloadCsv } from '../core/csv.js';
 
 const KIND_ICON = { time: 'clock', expense: 'receipt', flat: 'dollar' };
-const KIND_LABEL = { time: 'Time', expense: 'Expense', flat: 'Flat fee' };
+const KIND_LABEL = { time: '工时', expense: '费用', flat: '固定费用' };
 
 export function render(ctx) {
   const store = app.store;
@@ -46,28 +46,28 @@ export function render(ctx) {
 
   const addBtn = h(
     'div.btn-group',
-    h('button.btn.primary', { type: 'button', onClick: () => openActivityDialog({ kind: 'time', matterId: state.matterId }) }, icon('plus', 16), 'Add entry'),
-    h('button.btn.primary', { type: 'button', 'aria-label': 'Choose entry type', onClick: (e) => openAddMenu(e.currentTarget) }, icon('chevron-down', 16)),
+    h('button.btn.primary', { type: 'button', onClick: () => openActivityDialog({ kind: 'time', matterId: state.matterId }) }, icon('plus', 16), '添加记录'),
+    h('button.btn.primary', { type: 'button', 'aria-label': '选择记录类型', onClick: (e) => openAddMenu(e.currentTarget) }, icon('chevron-down', 16)),
   );
   function openAddMenu(anchor) {
     openMenu(
       anchor,
-      ['time', 'expense', 'flat'].map((k) => ({ label: `${KIND_LABEL[k]} entry`, icon: KIND_ICON[k], run: () => openActivityDialog({ kind: k, matterId: state.matterId }) })),
-      { align: 'end', label: 'New entry' },
+      ['time', 'expense', 'flat'].map((k) => ({ label: `${KIND_LABEL[k]}记录`, icon: KIND_ICON[k], run: () => openActivityDialog({ kind: k, matterId: state.matterId }) })),
+      { align: 'end', label: '新建记录' },
     );
   }
 
-  const header = pageHeader({ title: 'Activities', actions: [addBtn] });
+  const header = pageHeader({ title: '工时与费用', actions: [addBtn] });
 
   // ---- Toolbar ----
   const kindSeg = segmented({
-    label: 'Entry type',
+    label: '记录类型',
     value: state.kind,
     items: [
-      { value: 'all', label: 'All' },
-      { value: 'time', label: 'Time', icon: 'clock' },
-      { value: 'expense', label: 'Expense', icon: 'receipt' },
-      { value: 'flat', label: 'Flat fee', icon: 'dollar' },
+      { value: 'all', label: '全部' },
+      { value: 'time', label: '工时', icon: 'clock' },
+      { value: 'expense', label: '费用', icon: 'receipt' },
+      { value: 'flat', label: '固定费用', icon: 'dollar' },
     ],
     onChange: (v) => {
       state.kind = v;
@@ -75,11 +75,11 @@ export function render(ctx) {
       refresh();
     },
   });
-  const rangeSel = select({ name: 'range', 'aria-label': 'Date range', value: state.range, options: [...RANGE_OPTIONS, { value: 'custom', label: 'Custom range' }] });
-  const fromI = textInput({ name: 'from', type: 'date', value: state.from, 'aria-label': 'From date' });
-  const toI = textInput({ name: 'to', type: 'date', value: state.to, 'aria-label': 'To date' });
-  const prevBtn = h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Previous period', title: 'Previous period', onClick: () => step(-1) }, icon('chevron-left', 16));
-  const nextBtn = h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Next period', title: 'Next period', onClick: () => step(1) }, icon('chevron-right', 16));
+  const rangeSel = select({ name: 'range', 'aria-label': '日期范围', value: state.range, options: [...RANGE_OPTIONS, { value: 'custom', label: '自定义范围' }] });
+  const fromI = textInput({ name: 'from', type: 'date', value: state.from, 'aria-label': '开始日期' });
+  const toI = textInput({ name: 'to', type: 'date', value: state.to, 'aria-label': '结束日期' });
+  const prevBtn = h('button.icon-btn.bordered', { type: 'button', 'aria-label': '上一周期', title: '上一周期', onClick: () => step(-1) }, icon('chevron-left', 16));
+  const nextBtn = h('button.icon-btn.bordered', { type: 'button', 'aria-label': '下一周期', title: '下一周期', onClick: () => step(1) }, icon('chevron-right', 16));
   rangeSel.addEventListener('change', () => {
     state.range = rangeSel.value;
     if (state.range !== 'custom') applyPreset(state.range);
@@ -114,9 +114,9 @@ export function render(ctx) {
 
   const userSel = select({
     name: 'user',
-    'aria-label': 'Firm user',
+    'aria-label': '律所用户',
     value: state.user,
-    options: [{ value: '', label: 'Everyone' }, { value: 'me', label: 'Me' }, ...lookup.activeUsers().map((u) => ({ value: u.id, label: u.name }))],
+    options: [{ value: '', label: '全部人员' }, { value: 'me', label: '我' }, ...lookup.activeUsers().map((u) => ({ value: u.id, label: u.name }))],
   });
   userSel.addEventListener('change', () => {
     state.user = userSel.value;
@@ -125,13 +125,13 @@ export function render(ctx) {
   });
   const billedSel = select({
     name: 'billed',
-    'aria-label': 'Billing status',
+    'aria-label': '开票状态',
     value: state.billed,
     options: [
-      { value: 'all', label: 'Any billing status' },
-      { value: 'unbilled', label: 'Unbilled' },
-      { value: 'billed', label: 'Billed' },
-      { value: 'nonbillable', label: 'Non-billable' },
+      { value: 'all', label: '全部开票状态' },
+      { value: 'unbilled', label: '未开票' },
+      { value: 'billed', label: '已开票' },
+      { value: 'nonbillable', label: '不可计费' },
     ],
   });
   billedSel.addEventListener('change', () => {
@@ -142,8 +142,8 @@ export function render(ctx) {
   const matterF = matterPicker({
     name: 'matterFilter',
     value: state.matterId,
-    label: 'Filter by matter',
-    placeholder: 'All matters',
+    label: '按案件筛选',
+    placeholder: '全部案件',
     onChange: (id) => {
       state.matterId = id;
       setQuery({ matter: id });
@@ -153,8 +153,8 @@ export function render(ctx) {
   matterF.classList.add('toolbar-picker');
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search descriptions',
-    label: 'Search activities',
+    placeholder: '搜索描述',
+    label: '搜索记录',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -167,17 +167,17 @@ export function render(ctx) {
   const columns = [
     {
       id: 'type',
-      label: 'Type',
-      srLabel: 'Type',
+      label: '类型',
+      srLabel: '类型',
       width: '56px',
       fixed: true,
       render: (a) => h('span.kind-icon', { title: KIND_LABEL[a.kind], 'data-kind': a.kind }, icon(KIND_ICON[a.kind] || 'clock', 15), h('span.sr-only', KIND_LABEL[a.kind])),
       sort: (a) => a.kind,
     },
-    { id: 'date', label: 'Date', width: '112px', render: (a) => formatDate(a.date), sort: (a) => a.date },
+    { id: 'date', label: '日期', width: '112px', render: (a) => formatDate(a.date), sort: (a) => a.date },
     {
       id: 'hours',
-      label: 'Hours',
+      label: '工时',
       align: 'r',
       width: '80px',
       render: (a) => (a.kind === 'time' ? h('span.num', formatHoursDecimal(a.minutes, 1)) : h('span.subtle', '')),
@@ -185,28 +185,28 @@ export function render(ctx) {
     },
     {
       id: 'description',
-      label: 'Description',
+      label: '描述',
       fixed: true,
       width: '28%',
-      render: (a) => h('button.cell-btn', { type: 'button', 'data-act': a.id, title: a.description || 'Edit entry' }, a.description || h('span.subtle', 'No description')),
+      render: (a) => h('button.cell-btn', { type: 'button', 'data-act': a.id, title: a.description || '编辑记录' }, a.description || h('span.subtle', '无描述')),
       sort: (a) => a.description || '',
     },
-    { id: 'matter', label: 'Matter', render: (a) => (a.matterId ? matterLink(a.matterId) : h('span.subtle', 'No matter')), sort: (a) => lookup.matter(a.matterId)?.displayNumber || '' },
-    { id: 'category', label: 'Category', render: (a) => categoryName(s(), a.categoryId), sort: (a) => categoryName(s(), a.categoryId) },
-    { id: 'user', label: 'User', render: (a) => userChip(a.userId), sort: (a) => lookup.userName(a.userId) },
+    { id: 'matter', label: '案件', render: (a) => (a.matterId ? matterLink(a.matterId) : h('span.subtle', '无案件')), sort: (a) => lookup.matter(a.matterId)?.displayNumber || '' },
+    { id: 'category', label: '类别', render: (a) => categoryName(s(), a.categoryId), sort: (a) => categoryName(s(), a.categoryId) },
+    { id: 'user', label: '人员', render: (a) => userChip(a.userId), sort: (a) => lookup.userName(a.userId) },
     {
       id: 'rate',
-      label: 'Rate',
+      label: '费率/单价',
       align: 'r',
-      render: (a) => (a.kind === 'time' ? h('span.num', `${formatMoney(a.rateCents)}/h`) : a.kind === 'expense' ? h('span.num', `${a.qty ?? 1} × ${formatMoney(a.priceCents)}`) : ''),
+      render: (a) => (a.kind === 'time' ? h('span.num', `${formatMoney(a.rateCents)}/时`) : a.kind === 'expense' ? h('span.num', `${a.qty ?? 1} × ${formatMoney(a.priceCents)}`) : ''),
       sort: (a) => a.rateCents || a.priceCents || 0,
     },
-    { id: 'amount', label: 'Amount', align: 'r', render: (a) => moneyCell(activityAmount(a)), sort: (a) => activityAmount(a) },
-    { id: 'billing', label: 'Billing', render: billingCell, sort: (a) => activityBillingState(a) },
+    { id: 'amount', label: '金额', align: 'r', render: (a) => moneyCell(activityAmount(a)), sort: (a) => activityAmount(a) },
+    { id: 'billing', label: '开票状态', render: billingCell, sort: (a) => activityBillingState(a) },
   ];
 
   const table = dataTable({
-    caption: 'Activities',
+    caption: '工时与费用',
     columns,
     columnsKey: 'activities',
     sort: rememberSort('activities', { id: 'date', dir: 'desc' }),
@@ -221,27 +221,27 @@ export function render(ctx) {
         h(
           'span.grow',
           h('span.title.truncate', a.description || KIND_LABEL[a.kind]),
-          h('span.sub', [formatDate(a.date), a.kind === 'time' ? `${formatHoursDecimal(a.minutes, 1)} h` : '', lookup.matter(a.matterId)?.displayNumber || ''].filter(Boolean).join(' · ')),
+          h('span.sub', [formatDate(a.date), a.kind === 'time' ? `${formatHoursDecimal(a.minutes, 1)} 小时` : '', lookup.matter(a.matterId)?.displayNumber || ''].filter(Boolean).join(' · ')),
         ),
         h('span.num.strong', formatMoney(activityAmount(a))),
       ),
     empty: () =>
       store.all('activities').length
-        ? emptyState({ compact: true, icon: 'search', title: 'No matching entries', text: 'Try a different date range or filter.', headingLevel: 3 })
+        ? emptyState({ compact: true, icon: 'search', title: '没有匹配的记录', text: '请尝试调整日期范围或筛选条件。', headingLevel: 3 })
         : emptyState({
             icon: 'clock',
-            title: 'No entries yet',
-            text: 'Track every minute and every expense. Use the timer at the top or add an entry.',
-            actions: [h('button.btn.primary', { type: 'button', onClick: () => openActivityDialog({ kind: 'time' }) }, icon('plus', 16), 'Add time entry')],
+            title: '暂无记录',
+            text: '追踪每一分钟的工时与每一笔代垫费用。您可使用顶部计时器或点击按钮手动添加。',
+            actions: [h('button.btn.primary', { type: 'button', onClick: () => openActivityDialog({ kind: 'time' }) }, icon('plus', 16), '添加工时记录')],
             headingLevel: 3,
           }),
     footer: (rows) => {
       const t = activityTotals(rows);
       return [
-        h('span', h('strong', String(t.count)), t.count === 1 ? ' entry' : ' entries'),
-        h('span', 'Billable ', h('strong', `${formatHoursDecimal(t.billableMinutes, 1)} h`)),
-        h('span', 'Non-billable ', h('strong', `${formatHoursDecimal(t.nonBillableMinutes, 1)} h`)),
-        h('span', 'Billable amount ', h('strong', formatMoney(t.billableAmount))),
+        h('span', '共 ', h('strong', String(t.count)), ' 条记录'),
+        h('span', '可计费 ', h('strong', `${formatHoursDecimal(t.billableMinutes, 1)} 小时`)),
+        h('span', '不可计费 ', h('strong', `${formatHoursDecimal(t.nonBillableMinutes, 1)} 小时`)),
+        h('span', '可计费金额 ', h('strong', formatMoney(t.billableAmount))),
       ];
     },
   });
@@ -262,10 +262,10 @@ export function render(ctx) {
 
   function billingCell(a) {
     const st = activityBillingState(a);
-    if (st === 'nonbillable') return pill('Non-billable', 'neutral');
-    if (st === 'unbilled') return pill('Unbilled', 'warning');
+    if (st === 'nonbillable') return pill('不可计费', 'neutral');
+    if (st === 'unbilled') return pill('未开票', 'warning');
     const b = store.get('bills', a.billId);
-    return b ? h('a.pill.success.pill-link', { href: `#/bills/${b.id}` }, b.status === 'draft' ? `Draft #${b.number}` : `Bill #${b.number}`) : pill('Billed', 'success');
+    return b ? h('a.pill.success.pill-link', { href: `#/bills/${b.id}` }, b.status === 'draft' ? `草稿 #${b.number}` : `账单 #${b.number}`) : pill('已开票', 'success');
   }
 
   function rows() {
@@ -289,14 +289,14 @@ export function render(ctx) {
     // Redrawn on every refresh, so keep keyboard focus on the same button.
     const focused = bulk.contains(document.activeElement) ? document.activeElement.textContent : null;
     bulk.replaceChildren(
-      h('span', `${sel.size} selected`),
+      h('span', `已选择 ${sel.size} 项`),
       h('div.spacer'),
-      h('button.btn.sm', { type: 'button', onClick: () => setBillable(chosen, true) }, 'Mark billable'),
-      h('button.btn.sm', { type: 'button', onClick: () => setBillable(chosen, false) }, 'Mark non-billable'),
-      h('button.btn.sm', { type: 'button', onClick: () => changeMatter(chosen) }, icon('briefcase', 15), 'Change matter'),
-      h('button.btn.sm', { type: 'button', onClick: () => exportCsv(chosen) }, icon('download', 15), 'Export'),
-      h('button.btn.sm.danger-text', { type: 'button', onClick: () => bulkDelete(chosen) }, icon('trash', 15), 'Delete'),
-      h('button.btn.sm.ghost', { type: 'button', onClick: () => table.clearSelection() }, 'Clear'),
+      h('button.btn.sm', { type: 'button', onClick: () => setBillable(chosen, true) }, '设为可计费'),
+      h('button.btn.sm', { type: 'button', onClick: () => setBillable(chosen, false) }, '设为不可计费'),
+      h('button.btn.sm', { type: 'button', onClick: () => changeMatter(chosen) }, icon('briefcase', 15), '更改案件'),
+      h('button.btn.sm', { type: 'button', onClick: () => exportCsv(chosen) }, icon('download', 15), '导出'),
+      h('button.btn.sm.danger-text', { type: 'button', onClick: () => bulkDelete(chosen) }, icon('trash', 15), '删除'),
+      h('button.btn.sm.ghost', { type: 'button', onClick: () => table.clearSelection() }, '清除'),
     );
     if (focused !== null) ([...bulk.querySelectorAll('button')].find((x) => x.textContent === focused) || bulk.querySelector('button'))?.focus();
   }
@@ -312,22 +312,22 @@ export function render(ctx) {
     const { free, billed } = splitBilled(list);
     for (const a of free) store.patch('activities', a.id, { billable });
     toast(
-      `${free.length} ${free.length === 1 ? 'entry' : 'entries'} marked ${billable ? 'billable' : 'non-billable'}${billed ? `. ${billed} already on a bill ${billed === 1 ? 'was' : 'were'} left unchanged.` : ''}`,
+      `已将 ${free.length} 条记录设为${billable ? '可计费' : '不可计费'}${billed ? `。另有 ${billed} 条已开票记录保持不变。` : ''}`,
     );
     table.clearSelection();
   }
 
   function changeMatter(list) {
     const { free, billed } = splitBilled(list);
-    if (!free.length) return toast('These entries are on bills. Remove them from their bills first.', { type: 'info' });
+    if (!free.length) return toast('这些记录均已关联账单，请先将其从账单中移除。', { type: 'info' });
     const picker = matterPicker({ value: '', required: true });
     openDialog({
-      title: `Move ${free.length} ${free.length === 1 ? 'entry' : 'entries'}`,
-      subtitle: billed ? `${billed} billed ${billed === 1 ? 'entry stays' : 'entries stay'} on ${billed === 1 ? 'its' : 'their'} current matter.` : null,
-      body: h('div.stack', field('New matter', picker, { required: true })),
+      title: `移动 ${free.length} 条记录`,
+      subtitle: billed ? `另有 ${billed} 条已开票记录将保留在原案件中。` : null,
+      body: h('div.stack', field('目标案件', picker, { required: true })),
       footer: ({ close }) => [
         h('div.spacer'),
-        h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
+        h('button.btn', { type: 'button', onClick: () => close() }, '取消'),
         h(
           'button.btn.primary',
           {
@@ -339,12 +339,12 @@ export function render(ctx) {
               }
               // Entries billed while the dialog was open stay where they are.
               for (const a of splitBilled(free).free) store.patch('activities', a.id, { matterId: picker.value });
-              toast(`Moved to ${matterLabel(lookup.matter(picker.value))}`);
+              toast(`已移至 ${matterLabel(lookup.matter(picker.value))}`);
               table.clearSelection();
               close();
             },
           },
-          'Move entries',
+          '移动记录',
         ),
       ],
     });
@@ -352,11 +352,11 @@ export function render(ctx) {
 
   async function bulkDelete(list) {
     const { free, billed } = splitBilled(list);
-    if (!free.length) return toast('Entries on bills cannot be deleted here. Remove them from their bills first.', { type: 'info', duration: 6000 });
+    if (!free.length) return toast('已关联账单的记录无法在此删除，请先将其从账单中移除。', { type: 'info', duration: 6000 });
     const ok = await confirmDialog({
-      title: `Delete ${free.length} ${free.length === 1 ? 'entry' : 'entries'}?`,
-      message: billed ? `${billed} billed ${billed === 1 ? 'entry' : 'entries'} will be kept. You can undo right after deleting.` : 'You can undo right after deleting.',
-      confirmLabel: 'Delete',
+      title: `删除 ${free.length} 条记录？`,
+      message: billed ? `将保留 ${billed} 条已开票记录。删除后您可以立即撤销。` : '删除后您可以立即撤销。',
+      confirmLabel: '删除',
       danger: true,
     });
     if (!ok) return;
@@ -368,11 +368,11 @@ export function render(ctx) {
       now.map((a) => a.id),
     );
     table.clearSelection();
-    toast(`${now.length} ${now.length === 1 ? 'entry' : 'entries'} deleted`, { action: { label: 'Undo', run: () => now.forEach((a) => store.restore('activities', a)) } });
+    toast(`已删除 ${now.length} 条记录`, { action: { label: '撤销', run: () => now.forEach((a) => store.restore('activities', a)) } });
   }
 
   function exportCsv(list) {
-    const head = ['Date', 'Type', 'Hours', 'Description', 'Matter', 'Client', 'Category', 'User', 'Rate', 'Quantity', 'Price', 'Amount', 'Billable', 'Bill number'];
+    const head = ['日期', '类型', '工时（小时）', '描述', '案件', '委托人', '类别', '人员', '费率', '数量', '单价', '金额', '是否可计费', '账单编号'];
     const out = list.map((a) => {
       const m = lookup.matter(a.matterId);
       return [
@@ -388,7 +388,7 @@ export function render(ctx) {
         a.kind === 'expense' ? (a.qty ?? 1) : '',
         a.kind === 'expense' ? (a.priceCents / 100).toFixed(2) : '',
         (activityAmount(a) / 100).toFixed(2),
-        a.billable === false ? 'No' : 'Yes',
+        a.billable === false ? '否' : '是',
         store.get('bills', a.billId)?.number ?? '',
       ];
     });
@@ -405,14 +405,14 @@ export function render(ctx) {
   ctx.watch(['activities', 'matters', 'bills', 'users', 'settings'], refresh);
 
   return {
-    title: 'Activities',
+    title: '工时与费用',
     node: h(
       'div.page.fill',
       header,
       h(
         'section.card.list-card',
-        { 'aria-label': 'Activity entries' },
-        h('div.toolbar', kindSeg, h('div.range-group', { role: 'group', 'aria-label': 'Date range' }, prevBtn, rangeSel, fromI, h('span.subtle', { 'aria-hidden': 'true' }, 'to'), toI, nextBtn)),
+        { 'aria-label': '工时与费用记录' },
+        h('div.toolbar', kindSeg, h('div.range-group', { role: 'group', 'aria-label': '日期范围' }, prevBtn, rangeSel, fromI, h('span.subtle', { 'aria-hidden': 'true' }, '至'), toI, nextBtn)),
         h(
           'div.toolbar',
           search,
@@ -421,7 +421,7 @@ export function render(ctx) {
           billedSel,
           h('div.spacer'),
           table.columnsButton(),
-          h('button.btn', { type: 'button', onClick: () => exportCsv(table.rows) }, icon('download', 16), h('span.hide-sm', 'Export')),
+          h('button.btn', { type: 'button', onClick: () => exportCsv(table.rows) }, icon('download', 16), h('span.hide-sm', '导出')),
         ),
         bulk,
         table.node,

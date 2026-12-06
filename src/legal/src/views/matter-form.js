@@ -23,7 +23,7 @@ export function render(ctx) {
   if (ctx.params.id && !existing) {
     return h(
       'div.page',
-      emptyState({ icon: 'search', title: 'Matter not found', text: 'It may have been deleted.', headingLevel: 1, actions: [h('a.btn', { href: '#/matters' }, 'Back to matters')] }),
+      emptyState({ icon: 'search', title: '未找到该案件', text: '该案件可能已被删除。', headingLevel: 1, actions: [h('a.btn', { href: '#/matters' }, '返回案件列表')] }),
     );
   }
   const m = existing || {};
@@ -31,18 +31,18 @@ export function render(ctx) {
   const today = app.today();
 
   // ---- Controls ----
-  const client = contactPicker({ name: 'clientId', value: m.clientId || ctx.query.client || '', required: true, label: 'Client', placeholder: 'Find or create a client' });
-  const description = textInput({ name: 'description', value: m.description || '', placeholder: 'For example: Smith v. Jones, contract dispute' });
+  const client = contactPicker({ name: 'clientId', value: m.clientId || ctx.query.client || '', required: true, label: '委托人', placeholder: '查找或新建委托人' });
+  const description = textInput({ name: 'description', value: m.description || '', placeholder: '例如：张某诉李某合同纠纷案' });
   const responsible = userSelect({ name: 'responsibleId', value: existing ? m.responsibleId || '' : meId() || '', allowNone: false, required: true });
-  const originating = userSelect({ name: 'originatingId', value: existing ? m.originatingId || '' : meId() || '', noneLabel: 'None' });
-  const staff = userSelect({ name: 'staffId', value: m.staffId || '', noneLabel: 'None' });
+  const originating = userSelect({ name: 'originatingId', value: existing ? m.originatingId || '' : meId() || '', noneLabel: '无' });
+  const staff = userSelect({ name: 'staffId', value: m.staffId || '', noneLabel: '无' });
   const area = practiceAreaSelect({ value: m.practiceAreaId || '', required: true });
   const stageWrap = h('div.field-slot');
   let stage = null;
   const drawStage = () => {
-    stage = select({ name: 'stageId', value: m.stageId || '', options: [{ value: '', label: 'No stage' }, ...stagesFor(s, area.value).map((x) => ({ value: x.id, label: x.name }))] });
+    stage = select({ name: 'stageId', value: m.stageId || '', options: [{ value: '', label: '未设置阶段' }, ...stagesFor(s, area.value).map((x) => ({ value: x.id, label: x.name }))] });
     if (m.stageId && ![...stage.options].some((o) => o.value === m.stageId)) stage.value = '';
-    stageWrap.replaceChildren(field('Matter stage', stage));
+    stageWrap.replaceChildren(field('案件阶段', stage));
   };
   area.addEventListener('change', drawStage);
   drawStage();
@@ -51,8 +51,8 @@ export function render(ctx) {
   const openDate = textInput({ name: 'openDate', type: 'date', value: m.openDate || today });
   const pendingDate = textInput({ name: 'pendingDate', type: 'date', value: m.pendingDate || today });
   const closedDate = textInput({ name: 'closedDate', type: 'date', value: m.closedDate || today });
-  const pendingField = field('Pending date', pendingDate);
-  const closedField = field('Closed date', closedDate);
+  const pendingField = field('待处理日期', pendingDate);
+  const closedField = field('结案日期', closedDate);
   const syncStatus = () => {
     pendingField.hidden = status !== 'pending';
     closedField.hidden = status !== 'closed';
@@ -60,18 +60,18 @@ export function render(ctx) {
   const statusCards = choiceCards({
     name: 'status',
     value: status,
-    label: 'Matter status',
+    label: '案件状态',
     options: MATTER_STATUSES.map((x) => ({ value: x.id, label: x.label })),
     onChange: (v) => ((status = v), syncStatus()),
   });
   syncStatus();
 
   const sol = textInput({ name: 'solDate', type: 'date', value: m.solDate || '' });
-  const solDone = checkbox({ name: 'solSatisfied', label: 'Statute of limitations satisfied', checked: !!m.solSatisfied });
+  const solDone = checkbox({ name: 'solSatisfied', label: '诉讼时效已满足', checked: !!m.solSatisfied });
   const tags = tagInput({ name: 'tags', tags: m.tags || [], suggestions: [...new Set(store.all('matters').flatMap((x) => x.tags || []))] });
   const clientRef = textInput({ name: 'clientRef', value: m.clientRef || '' });
   const location = textInput({ name: 'location', value: m.location || '' });
-  const notes = textarea({ name: 'notes', value: m.notes || '', rows: 3, placeholder: 'Internal notes about this matter' });
+  const notes = textarea({ name: 'notes', value: m.notes || '', rows: 3, placeholder: '关于此案件的内部备注' });
 
   // Related contacts
   let related = (m.related || []).map((r) => ({ ...r }));
@@ -79,21 +79,21 @@ export function render(ctx) {
   function drawRelated() {
     relatedList.replaceChildren(
       ...related.map((r, i) => {
-        const picker = contactPicker({ name: `rel_${r.id}`, value: r.contactId, label: `Related contact ${i + 1}`, onChange: (v) => (r.contactId = v) });
+        const picker = contactPicker({ name: `rel_${r.id}`, value: r.contactId, label: `关联联系人 ${i + 1}`, onChange: (v) => (r.contactId = v) });
         const rel = select({
           name: `relType_${r.id}`,
           value: r.relationship || '',
-          'aria-label': `Relationship ${i + 1}`,
-          options: [{ value: '', label: 'Relationship' }, ...s.relationships.map((x) => ({ value: x, label: x }))],
+          'aria-label': `关系 ${i + 1}`,
+          options: [{ value: '', label: '关系类型' }, ...s.relationships.map((x) => ({ value: x, label: x }))],
         });
         rel.addEventListener('change', () => (r.relationship = rel.value));
-        const billTo = checkbox({ name: `relBill_${r.id}`, label: 'Bill recipient', checked: !!r.billRecipient, onChange: (v) => (r.billRecipient = v) });
+        const billTo = checkbox({ name: `relBill_${r.id}`, label: '账单接收人', checked: !!r.billRecipient, onChange: (v) => (r.billRecipient = v) });
         return h(
           'div.related-row',
           h('div.grow', picker),
           rel,
           billTo,
-          h('button.icon-btn', { type: 'button', 'aria-label': `Remove related contact ${i + 1}`, onClick: () => ((related = related.filter((x) => x !== r)), drawRelated(), addRelated.focus()) }, icon('trash', 16)),
+          h('button.icon-btn', { type: 'button', 'aria-label': `移除关联联系人 ${i + 1}`, onClick: () => ((related = related.filter((x) => x !== r)), drawRelated(), addRelated.focus()) }, icon('trash', 16)),
         );
       }),
     );
@@ -103,30 +103,30 @@ export function render(ctx) {
     'button.btn.sm',
     { type: 'button', onClick: () => (related.push({ id: newId(), contactId: '', relationship: '' }), drawRelated(), relatedList.lastElementChild?.querySelector('input[role=combobox]')?.focus()) },
     icon('plus', 15),
-    'Add related contact',
+    '添加关联联系人',
   );
 
   // Billing
-  const billable = toggle({ name: 'billable', label: 'This matter is billable', checked: b.billable !== false });
+  const billable = toggle({ name: 'billable', label: '此案件可计费', checked: b.billable !== false });
   let method = b.method || 'hourly';
   const methodCards = choiceCards({
     name: 'method',
     value: method,
-    label: 'Billing method',
+    label: '计费方式',
     options: [
-      { value: 'hourly', label: 'Hourly', icon: 'clock' },
-      { value: 'flat', label: 'Flat fee', icon: 'dollar' },
-      { value: 'contingency', label: 'Contingency', icon: 'percent' },
+      { value: 'hourly', label: '按小时计费', icon: 'clock' },
+      { value: 'flat', label: '固定收费', icon: 'dollar' },
+      { value: 'contingency', label: '风险代理', icon: 'percent' },
     ],
     onChange: (v) => ((method = v), syncMethod()),
   });
-  const rate = moneyInput({ name: 'rate', cents: b.rateCents || 0, placeholder: 'Use each user’s rate' });
+  const rate = moneyInput({ name: 'rate', cents: b.rateCents || 0, placeholder: '使用各人员默认费率' });
   const flatFee = moneyInput({ name: 'flatFee', cents: b.flatFeeCents || 0 });
   const contingency = textInput({ name: 'contingencyPct', type: 'number', min: '0', max: '100', step: '0.5', value: b.contingencyPct ? String(b.contingencyPct) : '', cls: 'num' });
-  const budget = moneyInput({ name: 'budget', cents: b.budgetCents || 0, placeholder: 'No budget' });
-  const rateField = field('Custom hourly rate', rate, { hint: 'Leave empty to bill each person at their own rate.' });
-  const flatField = field('Flat fee amount', flatFee);
-  const contField = field('Contingency percentage', contingency, { hint: 'Percent of the recovery' });
+  const budget = moneyInput({ name: 'budget', cents: b.budgetCents || 0, placeholder: '无预算限制' });
+  const rateField = field('自定义小时费率', rate, { hint: '留空则按各经办人员自身的费率计费。' });
+  const flatField = field('固定费用金额', flatFee);
+  const contField = field('风险代理比例', contingency, { hint: '占追回/获赔金额的百分比' });
   const syncMethod = () => {
     rateField.hidden = method !== 'hourly';
     flatField.hidden = method !== 'flat';
@@ -139,57 +139,57 @@ export function render(ctx) {
 
   // Task lists (new matters only)
   const lists = store.all('taskLists');
-  const listChecks = lists.map((l) => checkbox({ name: `list_${l.id}`, label: `${l.name} (${(l.items || []).length} tasks)` }));
+  const listChecks = lists.map((l) => checkbox({ name: `list_${l.id}`, label: `${l.name}（${(l.items || []).length} 项任务）` }));
 
   // ---- Sections ----
   const sections = [
-    ['client', 'Client', [field('Client', client, { required: true }), h('div.subtle.small', 'Type a name to find an existing contact or create a new one.')]],
+    ['client', '委托人', [field('委托人', client, { required: true }), h('div.subtle.small', '输入名称以查找现有联系人或新建联系人。')]],
     [
       'details',
-      'Matter details',
+      '案件详情',
       [
-        field('Matter description', description, { required: true }),
+        field('案件描述', description, { required: true }),
         h(
           'div.grid-2',
-          field('Responsible lawyer', responsible, { required: true }),
-          field('Originating lawyer', originating),
-          field('Responsible staff', staff),
-          field('Client reference number', clientRef),
-          field('Practice area', area, { required: true }),
+          field('主办律师', responsible, { required: true }),
+          field('案源律师', originating),
+          field('经办助理', staff),
+          field('客户参考号', clientRef),
+          field('业务领域', area, { required: true }),
           stageWrap,
-          field('Location', location),
+          field('地点', location),
         ),
-        h('fieldset.field', h('legend', 'Matter status'), statusCards),
-        h('div.grid-2', field('Open date', openDate), pendingField, closedField),
+        h('fieldset.field', h('legend', '案件状态'), statusCards),
+        h('div.grid-2', field('立案日期', openDate), pendingField, closedField),
         h(
           'div.grid-2',
-          field('Statute of limitations date', sol, { hint: 'Shown on the calendar and in alerts as it approaches.' }),
+          field('诉讼时效日期', sol, { hint: '临近时将在日程和提醒中显示。' }),
           h('div.field.sol-check', h('span.field-spacer', { 'aria-hidden': 'true' }), solDone),
         ),
-        field('Tags', tags),
-        field('Notes', notes),
+        field('标签', tags),
+        field('备注', notes),
       ],
     ],
-    ['related', 'Related contacts', [h('p.subtle', 'Opposing parties, counsel, witnesses, and others. They are included in conflict checks.'), relatedList, h('div', addRelated)]],
+    ['related', '关联联系人', [h('p.subtle', '对方当事人、对方律师、证人及其他相关方。他们将纳入利益冲突检索范围。'), relatedList, h('div', addRelated)]],
     [
       'billing',
-      'Billing preference',
+      '计费设置',
       [
         billable,
-        h('fieldset.field', h('legend', 'Billing method'), methodCards),
-        h('div.grid-2', rateField, flatField, contField, field('Matter budget', budget, { hint: 'Get a warning as work approaches the budget.' })),
+        h('fieldset.field', h('legend', '计费方式'), methodCards),
+        h('div.grid-2', rateField, flatField, contField, field('案件预算', budget, { hint: '当工作金额接近预算时发出提醒。' })),
       ],
     ],
-    ['trust', 'Trust', [h('div.grid-2', field('Minimum trust balance', trustMin, { hint: 'Alerts when funds held for this matter drop below this amount.' }))]],
-    custom.count ? ['custom', 'Custom fields', [custom.node]] : null,
-    !existing && lists.length ? ['tasks', 'Task lists', [h('p.subtle', 'Create tasks from templates when the matter is saved.'), h('div.stack-sm', listChecks)]] : null,
+    ['trust', '托管账户', [h('div.grid-2', field('最低托管余额', trustMin, { hint: '当此案件的托管资金低于此金额时发出提醒。' }))]],
+    custom.count ? ['custom', '自定义字段', [custom.node]] : null,
+    !existing && lists.length ? ['tasks', '任务清单', [h('p.subtle', '保存案件时从模板批量创建任务。'), h('div.stack-sm', listChecks)]] : null,
   ].filter(Boolean);
 
   const form = h('form.matter-form', { novalidate: true, id: uniqueId('mf') });
   const index = h(
     'nav.form-index',
-    { 'aria-label': 'Form sections' },
-    h('div.menu-label', 'Sections'),
+    { 'aria-label': '表单章节' },
+    h('div.menu-label', '章节目录'),
     sections.map(([id, label]) =>
       h('a', { href: `#sec-${id}`, onClick: (e) => (e.preventDefault(), form.querySelector(`#sec-${id}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })) }, label),
     ),
@@ -198,21 +198,21 @@ export function render(ctx) {
     ...sections.map(([id, label, body]) => h('section.card.form-section', { id: `sec-${id}`, 'aria-labelledby': `sec-${id}-h` }, h('h2', { id: `sec-${id}-h` }, label), h('div.stack', body))),
   );
 
-  const title = existing ? 'Edit matter' : 'New matter';
-  const saveBtn = h('button.btn.primary', { type: 'submit', form: form.id }, existing ? 'Save matter' : 'Create matter');
+  const title = existing ? '编辑案件' : '新建案件';
+  const saveBtn = h('button.btn.primary', { type: 'submit', form: form.id }, existing ? '保存案件' : '创建案件');
   const bar = h(
     'header.form-bar',
     h(
       'div.titles',
       h(
         'nav.crumbs',
-        { 'aria-label': 'Breadcrumb' },
-        h('a', { href: '#/matters' }, 'Matters'),
+        { 'aria-label': '面包屑导航' },
+        h('a', { href: '#/matters' }, '案件卷宗'),
         existing ? [icon('chevron-right', 14), h('a', { href: `#/matters/${existing.id}` }, existing.displayNumber)] : null,
       ),
       h('h1', title),
     ),
-    h('div.actions', h('a.btn', { href: existing ? `#/matters/${existing.id}` : '#/matters', onClick: () => (saved = true) }, 'Cancel'), saveBtn),
+    h('div.actions', h('a.btn', { href: existing ? `#/matters/${existing.id}` : '#/matters', onClick: () => (saved = true) }, '取消'), saveBtn),
   );
 
   let saved = false;
@@ -231,7 +231,7 @@ export function render(ctx) {
     if (missing.length) {
       for (const el of missing) el.setAttribute('aria-invalid', 'true');
       missing[0].focus();
-      toast('Fill in the required fields marked with an asterisk.', { type: 'error' });
+      toast('请填写带星号的必填字段。', { type: 'error' });
       return;
     }
     const opened = openDate.value || today;
@@ -239,7 +239,7 @@ export function render(ctx) {
     if (early.length) {
       for (const el of early) el.setAttribute('aria-invalid', 'true');
       early[0].focus();
-      toast(`The ${early[0] === closedDate ? 'closed' : 'pending'} date cannot be before the open date.`, { type: 'error' });
+      toast(`${early[0] === closedDate ? '结案' : '待处理'}日期不能早于立案日期。`, { type: 'error' });
       return;
     }
     const badMoney = (el) => !!el.value.trim() && !(parseMoney(el.value) >= 0);
@@ -254,7 +254,7 @@ export function render(ctx) {
     if (wrong.length) {
       for (const el of wrong) el.setAttribute('aria-invalid', 'true');
       wrong[0].focus();
-      toast(wrong[0] === contingency ? 'Enter a contingency percentage from 0 to 100.' : 'Enter amounts as zero or more, for example 1,500.00.', { type: 'error' });
+      toast(wrong[0] === contingency ? '请输入 0 到 100 之间的风险代理比例。' : '请输入不小于零的金额，例如 1,500.00。', { type: 'error' });
       return;
     }
     saveBtn.disabled = true;
@@ -307,8 +307,8 @@ export function render(ctx) {
         const chosen = lists.filter((l, i) => listChecks[i].querySelector('input').checked);
         const tasks = chosen.flatMap((l) => tasksFromList(l, out, out.openDate, (id) => lookup.user(id)?.active !== false));
         if (tasks.length) store.bulkPut('tasks', tasks);
-        toast(`Matter ${out.displayNumber} created${tasks.length ? ` with ${tasks.length} tasks` : ''}`);
-      } else toast('Matter saved');
+        toast(`已创建案件 ${out.displayNumber}${tasks.length ? `，并生成 ${tasks.length} 项任务` : ''}`);
+      } else toast('案件已保存');
       saved = true;
       navigate(`/matters/${out.id}`);
     } finally {

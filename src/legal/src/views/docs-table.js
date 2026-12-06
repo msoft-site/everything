@@ -27,15 +27,15 @@ export function documentsTable({ ctx, matterId = null, initial = {}, syncQuery =
 
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search documents',
-    label: 'Search documents',
+    placeholder: '搜索文档',
+    label: '搜索文档',
     onInput: (v) => {
       state.q = v;
       query({ q: v });
       refresh();
     },
   });
-  const catSel = select({ name: 'category', value: state.category, 'aria-label': 'Category', options: [{ value: '', label: 'All categories' }, ...categoryOptions(state.category).slice(1)] });
+  const catSel = select({ name: 'category', value: state.category, 'aria-label': '分类', options: [{ value: '', label: '全部分类' }, ...categoryOptions(state.category).slice(1)] });
   catSel.addEventListener('change', () => {
     state.category = catSel.value;
     query({ category: state.category });
@@ -45,8 +45,8 @@ export function documentsTable({ ctx, matterId = null, initial = {}, syncQuery =
     ? null
     : matterPicker({
         value: state.matter,
-        label: 'Filter by matter',
-        placeholder: 'All matters',
+        label: '按案件筛选',
+        placeholder: '全部案件',
         onChange: (v) => {
           state.matter = v;
           query({ matter: v });
@@ -57,7 +57,7 @@ export function documentsTable({ ctx, matterId = null, initial = {}, syncQuery =
   const columns = [
     {
       id: 'name',
-      label: 'Name',
+      label: '名称',
       fixed: true,
       width: '38%',
       render: (d) => h('button.doc-name', { type: 'button', onClick: () => openDocumentPreview(d) }, h('span.doc-file-icon', icon(fileIcon(d.file?.type, d.name), 16)), h('span.truncate', d.name)),
@@ -68,27 +68,27 @@ export function documentsTable({ ctx, matterId = null, initial = {}, syncQuery =
       : [
           {
             id: 'matter',
-            label: 'Matter',
-            render: (d) => (d.matterId ? matterLink(d.matterId, { short: true }) : h('span.subtle', 'Firm')),
+            label: '案件',
+            render: (d) => (d.matterId ? matterLink(d.matterId, { short: true }) : h('span.subtle', '律所')),
             sort: (d) => lookup.matter(d.matterId)?.displayNumber || '',
           },
         ]),
-    { id: 'category', label: 'Category', render: (d) => d.category || h('span.subtle', 'None'), sort: (d) => d.category || '' },
-    { id: 'size', label: 'Size', align: 'r', render: (d) => h('span.num', formatBytes(d.file?.size)), sort: (d) => d.file?.size || 0 },
-    { id: 'author', label: 'Uploaded by', render: (d) => userChip(d.authorId), sort: (d) => lookup.userName(d.authorId) },
-    { id: 'date', label: 'Date', width: '120px', render: (d) => (d.createdAt ? formatDate(dayOf(new Date(d.createdAt))) : ''), sort: (d) => d.createdAt || '' },
+    { id: 'category', label: '分类', render: (d) => d.category || h('span.subtle', '无'), sort: (d) => d.category || '' },
+    { id: 'size', label: '大小', align: 'r', render: (d) => h('span.num', formatBytes(d.file?.size)), sort: (d) => d.file?.size || 0 },
+    { id: 'author', label: '上传人', render: (d) => userChip(d.authorId), sort: (d) => lookup.userName(d.authorId) },
+    { id: 'date', label: '日期', width: '120px', render: (d) => (d.createdAt ? formatDate(dayOf(new Date(d.createdAt))) : ''), sort: (d) => d.createdAt || '' },
     {
       id: 'actions',
       label: '',
-      srLabel: 'Actions',
+      srLabel: '操作',
       fixed: true,
       width: '52px',
-      render: (d) => h('button.icon-btn.sm', { type: 'button', 'aria-label': `Actions for ${d.name}`, onClick: (e) => documentMenu(e.currentTarget, d) }, icon('more', 16)),
+      render: (d) => h('button.icon-btn.sm', { type: 'button', 'aria-label': `${d.name} 的操作`, onClick: (e) => documentMenu(e.currentTarget, d) }, icon('more', 16)),
     },
   ];
 
   const table = dataTable({
-    caption: 'Documents',
+    caption: '文档',
     columns,
     columnsKey: matterId ? 'matter-documents' : 'documents',
     sort: rememberSort('documents', { id: 'date', dir: 'desc' }),
@@ -112,13 +112,13 @@ export function documentsTable({ ctx, matterId = null, initial = {}, syncQuery =
     empty: () => {
       const any = matterId ? store.all('documents').some((d) => d.matterId === matterId) : store.all('documents').length;
       return any
-        ? emptyState({ compact: true, icon: 'search', title: 'No matching documents', text: 'Try a different search or category.', headingLevel: 3 })
+        ? emptyState({ compact: true, icon: 'search', title: '没有匹配的文档', text: '请尝试调整搜索词或分类。', headingLevel: 3 })
         : emptyState({
             compact: !!matterId,
             icon: 'folder-open',
-            title: 'No documents yet',
-            text: 'Upload files or drop them here. You can also generate documents from templates.',
-            actions: [h('button.btn.primary', { type: 'button', onClick: () => upload() }, icon('upload', 16), 'Upload')],
+            title: '暂无文档',
+            text: '上传文件或将文件拖拽至此处，您也可以通过模板生成文档。',
+            actions: [h('button.btn.primary', { type: 'button', onClick: () => upload() }, icon('upload', 16), '上传')],
             headingLevel: 3,
           });
     },
@@ -153,10 +153,10 @@ export function documentsTable({ ctx, matterId = null, initial = {}, syncQuery =
     'button.btn',
     { type: 'button', onClick: () => import('./docs-generate.js').then((m) => m.openGenerateDocument({ matterId: matterId || state.matter || '' })) },
     icon('wand', 16),
-    h('span.hide-sm', 'Generate'),
+    h('span.hide-sm', '生成文档'),
   );
 
-  const dropHint = h('div.drop-overlay', { 'aria-hidden': 'true' }, icon('upload', 26), h('span', 'Drop files to upload'));
+  const dropHint = h('div.drop-overlay', { 'aria-hidden': 'true' }, icon('upload', 26), h('span', '松开以上传文件'));
   const node = h(
     'div.docs-block',
     h(
@@ -167,7 +167,7 @@ export function documentsTable({ ctx, matterId = null, initial = {}, syncQuery =
       h('div.spacer'),
       table.columnsButton(),
       generateBtn,
-      h('button.btn.primary', { type: 'button', onClick: upload }, icon('upload', 16), 'Upload'),
+      h('button.btn.primary', { type: 'button', onClick: upload }, icon('upload', 16), '上传'),
     ),
     table.node,
     dropHint,

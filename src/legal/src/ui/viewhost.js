@@ -14,7 +14,7 @@ import { app } from '../app.js';
 import { confirmDialog } from './dialog.js';
 import { emptyState } from './components.js';
 
-export const APP_NAME = 'Legal';
+export const APP_NAME = '法务管理';
 
 const VIEWS = {
   dashboard: () => import('../views/dashboard.js'),
@@ -112,10 +112,10 @@ export function startViews(main) {
     if (active?.dirty?.()) {
       asking = true;
       const leave = await confirmDialog({
-        title: 'Discard unsaved changes?',
-        message: 'You have changes on this page that have not been saved.',
-        confirmLabel: 'Discard changes',
-        cancelLabel: 'Keep editing',
+        title: '放弃未保存的更改？',
+        message: '您在此页面上有尚未保存的更改。',
+        confirmLabel: '放弃更改',
+        cancelLabel: '继续编辑',
         danger: true,
       });
       asking = false;
@@ -266,10 +266,10 @@ function notFound() {
     'div.page',
     emptyState({
       icon: 'search',
-      title: 'Page not found',
-      text: 'The page you were looking for does not exist or was deleted.',
+      title: '页面未找到',
+      text: '您访问的页面不存在或已被删除。',
       headingLevel: 1,
-      actions: [h('a.btn.primary', { href: '#/' }, 'Go to dashboard')],
+      actions: [h('a.btn.primary', { href: '#/' }, '返回概览')],
     }),
   );
 }
@@ -279,10 +279,10 @@ function crashed(err) {
     'div.page',
     emptyState({
       icon: 'alert',
-      title: 'Something went wrong',
-      text: `This page failed to load. ${err?.message || ''}`,
+      title: '页面加载出错',
+      text: `此页面加载失败。${err?.message || ''}`,
       headingLevel: 1,
-      actions: [h('button.btn', { type: 'button', onClick: () => location.reload() }, 'Reload')],
+      actions: [h('button.btn', { type: 'button', onClick: () => location.reload() }, '重新加载')],
     }),
   );
 }

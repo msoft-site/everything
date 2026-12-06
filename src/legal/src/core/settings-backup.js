@@ -13,7 +13,7 @@ export function buildBackup({ collections, settings, exportedAt = new Date().toI
     app: BACKUP_APP,
     version: BACKUP_VERSION,
     exportedAt,
-    note: 'Document files are not included in this backup; only their names and locations are.',
+    note: '此备份不包含文档文件本身，仅包含其名称和路径信息。',
     settings,
     collections: Object.fromEntries(COLLECTIONS.map((c) => [c, collections[c] || []])),
   };
@@ -59,10 +59,10 @@ export function parseBackup(text) {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error('This file is not valid JSON.');
+    throw new Error('此文件不是有效的 JSON 文件。');
   }
-  if (!data || typeof data !== 'object' || data.app !== BACKUP_APP) throw new Error('This file is not a backup from this app.');
-  if (Number(data.version) > BACKUP_VERSION) throw new Error('This backup was made by a newer version of the app.');
+  if (!data || typeof data !== 'object' || data.app !== BACKUP_APP) throw new Error('此文件不是本应用导出的备份文件。');
+  if (Number(data.version) > BACKUP_VERSION) throw new Error('此备份文件由更新版本的应用创建，当前版本无法导入。');
   const collections = {};
   const counts = {};
   for (const c of COLLECTIONS) {

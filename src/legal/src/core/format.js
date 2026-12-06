@@ -2,10 +2,10 @@
 
 /** A contact's display name: company name, or "First Middle Last". */
 export function contactName(c) {
-  if (!c) return 'Unknown contact';
-  if (c.type === 'company') return c.companyName || 'Unnamed company';
+  if (!c) return '未知联系人';
+  if (c.type === 'company') return c.companyName || '未命名公司';
   const name = [c.prefix, c.firstName, c.middleName, c.lastName].filter(Boolean).join(' ').trim();
-  return name || 'Unnamed contact';
+  return name || '未命名联系人';
 }
 
 /** "Last, First" for sorted lists of people. */
@@ -49,8 +49,8 @@ export function telHref(number) {
 
 /** Matter label: "00012-Lopez: Estate planning" style. */
 export function matterLabel(m) {
-  if (!m) return 'Unknown matter';
-  return m.displayNumber ? `${m.displayNumber} ${m.description || ''}`.trim() : m.description || 'Untitled matter';
+  if (!m) return '未知案件';
+  return m.displayNumber ? `${m.displayNumber} ${m.description || ''}`.trim() : m.description || '未命名案件';
 }
 
 export function pluralize(n, one, many = `${one}s`) {

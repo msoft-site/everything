@@ -15,7 +15,7 @@ import { USER_ROLES } from '../core/settings.js';
 import { PALETTE, colorFor } from '../core/format.js';
 import { formatMoney } from '../core/money.js';
 
-export const roleLabel = (id) => USER_ROLES.find((r) => r.id === id)?.label || 'Staff';
+export const roleLabel = (id) => USER_ROLES.find((r) => r.id === id)?.label || '员工';
 
 /** How many records point at a firm user (so deleting them would orphan data). */
 export function userReferences(store, id) {
@@ -38,9 +38,9 @@ function colorPicker(value) {
   const name = uniqueId('color');
   return h(
     'div.swatches',
-    { role: 'radiogroup', 'aria-label': 'Calendar color' },
+    { role: 'radiogroup', 'aria-label': '日程颜色' },
     PALETTE.map((c, i) =>
-      h('label.swatch', { title: `Color ${i + 1}` }, h('input', { type: 'radio', name, value: c, checked: c === value }), h('span', { style: { background: c } }), h('span.sr-only', `Color ${i + 1}`)),
+      h('label.swatch', { title: `颜色 ${i + 1}` }, h('input', { type: 'radio', name, value: c, checked: c === value }), h('span', { style: { background: c } }), h('span.sr-only', `颜色 ${i + 1}`)),
     ),
   );
 }
@@ -48,27 +48,27 @@ function colorPicker(value) {
 export function openUserDialog(user = null) {
   const color = colorPicker(user?.color || PALETTE[app.store.all('users').length % PALETTE.length]);
   return formDialog({
-    title: user ? 'Edit firm user' : 'Add firm user',
+    title: user ? '编辑律所用户' : '添加律所用户',
     body: h(
       'div.stack',
       h(
         'div.grid-2',
-        field('Full name', textInput({ name: 'name', value: user?.name || '', autofocus: true }), { required: true }),
-        field('Email', textInput({ name: 'email', type: 'email', value: user?.email || '' })),
+        field('姓名', textInput({ name: 'name', value: user?.name || '', autofocus: true }), { required: true }),
+        field('电子邮箱', textInput({ name: 'email', type: 'email', value: user?.email || '' })),
       ),
       h(
         'div.grid-2',
-        field('Role', select({ name: 'role', value: user?.role || 'lawyer', options: USER_ROLES.map((r) => ({ value: r.id, label: r.label })) })),
-        field('Hourly rate', moneyInput({ name: 'rate', cents: user?.rateCents || 0 }), { hint: 'Used for new time entries unless a matter sets its own rate.' }),
-        field('Monthly billable target (hours)', textInput({ name: 'targetHours', type: 'number', min: '0', step: '1', value: String(user?.targetHours ?? ''), cls: 'num' })),
-        field('Local username', textInput({ name: 'puterUsername', value: user?.puterUsername || '', placeholder: 'Optional', autocapitalize: 'off', spellcheck: 'false' }), {
-          hint: 'Links this person to their account.',
+        field('角色', select({ name: 'role', value: user?.role || 'lawyer', options: USER_ROLES.map((r) => ({ value: r.id, label: r.label })) })),
+        field('小时费率', moneyInput({ name: 'rate', cents: user?.rateCents || 0 }), { hint: '用于新建工时记录，除非案件单独设置了费率。' }),
+        field('月度可计费目标（小时）', textInput({ name: 'targetHours', type: 'number', min: '0', step: '1', value: String(user?.targetHours ?? ''), cls: 'num' })),
+        field('本地用户名', textInput({ name: 'puterUsername', value: user?.puterUsername || '', placeholder: '选填', autocapitalize: 'off', spellcheck: 'false' }), {
+          hint: '将此人员关联到其登录账户。',
         }),
       ),
-      h('fieldset.field', h('legend', 'Color'), color),
-      checkbox({ name: 'active', label: 'Active (can be assigned work)', checked: user ? user.active !== false : true }),
+      h('fieldset.field', h('legend', '颜色'), color),
+      checkbox({ name: 'active', label: '在职（可分配案件与任务）', checked: user ? user.active !== false : true }),
     ),
-    submitLabel: user ? 'Save changes' : 'Add user',
+    submitLabel: user ? '保存更改' : '添加用户',
     onSubmit: (fd, form) => {
       const username = String(fd.get('puterUsername') || '')
         .trim()
@@ -78,7 +78,7 @@ export function openUserDialog(user = null) {
         const el = form.querySelector('[name=puterUsername]');
         el.setAttribute('aria-invalid', 'true');
         el.focus();
-        toast(`${clash.name} is already linked to ${username}.`, { type: 'error' });
+        toast(`${clash.name} 已关联到用户名 ${username}。`, { type: 'error' });
         return false;
       }
       const rate = form.querySelector('[name=rate]').cents;
@@ -88,7 +88,7 @@ export function openUserDialog(user = null) {
         const el = form.querySelector(`[name=${negative}]`);
         el.setAttribute('aria-invalid', 'true');
         el.focus();
-        toast(negative === 'rate' ? 'The hourly rate cannot be negative.' : 'The monthly target cannot be negative.', { type: 'error' });
+        toast(negative === 'rate' ? '小时费率不能为负数。' : '月度目标不能为负数。', { type: 'error' });
         return false;
       }
       const rec = app.store.put('users', {
@@ -102,7 +102,7 @@ export function openUserDialog(user = null) {
         color: fd.get(color.querySelector('input').name) || user?.color || colorFor(String(fd.get('name'))),
         active: !!fd.get('active'),
       });
-      toast(user ? 'User updated' : `${rec.name} added`);
+      toast(user ? '用户已更新' : `已添加 ${rec.name}`);
       return rec;
     },
   });
@@ -111,18 +111,18 @@ export function openUserDialog(user = null) {
 async function deleteUser(u) {
   const refs = userReferences(app.store, u.id);
   if (refs) {
-    toast(`${u.name} is used by ${refs} ${refs === 1 ? 'record' : 'records'}. Deactivate them instead so their history stays intact.`, { type: 'info', duration: 7000 });
+    toast(`${u.name} 正被 ${refs} 条记录引用，无法删除。请改为将其停用，以保留历史记录。`, { type: 'info', duration: 7000 });
     return;
   }
   const ok = await confirmDialog({
-    title: `Delete ${u.name}?`,
-    message: 'This firm user has no time, matters, or tasks, so they can be removed completely.',
-    confirmLabel: 'Delete user',
+    title: `删除 ${u.name}？`,
+    message: '该律所用户没有任何工时、案件或任务关联，因此可以彻底删除。',
+    confirmLabel: '删除用户',
     danger: true,
   });
   if (!ok) return;
   app.store.remove('users', u.id);
-  toast(`${u.name} deleted`, { action: { label: 'Undo', run: () => app.store.restore('users', u) } });
+  toast(`已删除 ${u.name}`, { action: { label: '撤销', run: () => app.store.restore('users', u) } });
 }
 
 export function usersSection(ctx) {
@@ -134,21 +134,21 @@ export function usersSection(ctx) {
       users.length
         ? h(
             'div.table-scroll',
-            { tabindex: '0', role: 'region', 'aria-label': 'Firm users' },
+            { tabindex: '0', role: 'region', 'aria-label': '律所用户' },
             h(
               'table.table-plain.settings-table',
-              h('caption.sr-only', 'Firm users'),
+              h('caption.sr-only', '律所用户'),
               h(
                 'thead',
                 h(
                   'tr',
-                  h('th', { scope: 'col' }, 'Name'),
-                  h('th', { scope: 'col' }, 'Role'),
-                  h('th.r', { scope: 'col' }, 'Rate'),
-                  h('th.r', { scope: 'col' }, 'Target'),
-                  h('th', { scope: 'col' }, 'account'),
-                  h('th', { scope: 'col' }, 'Status'),
-                  h('th', { scope: 'col' }, h('span.sr-only', 'Actions')),
+                  h('th', { scope: 'col' }, '姓名'),
+                  h('th', { scope: 'col' }, '角色'),
+                  h('th.r', { scope: 'col' }, '费率'),
+                  h('th.r', { scope: 'col' }, '目标'),
+                  h('th', { scope: 'col' }, '关联账户'),
+                  h('th', { scope: 'col' }, '状态'),
+                  h('th', { scope: 'col' }, h('span.sr-only', '操作')),
                 ),
               ),
               h(
@@ -164,31 +164,31 @@ export function usersSection(ctx) {
                         h(
                           'span',
                           h('button.link-btn.user-name', { type: 'button', onClick: () => openUserDialog(u) }, u.name),
-                          u.id === me ? h('span.subtle', ' (you)') : null,
+                          u.id === me ? h('span.subtle', '（我）') : null,
                           u.email ? h('span.block.subtle.small', u.email) : null,
                         ),
                       ),
                     ),
                     h('td', roleLabel(u.role)),
-                    h('td.r.num', u.rateCents ? `${formatMoney(u.rateCents)}/h` : h('span.subtle', 'Default')),
-                    h('td.r.num', u.targetHours ? `${u.targetHours} h` : h('span.subtle', 'None')),
-                    h('td', u.puterUsername ? h('span.mono', u.puterUsername) : h('span.subtle', 'Not linked')),
-                    h('td', u.active === false ? pill('Inactive', 'neutral') : pill('Active', 'success')),
+                    h('td.r.num', u.rateCents ? `${formatMoney(u.rateCents)}/时` : h('span.subtle', '默认')),
+                    h('td.r.num', u.targetHours ? `${u.targetHours} 小时` : h('span.subtle', '无')),
+                    h('td', u.puterUsername ? h('span.mono', u.puterUsername) : h('span.subtle', '未关联')),
+                    h('td', u.active === false ? pill('已停用', 'neutral') : pill('在职', 'success')),
                     h(
                       'td.r',
                       h(
                         'button.icon-btn.sm',
                         {
                           type: 'button',
-                          'aria-label': `Actions for ${u.name}`,
+                          'aria-label': `${u.name} 的操作`,
                           onClick: (e) =>
                             openMenu(e.currentTarget, [
-                              { label: 'Edit', icon: 'pencil', run: () => openUserDialog(u) },
+                              { label: '编辑', icon: 'pencil', run: () => openUserDialog(u) },
                               u.active === false
-                                ? { label: 'Reactivate', icon: 'user-check', run: () => app.store.patch('users', u.id, { active: true }) }
-                                : { label: 'Deactivate', icon: 'archive', run: () => app.store.patch('users', u.id, { active: false }) },
+                                ? { label: '重新启用', icon: 'user-check', run: () => app.store.patch('users', u.id, { active: true }) }
+                                : { label: '停用', icon: 'archive', run: () => app.store.patch('users', u.id, { active: false }) },
                               { separator: true },
-                              { label: 'Delete', icon: 'trash', danger: true, run: () => deleteUser(u) },
+                              { label: '删除', icon: 'trash', danger: true, run: () => deleteUser(u) },
                             ]),
                         },
                         icon('more', 16),
@@ -199,14 +199,14 @@ export function usersSection(ctx) {
               ),
             ),
           )
-        : h('p.subtle', 'No firm users yet. Add the lawyers and staff whose time you track.'),
+        : h('p.subtle', '暂无律所用户。请添加需要追踪工时的律师与工作人员。'),
     );
   }
   draw();
   ctx.watch(['users', 'matters', 'activities'], draw);
   return card({
-    title: 'Firm users',
-    actions: h('button.btn.primary.sm', { type: 'button', onClick: () => openUserDialog() }, icon('user-plus', 15), 'Add user'),
-    body: h('div.stack', h('p.subtle', 'People who record time, own matters, and get tasks. Inactive users keep their history but are not offered for new work.'), body),
+    title: '律所用户',
+    actions: h('button.btn.primary.sm', { type: 'button', onClick: () => openUserDialog() }, icon('user-plus', 15), '添加用户'),
+    body: h('div.stack', h('p.subtle', '负责记录工时、经办案件和接收任务的人员。已停用的用户将保留其历史记录，但不再显示在新任务的分配列表中。'), body),
   });
 }

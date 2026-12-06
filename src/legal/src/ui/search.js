@@ -11,24 +11,24 @@ import { createActions } from '../views/create.js';
 let index = null;
 
 const JUMPS = [
-  { label: 'Dashboard', href: '#/', icon: 'dashboard' },
-  { label: 'Calendar', href: '#/calendar', icon: 'calendar' },
-  { label: 'Tasks', href: '#/tasks', icon: 'list-checks' },
-  { label: 'Matters', href: '#/matters', icon: 'briefcase' },
-  { label: 'Matter stages board', href: '#/matters/stages', icon: 'kanban' },
-  { label: 'Contacts', href: '#/contacts', icon: 'contact' },
-  { label: 'Activities', href: '#/activities', icon: 'clock' },
-  { label: 'Billing', href: '#/billing', icon: 'receipt-text' },
-  { label: 'Outstanding balances', href: '#/billing/outstanding', icon: 'coins' },
-  { label: 'Accounts and trust', href: '#/accounts', icon: 'landmark' },
-  { label: 'Documents', href: '#/documents', icon: 'folder' },
-  { label: 'Document templates', href: '#/documents/templates', icon: 'wand' },
-  { label: 'Communications', href: '#/communications', icon: 'messages' },
-  { label: 'Reports', href: '#/reports', icon: 'chart' },
-  { label: 'Settings', href: '#/settings', icon: 'settings' },
-  { label: 'Firm users', href: '#/settings/users', icon: 'users' },
-  { label: 'Practice areas and stages', href: '#/settings/practice', icon: 'scale' },
-  { label: 'Task lists', href: '#/settings/tasks', icon: 'list-todo' },
+  { label: '仪表盘', href: '#/', icon: 'dashboard' },
+  { label: '日程安排', href: '#/calendar', icon: 'calendar' },
+  { label: '任务待办', href: '#/tasks', icon: 'list-checks' },
+  { label: '案件卷宗', href: '#/matters', icon: 'briefcase' },
+  { label: '案件阶段看板', href: '#/matters/stages', icon: 'kanban' },
+  { label: '联系人', href: '#/contacts', icon: 'contact' },
+  { label: '工时与费用', href: '#/activities', icon: 'clock' },
+  { label: '账单与收费', href: '#/billing', icon: 'receipt-text' },
+  { label: '未结余额', href: '#/billing/outstanding', icon: 'coins' },
+  { label: '账户与托管', href: '#/accounts', icon: 'landmark' },
+  { label: '文档', href: '#/documents', icon: 'folder' },
+  { label: '文档模板', href: '#/documents/templates', icon: 'wand' },
+  { label: '沟通记录', href: '#/communications', icon: 'messages' },
+  { label: '报表', href: '#/reports', icon: 'chart' },
+  { label: '设置', href: '#/settings', icon: 'settings' },
+  { label: '律所用户', href: '#/settings/users', icon: 'users' },
+  { label: '业务领域与阶段', href: '#/settings/practice', icon: 'scale' },
+  { label: '任务清单', href: '#/settings/tasks', icon: 'list-todo' },
 ];
 
 export function openSearch(initial = '') {
@@ -41,20 +41,20 @@ export function openSearch(initial = '') {
     'aria-expanded': 'true',
     'aria-controls': listId,
     'aria-autocomplete': 'list',
-    'aria-label': 'Search',
-    placeholder: 'Search matters, contacts, bills, documents, or jump to a page',
+    'aria-label': '搜索',
+    placeholder: '搜索案件、联系人、账单、文档，或跳转到页面',
     autocomplete: 'off',
     spellcheck: 'false',
     value: initial,
   });
-  const results = h('div.palette-results', { id: listId, role: 'listbox', 'aria-label': 'Results' });
+  const results = h('div.palette-results', { id: listId, role: 'listbox', 'aria-label': '搜索结果' });
   const live = h('div.sr-only', { role: 'status', 'aria-live': 'polite' });
   let options = [];
   let active = 0;
   let renderedFor = null;
 
   const api = openDialog({
-    label: 'Search',
+    label: '搜索',
     size: 'wide',
     cls: 'palette',
     body: () => h('div.palette-body', h('div.input-affix.palette-input', icon('search', 18), input, h('kbd.palette-esc', 'Esc')), results, live),
@@ -95,18 +95,18 @@ export function openSearch(initial = '') {
       }
     }
     const nq = normalize(q);
-    const creates = createActions().filter((a) => a.label && (!nq || normalize(`new ${a.label} create`).includes(nq)));
+    const creates = createActions().filter((a) => a.label && (!nq || normalize(`新建 ${a.label} create new`).includes(nq)));
     const jumps = JUMPS.filter((j) => !nq || normalize(j.label).includes(nq));
     if (creates.length && (q || !groups.length)) {
-      results.append(h('div.palette-group', { role: 'presentation' }, 'Create'));
-      for (const a of creates.slice(0, q ? 4 : 6)) results.append(option({ title: `New ${a.label.toLowerCase()}`, ic: a.icon, run: a.run }));
+      results.append(h('div.palette-group', { role: 'presentation' }, '新建'));
+      for (const a of creates.slice(0, q ? 4 : 6)) results.append(option({ title: `新建${a.label}`, ic: a.icon, run: a.run }));
     }
     if (jumps.length) {
-      results.append(h('div.palette-group', { role: 'presentation' }, 'Go to'));
+      results.append(h('div.palette-group', { role: 'presentation' }, '跳转到'));
       for (const j of jumps.slice(0, q ? 5 : 18)) results.append(option({ title: j.label, href: j.href, ic: j.icon }));
     }
-    if (!options.length) results.append(h('div.palette-empty', `No results for "${q}"`));
-    live.textContent = q ? `${count} matching records` : '';
+    if (!options.length) results.append(h('div.palette-empty', `未找到与“${q}”相关的结果`));
+    live.textContent = q ? `找到 ${count} 条匹配记录` : '';
     setActive(0);
   }
 

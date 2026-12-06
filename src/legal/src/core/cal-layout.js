@@ -103,9 +103,9 @@ export function viewTitle(view, date, weekStart = 0) {
   const db = parseISODate(b);
   const sameYear = da.getFullYear() === db.getFullYear();
   const sameMonth = sameYear && da.getMonth() === db.getMonth();
-  if (sameMonth) return `${formatDate(a, { month: 'short', day: 'numeric' })} to ${db.getDate()}, ${db.getFullYear()}`;
-  if (sameYear) return `${formatDate(a, { month: 'short', day: 'numeric' })} to ${formatDate(b, { month: 'short', day: 'numeric' })}, ${db.getFullYear()}`;
-  return `${formatDate(a)} to ${formatDate(b)}`;
+  if (sameMonth) return `${formatDate(a, { month: 'short', day: 'numeric' })} 至 ${db.getDate()}日, ${db.getFullYear()}`;
+  if (sameYear) return `${formatDate(a, { month: 'short', day: 'numeric' })} 至 ${formatDate(b, { month: 'short', day: 'numeric' })}`;
+  return `${formatDate(a)} 至 ${formatDate(b)}`;
 }
 
 /** An event moved to a new day and start minute, keeping its length. */

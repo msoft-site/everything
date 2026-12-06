@@ -21,13 +21,13 @@ export function showAlphaNotice() {
   };
   const node = h(
     'aside.alpha-notice',
-    { role: 'region', 'aria-label': 'Early alpha notice' },
+    { role: 'region', 'aria-label': '早期测试版提示' },
     h('span.alpha-icon', icon('warning', 18)),
     h(
       'div.grow',
-      h('h2', 'Early alpha'),
-      h('p', 'This app is still in early development. Features may change and data could be lost, so please do not use it for real client matters, trust funds, or billing yet.'),
-      h('div.row', h('button.btn.sm.primary', { type: 'button', onClick: dismiss }, 'I understand')),
+      h('h2', '早期测试版'),
+      h('p', '本应用仍处于早期开发阶段，功能可能发生变化且数据存在丢失风险，请勿用于真实的客户案件、托管资金或正式账单开具。'),
+      h('div.row', h('button.btn.sm.primary', { type: 'button', onClick: dismiss }, '我知道了')),
     ),
   );
   document.body.append(node);

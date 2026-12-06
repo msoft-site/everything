@@ -51,8 +51,8 @@ export function mattersForContact(store, contactId) {
       idx.get(cid).push({ matter: m, relationship: rel });
     };
     for (const m of list) {
-      add(m.clientId, m, 'Client');
-      for (const r of m.related || []) add(r.contactId, m, r.relationship || 'Related');
+      add(m.clientId, m, '委托人');
+      for (const r of m.related || []) add(r.contactId, m, r.relationship || '关联方');
     }
     partyCache.set(list, idx);
   }

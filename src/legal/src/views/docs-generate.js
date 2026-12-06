@@ -30,40 +30,40 @@ export function valuesFor(matterId) {
 /** A safe file name from free text. */
 export function docFileName(text) {
   return (
-    String(text || 'Document')
+    String(text || '文档')
       .replace(/[\\/:*?"<>|]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
-      .slice(0, 90) || 'Document'
+      .slice(0, 90) || '文档'
   );
 }
 
 export function openGenerateDocument({ matterId = '', templateId = '' } = {}) {
   const templates = [...app.store.all('templates')].sort((a, b) => a.name.localeCompare(b.name));
   if (!templates.length) {
-    toast('Create a document template first.', { type: 'info' });
+    toast('请先创建一个文档模板。', { type: 'info' });
     navigate('/documents/templates');
     return Promise.resolve(null);
   }
   const tplSel = select({ name: 'templateId', value: templateId || templates[0].id, options: templates.map((t) => ({ value: t.id, label: t.name })) });
-  const matter = matterPicker({ value: matterId || '', label: 'Matter', onChange: () => update() });
+  const matter = matterPicker({ value: matterId || '', label: '案件', onChange: () => update() });
   const nameInput = textInput({ name: 'name', value: '' });
   let nameTouched = false;
   nameInput.addEventListener('input', () => (nameTouched = true));
   const warn = h('div.notice.warning', { hidden: true, role: 'status' });
-  const preview = h('div.gen-preview', { tabindex: '0', role: 'region', 'aria-label': 'Document preview' });
+  const preview = h('div.gen-preview', { tabindex: '0', role: 'region', 'aria-label': '文档预览' });
 
   function update() {
     const t = app.store.get('templates', tplSel.value);
     const m = lookup.matter(matter.value);
-    if (!nameTouched) nameInput.value = docFileName(`${t?.name || 'Document'}${m ? `, ${m.displayNumber}` : ''}`);
+    if (!nameTouched) nameInput.value = docFileName(`${t?.name || '文档'}${m ? ` - ${m.displayNumber}` : ''}`);
     const values = valuesFor(matter.value);
     const text = fillTemplate(t?.body || '', values);
     const missing = missingFields(t?.body || '', values);
     warn.hidden = !missing.length;
     warn.replaceChildren(
       icon('warning', 16),
-      h('span', h('strong', `${missing.length} ${missing.length === 1 ? 'field has' : 'fields have'} no value. `), `They appear as [[field]] in the document: ${missing.join(', ')}.`),
+      h('span', h('strong', `有 ${missing.length} 个字段未获取到值。`), `它们在文档中将显示为 [[字段]]：${missing.join('、')}。`),
     );
     preview.replaceChildren(
       ...String(text)
@@ -76,17 +76,17 @@ export function openGenerateDocument({ matterId = '', templateId = '' } = {}) {
   let saving = false;
 
   return formDialog({
-    title: 'Generate document',
-    subtitle: 'Fill a template with details from a matter and save it to the matter’s documents.',
+    title: '生成文档',
+    subtitle: '使用案件详情填充模板并保存到该案件的文档中。',
     size: 'wide',
     body: h(
       'div.stack',
-      h('div.grid-2', field('Template', tplSel, { required: true }), field('Matter', matter)),
-      field('Document name', nameInput, { required: true }),
+      h('div.grid-2', field('模板', tplSel, { required: true }), field('案件', matter)),
+      field('文档名称', nameInput, { required: true }),
       warn,
-      h('div.field', h('span.small-head', 'Preview'), preview),
+      h('div.field', h('span.small-head', '预览'), preview),
     ),
-    submitLabel: 'Save document',
+    submitLabel: '保存文档',
     onSubmit: async (fd, form) => {
       // A second click while the file is being saved must not save it twice.
       if (saving) return false;
@@ -104,17 +104,17 @@ export function openGenerateDocument({ matterId = '', templateId = '' } = {}) {
           name,
           category: t.category || '',
           folder: '',
-          description: `Generated from the "${t.name}" template`,
+          description: `由模板“${t.name}”生成`,
           authorId: meId(),
           templateId: t.id,
           file: ref,
         });
-        toast(`${name} saved`, {
-          action: { label: 'Open', run: () => import('./docs-actions.js').then((m) => m.openDocumentPreview(rec)) },
+        toast(`已保存 ${name}`, {
+          action: { label: '打开', run: () => import('./docs-actions.js').then((m) => m.openDocumentPreview(rec)) },
         });
         return rec;
       } catch (err) {
-        toast(err?.message || 'The document could not be saved.', { type: 'error' });
+        toast(err?.message || '无法保存该文档。', { type: 'error' });
         saving = false;
         if (btn) btn.disabled = false;
         return false;

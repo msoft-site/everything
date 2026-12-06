@@ -27,8 +27,8 @@ export function render(ctx) {
   const areaSel = select({
     name: 'area',
     value: state.area,
-    'aria-label': 'Practice area',
-    options: [{ value: '', label: 'All practice areas' }, ...s().practiceAreas.map((p) => ({ value: p.id, label: p.name }))],
+    'aria-label': '业务领域',
+    options: [{ value: '', label: '全部业务领域' }, ...s().practiceAreas.map((p) => ({ value: p.id, label: p.name }))],
   });
   areaSel.addEventListener('change', () => {
     state.area = areaSel.value;
@@ -38,8 +38,8 @@ export function render(ctx) {
   const respSel = select({
     name: 'resp',
     value: state.resp,
-    'aria-label': 'Responsible lawyer',
-    options: [{ value: '', label: 'Anyone responsible' }, { value: 'me', label: 'Me' }, ...lookup.activeUsers().map((u) => ({ value: u.id, label: u.name }))],
+    'aria-label': '主办律师',
+    options: [{ value: '', label: '全部负责人' }, { value: 'me', label: '我负责的' }, ...lookup.activeUsers().map((u) => ({ value: u.id, label: u.name }))],
   });
   respSel.addEventListener('change', () => {
     state.resp = respSel.value;
@@ -48,8 +48,8 @@ export function render(ctx) {
   });
   const search = searchBox({
     value: state.q,
-    placeholder: 'Filter matters',
-    label: 'Filter matters',
+    placeholder: '筛选案件',
+    label: '筛选案件',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -57,14 +57,14 @@ export function render(ctx) {
     },
   });
 
-  const board = h('div.board', { role: 'region', 'aria-label': 'Stages board', tabindex: '-1' });
+  const board = h('div.board', { role: 'region', 'aria-label': '阶段看板', tabindex: '-1' });
   const note = h('p.subtle.small.board-note');
 
   /** Stage columns for the selection: the area's own list, or the shared list. */
   function columns() {
     const st = s();
     const list = state.area ? stagesFor(st, state.area) : st.stages;
-    return [{ id: NO_STAGE, name: 'No stage' }, ...list];
+    return [{ id: NO_STAGE, name: '未设置阶段' }, ...list];
   }
 
   function visibleMatters(stageIds) {
@@ -89,8 +89,8 @@ export function render(ctx) {
     if ((m.stageId || '') === target) return false;
     const prev = { stageId: m.stageId || '', stageChangedAt: m.stageChangedAt || null };
     store.patch('matters', m.id, { stageId: target, stageChangedAt: new Date().toISOString() });
-    const name = target ? columns().find((c) => c.id === target)?.name : 'No stage';
-    toast(`${m.displayNumber || 'Matter'} moved to ${name}`, { action: { label: 'Undo', run: () => store.patch('matters', m.id, prev) } });
+    const name = target ? columns().find((c) => c.id === target)?.name : '未设置阶段';
+    toast(`${m.displayNumber || '案件'} 已移至「${name}」`, { action: { label: '撤销', run: () => store.patch('matters', m.id, prev) } });
     return true;
   }
 
@@ -105,11 +105,11 @@ export function render(ctx) {
       'button.icon-btn.sm.card-move',
       {
         type: 'button',
-        'aria-label': `Move ${m.displayNumber} to another stage`,
-        title: 'Move to stage',
+        'aria-label': `将 ${m.displayNumber} 移至其他阶段`,
+        title: '移至阶段',
         onClick: (e) =>
           openMenu(e.currentTarget, [
-            { heading: 'Move to stage' },
+            { heading: '移至阶段' },
             ...cols.map((c) => ({ label: c.name, checked: (m.stageId || NO_STAGE) === c.id || (c.id === NO_STAGE && !cols.some((x) => x.id === m.stageId)), run: () => (moveMatter(m, c.id) ? (refocus = m.id) : moveBtn.focus()) })),
           ]),
       },
@@ -124,8 +124,8 @@ export function render(ctx) {
         'div.board-card-foot',
         h('span.truncate.subtle', lookup.contactName(m.clientId)),
         h('div.spacer'),
-        days !== null ? h('span.subtle.small', { title: 'Days in this stage' }, `${days}d`) : null,
-        u ? avatar(u.name, { color: u.color || colorFor(u.id), size: 'xs', title: `Responsible: ${u.name}` }) : null,
+        days !== null ? h('span.subtle.small', { title: '当前阶段停留天数' }, `${days}天`) : null,
+        u ? avatar(u.name, { color: u.color || colorFor(u.id), size: 'xs', title: `负责人：${u.name}` }) : null,
       ),
     );
     enableDrag(node, m);
@@ -140,8 +140,8 @@ export function render(ctx) {
     for (const it of items) byCol.get(it.col).push(it.m);
     const hiddenAreas = !state.area ? s().practiceAreas.filter((p) => p.stages?.length) : [];
     const one = hiddenAreas.length === 1;
-    const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(hiddenAreas.map((p) => p.name));
-    note.textContent = hiddenAreas.length ? `${names} ${one ? 'has its' : 'have their'} own stages. Choose ${one ? 'it' : 'one'} above to see those matters.` : '';
+    const names = new Intl.ListFormat('zh-CN', { type: 'conjunction' }).format(hiddenAreas.map((p) => p.name));
+    note.textContent = hiddenAreas.length ? `${names} 拥有独立的阶段设置。请在上方选择对应业务领域以查看这些案件。` : '';
     note.hidden = !hiddenAreas.length;
     const hasUnstaged = byCol.get(NO_STAGE).length > 0;
     board.replaceChildren(
@@ -154,7 +154,7 @@ export function render(ctx) {
             'section.board-col',
             { dataset: { stage: c.id }, 'aria-labelledby': headingId },
             h('header.board-col-head', h('h2', { id: headingId }, c.name), h('span.tab-count', String(list.length))),
-            h('div.board-col-body', list.length ? list.map((m) => card(m, cols)) : h('p.board-empty', 'Drop matters here')),
+            h('div.board-col-body', list.length ? list.map((m) => card(m, cols)) : h('p.board-empty', '将案件拖拽至此')),
           );
         }),
     );
@@ -162,9 +162,9 @@ export function render(ctx) {
       board.replaceChildren(
         emptyState({
           icon: 'kanban',
-          title: 'No open matters',
-          text: 'Open matters appear here so you can move them through your stages.',
-          actions: [h('a.btn.primary', { href: '#/matters/new' }, icon('plus', 16), 'New matter')],
+          title: '暂无在办案件',
+          text: '在办案件将显示在此处，您可以将其拖拽至不同办理阶段。',
+          actions: [h('a.btn.primary', { href: '#/matters/new' }, icon('plus', 16), '新建案件')],
           headingLevel: 2,
         }),
       );
@@ -280,24 +280,24 @@ export function render(ctx) {
   });
 
   return {
-    title: 'Matter stages',
+    title: '案件阶段',
     node: h(
       'div.page.fill.board-page',
       pageHeader({
-        title: 'Matters',
-        actions: [h('a.btn.primary', { href: '#/matters/new' }, icon('plus', 16), 'New matter')],
+        title: '案件卷宗',
+        actions: [h('a.btn.primary', { href: '#/matters/new' }, icon('plus', 16), '新建案件')],
         tabs: navTabs(
           [
-            { href: '#/matters', label: 'Matters' },
-            { href: '#/matters/stages', label: 'Stages', current: true },
+            { href: '#/matters', label: '案件列表' },
+            { href: '#/matters/stages', label: '阶段看板', current: true },
           ],
-          'Matter views',
+          '案件视图',
         ),
       }),
-      h('div.board-toolbar', areaSel, respSel, search, h('div.spacer'), h('a.btn.ghost', { href: '#/settings/practice', 'aria-label': 'Edit stages' }, icon('settings', 16), h('span.hide-sm', 'Edit stages'))),
+      h('div.board-toolbar', areaSel, respSel, search, h('div.spacer'), h('a.btn.ghost', { href: '#/settings/practice', 'aria-label': '编辑阶段' }, icon('settings', 16), h('span.hide-sm', '编辑阶段'))),
       note,
       board,
-      h('p.sr-only', 'To move a matter with the keyboard, open its Move to stage menu.'),
+      h('p.sr-only', '如需使用键盘移动案件，请打开其“移至阶段”菜单。'),
     ),
   };
 }

@@ -73,10 +73,10 @@ export function clientLedger({ clientId, bills, payments, from = '', to = '' }) 
   const mine = bills.filter((b) => b.clientId === clientId && isIssued(b));
   const ids = new Set(mine.map((b) => b.id));
   const entries = [
-    ...mine.map((b) => ({ date: b.issueDate, kind: 'bill', ref: b, description: `Bill #${b.number}`, charge: billTotals(b).total, credit: 0 })),
+    ...mine.map((b) => ({ date: b.issueDate, kind: 'bill', ref: b, description: `账单 #${b.number}`, charge: billTotals(b).total, credit: 0 })),
     ...payments
       .filter((p) => ids.has(p.billId) || (!p.billId && p.contactId === clientId))
-      .map((p) => ({ date: p.date, kind: 'payment', ref: p, description: 'Payment received', charge: 0, credit: Number(p.amountCents) || 0 })),
+      .map((p) => ({ date: p.date, kind: 'payment', ref: p, description: '已收款项', charge: 0, credit: Number(p.amountCents) || 0 })),
   ].sort((a, b) => (a.date === b.date ? (a.kind === 'bill' ? -1 : 1) : a.date < b.date ? -1 : 1));
   let opening = 0;
   const rows = [];
@@ -164,7 +164,7 @@ export function activityByCategory({ activities, settings, from, to }) {
         key,
         kind: a.kind === 'expense' ? 'expense' : 'time',
         categoryId: a.categoryId || '',
-        name: categoryName(settings, a.categoryId) || (a.kind === 'flat' ? 'Flat fees' : 'Uncategorized'),
+        name: categoryName(settings, a.categoryId) || (a.kind === 'flat' ? '固定费用' : '未分类'),
         count: 0,
         minutes: 0,
         amount: 0,
@@ -186,7 +186,7 @@ export function activityByCategory({ activities, settings, from, to }) {
 export function mattersByArea({ matters, settings }) {
   const rows = new Map();
   const row = (id) => {
-    if (!rows.has(id)) rows.set(id, { practiceAreaId: id, name: practiceAreaName(settings, id) || 'No practice area', open: 0, pending: 0, closed: 0, stages: new Map() });
+    if (!rows.has(id)) rows.set(id, { practiceAreaId: id, name: practiceAreaName(settings, id) || '未设置业务领域', open: 0, pending: 0, closed: 0, stages: new Map() });
     return rows.get(id);
   };
   for (const m of matters) {
@@ -203,7 +203,7 @@ export function mattersByArea({ matters, settings }) {
       total: r.open + r.pending + r.closed,
       stageList: [
         ...stagesFor(settings, r.practiceAreaId).map((s) => ({ id: s.id, name: s.name, count: r.stages.get(s.id) || 0 })),
-        ...(r.stages.get('') ? [{ id: '', name: 'No stage', count: r.stages.get('') }] : []),
+        ...(r.stages.get('') ? [{ id: '', name: '未设置阶段', count: r.stages.get('') }] : []),
       ],
     }))
     .sort((a, b) => b.open + b.pending - (a.open + a.pending) || a.name.localeCompare(b.name));

@@ -102,7 +102,7 @@ function fmt(opts) {
   const key = JSON.stringify(opts);
   let f = fmtCache.get(key);
   if (!f) {
-    f = new Intl.DateTimeFormat(undefined, opts);
+    f = new Intl.DateTimeFormat('zh-CN', opts);
     fmtCache.set(key, f);
   }
   return f;
@@ -135,11 +135,11 @@ export function formatTime(t) {
 export function relativeDue(iso, ref) {
   if (!iso) return '';
   const d = diffDays(ref, iso);
-  if (d === 0) return 'Today';
-  if (d === 1) return 'Tomorrow';
-  if (d === -1) return 'Yesterday';
-  if (d < 0) return `${-d} days overdue`;
-  if (d < 7) return `In ${d} days`;
+  if (d === 0) return '今天';
+  if (d === 1) return '明天';
+  if (d === -1) return '昨天';
+  if (d < 0) return `已逾期 ${-d} 天`;
+  if (d < 7) return `${d} 天后`;
   return formatDate(iso);
 }
 
@@ -181,14 +181,14 @@ export function namedRange(name, ref, weekStart = 0) {
 }
 
 export const RANGE_OPTIONS = [
-  { value: 'all', label: 'All dates' },
-  { value: 'today', label: 'Today' },
-  { value: 'yesterday', label: 'Yesterday' },
-  { value: 'week', label: 'This week' },
-  { value: 'last-week', label: 'Last week' },
-  { value: 'month', label: 'This month' },
-  { value: 'last-month', label: 'Last month' },
-  { value: 'quarter', label: 'This quarter' },
-  { value: 'year', label: 'This year' },
-  { value: 'last-year', label: 'Last year' },
+  { value: 'all', label: '全部日期' },
+  { value: 'today', label: '今天' },
+  { value: 'yesterday', label: '昨天' },
+  { value: 'week', label: '本周' },
+  { value: 'last-week', label: '上周' },
+  { value: 'month', label: '本月' },
+  { value: 'last-month', label: '上月' },
+  { value: 'quarter', label: '本季度' },
+  { value: 'year', label: '今年' },
+  { value: 'last-year', label: '去年' },
 ];

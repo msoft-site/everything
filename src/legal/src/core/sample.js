@@ -22,134 +22,134 @@ function rng(seed) {
 }
 
 const USERS = [
-  ['u-hartley', 'Eleanor Hartley', 'lawyer', 42500, '#2a5bd7', 100],
-  ['u-okafor', 'Daniel Okafor', 'lawyer', 32500, '#0f7b6c', 120],
-  ['u-reyes', 'Sofia Reyes', 'lawyer', 29500, '#7a3fc2', 120],
-  ['u-lindqvist', 'Marcus Lindqvist', 'paralegal', 14500, '#b4441c', 110],
-  ['u-chen', 'Priya Chen', 'paralegal', 13500, '#b0306a', 100],
-  ['u-baptiste', 'Jonah Baptiste', 'assistant', 9500, '#4b6b16', 60],
+  ['u-hartley', '林婉清', 'lawyer', 42500, '#2a5bd7', 100, 'linwanqing'],
+  ['u-okafor', '陈致远', 'lawyer', 32500, '#0f7b6c', 120, 'chenzhiyuan'],
+  ['u-reyes', '苏明月', 'lawyer', 29500, '#7a3fc2', 120, 'sumingyue'],
+  ['u-lindqvist', '周子轩', 'paralegal', 14500, '#b4441c', 110, 'zhouzixuan'],
+  ['u-chen', '吴思琪', 'paralegal', 13500, '#b0306a', 100, 'wusiqi'],
+  ['u-baptiste', '郑浩然', 'assistant', 9500, '#4b6b16', 60, 'zhenghaoran'],
 ];
 
 const PEOPLE = [
-  ['Amara', 'Lopez', 'amara.lopez@example.com', '(555) 201-4410', '418 Willow Lane', 'Riverton', 'OR', '97301'],
-  ['Thomas', 'Whitfield', 'twhitfield@example.com', '(555) 201-8832', '72 Harbor View Rd', 'Riverton', 'OR', '97302'],
-  ['Grace', 'Nakamura', 'grace.n@example.com', '(555) 340-1187', '1290 Elm Street, Apt 4', 'Salem Falls', 'OR', '97310'],
-  ['Ibrahim', 'Haddad', 'ibrahim.haddad@example.com', '(555) 340-7720', '55 Orchard Court', 'Riverton', 'OR', '97301'],
-  ['Clara', 'Benedetti', 'clara.benedetti@example.com', '(555) 410-2251', '9 Cedar Point', 'Lakeshore', 'OR', '97035'],
-  ['Wesley', 'Grant', 'wes.grant@example.com', '(555) 410-6619', '301 Pine Ridge Dr', 'Lakeshore', 'OR', '97034'],
-  ['Hannah', 'Okonkwo', 'hannah.ok@example.com', '(555) 512-3398', '88 Meadow Way', 'Riverton', 'OR', '97304'],
-  ['Mateo', 'Alvarez', 'mateo.alvarez@example.com', '(555) 512-9045', '640 Sunset Blvd', 'Salem Falls', 'OR', '97312'],
-  ['Evelyn', 'Marsh', 'evelyn.marsh@example.com', '(555) 623-1174', '17 Lighthouse Rd', 'Port Ellis', 'OR', '97420'],
-  ['Rohan', 'Kapoor', 'rohan.kapoor@example.com', '(555) 623-5530', '2045 Granite Ave', 'Riverton', 'OR', '97306'],
-  ['Lucy', 'Fairbanks', 'lucy.fairbanks@example.com', '(555) 734-2286', '5 Juniper Close', 'Lakeshore', 'OR', '97035'],
-  ['Samuel', 'Osei', 'samuel.osei@example.com', '(555) 734-8812', '930 Industrial Pkwy', 'Port Ellis', 'OR', '97420'],
-  ['Nadia', 'Petrova', 'nadia.petrova@example.com', '(555) 845-0193', '44 Birchwood Dr', 'Riverton', 'OR', '97301'],
-  ['George', 'Abernathy', 'g.abernathy@example.com', '(555) 845-6627', '1200 Ridgeline Rd', 'Salem Falls', 'OR', '97310'],
-  ['Mei', 'Tanaka', 'mei.tanaka@example.com', '(555) 956-3341', '77 Lotus Lane', 'Lakeshore', 'OR', '97034'],
-  ['Oliver', 'Brennan', 'oliver.brennan@example.com', '(555) 956-7708', '310 Quarry St', 'Riverton', 'OR', '97302'],
+  ['雨晴', '罗', 'luo.yuqing@example.com', '138-0201-4410', '朝阳区建国路 418 号', '北京', '北京市', '100022'],
+  ['明哲', '白', 'bai.mingzhe@example.com', '138-0201-8832', '海淀区中关村大街 72 号', '北京', '北京市', '100080'],
+  ['静雯', '中村', 'zhongcun.jingwen@example.com', '139-0340-1187', '浦东新区陆家嘴环路 1290 号 4 室', '上海', '上海市', '200120'],
+  ['志强', '哈达德', 'hadade.zhiqiang@example.com', '139-0340-7720', '西城区金融大街 55 号', '北京', '北京市', '100033'],
+  ['佳宁', '贝内代蒂', 'beineidaidi.jianing@example.com', '137-0410-2251', '徐汇区衡山路 9 号', '上海', '上海市', '200031'],
+  ['建军', '格兰特', 'gelante.jianjun@example.com', '137-0410-6619', '静安区南京西路 301 号', '上海', '上海市', '200041'],
+  ['欣怡', '欧阳', 'ouyang.xinyi@example.com', '136-0512-3398', '东城区王府井大街 88 号', '北京', '北京市', '100006'],
+  ['文博', '何', 'he.wenbo@example.com', '136-0512-9045', '黄浦区淮海中路 640 号', '上海', '上海市', '200020'],
+  ['淑芬', '马', 'ma.shufen@example.com', '135-0623-1174', '滨海新区海滨大道 17 号', '天津', '天津市', '300450'],
+  ['嘉诚', '卡普尔', 'kapuer.jiacheng@example.com', '135-0623-5530', '朝阳区光华路 2045 号', '北京', '北京市', '100020'],
+  ['晓彤', '方', 'fang.xiaotong@example.com', '134-0734-2286', '长宁区虹桥路 5 号', '上海', '上海市', '200336'],
+  ['国华', '沈', 'shen.guohua@example.com', '134-0734-8812', '南山区科技园南路 930 号', '深圳', '广东省', '518057'],
+  ['雅琴', '裴', 'pei.yaqin@example.com', '133-0845-0193', '朝阳区东三环中路 44 号', '北京', '北京市', '100020'],
+  ['德海', '安', 'an.dehai@example.com', '133-0845-6627', '西湖区文三路 1200 号', '杭州', '浙江省', '310012'],
+  ['美琳', '田', 'tian.meilin@example.com', '132-0956-3341', '福田区深南大道 77 号', '深圳', '广东省', '518038'],
+  ['宇航', '布伦南', 'bulunnan.yuhang@example.com', '132-0956-7708', '海淀区知春路 310 号', '北京', '北京市', '100086'],
 ];
 
 const COMPANIES = [
-  ['Northwind Logistics LLC', 'legal@northwind.example.com', '(555) 600-1000', '1 Commerce Plaza', 'Riverton', 'OR', '97301'],
-  ['Bluefin Software Inc.', 'counsel@bluefin.example.com', '(555) 600-2200', '480 Innovation Way', 'Lakeshore', 'OR', '97035'],
-  ['Harborline Properties', 'office@harborline.example.com', '(555) 600-3300', '22 Dockside Ave', 'Port Ellis', 'OR', '97420'],
-  ['Copperleaf Bakery Co.', 'hello@copperleaf.example.com', '(555) 600-4400', '15 Market Square', 'Riverton', 'OR', '97304'],
-  ['Summit Mutual Insurance', 'claims@summitmutual.example.com', '(555) 600-5500', '900 Tower Center', 'Salem Falls', 'OR', '97310'],
-  ['Greystone & Pike LLP', 'info@greystonepike.example.com', '(555) 600-6600', '400 Court Street, Suite 12', 'Riverton', 'OR', '97301'],
+  ['北风物流有限公司', 'legal@northwind.example.com', '010-6600-1000', '朝阳区商务中心 1 号', '北京', '北京市', '100020'],
+  ['蓝鳍软件股份有限公司', 'counsel@bluefin.example.com', '021-6600-2200', '浦东新区创新大道 480 号', '上海', '上海市', '201203'],
+  ['港湾置业有限公司', 'office@harborline.example.com', '022-6600-3300', '滨海新区码头大道 22 号', '天津', '天津市', '300452'],
+  ['铜叶烘焙有限公司', 'hello@copperleaf.example.com', '010-6600-4400', '东城区东直门广场 15 号', '北京', '北京市', '100027'],
+  ['巅峰互助保险有限公司', 'claims@summitmutual.example.com', '021-6600-5500', '浦东新区银城中路 900 号', '上海', '上海市', '200120'],
+  ['灰石派克律师事务所', 'info@greystonepike.example.com', '010-6600-6600', '西城区法院街 400 号 12 室', '北京', '北京市', '100032'],
 ];
 
 // [client index (P = person, C = company), description, practice area, stage, status, responsible, method, extra]
 const MATTERS = [
-  ['P0', 'Lopez v. Kestrel Motors: product liability', 'pa-pi', 'st-investigation', 'open', 'u-hartley', 'contingency', { contingencyPct: 33, sol: 21 }],
-  ['P1', 'Whitfield estate plan and revocable trust', 'pa-estate', 'st-active', 'open', 'u-reyes', 'flat', { flatFeeCents: 350000 }],
-  ['C0', 'Northwind Logistics: master services agreement', 'pa-corp', 'st-negotiation', 'open', 'u-okafor', 'hourly', { budgetCents: 1800000 }],
-  ['P2', 'Nakamura dissolution of marriage', 'pa-family', 'st-active', 'open', 'u-reyes', 'hourly', { trustMin: 250000 }],
-  ['C1', 'Bluefin Software: trademark portfolio', 'pa-ip', 'st-active', 'open', 'u-okafor', 'hourly', {}],
-  ['P3', 'Haddad employment claim (wrongful termination)', 'pa-emp', 'st-investigation', 'open', 'u-hartley', 'hourly', { sol: 74, trustMin: 300000 }],
-  ['C2', 'Harborline Properties: Dockside lease dispute', 'pa-lit', 'st-active', 'open', 'u-hartley', 'hourly', { budgetCents: 2500000 }],
-  ['P4', 'Benedetti home purchase, 9 Cedar Point', 'pa-re', 'st-closing', 'open', 'u-okafor', 'flat', { flatFeeCents: 180000 }],
-  ['P5', 'State v. Grant: DUII defense', 'pa-crim', 'st-active', 'open', 'u-hartley', 'flat', { flatFeeCents: 450000 }],
-  ['P6', 'Okonkwo family-based visa petition', 'pa-imm', 'st-intake', 'pending', 'u-reyes', 'flat', { flatFeeCents: 220000 }],
-  ['C3', 'Copperleaf Bakery: commercial kitchen lease review', 'pa-re', 'st-active', 'open', 'u-okafor', 'hourly', {}],
-  ['P7', 'Alvarez v. Summit Mutual: insurance bad faith', 'pa-lit', 'st-intake', 'open', 'u-hartley', 'contingency', { contingencyPct: 30, sol: 12 }],
-  ['P8', 'Marsh guardianship petition', 'pa-family', 'st-active', 'open', 'u-reyes', 'hourly', {}],
-  ['P9', 'Kapoor LLC formation and operating agreement', 'pa-corp', 'st-closing', 'open', 'u-okafor', 'flat', { flatFeeCents: 150000 }],
-  ['P10', 'Fairbanks slip and fall, Lakeshore Mall', 'pa-pi', 'st-negotiation', 'open', 'u-hartley', 'contingency', { contingencyPct: 33, sol: 140 }],
-  ['P11', 'Osei workers compensation appeal', 'pa-emp', 'st-active', 'open', 'u-reyes', 'hourly', {}],
-  ['P12', 'Petrova will and powers of attorney', 'pa-estate', 'st-closing', 'closed', 'u-reyes', 'flat', { flatFeeCents: 120000 }],
-  ['P13', 'Abernathy boundary dispute', 'pa-re', 'st-active', 'open', 'u-okafor', 'hourly', { trustMin: 200000 }],
-  ['P14', 'Tanaka H-1B transfer', 'pa-imm', 'st-active', 'open', 'u-reyes', 'flat', { flatFeeCents: 280000 }],
-  ['C1', 'Bluefin Software: employee equity plan', 'pa-corp', 'st-intake', 'pending', 'u-okafor', 'hourly', {}],
-  ['P15', 'Brennan landlord-tenant defense', 'pa-lit', 'st-active', 'open', 'u-hartley', 'hourly', {}],
-  ['C0', 'Northwind Logistics: warehouse injury defense', 'pa-pi', 'st-investigation', 'open', 'u-hartley', 'hourly', { trustMin: 500000 }],
+  ['P0', '罗雨晴诉隼鹰汽车产品责任纠纷案', 'pa-pi', 'st-investigation', 'open', 'u-hartley', 'contingency', { contingencyPct: 33, sol: 21 }],
+  ['P1', '白明哲遗产规划与可撤销信托设立', 'pa-estate', 'st-active', 'open', 'u-reyes', 'flat', { flatFeeCents: 350000 }],
+  ['C0', '北风物流主服务协议（MSA）起草与谈判', 'pa-corp', 'st-negotiation', 'open', 'u-okafor', 'hourly', { budgetCents: 1800000 }],
+  ['P2', '中村静雯离婚及财产分割案', 'pa-family', 'st-active', 'open', 'u-reyes', 'hourly', { trustMin: 250000 }],
+  ['C1', '蓝鳍软件商标组合注册与维权', 'pa-ip', 'st-active', 'open', 'u-okafor', 'hourly', {}],
+  ['P3', '哈达德违法解除劳动合同争议案', 'pa-emp', 'st-investigation', 'open', 'u-hartley', 'hourly', { sol: 74, trustMin: 300000 }],
+  ['C2', '港湾置业码头商业租赁合同纠纷案', 'pa-lit', 'st-active', 'open', 'u-hartley', 'hourly', { budgetCents: 2500000 }],
+  ['P4', '贝内代蒂衡山路 9 号住宅购置法律服务', 'pa-re', 'st-closing', 'open', 'u-okafor', 'flat', { flatFeeCents: 180000 }],
+  ['P5', '格兰特危险驾驶罪刑事辩护', 'pa-crim', 'st-active', 'open', 'u-hartley', 'flat', { flatFeeCents: 450000 }],
+  ['P6', '欧阳欣怡亲属团聚签证申请', 'pa-imm', 'st-intake', 'pending', 'u-reyes', 'flat', { flatFeeCents: 220000 }],
+  ['C3', '铜叶烘焙商用厨房租赁协议审阅', 'pa-re', 'st-active', 'open', 'u-okafor', 'hourly', {}],
+  ['P7', '何文博诉巅峰保险理赔违约纠纷案', 'pa-lit', 'st-intake', 'open', 'u-hartley', 'contingency', { contingencyPct: 30, sol: 12 }],
+  ['P8', '马淑芬监护权指定申请案', 'pa-family', 'st-active', 'open', 'u-reyes', 'hourly', {}],
+  ['P9', '卡普尔有限责任公司设立及章程起草', 'pa-corp', 'st-closing', 'open', 'u-okafor', 'flat', { flatFeeCents: 150000 }],
+  ['P10', '方晓彤湖畔购物中心滑倒人身损害赔偿案', 'pa-pi', 'st-negotiation', 'open', 'u-hartley', 'contingency', { contingencyPct: 33, sol: 140 }],
+  ['P11', '沈国华工伤认定行政复议与申诉案', 'pa-emp', 'st-active', 'open', 'u-reyes', 'hourly', {}],
+  ['P12', '裴雅琴遗嘱及授权委托书起草', 'pa-estate', 'st-closing', 'closed', 'u-reyes', 'flat', { flatFeeCents: 120000 }],
+  ['P13', '安德海不动产相邻权与地界纠纷案', 'pa-re', 'st-active', 'open', 'u-okafor', 'hourly', { trustMin: 200000 }],
+  ['P14', '田美琳工作签证（H-1B）雇主转换申请', 'pa-imm', 'st-active', 'open', 'u-reyes', 'flat', { flatFeeCents: 280000 }],
+  ['C1', '蓝鳍软件员工股权激励计划设计', 'pa-corp', 'st-intake', 'pending', 'u-okafor', 'hourly', {}],
+  ['P15', '布伦南房屋租赁纠纷应诉代理', 'pa-lit', 'st-active', 'open', 'u-hartley', 'hourly', {}],
+  ['C0', '北风物流仓库工伤事故应诉抗辩', 'pa-pi', 'st-investigation', 'open', 'u-hartley', 'hourly', { trustMin: 500000 }],
 ];
 
 const WORK = {
   'pa-pi': [
-    'Reviewed medical records and billing summaries',
-    'Drafted demand letter to insurer',
-    'Interviewed client regarding incident timeline',
-    'Requested police report and witness statements',
-    'Analyzed product recall notices',
-    'Call with treating physician',
+    '审阅病历资料及医疗费用清单',
+    '起草致保险公司的索赔函',
+    '与委托人面谈核实事故经过时间线',
+    '调取事故认定书及证人证言',
+    '分析涉案产品召回公告与技术报告',
+    '与主治医师电话沟通伤情评估',
   ],
   'pa-estate': [
-    'Drafted revocable living trust',
-    'Prepared pour-over will',
-    'Meeting with client to review asset schedule',
-    'Prepared funding instructions for accounts',
-    'Revised durable power of attorney',
+    '起草可撤销生前信托协议草案',
+    '拟定补充遗嘱及资产归集条款',
+    '与委托人会谈核对资产清单',
+    '编制账户资金注入与过户指引',
+    '修订持久授权委托书条款',
   ],
   'pa-corp': [
-    'Revised indemnification and limitation of liability clauses',
-    'Call with opposing counsel re: payment terms',
-    'Drafted redline of master services agreement',
-    'Reviewed data protection addendum',
-    'Prepared closing checklist',
+    '修订赔偿条款及责任上限约定',
+    '与对方律师电话沟通付款条件',
+    '起草主服务协议（MSA）修订稿',
+    '审阅数据处理与隐私保护附录',
+    '编制交割清单及签字文件包',
   ],
   'pa-family': [
-    'Prepared financial disclosure statement',
-    'Drafted parenting plan proposal',
-    'Mediation session preparation',
-    'Correspondence with opposing counsel re: support',
-    'Reviewed tax returns and pay stubs',
+    '编制夫妻共同财产申报表',
+    '起草子女抚养与探望方案',
+    '准备婚家调解会议陈述材料',
+    '就抚养费标准与对方律师往来函件',
+    '核查双方纳税记录及工资流水',
   ],
-  'pa-ip': ['Trademark clearance search and analysis', 'Prepared response to office action', 'Docketed renewal deadlines', 'Drafted cease and desist letter'],
-  'pa-emp': ['Reviewed personnel file and termination letter', 'Drafted administrative complaint', 'Research on retaliation standards', 'Prepared client for deposition'],
+  'pa-ip': ['商标近似检索与可注册性分析', '起草商标审查意见答复书', '登记续展期限与监测节点', '起草知识产权侵权警告函'],
+  'pa-emp': ['审阅员工人事档案与解除通知书', '起草劳动仲裁申请书', '检索违法解除及赔偿金司法判例', '辅导委托人准备庭审质证与陈述'],
   'pa-lit': [
-    'Drafted answer and affirmative defenses',
-    'Prepared discovery requests',
-    'Reviewed document production',
-    'Legal research on lease interpretation',
-    'Drafted motion for summary judgment',
-    'Attended case management conference',
+    '起草答辩状及抗辩意见',
+    '编制证据目录与调查取证申请',
+    '审阅对方提交的证据材料',
+    '就租赁合同条款解释开展法律检索',
+    '起草简易判决/驳回起诉申请书',
+    '出席庭前会议及案件管理会',
   ],
-  'pa-re': ['Reviewed title commitment and exceptions', 'Drafted lease amendment', 'Coordinated closing with escrow', 'Reviewed survey and easements'],
-  'pa-crim': ['Reviewed police report and dashcam footage', 'Motion to suppress research', 'Attended arraignment', 'Negotiation with prosecutor'],
-  'pa-imm': ['Prepared petition forms and supporting evidence', 'Reviewed civil documents and translations', 'Client interview re: eligibility'],
+  'pa-re': ['审阅产权核查报告及权利负担清单', '起草租赁合同补充协议', '协调资金监管方推进交割手续', '核查测绘报告及地役权约定'],
+  'pa-crim': ['审阅卷宗、侦查笔录及执法记录仪视频', '研究非法证据排除申请要点', '出席提讯及程序听证会', '与公诉机关沟通量刑建议'],
+  'pa-imm': ['准备签证申请表格及支持性证明材料', '核对公证文件及翻译件准确性', '与委托人面谈核实申请资格条件'],
 };
 
 const EXPENSES = [
-  ['ac-filing', 'Court filing fee', 43500],
-  ['ac-courier', 'Courier delivery to opposing counsel', 4500],
-  ['ac-copies', 'Copies and binding of exhibits', 6800],
-  ['ac-mileage', 'Mileage to courthouse', 3900],
-  ['ac-expert', 'Medical records retrieval', 12500],
+  ['ac-filing', '法院案件受理费', 43500],
+  ['ac-courier', '寄送对方律师法律文书快递费', 4500],
+  ['ac-copies', '证据卷宗复印与装订费', 6800],
+  ['ac-mileage', '前往法院差旅交通费', 3900],
+  ['ac-expert', '病历资料调取与专家咨询费', 12500],
 ];
 
 const TASKS = [
-  ['Calendar response deadline', 'high'],
-  ['Send engagement letter for signature', 'normal'],
-  ['Collect signed HIPAA authorizations', 'normal'],
-  ['Prepare witness list', 'high'],
-  ['Follow up on outstanding discovery', 'normal'],
-  ['Review settlement offer with client', 'high'],
-  ['Order certified copies of deed', 'low'],
-  ['Draft status update email to client', 'normal'],
-  ['Confirm mediation date with all parties', 'normal'],
-  ['File proof of service', 'high'],
-  ['Request updated medical bills', 'normal'],
-  ['Prepare closing binder', 'low'],
+  ['登记答辩及举证截止日期', 'high'],
+  ['发送委托代理协议供客户签署', 'normal'],
+  ['收集已签署的病历调取授权书', 'normal'],
+  ['整理证人名单及出庭申请', 'high'],
+  ['跟进尚未回复的证据交换请求', 'normal'],
+  ['与委托人讨论对方和解方案', 'high'],
+  ['申请调取房产登记核证副本', 'low'],
+  ['向委托人发送案件进展周报邮件', 'normal'],
+  ['与各方确认调解会议时间', 'normal'],
+  ['提交送达回证至法院立案庭', 'high'],
+  ['向医院索取最新医疗费用账单', 'normal'],
+  ['整理归档结案交割卷宗', 'low'],
 ];
 
 export function buildSampleData(today) {
@@ -158,29 +158,29 @@ export function buildSampleData(today) {
   const settings = defaultSettings();
   settings.firm = {
     ...settings.firm,
-    name: 'Hartley Okafor & Reyes LLP',
-    phone: '(555) 600-0100',
-    email: 'office@hor-law.example.com',
-    website: 'hor-law.example.com',
-    street: '400 Court Street, Suite 300',
-    city: 'Riverton',
-    region: 'OR',
-    postal: '97301',
-    country: 'United States',
-    taxId: '00-0000000',
+    name: '林陈苏律师事务所',
+    phone: '010-6600-0100',
+    email: 'office@lcs-law.example.com',
+    website: 'lcs-law.example.com',
+    street: '西城区法院街 400 号 300 室',
+    city: '北京',
+    region: '北京市',
+    postal: '100032',
+    country: '中国',
+    taxId: '91110102MA00000000',
   };
   settings.onboarded = true;
   settings.numbering = { ...settings.numbering, matter: 1, bill: 1 };
   const created = `${addDays(today, -200)}T09:00:00.000Z`;
 
-  const users = USERS.map(([id, name, role, rateCents, color, targetHours]) => ({
+  const users = USERS.map(([id, name, role, rateCents, color, targetHours, slug]) => ({
     id,
     name,
     role,
     rateCents,
     color,
     targetHours,
-    email: `${name.split(' ')[0].toLowerCase()}@hor-law.example.com`,
+    email: `${slug}@lcs-law.example.com`,
     active: true,
     createdAt: created,
   }));
@@ -194,8 +194,8 @@ export function buildSampleData(today) {
       lastName,
       emails: [{ address: email, type: 'personal', primary: true }],
       phones: [{ number: phone, type: 'mobile', primary: true }],
-      addresses: [{ street, city, region, postal, country: 'United States', type: 'home', primary: true }],
-      tags: i % 5 === 0 ? ['Referral'] : [],
+      addresses: [{ street, city, region, postal, country: '中国', type: 'home', primary: true }],
+      tags: i % 5 === 0 ? ['客户推荐'] : [],
       createdAt: created,
     });
   });
@@ -206,7 +206,7 @@ export function buildSampleData(today) {
       companyName,
       emails: [{ address: email, type: 'work', primary: true }],
       phones: [{ number: phone, type: 'work', primary: true }],
-      addresses: [{ street, city, region, postal, country: 'United States', type: 'work', primary: true }],
+      addresses: [{ street, city, region, postal, country: '中国', type: 'work', primary: true }],
       tags: [],
       website: '',
       createdAt: created,
@@ -214,18 +214,18 @@ export function buildSampleData(today) {
   });
   // Opposing parties, counsel, and a judge, for related contacts and conflict checks.
   const extra = [
-    ['x-kestrel', 'company', 'Kestrel Motors Corp.'],
-    ['x-judge', 'person', 'Hon. Patricia', 'Delgado', 'Judge'],
-    ['x-oc1', 'person', 'Victor', 'Sorensen', 'Partner, Greystone & Pike LLP', 'c-5'],
-    ['x-oc2', 'person', 'Leah', 'Whitmore', 'Associate, Greystone & Pike LLP', 'c-5'],
-    ['x-adj', 'person', 'Kevin', 'Lowell', 'Claims adjuster', 'c-4'],
-    ['x-spouse', 'person', 'Daniel', 'Nakamura', ''],
-    ['x-expert', 'person', 'Dr. Ingrid', 'Solberg', 'Orthopedic surgeon'],
+    ['x-kestrel', 'company', '隼鹰汽车制造有限公司'],
+    ['x-judge', 'person', '慧敏', '杜', '主审法官', null, 'du.huimin'],
+    ['x-oc1', 'person', '维克托', '宋', '灰石派克律所合伙人', 'c-5', 'song.victor'],
+    ['x-oc2', 'person', '莉娅', '魏', '灰石派克律所律师', 'c-5', 'wei.leah'],
+    ['x-adj', 'person', '凯文', '卢', '保险理赔专员', 'c-4', 'lu.kevin'],
+    ['x-spouse', 'person', '建明', '中村', '', null, 'zhongcun.jianming'],
+    ['x-expert', 'person', '英格丽', '孙', '骨科主任医师（专家证人）', null, 'sun.ingrid'],
   ];
-  for (const [id, type, a, b, title, companyId] of extra) {
+  for (const [id, type, a, b, title, companyId, slug] of extra) {
     contacts.push(
       type === 'company'
-        ? { id, type, companyName: a, emails: [], phones: [], addresses: [], tags: ['Opposing party'], createdAt: created }
+        ? { id, type, companyName: a, emails: [], phones: [], addresses: [], tags: ['对方当事人'], createdAt: created }
         : {
             id,
             type,
@@ -233,7 +233,7 @@ export function buildSampleData(today) {
             lastName: b,
             jobTitle: title || '',
             companyId: companyId || null,
-            emails: [{ address: `${a.replace(/[^a-z]/gi, '').toLowerCase()}.${b.toLowerCase()}@example.com`, type: 'work', primary: true }],
+            emails: [{ address: `${slug}@example.com`, type: 'work', primary: true }],
             phones: [],
             addresses: [],
             tags: [],
@@ -244,8 +244,8 @@ export function buildSampleData(today) {
   const contactById = new Map(contacts.map((c) => [c.id, c]));
 
   const accounts = [
-    { id: 'acct-op', name: 'Operating account', type: 'operating', institution: 'Riverton Community Bank', last4: '4417', openingBalanceCents: 4200000, isDefault: true, createdAt: created },
-    { id: 'acct-trust', name: 'Client trust account (IOLTA)', type: 'trust', institution: 'Riverton Community Bank', last4: '9032', openingBalanceCents: 0, isDefault: true, createdAt: created },
+    { id: 'acct-op', name: '律所运营账户', type: 'operating', institution: '江河商业银行', last4: '4417', openingBalanceCents: 4200000, isDefault: true, createdAt: created },
+    { id: 'acct-trust', name: '客户资金托管账户', type: 'trust', institution: '江河商业银行', last4: '9032', openingBalanceCents: 0, isDefault: true, createdAt: created },
   ];
 
   const matters = [];
@@ -269,10 +269,10 @@ export function buildSampleData(today) {
       originatingId: i % 4 === 0 ? 'u-hartley' : resp,
       staffId: pick(['u-lindqvist', 'u-chen', '']),
       clientRef: i % 3 === 0 ? `CR-${1000 + i * 7}` : '',
-      location: pick(['Riverton', 'Lakeshore', 'Salem Falls', 'Port Ellis']),
+      location: pick(['北京', '上海', '天津', '深圳']),
       solDate: x.sol ? addDays(today, x.sol) : '',
       solSatisfied: false,
-      tags: i % 4 === 1 ? ['Priority'] : [],
+      tags: i % 4 === 1 ? ['重点案件'] : [],
       related: [],
       billing: { billable: true, method, rateCents: null, flatFeeCents: x.flatFeeCents || 0, contingencyPct: x.contingencyPct || 0, budgetCents: x.budgetCents || 0 },
       trustMinimumCents: x.trustMin || 0,
@@ -282,17 +282,17 @@ export function buildSampleData(today) {
     matters.push(m);
   });
   matters[0].related = [
-    { id: 'rel-1', contactId: 'x-kestrel', relationship: 'Opposing party' },
-    { id: 'rel-2', contactId: 'x-expert', relationship: 'Expert' },
+    { id: 'rel-1', contactId: 'x-kestrel', relationship: '对方当事人' },
+    { id: 'rel-2', contactId: 'x-expert', relationship: '专家证人' },
   ];
-  matters[3].related = [{ id: 'rel-3', contactId: 'x-spouse', relationship: 'Opposing party' }];
+  matters[3].related = [{ id: 'rel-3', contactId: 'x-spouse', relationship: '对方当事人' }];
   matters[6].related = [
-    { id: 'rel-4', contactId: 'x-oc1', relationship: 'Opposing counsel' },
-    { id: 'rel-5', contactId: 'x-judge', relationship: 'Judge' },
+    { id: 'rel-4', contactId: 'x-oc1', relationship: '对方律师' },
+    { id: 'rel-5', contactId: 'x-judge', relationship: '法官' },
   ];
   matters[11].related = [
-    { id: 'rel-6', contactId: 'c-4', relationship: 'Opposing party' },
-    { id: 'rel-7', contactId: 'x-adj', relationship: 'Insurer' },
+    { id: 'rel-6', contactId: 'c-4', relationship: '对方当事人' },
+    { id: 'rel-7', contactId: 'x-adj', relationship: '保险公司' },
   ];
   settings.numbering.matter = matters.length + 1;
 
@@ -366,7 +366,7 @@ export function buildSampleData(today) {
       userId: 'u-baptiste',
       matterId: null,
       categoryId: 'ac-corr',
-      description: 'Firm administration and intake calls',
+      description: '律所行政事务与客户咨询接听',
       minutes: 60,
       rateCents: 0,
       billable: false,
@@ -398,7 +398,7 @@ export function buildSampleData(today) {
       const issueDate = addDays(cutoff, 2);
       const lines = acts.map((a) => ({ ...lineFromActivity(a), id: `bl-${a.id}` }));
       if (m.billing.method === 'flat') {
-        lines.unshift({ id: `bl-${id}`, activityId: null, kind: 'flat', date: issueDate, description: `Flat fee: ${m.description}`, userId: m.responsibleId, amountCents: m.billing.flatFeeCents });
+        lines.unshift({ id: `bl-${id}`, activityId: null, kind: 'flat', date: issueDate, description: `固定收费：${m.description}`, userId: m.responsibleId, amountCents: m.billing.flatFeeCents });
         m.billing.flatFeeBilled = true;
       }
       for (const a of acts) a.billId = id;
@@ -413,7 +413,7 @@ export function buildSampleData(today) {
         lines,
         discount: { type: 'percent', value: 0 },
         taxRate: 0,
-        taxName: 'Tax',
+        taxName: '税费',
         taxExpenses: false,
         message: settings.billing.message,
         periodFrom: acts[0]?.date || issueDate,
@@ -452,7 +452,7 @@ export function buildSampleData(today) {
             amountCents,
             matterId: m.id,
             contactId: m.clientId,
-            description: `Payment for bill #${billNo}`,
+            description: `账单 #${billNo} 收款`,
             paymentId: pid,
             billId: id,
             createdAt: `${date}T15:00:00.000Z`,
@@ -479,7 +479,7 @@ export function buildSampleData(today) {
         lines: acts.map((a) => ({ ...lineFromActivity(a), id: `bl-${a.id}` })),
         discount: { type: 'percent', value: 5 },
         taxRate: 0,
-        taxName: 'Tax',
+        taxName: '税费',
         taxExpenses: false,
         message: settings.billing.message,
         periodFrom: acts[0].date,
@@ -512,7 +512,7 @@ export function buildSampleData(today) {
       amountCents: amount,
       matterId: mid,
       contactId: m.clientId,
-      description: 'Retainer deposit',
+      description: '预付托管资金存入',
       method: 'bank',
       reference: `W${Math.floor(r() * 900000 + 100000)}`,
       createdAt: `${date}T11:00:00.000Z`,
@@ -546,7 +546,7 @@ export function buildSampleData(today) {
         amountCents,
         matterId: 'm-6',
         contactId: target.clientId,
-        description: `Payment for bill #${target.number}`,
+        description: `支付账单 #${target.number}`,
         paymentId: pid,
         billId: target.id,
         createdAt: `${date}T14:00:00.000Z`,
@@ -559,7 +559,7 @@ export function buildSampleData(today) {
         amountCents,
         matterId: 'm-6',
         contactId: target.clientId,
-        description: `Payment for bill #${target.number}`,
+        description: `支付账单 #${target.number}`,
         paymentId: pid,
         billId: target.id,
         createdAt: `${date}T14:00:00.000Z`,
@@ -576,8 +576,8 @@ export function buildSampleData(today) {
       date,
       amountCents: 650000,
       matterId: null,
-      description: 'Office rent',
-      payee: 'Court Street Holdings',
+      description: '办公室租金',
+      payee: '法院街物业管理公司',
       createdAt: `${date}T09:00:00.000Z`,
     });
   }
@@ -607,8 +607,8 @@ export function buildSampleData(today) {
   }
   tasks.push({
     id: `t-${++tid}`,
-    name: 'Renew professional liability insurance',
-    description: 'Policy renews at the end of the month.',
+    name: '续保律师职业责任险',
+    description: '保单将于本月底到期续签。',
     matterId: null,
     assigneeId: 'u-hartley',
     dueDate: addDays(today, 9),
@@ -618,7 +618,7 @@ export function buildSampleData(today) {
   });
   tasks.push({
     id: `t-${++tid}`,
-    name: 'Monthly trust account reconciliation',
+    name: '月度托管账户对账',
     description: '',
     matterId: null,
     assigneeId: 'u-chen',
@@ -633,14 +633,14 @@ export function buildSampleData(today) {
   let eid = 0;
   const weekStart = startOfWeek(today, 0);
   const evTemplates = [
-    ['Client meeting', 'meeting', 60],
-    ['Deposition', 'court', 180],
-    ['Case management conference', 'court', 60],
-    ['Mediation', 'meeting', 240],
-    ['Call with opposing counsel', 'call', 30],
-    ['Closing', 'meeting', 90],
-    ['Hearing on motion', 'court', 90],
-    ['Strategy session', 'meeting', 60],
+    ['客户会谈', 'meeting', 60],
+    ['证人询问', 'court', 180],
+    ['庭前会议', 'court', 60],
+    ['调解会议', 'meeting', 240],
+    ['与对方律师通话', 'call', 30],
+    ['签约交割', 'meeting', 90],
+    ['程序听证会', 'court', 90],
+    ['案件策略研讨', 'meeting', 60],
   ];
   for (let d = -7; d < 28; d++) {
     const day = addDays(weekStart, d);
@@ -653,14 +653,14 @@ export function buildSampleData(today) {
       const start = 8 * 60 + Math.floor(r() * 16) * 30;
       events.push({
         id: `e-${++eid}`,
-        title: `${title}: ${contactById.get(m.clientId)?.lastName || contactById.get(m.clientId)?.companyName?.split(' ')[0] || ''}`.trim(),
+        title: `${title}：${contactById.get(m.clientId)?.lastName || contactById.get(m.clientId)?.companyName?.split(' ')[0] || ''}`.trim(),
         kind,
         date: day,
         allDay: false,
         start: minutesToTime(start),
         end: minutesToTime(Math.min(start + len, 19 * 60)),
         matterId: m.id,
-        location: kind === 'court' ? 'Riverton County Courthouse, Room 3B' : kind === 'call' ? 'Phone' : 'Conference room A',
+        location: kind === 'court' ? '中级人民法院第三法庭' : kind === 'call' ? '电话会议' : '第一会议室',
         attendeeIds: [m.responsibleId, ...(r() < 0.4 ? [m.staffId || 'u-chen'] : [])],
         description: '',
         reminder: 60,
@@ -670,7 +670,7 @@ export function buildSampleData(today) {
   }
   events.push({
     id: `e-${++eid}`,
-    title: 'Response to motion due',
+    title: '动议答辩意见提交截止',
     kind: 'deadline',
     date: addDays(today, 3),
     allDay: true,
@@ -684,16 +684,16 @@ export function buildSampleData(today) {
   });
   events.push({
     id: `e-${++eid}`,
-    title: 'Firm meeting',
+    title: '律所周例会',
     kind: 'meeting',
     date: today,
     allDay: false,
     start: '08:30',
     end: '09:15',
     matterId: null,
-    location: 'Conference room A',
+    location: '第一会议室',
     attendeeIds: users.map((u) => u.id),
-    description: 'Weekly docket review',
+    description: '每周案件进度与排期复盘',
     createdAt: created,
   });
 
@@ -702,24 +702,24 @@ export function buildSampleData(today) {
     {
       id: 'n-1',
       matterId: 'm-1',
-      subject: 'Initial consultation',
-      body: 'Client purchased the vehicle new. Airbag failed to deploy in a frontal collision at roughly 30 mph. Preserve the vehicle; send spoliation letter to the manufacturer and the tow yard.',
+      subject: '初次接案咨询记录',
+      body: '委托人购买的新车在约 50 公里/小时正面碰撞时安全气囊未弹出。需立即封存涉案车辆，并向厂商及拖车场发出证据保全函。',
       date: addDays(today, -40),
       authorId: 'u-hartley',
     },
     {
       id: 'n-2',
       matterId: 'm-4',
-      subject: 'Custody preferences',
-      body: 'Client prefers a 2-2-3 schedule during the school year. Opposing party has proposed alternating weeks. Mediation is likely.',
+      subject: '子女抚养方案意向',
+      body: '委托人希望在学期内采用 2-2-3 轮流探望安排，对方提出按周轮换方案，预计需要进入调解程序协商。',
       date: addDays(today, -18),
       authorId: 'u-reyes',
     },
     {
       id: 'n-3',
       matterId: 'm-3',
-      subject: 'Key negotiation points',
-      body: 'Liability cap at 12 months of fees. Mutual indemnity for IP claims. Client will accept net 45 payment terms if late fees are removed.',
+      subject: '核心谈判要点',
+      body: '责任上限设定为 12 个月服务费总额；知识产权侵权实行双向赔偿条款；若取消逾期滞纳金，客户可接受 45 天账期。',
       date: addDays(today, -9),
       authorId: 'u-okafor',
     },
@@ -730,7 +730,7 @@ export function buildSampleData(today) {
     const m = pick(matters);
     const kind = pick(['phone', 'phone', 'email', 'email', 'meeting', 'message']);
     const date = addDays(today, -Math.floor(r() * 45));
-    const subj = { phone: 'Call re: case status', email: 'Email re: documents requested', meeting: 'Meeting re: next steps', message: 'Please prepare the exhibit binder' }[kind];
+    const subj = { phone: '关于案件进展的电话沟通', email: '关于补充材料的往来邮件', meeting: '关于下一步策略的会谈', message: '请协助整理证据装订卷宗' }[kind];
     communications.push({
       id: `cm-${++cid}`,
       kind,
@@ -750,14 +750,14 @@ export function buildSampleData(today) {
 
   // ---- Documents (text only in the demo) ----
   const docs = [
-    ['m-1', 'Spoliation letter to Kestrel Motors.txt', 'Correspondence', 'Please preserve the vehicle and all related records.'],
-    ['m-1', 'Medical records index.txt', 'Evidence', 'Index of medical records received to date.'],
-    ['m-2', 'Trust agreement draft v3.txt', 'Contracts', 'Draft revocable living trust agreement.'],
-    ['m-3', 'MSA redline round 2.txt', 'Contracts', 'Redline of master services agreement, round 2.'],
-    ['m-7', 'Complaint.txt', 'Pleadings', 'Complaint for breach of lease.'],
-    ['m-7', 'Answer and affirmative defenses.txt', 'Pleadings', 'Answer filed on behalf of Harborline Properties.'],
-    ['m-8', 'Title commitment.txt', 'Research', 'Title commitment and schedule B exceptions.'],
-    ['m-4', 'Financial disclosure.txt', 'Court orders', 'Financial disclosure statement.'],
+    ['m-1', '致隼鹰汽车证据保全函.txt', '往来函件', '请妥善保全涉案车辆及相关检测记录，勿擅自拆解或销毁。'],
+    ['m-1', '病历与诊断证明索引.txt', '证据材料', '截至目前已收到的全部医院病历及费用票据目录。'],
+    ['m-2', '信托协议草案第三版.txt', '合同协议', '可撤销生前信托协议修订草案（第三版）。'],
+    ['m-3', '主服务协议第二轮修订稿.txt', '合同协议', '北风物流主服务协议（MSA）第二轮批注修订稿。'],
+    ['m-7', '民事起诉状.txt', '诉状文书', '关于码头商业租赁合同违约纠纷的民事起诉状。'],
+    ['m-7', '民事答辩状及抗辩意见.txt', '诉状文书', '代表港湾置业提交的答辩状及抗辩要点。'],
+    ['m-8', '产权核查报告.txt', '法律研究', '标的房产产权核查意见及附表 B 例外事项说明。'],
+    ['m-4', '财产申报表.txt', '法院裁定', '夫妻共同财产与负债申报清单。'],
   ];
   const documents = docs.map(([matterId, name, category, text], i) => ({
     id: `d-${i + 1}`,
@@ -774,25 +774,25 @@ export function buildSampleData(today) {
   const taskLists = [
     {
       id: 'tl-pi',
-      name: 'Personal injury intake',
+      name: '人身损害接案清单',
       practiceAreaId: 'pa-pi',
       items: [
-        { id: 'tli-1', name: 'Send engagement and contingency agreement', dueOffset: 1, priority: 'high', assignee: 'responsible' },
-        { id: 'tli-2', name: 'Collect HIPAA authorizations', dueOffset: 3, priority: 'normal', assignee: 'staff' },
-        { id: 'tli-3', name: 'Request police report', dueOffset: 5, priority: 'normal', assignee: 'staff' },
-        { id: 'tli-4', name: 'Send preservation letter', dueOffset: 2, priority: 'high', assignee: 'responsible' },
-        { id: 'tli-5', name: 'Calendar statute of limitations', dueOffset: 0, priority: 'high', assignee: 'responsible' },
+        { id: 'tli-1', name: '发送委托代理及风险代理协议', dueOffset: 1, priority: 'high', assignee: 'responsible' },
+        { id: 'tli-2', name: '收集病历调取授权委托书', dueOffset: 3, priority: 'normal', assignee: 'staff' },
+        { id: 'tli-3', name: '申请调取事故认定书与警方笔录', dueOffset: 5, priority: 'normal', assignee: 'staff' },
+        { id: 'tli-4', name: '发出证据保全律师函', dueOffset: 2, priority: 'high', assignee: 'responsible' },
+        { id: 'tli-5', name: '登记诉讼时效截止日提醒', dueOffset: 0, priority: 'high', assignee: 'responsible' },
       ],
     },
     {
       id: 'tl-estate',
-      name: 'Estate plan',
+      name: '遗产规划标准流程',
       practiceAreaId: 'pa-estate',
       items: [
-        { id: 'tli-6', name: 'Send asset questionnaire', dueOffset: 1, priority: 'normal', assignee: 'staff' },
-        { id: 'tli-7', name: 'Draft trust and pour-over will', dueOffset: 14, priority: 'normal', assignee: 'responsible' },
-        { id: 'tli-8', name: 'Schedule signing ceremony', dueOffset: 21, priority: 'normal', assignee: 'staff' },
-        { id: 'tli-9', name: 'Prepare funding instructions', dueOffset: 28, priority: 'low', assignee: 'responsible' },
+        { id: 'tli-6', name: '发送家庭资产调查问卷', dueOffset: 1, priority: 'normal', assignee: 'staff' },
+        { id: 'tli-7', name: '起草生前信托与补充遗嘱', dueOffset: 14, priority: 'normal', assignee: 'responsible' },
+        { id: 'tli-8', name: '预约正式签署与见证仪式', dueOffset: 21, priority: 'normal', assignee: 'staff' },
+        { id: 'tli-9', name: '编制信托资产注入指引', dueOffset: 28, priority: 'low', assignee: 'responsible' },
       ],
     },
   ].map((t) => ({ ...t, createdAt: created }));
@@ -800,22 +800,23 @@ export function buildSampleData(today) {
   const templates = [
     {
       id: 'tpl-engagement',
-      name: 'Engagement letter',
-      category: 'Correspondence',
+      name: '委托代理确认函',
+      category: '往来函件',
       body: `{{today}}
 
 {{client.name}}
 {{client.address}}
 
-Re: {{matter.description}} (Matter {{matter.number}})
+关于：{{matter.description}}（案号 {{matter.number}}）
 
-Dear {{client.first_name}},
+尊敬的 {{client.first_name}}：
 
-Thank you for choosing {{firm.name}}. This letter confirms that we will represent you in the matter described above. {{matter.responsible_lawyer}} will be the lawyer responsible for your matter.
+感谢您委托 {{firm.name}} 提供法律服务。本函旨在确认本所将代表您处理上述法律事务，由 {{matter.responsible_lawyer}} 担任本案主办律师。
 
-Our fees will be billed as agreed, and you will receive a detailed statement of the work performed. Please review, sign, and return a copy of this letter so we can begin work.
+本案律师费将按照双方约定标准结算，我们将定期向您提供详细的工作清单与账单。请审阅本函并签字回传，以便我们立即启动相关工作。
 
-Sincerely,
+此致
+敬礼
 
 {{user.name}}
 {{firm.name}}
@@ -824,35 +825,36 @@ Sincerely,
     },
     {
       id: 'tpl-status',
-      name: 'Matter status update',
-      category: 'Correspondence',
+      name: '案件进展通知函',
+      category: '往来函件',
       body: `{{today}}
 
-Dear {{client.first_name}},
+尊敬的 {{client.first_name}}：
 
-I am writing with an update on {{matter.description}}.
+特致函向您汇报 {{matter.description}} 的最新进展情况。
 
-[Summarize recent developments and next steps here.]
+【请在此概述近期办理进展及下一步工作安排。】
 
-Please call me at {{firm.phone}} with any questions.
+如您有任何疑问，欢迎随时致电 {{firm.phone}} 与我们联系。
 
-Best regards,
+顺颂商祺
 
 {{user.name}}`,
     },
     {
       id: 'tpl-closing',
-      name: 'Matter closing letter',
-      category: 'Correspondence',
+      name: '结案通知函',
+      category: '往来函件',
       body: `{{today}}
 
-Dear {{client.first_name}},
+尊敬的 {{client.first_name}}：
 
-Our work on {{matter.description}} (Matter {{matter.number}}) is complete, and we are closing our file. Thank you for the opportunity to represent you.
+本所受托办理的 {{matter.description}}（案号 {{matter.number}}）已全部完成，现正式办理结案归档手续。感谢您在此期间对本所的信任与支持。
 
-We will keep your file for the period required by our records policy. Please contact us if you need copies of any documents.
+我们将按照档案管理规定妥善保存本案卷宗。如需调取任何文件副本，请随时与本所联系。
 
-Sincerely,
+此致
+敬礼
 
 {{user.name}}
 {{firm.name}}`,

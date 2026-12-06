@@ -50,7 +50,7 @@ export function columnChart({ title, categories, series, format = String, short 
   const max = niceMax(Math.max(0, ...totals));
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * max);
 
-  const summary = `${title}. ${categories.length} ${categories.length === 1 ? 'period' : 'periods'}, ${series.map((s) => s.name).join(' and ')}. Use View as table for exact values.`;
+  const summary = `${title}。共 ${categories.length} 个周期，包含 ${series.map((s) => s.name).join(' 和 ')}。可点击“以表格查看”查看精确数值。`;
   let asTable = false;
 
   function draw() {
@@ -127,7 +127,7 @@ export function columnChart({ title, categories, series, format = String, short 
       'thead',
       h(
         'tr',
-        h('th', { scope: 'col' }, 'Period'),
+        h('th', { scope: 'col' }, '周期'),
         series.map((s) => h('th.r', { scope: 'col' }, s.name)),
       ),
     ),
@@ -142,11 +142,11 @@ export function columnChart({ title, categories, series, format = String, short 
       ),
     ),
   );
-  const toggle = h('button.btn.sm.ghost', { type: 'button', 'aria-controls': tableId, 'aria-expanded': 'false' }, icon('list', 15), 'View as table');
+  const toggle = h('button.btn.sm.ghost', { type: 'button', 'aria-controls': tableId, 'aria-expanded': 'false' }, icon('list', 15), '以表格查看');
   toggle.addEventListener('click', () => {
     asTable = !asTable;
     toggle.setAttribute('aria-expanded', String(asTable));
-    toggle.replaceChildren(icon(asTable ? 'chart' : 'list', 15), asTable ? 'View as chart' : 'View as table');
+    toggle.replaceChildren(icon(asTable ? 'chart' : 'list', 15), asTable ? '以图表查看' : '以表格查看');
     plot.hidden = asTable;
     table.hidden = !asTable;
   });
@@ -160,7 +160,7 @@ export function columnChart({ title, categories, series, format = String, short 
   );
   wrap.append(legend, plot, table);
   if (!categories.length) {
-    plot.replaceChildren(h('p.chart-empty', 'No data for this period.'));
+    plot.replaceChildren(h('p.chart-empty', '该周期暂无数据。'));
   } else {
     // Measure after the figure is in the document.
     requestAnimationFrame(draw);
@@ -186,7 +186,7 @@ export function barList({ title, rows, format = String }) {
           'div.bar-track',
           { 'aria-hidden': 'true' },
           h('span.bar-fill', { style: { width: `${(Math.max(0, r.value) / max) * 100}%`, background: seriesColor(r.series ?? 0) } }),
-          r.target ? h('span.bar-target', { style: { left: `${Math.min(100, (r.target / max) * 100)}%` }, title: 'Target' }) : null,
+          r.target ? h('span.bar-target', { style: { left: `${Math.min(100, (r.target / max) * 100)}%` }, title: '目标' }) : null,
         ),
         r.sub ? h('div.bar-sub', r.sub) : null,
       ),

@@ -1,7 +1,7 @@
 {
-  "name": "Legal",
-  "short_name": "Legal",
-  "description": "Legal practice management: matters, contacts, time tracking, billing, trust accounting, calendar, tasks, and documents.",
+  "name": "法务管理",
+  "short_name": "法务管理",
+  "description": "法务管理平台：案件管理、联系人、工时追踪、账单开具、托管账户、日程安排、任务与文档管理。",
   "id": "legal",
   "start_url": "./",
   "scope": "./",
@@ -15,8 +15,8 @@
     { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Matters", "url": "./#/matters", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Calendar", "url": "./#/calendar", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Activities", "url": "./#/activities", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "案件管理", "url": "./#/matters", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "日程安排", "url": "./#/calendar", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "工时与费用", "url": "./#/activities", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

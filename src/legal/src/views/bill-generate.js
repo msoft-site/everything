@@ -34,16 +34,16 @@ export function render(ctx) {
   const client = contactPicker({
     name: 'client',
     value: state.clientId,
-    label: 'Client',
-    placeholder: 'All clients',
+    label: '委托人',
+    placeholder: '全部委托人',
     allowCreate: false,
     onChange: (v) => {
       state.clientId = v;
       showAllMatters();
     },
   });
-  const respSel = select({ name: 'resp', value: '', options: [{ value: '', label: 'Anyone' }, ...lookup.activeUsers().map((u) => ({ value: u.id, label: u.name }))] });
-  const areaSel = select({ name: 'area', value: '', options: [{ value: '', label: 'All practice areas' }, ...s().practiceAreas.map((p) => ({ value: p.id, label: p.name }))] });
+  const respSel = select({ name: 'resp', value: '', options: [{ value: '', label: '全部人员' }, ...lookup.activeUsers().map((u) => ({ value: u.id, label: u.name }))] });
+  const areaSel = select({ name: 'area', value: '', options: [{ value: '', label: '全部业务领域' }, ...s().practiceAreas.map((p) => ({ value: p.id, label: p.name }))] });
   fromI.addEventListener('change', () => ((state.from = fromI.value), setQuery({ from: state.from }), redraw()));
   toI.addEventListener('change', () => ((state.to = toI.value), setQuery({ to: state.to }), redraw()));
   respSel.addEventListener('change', () => ((state.resp = respSel.value), redraw()));
@@ -72,7 +72,7 @@ export function render(ctx) {
     if (!state.touched) {
       state.selected = new Set(ids);
     } else for (const id of [...state.selected]) if (!ids.has(id)) state.selected.delete(id);
-    const all = h('input', { type: 'checkbox', 'aria-label': 'Select all matters', checked: list.length > 0 && state.selected.size === list.length });
+    const all = h('input', { type: 'checkbox', 'aria-label': '全选案件', checked: list.length > 0 && state.selected.size === list.length });
     all.indeterminate = state.selected.size > 0 && state.selected.size < list.length;
     all.addEventListener('change', () => {
       state.touched = true;
@@ -83,11 +83,11 @@ export function render(ctx) {
       listNode.replaceChildren(
         emptyState({
           icon: 'receipt-text',
-          title: 'Nothing to bill',
+          title: '暂无可开票项目',
           text:
             state.from && state.to && state.from > state.to
-              ? 'The “Work from” date is after the “Work through” date. Change one of them to choose a period.'
-              : 'No matters have unbilled time, expenses, or flat fees for this period and these filters.',
+              ? '“起始日期”晚于“截止日期”，请调整其中之一以选择有效时间段。'
+              : '在此时间段和筛选条件下，没有包含未开票工时、费用或固定费用的案件。',
           headingLevel: 2,
         }),
       );
@@ -97,26 +97,26 @@ export function render(ctx) {
           'div.table-wrap-x',
           h(
             'table.table-plain.gen-table',
-            h('caption.sr-only', 'Matters ready to bill'),
+            h('caption.sr-only', '待开票案件'),
             h(
               'thead',
               h(
                 'tr',
                 h('th.dt-check', all),
-                h('th', 'Matter'),
-                h('th', 'Client'),
-                h('th', 'Responsible'),
-                h('th.r', 'Hours'),
-                h('th.r', 'Time'),
-                h('th.r', 'Expenses'),
-                h('th.r', 'Flat fees'),
-                h('th.r', 'Total'),
+                h('th', '案件'),
+                h('th', '委托人'),
+                h('th', '主办律师'),
+                h('th.r', '工时'),
+                h('th.r', '律师费'),
+                h('th.r', '费用'),
+                h('th.r', '固定费用'),
+                h('th.r', '合计'),
               ),
             ),
             h(
               'tbody',
               list.map((r) => {
-                const cb = h('input', { type: 'checkbox', checked: state.selected.has(r.matter.id), 'aria-label': `Bill ${r.matter.displayNumber}` });
+                const cb = h('input', { type: 'checkbox', checked: state.selected.has(r.matter.id), 'aria-label': `为 ${r.matter.displayNumber} 开票` });
                 cb.addEventListener('change', () => {
                   state.touched = true;
                   if (cb.checked) state.selected.add(r.matter.id);
@@ -143,9 +143,9 @@ export function render(ctx) {
     }
     const chosen = list.filter((r) => state.selected.has(r.matter.id));
     const total = chosen.reduce((n, r) => n + r.total, 0);
-    summary.replaceChildren(h('span', h('strong', String(chosen.length)), ` of ${list.length} matters selected`), h('span', 'Total ', h('strong', formatMoney(total))));
+    summary.replaceChildren(h('span', '已选择 ', h('strong', String(chosen.length)), ` / ${list.length} 个案件`), h('span', '合计 ', h('strong', formatMoney(total))));
     genBtn.disabled = !chosen.length || state.busy;
-    genBtn.replaceChildren(state.busy ? spinner(16) : icon('receipt-text', 16), chosen.length ? `Generate ${chosen.length} draft ${chosen.length === 1 ? 'bill' : 'bills'}` : 'Generate bills');
+    genBtn.replaceChildren(state.busy ? spinner(16) : icon('receipt-text', 16), chosen.length ? `生成 ${chosen.length} 份账单草稿` : '生成账单');
   }
 
   async function generate() {
@@ -189,9 +189,9 @@ export function render(ctx) {
     }
     if (!made) {
       redraw();
-      return toast('Nothing was billed. The work may have been billed in the meantime.', { type: 'info' });
+      return toast('未生成任何账单，相关工作可能已被开具。', { type: 'info' });
     }
-    toast(`${made} draft ${made === 1 ? 'bill' : 'bills'} created for ${formatMoney(total)}. Review and approve them next.`);
+    toast(`已创建 ${made} 份账单草稿，合计 ${formatMoney(total)}。请审核并批准后开具。`);
     navigate('/billing?status=draft');
   }
 
@@ -206,14 +206,14 @@ export function render(ctx) {
   const presetField = preset
     ? h(
         'div.field',
-        h('span.field-label', 'Matter'),
+        h('span.field-label', '案件'),
         h(
           'div.gen-preset',
           matterLink(preset.id),
           h(
             'button.link-btn',
             { type: 'button', onClick: showAllMatters },
-            'Show all matters',
+            '显示全部案件',
           ),
         ),
       )
@@ -223,28 +223,28 @@ export function render(ctx) {
   ctx.watch(['activities', 'matters', 'bills'], redraw);
 
   return {
-    title: 'New bills',
+    title: '生成账单',
     node: h(
       'div.page',
       pageHeader({
-        title: 'New bills',
-        crumbs: [{ label: 'Billing', href: '#/billing' }, { label: 'New bills' }],
-        subtitle: 'Bills are created as drafts from unbilled time, expenses, and flat fees. Nothing is sent to clients until you issue them.',
+        title: '生成账单',
+        crumbs: [{ label: '账单与收费', href: '#/billing' }, { label: '生成账单' }],
+        subtitle: '账单将根据未开票的工时、费用和固定费用生成为草稿。在您正式开具前，不会发送给委托人。',
       }),
       h(
         'section.card',
-        { 'aria-label': 'Billing period and filters' },
+        { 'aria-label': '计费周期与筛选' },
         h(
           'div.card-body.gen-filters',
-          field('Work from', fromI, { hint: 'Leave empty to include all earlier work' }),
-          field('Work through', toI),
+          field('工作起始日期', fromI, { hint: '留空则包含所有更早的未开票工作' }),
+          field('工作截止日期', toI),
           presetField,
-          field('Client', client),
-          field('Responsible lawyer', respSel),
-          field('Practice area', areaSel),
+          field('委托人', client),
+          field('主办律师', respSel),
+          field('业务领域', areaSel),
         ),
       ),
-      h('section.card.list-card', { 'aria-label': 'Matters ready to bill' }, listNode, h('div.gen-foot', summary, h('div.spacer'), h('a.btn', { href: '#/billing' }, 'Cancel'), genBtn)),
+      h('section.card.list-card', { 'aria-label': '待开票案件' }, listNode, h('div.gen-foot', summary, h('div.spacer'), h('a.btn', { href: '#/billing' }, '取消'), genBtn)),
     ),
   };
 }

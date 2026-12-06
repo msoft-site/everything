@@ -67,9 +67,9 @@ export async function startTimerOn(matterId) {
   const from = lookup.matter(s.matterId);
   const to = lookup.matter(matterId);
   const ok = await confirmDialog({
-    title: 'Switch the timer?',
-    message: `The timer has ${formatClock(ms)} on ${from ? matterLabel(from) : 'another matter'}. Save that time as an entry first, then the timer starts on ${to ? matterLabel(to) : 'this matter'}.`,
-    confirmLabel: 'Save and switch',
+    title: '切换计时器？',
+    message: `计时器已在 ${from ? matterLabel(from) : '其他案件'} 上运行了 ${formatClock(ms)}。请先将该时间保存为工时记录，然后再开始为 ${to ? matterLabel(to) : '当前案件'} 计时。`,
+    confirmLabel: '保存并切换',
   });
   if (!ok) return false;
   const cur = getTimer();

@@ -140,13 +140,13 @@ export function billStatus(bill, payments, today) {
 }
 
 export const BILL_STATUS = {
-  draft: { label: 'Draft', tone: 'neutral' },
-  pending: { label: 'Pending approval', tone: 'info' },
-  unpaid: { label: 'Unpaid', tone: 'warning' },
-  partial: { label: 'Partially paid', tone: 'warning' },
-  overdue: { label: 'Overdue', tone: 'danger' },
-  paid: { label: 'Paid', tone: 'success' },
-  void: { label: 'Void', tone: 'neutral' },
+  draft: { label: '草稿', tone: 'neutral' },
+  pending: { label: '待审批', tone: 'info' },
+  unpaid: { label: '未付款', tone: 'warning' },
+  partial: { label: '部分付款', tone: 'warning' },
+  overdue: { label: '已逾期', tone: 'danger' },
+  paid: { label: '已付款', tone: 'success' },
+  void: { label: '已作废', tone: 'neutral' },
 };
 
 /**
@@ -176,7 +176,7 @@ export function draftBill({ matter, activities, settings, number, issueDate, fro
       activityId: null,
       kind: 'flat',
       date: issueDate,
-      description: `Flat fee: ${matter.description || 'legal services'}`,
+      description: `固定费用：${matter.description || '法律服务'}`,
       userId,
       amountCents: Number(matter.billing.flatFeeCents),
     });
@@ -194,7 +194,7 @@ export function draftBill({ matter, activities, settings, number, issueDate, fro
       lines,
       discount: { type: 'percent', value: 0 },
       taxRate: Number(b.taxRate) || 0,
-      taxName: b.taxName || 'Tax',
+      taxName: b.taxName || '税费',
       taxExpenses: !!b.taxExpenses,
       message: b.message || '',
       periodFrom: from || picked[0]?.date || issueDate,
@@ -284,10 +284,10 @@ export function checkTrustWithdrawal({ matterId, accountId, amountCents, transac
     available = low;
   }
   const amount = Math.abs(Number(amountCents) || 0);
-  if (!matterId) return { ok: false, available, reason: 'Trust withdrawals must be tied to a matter.' };
-  if (amount <= 0) return { ok: false, available, reason: 'Enter an amount greater than zero.' };
+  if (!matterId) return { ok: false, available, reason: '托管账户取款必须关联案件。' };
+  if (amount <= 0) return { ok: false, available, reason: '请输入大于零的金额。' };
   if (amount > available)
-    return { ok: false, available, reason: amount > held ? 'This would overdraw the trust funds held for this matter.' : 'This would overdraw the trust funds held for this matter on or after that date.' };
+    return { ok: false, available, reason: amount > held ? '这将导致该案件的托管资金透支。' : '这将导致该日期或之后的案件托管资金透支。' };
   return { ok: true, available };
 }
 

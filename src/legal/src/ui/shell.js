@@ -26,15 +26,15 @@ const RAIL_KEY = 'legal.rail';
 
 export const NAV = [
   { id: 'dashboard', label: '仪表盘', icon: 'dashboard', href: '#/', key: 'd' },
-  { id: 'calendar', label: 'Calendar', icon: 'calendar', href: '#/calendar', key: 'c' },
+  { id: 'calendar', label: '日程安排', icon: 'calendar', href: '#/calendar', key: 'c' },
   { id: 'tasks', label: '任务待办', icon: 'list-checks', href: '#/tasks', key: 't', badge: 'tasks' },
   { id: 'matters', label: '案件卷宗', icon: 'briefcase', href: '#/matters', key: 'm' },
   { id: 'contacts', label: '联系人', icon: 'contact', href: '#/contacts', key: 'o' },
-  { id: 'activities', label: 'Activities', icon: 'clock', href: '#/activities', key: 'a' },
+  { id: 'activities', label: '工时与费用', icon: 'clock', href: '#/activities', key: 'a' },
   { id: 'billing', label: '账单与收费', icon: 'receipt-text', href: '#/billing', key: 'b', badge: 'billing' },
   { id: 'accounts', label: '账户', icon: 'landmark', href: '#/accounts', key: 'u' },
   { id: 'documents', label: '文档', icon: 'folder', href: '#/documents', key: 'f' },
-  { id: 'communications', label: 'Communications', icon: 'messages', href: '#/communications', key: 'e' },
+  { id: 'communications', label: '沟通记录', icon: 'messages', href: '#/communications', key: 'e' },
   { id: 'reports', label: '报表', icon: 'chart', href: '#/reports', key: 'r' },
 ];
 
@@ -61,7 +61,7 @@ export function buildShell({ onSignIn } = {}) {
 
   const nav = h(
     'nav.rail-nav',
-    { 'aria-label': 'Main' },
+    { 'aria-label': '主导航' },
     NAV.map((item) => {
       const badge = item.badge ? h('span.nav-badge', { hidden: true }) : null;
       if (badge) badges.set(item.badge, badge);
@@ -79,16 +79,16 @@ export function buildShell({ onSignIn } = {}) {
 
   const rail = h(
     'aside.rail',
-    h('a.rail-brand', { href: '#/', 'aria-label': `${APP_NAME} dashboard` }, h('img.brand-mark', { src: './icons/icon.svg', alt: '' }), h('span.brand-text', firmName, firmSub)),
+    h('a.rail-brand', { href: '#/', 'aria-label': `${APP_NAME} 仪表盘` }, h('img.brand-mark', { src: './icons/icon.svg', alt: '' }), h('span.brand-text', firmName, firmSub)),
     nav,
     h(
       'div.rail-foot',
       settingsLink,
       h(
         'a.nav-link',
-        { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'data-tip': 'Source code on GitHub', 'aria-label': 'Source code on GitHub (opens in a new tab)' },
+        { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'data-tip': 'GitHub 源码', 'aria-label': 'GitHub 源码（在新标签页中打开）' },
         icon('github', 18),
-        h('span.label', 'Source on GitHub'),
+        h('span.label', 'GitHub 源码'),
       ),
       railToggle,
     ),
@@ -97,26 +97,26 @@ export function buildShell({ onSignIn } = {}) {
   // ---- Top bar ----------------------------------------------------------------
 
   const syncEl = h('span.sync-status', { role: 'status', 'aria-live': 'polite' });
-  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': 'Account and appearance', title: 'Account' });
+  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': '账户与外观', title: '账户' });
   const bellBadge = h('span.bell-badge', { hidden: true });
-  const bellBtn = h('button.icon-btn.top-icon', { type: 'button', 'aria-label': 'Alerts', title: 'Alerts', onClick: () => openAlerts(bellBtn) }, icon('bell', 19), bellBadge);
+  const bellBtn = h('button.icon-btn.top-icon', { type: 'button', 'aria-label': '提醒', title: '提醒', onClick: () => openAlerts(bellBtn) }, icon('bell', 19), bellBadge);
   const timer = timerWidget();
 
   const createBtn = h(
     'button.btn.primary.create-btn',
-    { type: 'button', title: 'Create new (N)', 'aria-keyshortcuts': 'N', onClick: (e) => openCreateMenu(e.currentTarget) },
-    h('span.label', 'Create new'),
+    { type: 'button', title: '新建 (N)', 'aria-keyshortcuts': 'N', onClick: (e) => openCreateMenu(e.currentTarget) },
+    h('span.label', '新建'),
     icon('plus', 17),
   );
 
   const topbar = h(
     'header.topbar',
-    h('a.mobile-brand', { href: '#/', 'aria-label': `${APP_NAME} dashboard` }, h('img', { src: './icons/icon.svg', alt: '' })),
+    h('a.mobile-brand', { href: '#/', 'aria-label': `${APP_NAME} 仪表盘` }, h('img', { src: './icons/icon.svg', alt: '' })),
     h(
       'button.search-trigger',
-      { type: 'button', onClick: () => openSearch(), 'aria-label': 'Search', 'aria-keyshortcuts': '/ Control+K' },
+      { type: 'button', onClick: () => openSearch(), 'aria-label': '搜索', 'aria-keyshortcuts': '/ Control+K' },
       icon('search', 17),
-      h('span.label', 'Search matters, contacts, bills...'),
+      h('span.label', '搜索案件、联系人、账单...'),
       h('kbd', '/'),
     ),
     h('div.spacer'),
@@ -131,16 +131,16 @@ export function buildShell({ onSignIn } = {}) {
   const banner = app.demo
     ? h(
         'section.demo-banner',
-        { 'aria-label': 'Demo mode' },
+        { 'aria-label': '演示模式' },
         icon('info', 16),
-        h('span.grow', h('span.long', 'You are exploring a sample law firm. Changes stay in this tab and disappear when you leave.'), h('span.short', 'Sample firm. Changes are not saved.')),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', 'Sign in to start your own firm'), h('span.short', 'Sign in')),
+        h('span.grow', h('span.long', '您正在体验示例律所。更改仅保留在当前标签页中，离开后将不会保存。'), h('span.short', '示例律所，更改不会保存。')),
+        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', '登录以创建您自己的律所'), h('span.short', '登录')),
       )
     : null;
 
   const tabbar = h(
     'nav.tabbar',
-    { 'aria-label': 'Main' },
+    { 'aria-label': '主导航' },
     TABBAR.map((id) => {
       const item = NAV.find((n) => n.id === id);
       const a = h('a', { href: item.href }, icon(item.icon, 21), h('span', item.label));
@@ -162,9 +162,9 @@ export function buildShell({ onSignIn } = {}) {
   function setRail(mode) {
     railMode = mode;
     root.dataset.rail = mode;
-    railToggle.replaceChildren(icon(mode === 'expanded' ? 'panel-close' : 'panel-open', 18), h('span.label', 'Collapse'));
-    railToggle.setAttribute('aria-label', mode === 'expanded' ? 'Collapse navigation' : 'Expand navigation');
-    railToggle.dataset.tip = mode === 'expanded' ? 'Collapse' : 'Expand';
+    railToggle.replaceChildren(icon(mode === 'expanded' ? 'panel-close' : 'panel-open', 18), h('span.label', '收起'));
+    railToggle.setAttribute('aria-label', mode === 'expanded' ? '收起导航栏' : '展开导航栏');
+    railToggle.dataset.tip = mode === 'expanded' ? '收起' : '展开';
     railToggle.setAttribute('aria-keyshortcuts', '[');
     try {
       localStorage.setItem(RAIL_KEY, mode);
@@ -185,17 +185,17 @@ export function buildShell({ onSignIn } = {}) {
   function updateBrand() {
     const s = store.state.settings;
     firmName.textContent = s.firm.name || APP_NAME;
-    firmSub.textContent = app.demo ? 'Sample firm' : app.team && app.team.role !== 'owner' ? 'Firm member' : app.me()?.name || app.user?.username || 'Practice management';
+    firmSub.textContent = app.demo ? '示例律所' : app.team && app.team.role !== 'owner' ? '律所成员' : app.me()?.name || app.user?.username || '律所管理';
   }
 
   const updateBadges = rafThrottle(() => {
     const a = computeAlerts();
-    setBadge('tasks', a.overdueTasks.length, `${a.overdueTasks.length} overdue`);
-    setBadge('billing', a.overdueBills.length, `${a.overdueBills.length} overdue bills`);
+    setBadge('tasks', a.overdueTasks.length, `${a.overdueTasks.length} 项已逾期`);
+    setBadge('billing', a.overdueBills.length, `${a.overdueBills.length} 份账单已逾期`);
     const urgent = a.overdueTasks.length + a.sol.length + a.lowTrust.length + a.overdueBills.length;
     bellBadge.hidden = !urgent;
     bellBadge.textContent = urgent > 99 ? '99+' : String(urgent);
-    bellBtn.setAttribute('aria-label', urgent ? `Alerts, ${urgent} need attention` : 'Alerts');
+    bellBtn.setAttribute('aria-label', urgent ? `提醒，有 ${urgent} 项需要关注` : '提醒');
   });
 
   function setBadge(key, n, label) {
@@ -214,25 +214,25 @@ export function buildShell({ onSignIn } = {}) {
     const pending = store.pendingCount();
     let cls = '';
     let ic = 'cloud-check';
-    let text = 'Saved';
+    let text = '已保存';
     if (app.demo) {
       cls = 'demo';
       ic = 'eye';
-      text = 'Demo';
+      text = '演示模式';
     } else if (!st.online) {
       cls = 'offline';
       ic = 'cloud-off';
-      text = pending ? `Offline, ${pending} unsaved` : 'Offline';
+      text = pending ? `离线，${pending} 项未保存` : '离线';
     } else if (pending || st.syncing) {
       ic = 'refresh';
-      text = pending ? 'Saving' : 'Syncing';
+      text = pending ? '正在保存' : '正在同步';
     } else if (st.error) {
       // The server refused some changes; they were dropped, not saved.
       cls = 'error';
       ic = 'alert';
-      text = 'Some changes not saved';
+      text = '部分更改未保存';
     }
-    syncEl.title = st.error && !st.online ? `Changes are kept on this device and will sync when the connection returns. (${st.error})` : cls === 'error' ? st.error : text;
+    syncEl.title = st.error && !st.online ? `更改已保存在本设备上，恢复连接后将自动同步。(${st.error})` : cls === 'error' ? st.error : text;
     // A live region: rewriting it unchanged would re-announce it on every edit.
     if (syncEl.dataset.state === `${cls}|${text}`) return;
     syncEl.dataset.state = `${cls}|${text}`;
@@ -241,7 +241,7 @@ export function buildShell({ onSignIn } = {}) {
   }
 
   function updateAccount() {
-    const name = app.me()?.name || app.user?.username || 'Guest';
+    const name = app.me()?.name || app.user?.username || '访客';
     accountBtn.replaceChildren(avatar(name, { color: '#4b5563', img: app.avatarUrl }));
   }
 
@@ -273,8 +273,8 @@ function timerWidget() {
   const clock = h('span.timer-clock', '00:00:00');
   const playIcon = h('span.timer-icon');
   const toggle = h('button.timer-toggle', { type: 'button', onClick: () => toggleTimer(), 'aria-keyshortcuts': 'Shift+T' }, playIcon, clock);
-  const details = h('button.timer-more', { type: 'button', 'aria-label': 'Timer details', title: 'Timer details', onClick: () => openTimerPanel(details) }, icon('chevron-down', 15));
-  const node = h('div.timer', { role: 'group', 'aria-label': 'Timer' }, toggle, details);
+  const details = h('button.timer-more', { type: 'button', 'aria-label': '计时器详情', title: '计时器详情', onClick: () => openTimerPanel(details) }, icon('chevron-down', 15));
+  const node = h('div.timer', { role: 'group', 'aria-label': '计时器' }, toggle, details);
   let tick = null;
   function draw() {
     const s = getTimer();
@@ -284,8 +284,8 @@ function timerWidget() {
     node.classList.toggle('has-time', ms > 0);
     playIcon.replaceChildren(icon(s.running ? 'pause' : 'play', 14));
     const m = s.matterId ? lookup.matter(s.matterId) : null;
-    toggle.setAttribute('aria-label', `${s.running ? 'Pause' : 'Start'} timer, ${formatClock(ms)}${m ? `, ${matterLabel(m)}` : ''}`);
-    toggle.title = `${s.running ? 'Pause' : 'Start'} timer (Shift+T)${m ? `\n${matterLabel(m)}` : ''}`;
+    toggle.setAttribute('aria-label', `${s.running ? '暂停' : '开始'}计时器，${formatClock(ms)}${m ? `，${matterLabel(m)}` : ''}`);
+    toggle.title = `${s.running ? '暂停' : '开始'}计时器 (Shift+T)${m ? `\n${matterLabel(m)}` : ''}`;
     clearInterval(tick);
     if (s.running) tick = setInterval(() => (clock.textContent = formatClock(elapsedMs(getTimer()))), 1000);
   }
@@ -305,17 +305,17 @@ async function openTimerPanel(anchor) {
       const clock = h('div.timer-big', formatClock(elapsedMs(s)));
       t = setInterval(() => (clock.textContent = formatClock(elapsedMs(getTimer()))), 1000);
       const picker = matterPicker({ value: s.matterId, onChange: (id) => updateTimer({ matterId: id }) });
-      const desc = textInput({ name: 'timerDesc', value: s.description, placeholder: 'What are you working on?' });
+      const desc = textInput({ name: 'timerDesc', value: s.description, placeholder: '您正在处理什么工作？' });
       desc.addEventListener('input', () => updateTimer({ description: desc.value }));
       const startBtn = h('button.btn', { type: 'button', onClick: () => (toggleTimer(), draw()) });
-      const draw = () => startBtn.replaceChildren(icon(getTimer().running ? 'pause' : 'play', 15), getTimer().running ? 'Pause' : 'Start');
+      const draw = () => startBtn.replaceChildren(icon(getTimer().running ? 'pause' : 'play', 15), getTimer().running ? '暂停' : '开始');
       draw();
       off = onTimerChange(draw); // Shift+T, or another tab
       const panel = h(
         'div.timer-panel',
         clock,
-        field('Matter', picker),
-        field('Description', desc),
+        field('案件', picker),
+        field('描述', desc),
         h(
           'div.row',
           startBtn,
@@ -324,12 +324,12 @@ async function openTimerPanel(anchor) {
             {
               type: 'button',
               onClick: async () => {
-                if (elapsedMs(getTimer()) > 60000 && !(await confirmDialog({ title: 'Reset the timer?', message: 'The tracked time will be discarded.', confirmLabel: 'Reset', danger: true }))) return;
+                if (elapsedMs(getTimer()) > 60000 && !(await confirmDialog({ title: '重置计时器？', message: '已记录的时间将被丢弃。', confirmLabel: '重置', danger: true }))) return;
                 resetTimer();
                 close();
               },
             },
-            'Reset',
+            '重置',
           ),
           h('div.spacer'),
           h(
@@ -345,13 +345,13 @@ async function openTimerPanel(anchor) {
                 if (saved) resetTimer();
               },
             },
-            'Save entry',
+            '保存记录',
           ),
         ),
       );
       return panel;
     },
-    { align: 'end', label: 'Timer', width: 340, onClose: () => (clearInterval(t), off?.()) },
+    { align: 'end', label: '计时器', width: 340, onClose: () => (clearInterval(t), off?.()) },
   );
 }
 
@@ -389,23 +389,23 @@ function openAlerts(anchor) {
       const items = [
         ...a.sol.map((m) => {
           const d = diffDays(today, m.solDate);
-          return item('flag', 'danger', `Statute of limitations ${d < 0 ? 'passed' : d === 0 ? 'is today' : `in ${d} days`}`, matterLabel(m), `#/matters/${m.id}`);
+          return item('flag', 'danger', `诉讼时效${d < 0 ? '已过期' : d === 0 ? '就在今天' : `还剩 ${d} 天`}`, matterLabel(m), `#/matters/${m.id}`);
         }),
-        ...a.overdueTasks.slice(0, 6).map((t) => item('alarm', 'danger', t.name, `Overdue since ${formatDate(t.dueDate)}`, t.matterId ? `#/matters/${t.matterId}?tab=tasks` : '#/tasks')),
-        ...a.overdueBills.slice(0, 5).map((b) => item('receipt-text', 'warning', `Bill #${b.number} is overdue`, lookup.contactName(b.clientId), `#/bills/${b.id}`)),
-        ...a.lowTrust.slice(0, 5).map((m) => item('vault', 'warning', 'Trust below minimum', matterLabel(m), `#/matters/${m.id}?tab=transactions`)),
-        ...a.dueToday.slice(0, 5).map((t) => item('square-check', 'info', t.name, 'Due today', t.matterId ? `#/matters/${t.matterId}?tab=tasks` : '#/tasks')),
-        ...a.events.slice(0, 5).map((e) => item('calendar', 'info', e.title, e.allDay ? 'Today, all day' : `Today at ${formatTime(e.start)}`, `#/calendar?date=${e.date}`)),
+        ...a.overdueTasks.slice(0, 6).map((t) => item('alarm', 'danger', t.name, `自 ${formatDate(t.dueDate)} 起逾期`, t.matterId ? `#/matters/${t.matterId}?tab=tasks` : '#/tasks')),
+        ...a.overdueBills.slice(0, 5).map((b) => item('receipt-text', 'warning', `账单 #${b.number} 已逾期`, lookup.contactName(b.clientId), `#/bills/${b.id}`)),
+        ...a.lowTrust.slice(0, 5).map((m) => item('vault', 'warning', '托管余额低于最低要求', matterLabel(m), `#/matters/${m.id}?tab=transactions`)),
+        ...a.dueToday.slice(0, 5).map((t) => item('square-check', 'info', t.name, '今天到期', t.matterId ? `#/matters/${t.matterId}?tab=tasks` : '#/tasks')),
+        ...a.events.slice(0, 5).map((e) => item('calendar', 'info', e.title, e.allDay ? '今天，全天' : `今天 ${formatTime(e.start)}`, `#/calendar?date=${e.date}`)),
       ];
-      const more = a.overdueTasks.length > 6 ? h('a.alert-more', { href: '#/tasks?due=overdue', onClick: () => close() }, `View all ${a.overdueTasks.length} overdue tasks`) : null;
+      const more = a.overdueTasks.length > 6 ? h('a.alert-more', { href: '#/tasks?due=overdue', onClick: () => close() }, `查看全部 ${a.overdueTasks.length} 项逾期任务`) : null;
       return h(
         'div.alerts-pop',
-        h('div.menu-label', 'Needs attention'),
-        items.length ? h('div.alert-list', items) : h('div.alerts-empty', icon('circle-check', 22), h('p', 'You are all caught up.')),
+        h('div.menu-label', '需要关注'),
+        items.length ? h('div.alert-list', items) : h('div.alerts-empty', icon('circle-check', 22), h('p', '所有事项均已处理完毕。')),
         more,
       );
     },
-    { align: 'end', label: 'Alerts', width: 360 },
+    { align: 'end', label: '提醒', width: 360 },
   );
 }
 
@@ -415,7 +415,7 @@ export function openCreateMenu(anchor) {
   openMenu(
     anchor,
     createActions().map((a) => (a.separator ? a : { label: a.label, icon: a.icon, run: a.run })),
-    { label: 'Create new', align: 'end' },
+    { label: '新建', align: 'end' },
   );
 }
 
@@ -428,11 +428,11 @@ function openAccountMenu(anchor, onSignIn) {
       const me = app.me();
       const items = [
         link('设置', 'settings', { href: '#/settings', onClick: () => close() }),
-        link('Keyboard shortcuts', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
-        link('Source code on GitHub', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
+        link('快捷键', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
+        link('GitHub 源码', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
       ];
       let footer = null;
-      if (app.demo) footer = link('Sign in', 'log-in', { onClick: () => (close(), onSignIn?.()) });
+      if (app.demo) footer = link('登录', 'log-in', { onClick: () => (close(), onSignIn?.()) });
       else if (canSignOut())
         footer = link('退出登录', 'log-out', {
           onClick: async () => {
@@ -440,9 +440,9 @@ function openAccountMenu(anchor, onSignIn) {
             const unsent = app.store.pendingCount();
             if (unsent || hasUnsavedEdits()) {
               const ok = await confirmDialog({
-                title: 'Sign out with unsaved changes?',
-                message: unsent ? 'Some changes have not reached the cloud yet. Signing out now discards them.' : 'This page has changes you have not saved. Signing out now discards them.',
-                confirmLabel: 'Sign out anyway',
+                title: '有未保存的更改，确定退出登录？',
+                message: unsent ? '部分更改尚未同步到云端，现在退出登录将会丢失这些更改。' : '当前页面有尚未保存的更改，现在退出登录将会丢失这些更改。',
+                confirmLabel: '仍然退出',
                 danger: true,
               });
               if (!ok) return;
@@ -460,35 +460,35 @@ function openAccountMenu(anchor, onSignIn) {
         'div.account-pop',
         h(
           'div.account-head',
-          avatar(me?.name || app.user?.username || 'Guest', { color: '#4b5563', img: app.avatarUrl, size: 'lg' }),
+          avatar(me?.name || app.user?.username || '访客', { color: '#4b5563', img: app.avatarUrl, size: 'lg' }),
           h(
             'div.grow',
-            h('div.account-name', app.demo ? 'Sample firm' : me?.name || app.user?.username || ''),
-            h('div.subtle.small', app.demo ? 'Nothing is saved' : app.user ? `Signed in as ${app.user.username}` : ''),
+            h('div.account-name', app.demo ? '示例律所' : me?.name || app.user?.username || ''),
+            h('div.subtle.small', app.demo ? '不会保存任何数据' : app.user ? `已登录：${app.user.username}` : ''),
           ),
         ),
         h('div.menu-sep'),
         h(
           'div.account-theme',
-          h('div.menu-label', 'Appearance'),
+          h('div.menu-label', '外观'),
           segmented({
-            label: 'Theme',
+            label: '主题',
             value: getThemeMode(),
             items: [
-              { value: 'system', label: 'System', icon: 'monitor' },
-              { value: 'light', label: 'Light', icon: 'sun' },
-              { value: 'dark', label: 'Dark', icon: 'moon' },
+              { value: 'system', label: '系统', icon: 'monitor' },
+              { value: 'light', label: '浅色', icon: 'sun' },
+              { value: 'dark', label: '深色', icon: 'moon' },
             ],
             onChange: (v) => setThemeMode(v),
           }),
         ),
         firmSwitcher(close),
         h('div.menu-sep'),
-        h('nav', { 'aria-label': 'Account' }, items),
+        h('nav', { 'aria-label': '账户' }, items),
         footer ? [h('div.menu-sep'), footer] : null,
       );
     },
-    { align: 'end', label: 'Account and appearance', role: 'dialog', width: 300 },
+    { align: 'end', label: '账户与外观', role: 'dialog', width: 300 },
   );
 }
 
@@ -498,15 +498,15 @@ function firmSwitcher(close) {
   if (app.demo || !ws || !ws.joined?.length) return null;
   const current = app.team && app.team.role !== 'owner' ? app.team.url : 'own';
   const options = [
-    { id: 'own', label: 'My firm', sub: current === 'own' ? app.settings().firm.name || '' : '' },
-    ...ws.joined.map((j) => ({ id: j.url, label: j.business || 'Shared firm', sub: j.role === 'admin' ? 'Admin' : 'Member' })),
+    { id: 'own', label: '我的律所', sub: current === 'own' ? app.settings().firm.name || '' : '' },
+    ...ws.joined.map((j) => ({ id: j.url, label: j.business || '共享律所', sub: j.role === 'admin' ? '管理员' : '成员' })),
   ];
   return [
     h('div.menu-sep'),
-    h('div.menu-label', 'Firm'),
+    h('div.menu-label', '律所'),
     h(
       'div',
-      { role: 'group', 'aria-label': 'Switch firm' },
+      { role: 'group', 'aria-label': '切换律所' },
       options.map((o) =>
         h(
           'button.menu-item',
@@ -535,13 +535,13 @@ function openMoreSheet() {
     body: ({ close }) =>
       h(
         'nav',
-        { 'aria-label': 'More sections' },
+        { 'aria-label': '更多栏目' },
         h(
           'ul.list.more-list',
           [...more, { id: 'settings', label: '设置', icon: 'settings', href: '#/settings' }].map((n) =>
             h('li', h('a.list-item', { href: n.href, onClick: () => close() }, icon(n.icon, 20), h('span.grow', n.label), icon('chevron-right', 16))),
           ),
-          h('li', h('a.list-item', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 20), h('span.grow', 'Source code on GitHub'), icon('external', 16))),
+          h('li', h('a.list-item', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 20), h('span.grow', 'GitHub 源码'), icon('external', 16))),
         ),
       ),
   });
@@ -550,26 +550,26 @@ function openMoreSheet() {
 // ---- Keyboard shortcuts ------------------------------------------------------------------
 
 export const SHORTCUTS = [
-  { keys: ['/'], label: 'Search' },
-  { keys: ['Ctrl', 'K'], label: 'Search', combo: true },
-  { keys: ['N'], label: 'Create new' },
-  { keys: ['Shift', 'T'], label: 'Start or pause the timer', combo: true },
-  { keys: ['?'], label: 'Show keyboard shortcuts' },
-  { keys: ['['], label: 'Collapse or expand navigation' },
-  ...NAV.map((n) => ({ keys: ['G', n.key.toUpperCase()], label: `Go to ${n.label}` })),
-  { keys: ['G', ','], label: 'Go to Settings' },
-  { keys: ['Esc'], label: 'Close dialog or menu' },
+  { keys: ['/'], label: '搜索' },
+  { keys: ['Ctrl', 'K'], label: '搜索', combo: true },
+  { keys: ['N'], label: '新建' },
+  { keys: ['Shift', 'T'], label: '开始或暂停计时器', combo: true },
+  { keys: ['?'], label: '显示快捷键' },
+  { keys: ['['], label: '收起或展开导航栏' },
+  ...NAV.map((n) => ({ keys: ['G', n.key.toUpperCase()], label: `前往${n.label}` })),
+  { keys: ['G', ','], label: '前往设置' },
+  { keys: ['Esc'], label: '关闭弹窗或菜单' },
 ];
 
 export function showShortcuts() {
   openDialog({
-    title: 'Keyboard shortcuts',
+    title: '快捷键',
     body: h(
       'dl.shortcuts',
       SHORTCUTS.map((s) => [
         h(
           'dt',
-          s.keys.map((k, i) => [i ? h('span.subtle', s.combo ? ' + ' : ' then ') : null, h('kbd', k)]),
+          s.keys.map((k, i) => [i ? h('span.subtle', s.combo ? ' + ' : ' 然后 ') : null, h('kbd', k)]),
         ),
         h('dd', s.label),
       ]),

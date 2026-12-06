@@ -191,7 +191,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
   function timed(promise) {
     if (!timeoutMs) return promise;
     let t;
-    return Promise.race([promise, new Promise((_, reject) => (t = setTimeout(() => reject(Object.assign(new Error('The request timed out'), { code: 'timeout' })), timeoutMs)))]).finally(() =>
+    return Promise.race([promise, new Promise((_, reject) => (t = setTimeout(() => reject(Object.assign(new Error('请求超时'), { code: 'timeout' })), timeoutMs)))]).finally(() =>
       clearTimeout(t),
     );
   }
@@ -329,7 +329,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
           // what lets other devices see them. A rejected bump (current is
           // null) drops the batch, since retrying it would fail again.
           console.error(`[${log}] changes rejected by the server`, err);
-          state.error = 'Some changes were rejected by the server and could not be saved.';
+          state.error = '部分更改被服务器拒绝，未能保存。';
           changedSinceError = false;
           const keep = (req) => current !== null && req !== current;
           for (const p of puts) if (keep(`put:${p.coll}`) && !pending.dels.has(pkey(p.coll, p.id)) && !pending.puts.has(pkey(p.coll, p.id))) pending.puts.set(pkey(p.coll, p.id), p);

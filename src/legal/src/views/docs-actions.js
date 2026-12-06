@@ -21,7 +21,7 @@ const TEXT_LIMIT = 2 * 1024 * 1024;
 export function categoryOptions(current = '') {
   const list = [...(app.settings().documentCategories || [])];
   if (current && !list.includes(current)) list.push(current);
-  return [{ value: '', label: 'No category' }, ...list.map((c) => ({ value: c, label: c }))];
+  return [{ value: '', label: '无分类' }, ...list.map((c) => ({ value: c, label: c }))];
 }
 
 /** What kind of inline preview a file supports. */
@@ -40,16 +40,16 @@ export async function downloadDocument(doc) {
     const blob = await readFile(doc.file);
     downloadBlob(blob, doc.name || doc.file.name || 'document');
   } catch (err) {
-    toast(err?.message || 'The file could not be downloaded.', { type: 'error' });
+    toast(err?.message || '无法下载该文件。', { type: 'error' });
   }
 }
 
 /** Open the document in a large preview dialog with its actions. */
 export function openDocumentPreview(doc) {
-  const body = h('div.doc-preview', { 'aria-busy': 'true' }, h('div.doc-preview-loading', spinner(22), h('span', 'Loading preview')));
+  const body = h('div.doc-preview', { 'aria-busy': 'true' }, h('div.doc-preview-loading', spinner(22), h('span', '正在加载预览')));
   const kind = previewKind(doc.file);
   const meta = [
-    lookup.matter(doc.matterId) ? matterLabel(lookup.matter(doc.matterId)) : 'Firm document',
+    lookup.matter(doc.matterId) ? matterLabel(lookup.matter(doc.matterId)) : '律所文档',
     doc.category,
     formatBytes(doc.file?.size),
     doc.createdAt ? formatDate(dayOf(new Date(doc.createdAt))) : '',
@@ -74,11 +74,11 @@ export function openDocumentPreview(doc) {
           },
         },
         icon('trash', 16),
-        'Delete',
+        '删除',
       ),
       h('div.spacer'),
-      h('button.btn', { type: 'button', onClick: () => (close(), editDocumentDialog(doc)) }, icon('pencil', 16), 'Edit details'),
-      h('button.btn.primary', { type: 'button', onClick: () => downloadDocument(doc) }, icon('download', 16), 'Download'),
+      h('button.btn', { type: 'button', onClick: () => (close(), editDocumentDialog(doc)) }, icon('pencil', 16), '编辑详情'),
+      h('button.btn.primary', { type: 'button', onClick: () => downloadDocument(doc) }, icon('download', 16), '下载'),
     ],
   });
   (async () => {
@@ -92,26 +92,26 @@ export function openDocumentPreview(doc) {
         const pdf = new Blob([await readFile(doc.file)], { type: 'application/pdf' });
         if (!body.isConnected) return; // closed while loading
         pdfUrl = URL.createObjectURL(pdf);
-        node = h('iframe.doc-frame', { src: pdfUrl, title: `Preview of ${doc.name}` });
+        node = h('iframe.doc-frame', { src: pdfUrl, title: `${doc.name} 预览` });
       } else if (kind === 'html') {
         const blob = await readFile(doc.file);
         // Generated documents are shown in a fully sandboxed frame: no scripts, no same-origin access.
-        node = h('iframe.doc-frame.paper', { sandbox: '', srcdoc: blob.size > TEXT_LIMIT ? '' : await blob.text(), title: `Preview of ${doc.name}` });
+        node = h('iframe.doc-frame.paper', { sandbox: '', srcdoc: blob.size > TEXT_LIMIT ? '' : await blob.text(), title: `${doc.name} 预览` });
       } else if (kind === 'text') {
         const blob = await readFile(doc.file);
-        node = h('pre.doc-text', blob.size > TEXT_LIMIT ? `${await blob.slice(0, TEXT_LIMIT).text()}\n\n[Preview truncated. Download the file to see all of it.]` : await blob.text());
+        node = h('pre.doc-text', blob.size > TEXT_LIMIT ? `${await blob.slice(0, TEXT_LIMIT).text()}\n\n[预览已截断，请下载文件查看完整内容。]` : await blob.text());
       } else {
         node = emptyState({
           icon: fileIcon(doc.file?.type, doc.name),
-          title: 'No preview for this file type',
-          text: `${doc.name} (${formatBytes(doc.file?.size)}) can be opened after downloading it.`,
-          actions: [h('button.btn.primary', { type: 'button', onClick: () => downloadDocument(doc) }, icon('download', 16), 'Download')],
+          title: '此文件类型暂不支持在线预览',
+          text: `${doc.name}（${formatBytes(doc.file?.size)}）可在下载后打开查看。`,
+          actions: [h('button.btn.primary', { type: 'button', onClick: () => downloadDocument(doc) }, icon('download', 16), '下载')],
           headingLevel: 3,
         });
       }
       body.replaceChildren(node);
     } catch (err) {
-      body.replaceChildren(emptyState({ icon: 'alert', title: 'The preview could not be loaded', text: err?.message || 'Try downloading the file instead.', headingLevel: 3 }));
+      body.replaceChildren(emptyState({ icon: 'alert', title: '预览加载失败', text: err?.message || '请尝试下载该文件查看。', headingLevel: 3 }));
     } finally {
       body.removeAttribute('aria-busy');
     }
@@ -121,22 +121,22 @@ export function openDocumentPreview(doc) {
 
 /** Rename, recategorize, move to another matter, or describe a document. */
 export function editDocumentDialog(doc) {
-  const matter = matterPicker({ value: doc.matterId || '', label: 'Matter' });
+  const matter = matterPicker({ value: doc.matterId || '', label: '案件' });
   return formDialog({
-    title: 'Document details',
+    title: '文档详情',
     body: h(
       'div.stack',
-      field('Name', textInput({ name: 'name', value: doc.name, autofocus: true }), { required: true }),
-      field('Matter', matter, { hint: 'Leave empty for a firm document that is not tied to a matter.' }),
-      field('Category', select({ name: 'category', value: doc.category || '', options: categoryOptions(doc.category) })),
-      field('Description', textarea({ name: 'description', value: doc.description || '', rows: 3 })),
+      field('名称', textInput({ name: 'name', value: doc.name, autofocus: true }), { required: true }),
+      field('关联案件', matter, { hint: '若为不关联具体案件的律所文档，请留空。' }),
+      field('分类', select({ name: 'category', value: doc.category || '', options: categoryOptions(doc.category) })),
+      field('描述', textarea({ name: 'description', value: doc.description || '', rows: 3 })),
     ),
-    submitLabel: 'Save changes',
+    submitLabel: '保存更改',
     onSubmit: (fd) => {
       const name = String(fd.get('name') || '').trim();
       if (!name) return false;
       app.store.patch('documents', doc.id, { name, matterId: matter.value || null, category: fd.get('category') || '', description: String(fd.get('description') || '').trim() });
-      toast('Document updated');
+      toast('文档已更新');
       return true;
     },
   });
@@ -148,9 +148,9 @@ export function editDocumentDialog(doc) {
  */
 export async function deleteDocument(doc) {
   const ok = await confirmDialog({
-    title: 'Delete document?',
-    message: `${doc.name} will be deleted permanently. This cannot be undone.`,
-    confirmLabel: 'Delete document',
+    title: '删除文档？',
+    message: `${doc.name} 将被永久删除，此操作无法撤销。`,
+    confirmLabel: '删除文档',
     danger: true,
   });
   if (!ok) return false;
@@ -158,11 +158,11 @@ export async function deleteDocument(doc) {
   app.store.remove('documents', doc.id);
   try {
     if (rec.file) await deleteFile(rec.file);
-    toast('Document deleted');
+    toast('文档已删除');
     return true;
   } catch (err) {
     app.store.restore('documents', rec);
-    toast(`The file could not be deleted: ${err?.message || 'unknown error'}`, { type: 'error' });
+    toast(`无法删除文件：${err?.message || '未知错误'}`, { type: 'error' });
     return false;
   }
 }
@@ -170,10 +170,10 @@ export async function deleteDocument(doc) {
 /** Row action menu for a document. */
 export function documentMenu(anchor, doc) {
   openMenu(anchor, [
-    { label: 'Preview', icon: 'eye', run: () => openDocumentPreview(doc) },
-    { label: 'Download', icon: 'download', run: () => downloadDocument(doc) },
-    { label: 'Edit details', icon: 'pencil', run: () => editDocumentDialog(doc) },
+    { label: '预览', icon: 'eye', run: () => openDocumentPreview(doc) },
+    { label: '下载', icon: 'download', run: () => downloadDocument(doc) },
+    { label: '编辑详情', icon: 'pencil', run: () => editDocumentDialog(doc) },
     { separator: true },
-    { label: 'Delete', icon: 'trash', danger: true, run: () => deleteDocument(doc) },
+    { label: '删除', icon: 'trash', danger: true, run: () => deleteDocument(doc) },
   ]);
 }

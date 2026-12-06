@@ -25,14 +25,14 @@ function openAreaStages(area, onDone) {
     editorWrap.replaceChildren(
       usesOwn()
         ? listEditor({
-            label: `${area.name} stages`,
+            label: `${area.name} 阶段`,
             items: current().stages,
             idPrefix: 'st',
-            addLabel: 'Add stage',
-            placeholder: 'New stage name',
+            addLabel: '添加阶段',
+            placeholder: '新阶段名称',
             minItems: 1,
             usage: (it) => mattersWhere((m) => m.practiceAreaId === area.id && m.stageId === it.id).length,
-            usageText: (n, it) => `${n} ${n === 1 ? 'matter is' : 'matters are'} in "${it.name}". They will have no stage until you move them.`,
+            usageText: (n, it) => `有 ${n} 个案件处于“${it.name}”阶段。移除后这些案件将变为未设置阶段，直到您重新移动它们。`,
             onRemoveUsed: (it) =>
               clearOnMatters(
                 mattersWhere((m) => m.practiceAreaId === area.id && m.stageId === it.id),
@@ -40,11 +40,11 @@ function openAreaStages(area, onDone) {
               ),
             onChange: (items) => saveArea({ stages: items }),
           })
-        : h('p.subtle', `${area.name} uses the firm’s default stages.`),
+        : h('p.subtle', `${area.name} 当前使用律所默认阶段。`),
     );
   };
   const sw = toggle({
-    label: 'Use stages specific to this practice area',
+    label: '为此业务领域使用专属阶段',
     checked: usesOwn(),
     onChange: async (on) => {
       if (!on) {
@@ -53,9 +53,9 @@ function openAreaStages(area, onDone) {
         const stranded = mattersWhere((m) => m.practiceAreaId === area.id && m.stageId && !defaults.has(m.stageId));
         if (stranded.length) {
           const ok = await confirmDialog({
-            title: 'Use the default stages?',
-            message: `${stranded.length} ${stranded.length === 1 ? 'matter is in a stage' : 'matters are in stages'} that the default list does not have. They will have no stage until you move them.`,
-            confirmLabel: 'Use default stages',
+            title: '改用默认阶段？',
+            message: `有 ${stranded.length} 个案件处于默认列表所不包含的阶段中。改用默认阶段后，这些案件将变为未设置阶段，直到您重新移动它们。`,
+            confirmLabel: '使用默认阶段',
             danger: true,
           });
           if (!ok) {
@@ -72,10 +72,10 @@ function openAreaStages(area, onDone) {
   });
   drawEditor();
   openDialog({
-    title: `${area.name} stages`,
-    subtitle: 'Stages are the steps a matter moves through on the stages board.',
+    title: `${area.name} 阶段`,
+    subtitle: '阶段是案件在阶段看板中流转的步骤。',
     body: h('div.stack', sw, editorWrap),
-    footer: ({ close }) => [h('div.spacer'), h('button.btn.primary', { type: 'button', onClick: () => close() }, 'Done')],
+    footer: ({ close }) => [h('div.spacer'), h('button.btn.primary', { type: 'button', onClick: () => close() }, '完成')],
     onClose: () => onDone?.(),
   });
 }
@@ -83,13 +83,13 @@ function openAreaStages(area, onDone) {
 export function practiceSection() {
   const s = settings();
   const areas = listEditor({
-    label: 'Practice areas',
+    label: '业务领域',
     items: s.practiceAreas,
     idPrefix: 'pa',
-    addLabel: 'Add practice area',
-    placeholder: 'New practice area',
+    addLabel: '添加业务领域',
+    placeholder: '新业务领域',
     usage: (it) => mattersWhere((m) => m.practiceAreaId === it.id).length,
-    usageText: (n, it) => `${n} ${n === 1 ? 'matter uses' : 'matters use'} "${it.name}". They will have no practice area.`,
+    usageText: (n, it) => `有 ${n} 个案件使用“${it.name}”。移除后这些案件将变为未设置业务领域。`,
     onRemoveUsed: (it) =>
       clearOnMatters(
         mattersWhere((m) => m.practiceAreaId === it.id),
@@ -102,21 +102,21 @@ export function practiceSection() {
         {
           type: 'button',
           onClick: () => openAreaStages(settings().practiceAreas.find((p) => p.id === it.id) || it, () => areas.setItems(settings().practiceAreas)),
-          'aria-label': `Stages for ${it.name}`,
+          'aria-label': `${it.name} 的阶段`,
         },
         icon('kanban', 15),
-        h('span.hide-sm', it.stages?.length ? `${it.stages.length} own stages` : 'Default stages'),
+        h('span.hide-sm', it.stages?.length ? `${it.stages.length} 个专属阶段` : '默认阶段'),
       ),
   });
   const stages = listEditor({
-    label: 'Default stages',
+    label: '默认阶段',
     items: s.stages,
     idPrefix: 'st',
-    addLabel: 'Add stage',
-    placeholder: 'New stage name',
+    addLabel: '添加阶段',
+    placeholder: '新阶段名称',
     minItems: 1,
     usage: (it) => mattersWhere((m) => m.stageId === it.id && !settings().practiceAreas.find((p) => p.id === m.practiceAreaId)?.stages?.length).length,
-    usageText: (n, it) => `${n} ${n === 1 ? 'matter is' : 'matters are'} in "${it.name}". They will have no stage until you move them.`,
+    usageText: (n, it) => `有 ${n} 个案件处于“${it.name}”阶段。移除后这些案件将变为未设置阶段，直到您重新移动它们。`,
     onRemoveUsed: (it) =>
       clearOnMatters(
         mattersWhere((m) => m.stageId === it.id && !settings().practiceAreas.find((p) => p.id === m.practiceAreaId)?.stages?.length),
@@ -127,8 +127,8 @@ export function practiceSection() {
   return {
     node: h(
       'div.stack',
-      card({ title: 'Practice areas', body: h('div.stack', h('p.subtle', 'Every matter belongs to a practice area. Areas can have their own stages, or use the default stages below.'), areas) }),
-      card({ title: 'Default stages', body: h('div.stack', h('p.subtle', 'The steps a matter moves through, shown as columns on the stages board.'), stages) }),
+      card({ title: '业务领域', body: h('div.stack', h('p.subtle', '每个案件都归属于一个业务领域。各领域可配置专属阶段，或使用下方的默认阶段。'), areas) }),
+      card({ title: '默认阶段', body: h('div.stack', h('p.subtle', '案件流转的步骤，将作为列显示在阶段看板中。'), stages) }),
     ),
   };
 }
@@ -144,10 +144,10 @@ export function categoriesSection() {
       label,
       items: s.activityCategories.filter((c) => c.kind === kind),
       idPrefix: 'ac',
-      addLabel: kind === 'time' ? 'Add time category' : 'Add expense category',
-      placeholder: kind === 'time' ? 'For example, Deposition' : 'For example, Postage',
+      addLabel: kind === 'time' ? '添加工时类别' : '添加费用类别',
+      placeholder: kind === 'time' ? '例如：庭前取证' : '例如：邮寄费',
       usage: (it) => used(it.id),
-      usageText: (n, it) => `${n} ${n === 1 ? 'entry uses' : 'entries use'} "${it.name}". They will show as uncategorized.`,
+      usageText: (n, it) => `有 ${n} 条记录使用“${it.name}”。移除后这些记录将显示为未分类。`,
       onChange: (items) => {
         const others = settings().activityCategories.filter((c) => c.kind !== kind);
         store().saveSettings({ activityCategories: [...(kind === 'time' ? items : others), ...(kind === 'time' ? others : items)].map((c) => ({ ...c, kind: c.kind || kind })) });
@@ -155,8 +155,8 @@ export function categoriesSection() {
     });
   return h(
     'div.stack',
-    card({ title: 'Time categories', body: h('div.stack', h('p.subtle', 'Describe the kind of work on a time entry, and group time in reports.'), editor('time', 'Time categories')) }),
-    card({ title: 'Expense categories', body: editor('expense', 'Expense categories') }),
+    card({ title: '工时类别', body: h('div.stack', h('p.subtle', '用于描述工时记录的工作性质，并在报表中按类别汇总工时。'), editor('time', '工时类别')) }),
+    card({ title: '费用类别', body: editor('expense', '费用类别') }),
   );
 }
 
@@ -165,20 +165,20 @@ export function listsSection() {
   return h(
     'div.stack',
     card({
-      title: 'Document categories',
+      title: '文档分类',
       body: h(
         'div.stack',
-        h('p.subtle', 'Used to file and filter documents.'),
+        h('p.subtle', '用于对文档进行归档和筛选。'),
         stringListEditor({
-          label: 'Document categories',
+          label: '文档分类',
           values: s.documentCategories,
-          addLabel: 'Add category',
-          placeholder: 'New category',
+          addLabel: '添加分类',
+          placeholder: '新分类',
           usage: (name) =>
             store()
               .all('documents')
               .filter((d) => d.category === name).length,
-          usageText: (n, it) => `${n} ${n === 1 ? 'document is' : 'documents are'} filed under "${it.name}". They keep the label, but it will no longer be offered.`,
+          usageText: (n, it) => `有 ${n} 个文档归类在“${it.name}”下。它们仍会保留该标签，但下拉选项中将不再提供此分类。`,
           onChange: (values) => store().saveSettings({ documentCategories: values }),
           // Categories are stored by name, so a rename moves documents and templates with it.
           onRename: (from, to) => {
@@ -188,15 +188,15 @@ export function listsSection() {
       ),
     }),
     card({
-      title: 'Relationship types',
+      title: '关联关系类型',
       body: h(
         'div.stack',
-        h('p.subtle', 'How related contacts connect to a matter, such as opposing counsel or witness.'),
+        h('p.subtle', '定义关联联系人与案件之间的关系，例如对方律师或证人。'),
         stringListEditor({
-          label: 'Relationship types',
+          label: '关联关系类型',
           values: s.relationships,
-          addLabel: 'Add relationship',
-          placeholder: 'New relationship',
+          addLabel: '添加关系类型',
+          placeholder: '新关系类型',
           onChange: (values) => store().saveSettings({ relationships: values }),
           onRename: (from, to) => {
             for (const m of mattersWhere((x) => (x.related || []).some((r) => r.relationship === from))) {

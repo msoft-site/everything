@@ -48,10 +48,10 @@ function overview(ctx) {
     statsNode.replaceChildren(
       h(
         'div.stats',
-        stat({ label: 'Held in trust', value: formatMoney(trustTotal), icon: 'vault' }),
-        stat({ label: 'Operating funds', value: formatMoney(opTotal), icon: 'landmark' }),
-        stat({ label: 'Matters with trust funds', value: String(held.filter((r) => r.balance > 0).length) }),
-        stat({ label: 'Below trust minimum', value: String(low), tone: low ? 'warning' : null, onClick: low ? () => ((onlyLow = true), drawTrust()) : null }),
+        stat({ label: '托管账户余额', value: formatMoney(trustTotal), icon: 'vault' }),
+        stat({ label: '运营资金余额', value: formatMoney(opTotal), icon: 'landmark' }),
+        stat({ label: '有托管资金的案件', value: String(held.filter((r) => r.balance > 0).length) }),
+        stat({ label: '低于托管最低限额', value: String(low), tone: low ? 'warning' : null, onClick: low ? () => ((onlyLow = true), drawTrust()) : null }),
       ),
     );
     accountsNode.replaceChildren(
@@ -69,28 +69,28 @@ function overview(ctx) {
                     h(
                       'div.grow',
                       h('h2.acct-name', h('a', { href: `#/accounts/${a.id}` }, a.name)),
-                      h('div.subtle.small', [a.institution, a.last4 ? `ending ${a.last4}` : ''].filter(Boolean).join(' · ') || 'No bank details'),
+                      h('div.subtle.small', [a.institution, a.last4 ? `尾号 ${a.last4}` : ''].filter(Boolean).join(' · ') || '暂无开户行信息'),
                     ),
-                    h('button.icon-btn.sm', { type: 'button', 'aria-label': `Edit ${a.name}`, title: 'Edit account', onClick: () => openAccountDialog({ account: a }) }, icon('pencil', 15)),
+                    h('button.icon-btn.sm', { type: 'button', 'aria-label': `编辑${a.name}`, title: '编辑账户', onClick: () => openAccountDialog({ account: a }) }, icon('pencil', 15)),
                   ),
                   h('div.acct-balance.num', formatMoney(accountBalance(a, tx))),
                   h(
                     'div.row',
-                    pill(a.type === 'trust' ? 'Trust' : 'Operating', a.type === 'trust' ? 'violet' : 'accent'),
-                    a.isDefault ? pill('Default', 'neutral') : null,
+                    pill(a.type === 'trust' ? '托管账户' : '运营账户', a.type === 'trust' ? 'violet' : 'accent'),
+                    a.isDefault ? pill('默认', 'neutral') : null,
                     h('div.spacer'),
-                    h('a.btn.sm', { href: `#/accounts/${a.id}` }, 'View ledger'),
+                    h('a.btn.sm', { href: `#/accounts/${a.id}` }, '查看明细账'),
                   ),
                 ),
               ),
           )
         : emptyState({
             icon: 'landmark',
-            title: 'No bank accounts yet',
-            text: 'Add your operating account and your client trust account. Accounts here mirror your real bank accounts so payments and trust funds are tracked to the cent.',
+            title: '暂无银行账户',
+            text: '请添加律所运营账户与客户资金托管账户，以便精确追踪每一笔收款与托管资金变动。',
             actions: [
-              h('button.btn.primary', { type: 'button', onClick: () => openAccountDialog({ type: 'trust' }) }, icon('plus', 16), 'Add trust account'),
-              h('button.btn', { type: 'button', onClick: () => openAccountDialog({ type: 'operating' }) }, 'Add operating account'),
+              h('button.btn.primary', { type: 'button', onClick: () => openAccountDialog({ type: 'trust' }) }, icon('plus', 16), '添加托管账户'),
+              h('button.btn', { type: 'button', onClick: () => openAccountDialog({ type: 'operating' }) }, '添加运营账户'),
             ],
           }),
     );
@@ -116,22 +116,22 @@ function overview(ctx) {
   }
 
   const trustTable = dataTable({
-    caption: 'Trust funds by matter',
+    caption: '各案件托管资金明细',
     columnsKey: 'trust-matters',
     sort: rememberSort('trust-matters', { id: 'balance', dir: 'desc' }),
     onSort: (v) => saveSort('trust-matters', v),
     rowHeight: 44,
     maxHeight: '520px',
     columns: [
-      { id: 'matter', label: 'Matter', fixed: true, render: (r) => matterLink(r.id), sort: (r) => r.matter.displayNumber },
-      { id: 'client', label: 'Client', render: (r) => contactLink(r.matter.clientId), sort: (r) => lookup.contactName(r.matter.clientId) },
-      { id: 'balance', label: 'Trust balance', align: 'r', render: (r) => h(`span.num.strong${r.low ? '.text-warning' : ''}`, formatMoney(r.balance)), sort: (r) => r.balance },
-      { id: 'min', label: 'Minimum', align: 'r', render: (r) => (r.min ? moneyCell(r.min) : h('span.subtle', 'None')), sort: (r) => r.min },
-      { id: 'flag', label: 'Status', render: (r) => (r.low ? pill('Below minimum', 'warning') : r.balance > 0 ? pill('Funded', 'success') : pill('Empty', 'neutral')), sort: (r) => (r.low ? 0 : 1) },
+      { id: 'matter', label: '案件', fixed: true, render: (r) => matterLink(r.id), sort: (r) => r.matter.displayNumber },
+      { id: 'client', label: '客户', render: (r) => contactLink(r.matter.clientId), sort: (r) => lookup.contactName(r.matter.clientId) },
+      { id: 'balance', label: '托管余额', align: 'r', render: (r) => h(`span.num.strong${r.low ? '.text-warning' : ''}`, formatMoney(r.balance)), sort: (r) => r.balance },
+      { id: 'min', label: '最低限额', align: 'r', render: (r) => (r.min ? moneyCell(r.min) : h('span.subtle', '无')), sort: (r) => r.min },
+      { id: 'flag', label: '状态', render: (r) => (r.low ? pill('低于限额', 'warning') : r.balance > 0 ? pill('资金充足', 'success') : pill('无余额', 'neutral')), sort: (r) => (r.low ? 0 : 1) },
       {
         id: 'actions',
         label: '',
-        srLabel: 'Actions',
+        srLabel: '操作',
         fixed: true,
         width: '60px',
         render: (r) =>
@@ -139,18 +139,18 @@ function overview(ctx) {
             'button.icon-btn.sm',
             {
               type: 'button',
-              'aria-label': `Trust actions for ${r.matter.displayNumber}`,
+              'aria-label': `${r.matter.displayNumber} 的托管资金操作`,
               onClick: (e) =>
                 openMenu(
                   e.currentTarget,
                   [
-                    { label: 'Deposit', icon: 'arrow-down', run: () => openTrustDialog({ type: 'deposit', matterId: r.id }) },
-                    { label: 'Withdraw', icon: 'arrow-up', disabled: r.balance <= 0, run: () => openTrustDialog({ type: 'withdrawal', matterId: r.id }) },
-                    { label: 'Transfer to operating', icon: 'transfer', disabled: r.balance <= 0, run: () => openTrustDialog({ type: 'transfer', matterId: r.id }) },
+                    { label: '存入资金', icon: 'arrow-down', run: () => openTrustDialog({ type: 'deposit', matterId: r.id }) },
+                    { label: '提取资金', icon: 'arrow-up', disabled: r.balance <= 0, run: () => openTrustDialog({ type: 'withdrawal', matterId: r.id }) },
+                    { label: '转至运营账户', icon: 'transfer', disabled: r.balance <= 0, run: () => openTrustDialog({ type: 'transfer', matterId: r.id }) },
                     { separator: true },
-                    { label: 'Print trust ledger', icon: 'printer', run: () => printTrustLedger(r.id) },
+                    { label: '打印托管明细账', icon: 'printer', run: () => printTrustLedger(r.id) },
                   ],
-                  { align: 'end', label: 'Trust actions' },
+                  { align: 'end', label: '托管资金操作' },
                 ),
             },
             icon('more', 16),
@@ -164,8 +164,8 @@ function overview(ctx) {
         h('span.grow', h('span.title', r.matter.displayNumber), h('span.sub', lookup.contactName(r.matter.clientId))),
         h(`span.num.strong${r.low ? '.text-warning' : ''}`, formatMoney(r.balance)),
       ),
-    empty: () => emptyState({ compact: true, icon: 'vault', title: 'No trust funds held', text: 'Record a retainer deposit to start a matter’s trust ledger.', headingLevel: 3 }),
-    footer: (rows) => [h('span', h('strong', String(rows.length)), rows.length === 1 ? ' matter' : ' matters'), h('span', 'Total ', h('strong', formatMoney(rows.reduce((n, r) => n + r.balance, 0))))],
+    empty: () => emptyState({ compact: true, icon: 'vault', title: '暂无托管资金', text: '录入一笔预付托管存款即可开启该案件的托管明细账。', headingLevel: 3 }),
+    footer: (rows) => [h('span', h('strong', String(rows.length)), ' 个案件'), h('span', '合计 ', h('strong', formatMoney(rows.reduce((n, r) => n + r.balance, 0))))],
   });
 
   const visibleTrustRows = () => trustRows().filter((r) => (!onlyLow || r.low) && (!q || matches(`${r.matter.displayNumber} ${r.matter.description} ${lookup.contactName(r.matter.clientId)}`, q)));
@@ -173,8 +173,8 @@ function overview(ctx) {
   // half-typed text away from the search box or the card's buttons.
   const search = searchBox({
     value: q,
-    placeholder: 'Search matters',
-    label: 'Search trust balances',
+    placeholder: '搜索案件',
+    label: '搜索托管余额',
     onInput: (v) => {
       q = v;
       trustTable.setRows(visibleTrustRows());
@@ -186,10 +186,10 @@ function overview(ctx) {
     { 'aria-labelledby': 'trust-head' },
     h(
       'div.card-head',
-      h('h2.grow#trust-head', 'Trust funds by matter'),
-      h('button.btn.sm', { type: 'button', onClick: () => openTrustDialog({ type: 'deposit' }) }, icon('arrow-down', 14), 'Deposit'),
-      h('button.btn.sm', { type: 'button', onClick: () => openTrustDialog({ type: 'withdrawal' }) }, icon('arrow-up', 14), 'Withdraw'),
-      h('button.btn.sm', { type: 'button', onClick: () => openTrustDialog({ type: 'transfer' }) }, icon('transfer', 14), h('span.hide-sm', 'To operating')),
+      h('h2.grow#trust-head', '各案件托管资金'),
+      h('button.btn.sm', { type: 'button', onClick: () => openTrustDialog({ type: 'deposit' }) }, icon('arrow-down', 14), '存入'),
+      h('button.btn.sm', { type: 'button', onClick: () => openTrustDialog({ type: 'withdrawal' }) }, icon('arrow-up', 14), '提取'),
+      h('button.btn.sm', { type: 'button', onClick: () => openTrustDialog({ type: 'transfer' }) }, icon('transfer', 14), h('span.hide-sm', '转运营')),
     ),
     h('div.toolbar', search, lowFilter),
     trustTable.node,
@@ -203,7 +203,7 @@ function overview(ctx) {
     }
     trustTable.setRows(visibleTrustRows());
     const hadFocus = lowFilter.contains(document.activeElement);
-    lowFilter.replaceChildren(onlyLow ? h('button.btn.sm', { type: 'button', onClick: () => ((onlyLow = false), drawTrust()) }, icon('x', 14), 'Below minimum only') : '');
+    lowFilter.replaceChildren(onlyLow ? h('button.btn.sm', { type: 'button', onClick: () => ((onlyLow = false), drawTrust()) }, icon('x', 14), '仅看低于限额') : '');
     if (hadFocus && !onlyLow) search.input.focus();
     if (trustCard.parentNode !== trustNode) trustNode.replaceChildren(trustCard);
   }
@@ -212,15 +212,15 @@ function overview(ctx) {
   ctx.watch(['accounts', 'transactions', 'matters', 'contacts'], draw);
 
   return {
-    title: 'Accounts',
+    title: '账户',
     node: h(
       'div.page',
       pageHeader({
-        title: 'Accounts',
-        subtitle: 'Operating and client trust accounts. Trust money belongs to clients and is tracked per matter.',
+        title: '账户',
+        subtitle: '管理律所运营账户与客户资金托管账户。托管资金归属委托人，并按案件独立核算。',
         actions: [
-          h('button.btn', { type: 'button', onClick: () => openTrustDialog({ type: 'deposit' }) }, icon('vault', 16), 'Trust deposit'),
-          h('button.btn.primary', { type: 'button', onClick: () => openAccountDialog() }, icon('plus', 16), 'New account'),
+          h('button.btn', { type: 'button', onClick: () => openTrustDialog({ type: 'deposit' }) }, icon('vault', 16), '托管存入'),
+          h('button.btn.primary', { type: 'button', onClick: () => openAccountDialog() }, icon('plus', 16), '新建账户'),
         ],
       }),
       statsNode,
@@ -239,7 +239,7 @@ function accountDetail(ctx) {
   if (!account()) {
     return h(
       'div.page',
-      emptyState({ icon: 'landmark', title: 'Account not found', text: 'It may have been deleted.', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/accounts' }, 'Back to accounts')] }),
+      emptyState({ icon: 'landmark', title: '未找到该账户', text: '该账户可能已被删除。', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/accounts' }, '返回账户列表')] }),
     );
   }
   const state = { range: ctx.query.range || 'all', from: ctx.query.from || '', to: ctx.query.to || '', matterId: ctx.query.matter || '' };
@@ -253,17 +253,17 @@ function accountDetail(ctx) {
   const headNode = h('div');
   const reconNode = h('div');
 
-  const rangeSel = select({ name: 'range', 'aria-label': 'Date range', value: state.range, options: [...RANGE_OPTIONS, { value: 'custom', label: 'Custom range' }] });
-  const fromI = textInput({ type: 'date', value: state.from, 'aria-label': 'From date' });
-  const toI = textInput({ type: 'date', value: state.to, 'aria-label': 'To date' });
+  const rangeSel = select({ name: 'range', 'aria-label': '日期范围', value: state.range, options: [...RANGE_OPTIONS, { value: 'custom', label: '自定义范围' }] });
+  const fromI = textInput({ type: 'date', value: state.from, 'aria-label': '开始日期' });
+  const toI = textInput({ type: 'date', value: state.to, 'aria-label': '结束日期' });
   rangeSel.addEventListener('change', () => {
     state.range = rangeSel.value;
     if (state.range !== 'custom') applyPreset();
     syncRange();
   });
   for (const el of [fromI, toI]) el.addEventListener('change', () => ((state.range = 'custom'), (state.from = fromI.value), (state.to = toI.value), syncRange()));
-  const prev = h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Previous period', onClick: () => step(-1) }, icon('chevron-left', 16));
-  const next = h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Next period', onClick: () => step(1) }, icon('chevron-right', 16));
+  const prev = h('button.icon-btn.bordered', { type: 'button', 'aria-label': '上一周期', onClick: () => step(-1) }, icon('chevron-left', 16));
+  const next = h('button.icon-btn.bordered', { type: 'button', 'aria-label': '下一周期', onClick: () => step(1) }, icon('chevron-right', 16));
   function step(dir) {
     const r = shiftRange(state.from, state.to, dir);
     if (!r) return;
@@ -282,33 +282,33 @@ function accountDetail(ctx) {
   const matterF = matterPicker({
     name: 'matterFilter',
     value: state.matterId,
-    label: 'Filter by matter',
-    placeholder: 'All matters',
+    label: '按案件筛选',
+    placeholder: '全部案件',
     onChange: (v) => ((state.matterId = v), setQuery({ matter: v }), refresh()),
   });
   matterF.classList.add('toolbar-picker');
 
   const table = dataTable({
-    caption: 'Account ledger',
+    caption: '账户明细账',
     columnsKey: 'ledger',
     sort: null,
     columns: [
-      { id: 'date', label: 'Date', width: '112px', fixed: true, render: (t) => formatDate(t.date) },
+      { id: 'date', label: '日期', width: '112px', fixed: true, render: (t) => formatDate(t.date) },
       {
         id: 'description',
-        label: 'Description',
-        render: (t) => h('span', { title: t.description || '' }, t.description || (t.type === 'deposit' ? 'Deposit' : 'Withdrawal'), t.payee ? h('span.subtle', ` to ${t.payee}`) : null),
+        label: '摘要',
+        render: (t) => h('span', { title: t.description || '' }, t.description || (t.type === 'deposit' ? '存入' : '支出'), t.payee ? h('span.subtle', `（收款方：${t.payee}）`) : null),
       },
-      { id: 'matter', label: 'Matter', render: (t) => (t.matterId ? matterLink(t.matterId) : h('span.subtle', 'None')) },
-      { id: 'contact', label: 'Contact', hidden: true, render: (t) => (t.contactId ? contactLink(t.contactId) : '') },
-      { id: 'reference', label: 'Reference', render: (t) => t.reference || '' },
-      { id: 'deposit', label: 'Deposit', align: 'r', render: (t) => (t.type !== 'withdrawal' ? h('span.num.text-success', formatMoney(Math.abs(t.amountCents))) : '') },
-      { id: 'withdrawal', label: 'Withdrawal', align: 'r', render: (t) => (t.type === 'withdrawal' ? h('span.num', formatMoney(Math.abs(t.amountCents))) : '') },
-      { id: 'balance', label: 'Balance', align: 'r', render: (t) => h(`span.num.strong${t.balance < 0 ? '.text-danger' : ''}`, formatMoney(t.balance)) },
+      { id: 'matter', label: '案件', render: (t) => (t.matterId ? matterLink(t.matterId) : h('span.subtle', '无')) },
+      { id: 'contact', label: '联系人', hidden: true, render: (t) => (t.contactId ? contactLink(t.contactId) : '') },
+      { id: 'reference', label: '凭证号', render: (t) => t.reference || '' },
+      { id: 'deposit', label: '存入', align: 'r', render: (t) => (t.type !== 'withdrawal' ? h('span.num.text-success', formatMoney(Math.abs(t.amountCents))) : '') },
+      { id: 'withdrawal', label: '支出', align: 'r', render: (t) => (t.type === 'withdrawal' ? h('span.num', formatMoney(Math.abs(t.amountCents))) : '') },
+      { id: 'balance', label: '余额', align: 'r', render: (t) => h(`span.num.strong${t.balance < 0 ? '.text-danger' : ''}`, formatMoney(t.balance)) },
       {
         id: 'actions',
         label: '',
-        srLabel: 'Actions',
+        srLabel: '操作',
         fixed: true,
         width: '52px',
         render: (t) =>
@@ -316,8 +316,8 @@ function accountDetail(ctx) {
             'button.icon-btn.sm',
             {
               type: 'button',
-              'aria-label': `Delete transaction of ${formatMoney(t.amountCents)} on ${formatDate(t.date)}`,
-              title: t.paymentId ? 'Part of a payment' : 'Delete',
+              'aria-label': `删除 ${formatDate(t.date)} 金额为 ${formatMoney(t.amountCents)} 的流水记录`,
+              title: t.paymentId ? '关联账单收款记录' : '删除',
               disabled: !!t.paymentId || null,
               onClick: () => deleteTransaction(store.get('transactions', t.id)),
             },
@@ -328,14 +328,14 @@ function accountDetail(ctx) {
     mobile: (t) =>
       h(
         'div.list-item',
-        h('span.grow', h('span.title', t.description || t.type), h('span.sub', [formatDate(t.date), lookup.matter(t.matterId)?.displayNumber].filter(Boolean).join(' · '))),
+        h('span.grow', h('span.title', t.description || (t.type === 'deposit' ? '存入' : '支出')), h('span.sub', [formatDate(t.date), lookup.matter(t.matterId)?.displayNumber].filter(Boolean).join(' · '))),
         h(
           'span.stack-sm.r',
           h(`span.num.strong${t.type === 'withdrawal' ? '' : '.text-success'}`, `${t.type === 'withdrawal' ? '-' : '+'}${formatMoney(Math.abs(t.amountCents))}`),
           h('span.num.subtle.small', formatMoney(t.balance)),
         ),
       ),
-    empty: () => emptyState({ compact: true, icon: 'list', title: 'No transactions', text: 'Nothing was recorded in this period.', headingLevel: 3 }),
+    empty: () => emptyState({ compact: true, icon: 'list', title: '暂无交易流水', text: '当前时间段内无资金变动记录。', headingLevel: 3 }),
     footer: (rows) => {
       let dep = 0;
       let wd = 0;
@@ -344,11 +344,11 @@ function accountDetail(ctx) {
         else dep += Math.abs(t.amountCents);
       }
       return [
-        h('span', h('strong', String(rows.length)), ' transactions'),
-        h('span', 'Deposits ', h('strong', formatMoney(dep))),
-        h('span', 'Withdrawals ', h('strong', formatMoney(wd))),
+        h('span', h('strong', String(rows.length)), ' 笔交易'),
+        h('span', '总存入 ', h('strong', formatMoney(dep))),
+        h('span', '总支出 ', h('strong', formatMoney(wd))),
         // Rows are newest first.
-        rows.length ? h('span', 'Closing balance ', h('strong', formatMoney(rows[0].balance))) : null,
+        rows.length ? h('span', '期末余额 ', h('strong', formatMoney(rows[0].balance))) : null,
       ];
     },
   });
@@ -367,17 +367,17 @@ function accountDetail(ctx) {
     headNode.replaceChildren(
       pageHeader({
         title: a.name,
-        crumbs: [{ label: 'Accounts', href: '#/accounts' }, { label: a.name }],
+        crumbs: [{ label: '账户', href: '#/accounts' }, { label: a.name }],
         subtitle: [
-          pill(a.type === 'trust' ? 'Trust' : 'Operating', a.type === 'trust' ? 'violet' : 'accent'),
-          h('span', [a.institution, a.last4 ? `ending ${a.last4}` : ''].filter(Boolean).join(' · ')),
-          h('span', 'Balance ', h('strong.num', formatMoney(bal))),
+          pill(a.type === 'trust' ? '托管账户' : '运营账户', a.type === 'trust' ? 'violet' : 'accent'),
+          h('span', [a.institution, a.last4 ? `尾号 ${a.last4}` : ''].filter(Boolean).join(' · ')),
+          h('span', '当前余额 ', h('strong.num', formatMoney(bal))),
         ],
         actions: [
-          a.type === 'trust' ? h('button.btn', { type: 'button', onClick: () => openTrustDialog({ type: 'deposit', accountId: a.id }) }, icon('arrow-down', 16), 'Deposit') : null,
-          a.type === 'trust' ? h('button.btn', { type: 'button', onClick: () => openTrustDialog({ type: 'withdrawal', accountId: a.id }) }, icon('arrow-up', 16), 'Withdraw') : null,
-          h('button.btn', { type: 'button', onClick: () => openAccountDialog({ account: a }) }, icon('pencil', 16), 'Edit'),
-          h('button.btn', { type: 'button', onClick: exportCsv }, icon('download', 16), h('span.hide-sm', 'Export')),
+          a.type === 'trust' ? h('button.btn', { type: 'button', onClick: () => openTrustDialog({ type: 'deposit', accountId: a.id }) }, icon('arrow-down', 16), '存入') : null,
+          a.type === 'trust' ? h('button.btn', { type: 'button', onClick: () => openTrustDialog({ type: 'withdrawal', accountId: a.id }) }, icon('arrow-up', 16), '提取') : null,
+          h('button.btn', { type: 'button', onClick: () => openAccountDialog({ account: a }) }, icon('pencil', 16), '编辑'),
+          h('button.btn', { type: 'button', onClick: exportCsv }, icon('download', 16), h('span.hide-sm', '导出')),
         ],
       }),
     );
@@ -385,8 +385,9 @@ function accountDetail(ctx) {
 
   function exportCsv() {
     const a = account();
-    downloadCsv(`${a.name.replace(/[^\w-]+/g, '-').toLowerCase()}-ledger.csv`, [
-      ['Date', 'Description', 'Matter', 'Contact', 'Reference', 'Deposit', 'Withdrawal', 'Balance'],
+    const safeName = a.name.replace(/[^\p{L}\p{N}_-]+/gu, '-') || 'account';
+    downloadCsv(`${safeName}-明细账.csv`, [
+      ['日期', '摘要', '案件', '联系人', '凭证号', '存入', '支出', '余额'],
       ...table.rows
         .slice()
         .reverse()
@@ -405,7 +406,7 @@ function accountDetail(ctx) {
 
   // Three-way reconciliation (trust accounts only). Nothing is stored.
   let statement = null;
-  const stmtInput = moneyInput({ name: 'statement', placeholder: 'Bank statement balance' });
+  const stmtInput = moneyInput({ name: 'statement', placeholder: '输入银行对账单期末余额' });
   stmtInput.addEventListener('input', () => {
     statement = stmtInput.value.trim() ? stmtInput.cents : null;
     drawRecon();
@@ -423,53 +424,55 @@ function accountDetail(ctx) {
         'div.recon-cell',
         h('span.recon-label', label),
         h('span.recon-value.num', value),
-        ok === null ? null : h(`span.recon-flag.${ok ? 'ok' : 'bad'}`, icon(ok ? 'circle-check' : 'alert', 14), ok ? 'Agrees' : 'Differs'),
+        ok === null ? null : h(`span.recon-flag.${ok ? 'ok' : 'bad'}`, icon(ok ? 'circle-check' : 'alert', 14), ok ? '一致' : '存在差异'),
       );
     reconOut.replaceChildren(
-      h(
-        'div.recon-grid',
-        cell('Bank statement', r.bank === null ? 'Not entered' : formatMoney(r.bank), r.bank === null ? null : r.bankDiff === 0),
-        cell('Account ledger', formatMoney(r.book), null),
-        cell('Sum of client ledgers', formatMoney(r.clients), r.clientsDiff === 0),
-      ),
-      r.unassigned
-        ? h(
-            'div.notice.warning',
-            icon('warning', 16),
-            h('span', `${formatMoney(r.unassigned)} in this account is not assigned to any matter${Number(a.openingBalanceCents) ? ', including its opening balance' : ''}. Every trust transaction should belong to a client matter.`),
-          )
-        : null,
-      r.negative.length
-        ? h(
-            'div.notice.danger',
-            icon('alert', 16),
-            h(
-              'span',
-              `${r.negative.length} ${r.negative.length === 1 ? 'matter has' : 'matters have'} a negative trust balance: `,
-              r.negative.map((n, i) => [i ? ', ' : '', matterLink(n.matterId, { short: true })]),
-            ),
-          )
-        : null,
-      r.bank !== null && r.bankDiff !== 0
-        ? h(
-            'div.notice.warning',
-            icon('warning', 16),
-            h(
-              'span',
-              `The bank statement is ${formatMoney(Math.abs(r.bankDiff))} ${r.bankDiff > 0 ? 'higher' : 'lower'} than the ledger. Look for outstanding checks, deposits in transit, or missing entries.`,
-            ),
-          )
-        : null,
-      r.balanced && r.bank !== null ? h('div.notice.success', icon('shield-check', 16), h('span', 'All three balances agree.')) : null,
+      ...[
+        h(
+          'div.recon-grid',
+          cell('银行对账单余额', r.bank === null ? '未输入' : formatMoney(r.bank), r.bank === null ? null : r.bankDiff === 0),
+          cell('账户账面余额', formatMoney(r.book), null),
+          cell('客户托管分户账合计', formatMoney(r.clients), r.clientsDiff === 0),
+        ),
+        r.unassigned
+          ? h(
+              'div.notice.warning',
+              icon('warning', 16),
+              h('span', `该账户中有 ${formatMoney(r.unassigned)} 未关联至任何案件${Number(a.openingBalanceCents) ? '（包含期初余额）' : ''}。每笔托管交易均应归属至具体客户案件。`),
+            )
+          : null,
+        r.negative.length
+          ? h(
+              'div.notice.danger',
+              icon('alert', 16),
+              h(
+                'span',
+                `共有 ${r.negative.length} 个案件出现负托管余额：`,
+                r.negative.map((n, i) => [i ? '、' : '', matterLink(n.matterId, { short: true })]),
+              ),
+            )
+          : null,
+        r.bank !== null && r.bankDiff !== 0
+          ? h(
+              'div.notice.warning',
+              icon('warning', 16),
+              h(
+                'span',
+                `银行对账单余额比账面余额${r.bankDiff > 0 ? '高出' : '少'} ${formatMoney(Math.abs(r.bankDiff))}。请核查未达支票、在途存款或漏记流水。`,
+              ),
+            )
+          : null,
+        r.balanced && r.bank !== null ? h('div.notice.success', icon('shield-check', 16), h('span', '三方余额完全一致。')) : null,
+      ].filter(Boolean),
     );
     reconNode.replaceChildren(
       card({
-        title: 'Three-way reconciliation',
-        actions: h('button.btn.sm', { type: 'button', onClick: () => printTrustLedger('') }, icon('printer', 14), 'Print client ledger'),
+        title: '三方对账核验',
+        actions: h('button.btn.sm', { type: 'button', onClick: () => printTrustLedger('') }, icon('printer', 14), '打印客户托管账'),
         body: h(
           'div.stack',
-          h('p.subtle', 'Compare the bank statement, this account’s ledger, and the total of every client’s trust ledger. They should match exactly. Nothing you enter here is saved.'),
-          field('Statement ending balance', stmtInput),
+          h('p.subtle', '核对银行对账单余额、本账户总账余额与各客户案件分户账合计，三者应完全一致。此处输入的金额仅用于临时核验，不会被保存。'),
+          field('银行对账单期末余额', stmtInput),
           reconOut,
         ),
       }),
@@ -486,16 +489,16 @@ function accountDetail(ctx) {
   ctx.watch(['accounts', 'transactions', 'matters', 'contacts'], refresh);
 
   return {
-    title: account()?.name || 'Account',
+    title: account()?.name || '账户',
     node: h(
       'div.page.acct-page',
       headNode,
       h(
         'section.card.list-card.ledger-card',
-        { 'aria-label': 'Ledger' },
+        { 'aria-label': '账户明细账' },
         h(
           'div.toolbar',
-          h('div.range-group', { role: 'group', 'aria-label': 'Date range' }, prev, rangeSel, fromI, h('span.subtle', { 'aria-hidden': 'true' }, 'to'), toI, next),
+          h('div.range-group', { role: 'group', 'aria-label': '日期范围' }, prev, rangeSel, fromI, h('span.subtle', { 'aria-hidden': 'true' }, '至'), toI, next),
           matterF,
           h('div.spacer'),
           table.columnsButton(),
@@ -524,13 +527,13 @@ export function printTrustLedger(matterId) {
   // A matter asked for by name (say, one with a minimum but no deposit yet) is always offered.
   if (matterId && lookup.matter(matterId) && !withTrust.some((m) => m.id === matterId)) withTrust.push(lookup.matter(matterId));
   if (!withTrust.length) {
-    import('../ui/toast.js').then((m) => m.toast('No matter has trust transactions yet.', { type: 'info' }));
+    import('../ui/toast.js').then((m) => m.toast('目前尚无包含托管交易的案件。', { type: 'info' }));
     return;
   }
   let current = matterId || withTrust[0].id;
   const sel = select({
     name: 'ledgerMatter',
-    'aria-label': 'Matter',
+    'aria-label': '案件',
     value: current,
     options: withTrust.sort((a, b) => (a.number || 0) - (b.number || 0)).map((m) => ({ value: m.id, label: matterLabel(m) })),
   });
@@ -551,19 +554,19 @@ export function printTrustLedger(matterId) {
           'div.doc-head',
           h(
             'div',
-            h('div.doc-firm', firm.name || 'Your firm'),
+            h('div.doc-firm', firm.name || '您的律所'),
             h('div.doc-muted.pre', formatAddress({ street: firm.street, city: firm.city, region: firm.region, postal: firm.postal, country: firm.country }, { multiline: true })),
           ),
-          h('div.doc-title-block', h('h2.doc-title', 'Client trust ledger'), h('div.doc-muted', `As of ${formatDate(app.today())}`)),
+          h('div.doc-title-block', h('h2.doc-title', '客户托管资金明细账'), h('div.doc-muted', `截至 ${formatDate(app.today())}`)),
         ),
         h(
           'div.doc-parties',
-          h('div', h('div.doc-label', 'Client'), h('div.strong', contactName(c))),
-          h('div', h('div.doc-label', 'Matter'), h('div.strong', m?.displayNumber || ''), h('div', m?.description || '')),
+          h('div', h('div.doc-label', '客户'), h('div.strong', contactName(c))),
+          h('div', h('div.doc-label', '案件'), h('div.strong', m?.displayNumber || ''), h('div', m?.description || '')),
         ),
         h(
           'table.table-plain.doc-table',
-          h('thead', h('tr', h('th', 'Date'), h('th', 'Description'), h('th', 'Reference'), h('th.r', 'Deposit'), h('th.r', 'Withdrawal'), h('th.r', 'Balance'))),
+          h('thead', h('tr', h('th', '日期'), h('th', '摘要'), h('th', '凭证号'), h('th.r', '存入'), h('th.r', '支出'), h('th.r', '余额'))),
           h(
             'tbody',
             rowsAll.map((t) =>
@@ -578,7 +581,7 @@ export function printTrustLedger(matterId) {
               ),
             ),
           ),
-          h('tfoot', h('tr', h('td', { colspan: '5' }, 'Trust balance held'), h('td.r.num', formatMoney(balance)))),
+          h('tfoot', h('tr', h('td', { colspan: '5' }, '当前托管资金余额'), h('td.r.num', formatMoney(balance)))),
         ),
       ),
     );
@@ -586,14 +589,14 @@ export function printTrustLedger(matterId) {
   sel.addEventListener('change', () => ((current = sel.value), draw()));
   draw();
   openDialog({
-    title: 'Client trust ledger',
+    title: '客户托管资金明细账',
     size: 'wide',
     cls: 'statement-dialog',
-    body: h('div.stack', h('div.no-print', field('Matter', sel)), docNode),
+    body: h('div.stack', h('div.no-print', field('案件', sel)), docNode),
     footer: ({ close }) => [
       h('div.spacer'),
-      h('button.btn', { type: 'button', onClick: () => close() }, 'Close'),
-      h('button.btn.primary', { type: 'button', onClick: () => window.print() }, icon('printer', 16), 'Print'),
+      h('button.btn', { type: 'button', onClick: () => close() }, '关闭'),
+      h('button.btn.primary', { type: 'button', onClick: () => window.print() }, icon('printer', 16), '打印'),
     ],
   });
 }

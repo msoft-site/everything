@@ -9,11 +9,11 @@ import { formatDate } from '../core/dates.js';
 import { app } from '../app.js';
 
 export const FIELD_TYPES = [
-  { id: 'text', label: 'Text' },
-  { id: 'number', label: 'Number' },
-  { id: 'date', label: 'Date' },
-  { id: 'select', label: 'Choice list' },
-  { id: 'checkbox', label: 'Yes or no' },
+  { id: 'text', label: '文本' },
+  { id: 'number', label: '数字' },
+  { id: 'date', label: '日期' },
+  { id: 'select', label: '下拉选项' },
+  { id: 'checkbox', label: '是 / 否' },
 ];
 
 export function fieldsFor(entity) {
@@ -37,7 +37,7 @@ export function customFieldInputs(entity, values = {}) {
       const opts = f.options || [];
       // A value whose choice was since removed stays selectable, so saving keeps it.
       const kept = v && !opts.includes(v) ? [v] : [];
-      control = select({ name, value: v ?? '', options: [{ value: '', label: 'Not set' }, ...[...opts, ...kept].map((o) => ({ value: o, label: o }))] });
+      control = select({ name, value: v ?? '', options: [{ value: '', label: '未设置' }, ...[...opts, ...kept].map((o) => ({ value: o, label: o }))] });
     }
     else control = textInput({ name, type: f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text', value: v ?? '', step: f.type === 'number' ? 'any' : null });
     controls.set(f.id, () => (f.type === 'number' ? (control.value === '' ? null : Number(control.value)) : control.value.trim()));
@@ -64,6 +64,6 @@ export function customFieldPairs(entity, values = {}) {
     .filter((f) => values?.[f.id] !== undefined && values?.[f.id] !== '')
     .map((f) => {
       const v = values[f.id];
-      return [f.label, f.type === 'checkbox' ? (v ? 'Yes' : 'No') : f.type === 'date' ? formatDate(v) : String(v)];
+      return [f.label, f.type === 'checkbox' ? (v ? '是' : '否') : f.type === 'date' ? formatDate(v) : String(v)];
     });
 }

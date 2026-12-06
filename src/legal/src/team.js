@@ -45,7 +45,7 @@ export function normalizeWorkerUrl(url) {
 /** One API call to a team worker. Throws TeamError with a readable message. */
 export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter = () => globalThis.puter } = {}) {
   const p = getPuter();
-  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Team access needs Puter. Reload and try again.');
+  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', '团队访问需要服务支持，请刷新页面后重试。');
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = setTimeout(() => ctl?.abort(), timeoutMs);
   let res;
@@ -57,7 +57,7 @@ export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter 
       ...(ctl ? { signal: ctl.signal } : {}),
     });
   } catch {
-    throw new TeamError(0, 'network', 'Could not reach the firm server. Check your connection.');
+    throw new TeamError(0, 'network', '无法连接到律所服务器，请检查网络连接。');
   } finally {
     clearTimeout(timer);
   }
@@ -75,7 +75,7 @@ export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter 
     throw new TeamError(
       res.status,
       data?.error || `http_${res.status}`,
-      data?.message || (res.status >= 500 ? 'The firm server did not answer. Try again in a moment.' : `Request failed (${res.status})`),
+      data?.message || (res.status >= 500 ? '律所服务器未响应，请稍后重试。' : `请求失败 (${res.status})`),
     );
   }
   return data;
@@ -183,7 +183,7 @@ export async function refreshJoined(kv, ws, url, opts) {
 
 async function fetchBundle() {
   const res = await fetch(WORKER_BUNDLE_URL, { cache: 'no-cache' });
-  if (!res.ok) throw new Error('The firm server code is missing from this build of the app.');
+  if (!res.ok) throw new Error('当前应用构建中缺少律所服务器代码。');
   const source = await res.text();
   const m = /legal-team-worker build=(\w+)/.exec(source.slice(0, 120));
   return { source, build: m ? m[1] : null };
@@ -219,7 +219,7 @@ const teamPath = (path) => path.replace(/\.{2,}/g, '.');
  * onProgress(text) reports each step. Resolves { own, skipped }.
  */
 export async function enableTeam({ store, onProgress = () => {} }) {
-  onProgress('Preparing your firm server');
+  onProgress('正在准备您的律所服务器');
   const { source, build } = await fetchBundle();
   const item = await puter.fs.write(WORKER_FILE, new Blob([source], { type: 'application/javascript' }), { overwrite: true, dedupeName: false, createMissingParents: true });
   const path = item?.path || WORKER_FILE;
@@ -228,23 +228,23 @@ export async function enableTeam({ store, onProgress = () => {} }) {
   let lastErr = null;
   for (let attempt = 0; attempt < 4 && !dep; attempt++) {
     name = randomName();
-    onProgress(attempt ? 'Trying another server name' : 'Starting your firm server');
+    onProgress(attempt ? '正在尝试其他服务器名称' : '正在启动您的律所服务器');
     try {
       dep = await puter.workers.create(name, path);
       if (dep && dep.success === false) {
-        lastErr = new Error((dep.errors || []).join(', ') || 'The worker could not be created.');
+        lastErr = new Error((dep.errors || []).join(', ') || '无法创建服务器。');
         dep = null;
       }
     } catch (err) {
       lastErr = err;
     }
   }
-  if (!dep) throw new Error(`Could not create the firm server in your local account. ${lastErr?.message || ''}`.trim());
+  if (!dep) throw new Error(`无法在您的本地账户中创建律所服务器。${lastErr?.message || ''}`.trim());
   const url = normalizeWorkerUrl(dep.url || `https://${name}.puter.work`);
-  onProgress('Waiting for the server to come online');
+  onProgress('正在等待服务器上线');
   await waitForHealth(url, build);
 
-  onProgress('Copying your firm data');
+  onProgress('正在复制您的律所数据');
   const backend = createWorkerBackend(url);
   try {
     await store.flush();
@@ -272,7 +272,7 @@ export async function enableTeam({ store, onProgress = () => {} }) {
   let copied = 0;
   const skipped = [];
   for (const ref of files) {
-    onProgress(`Copying documents (${++copied} of ${files.length})`);
+    onProgress(`正在复制文档 (${++copied} / ${files.length})`);
     try {
       const blob = await puter.fs.read(ref.path);
       if (blob.size > 8 * 1024 * 1024) {

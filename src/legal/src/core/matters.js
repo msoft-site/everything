@@ -22,8 +22,8 @@ export function displayNumber(number, { format = 'number-client', client = null,
 /** Everyone tied to a matter: the client plus related contacts. */
 export function matterParties(matter) {
   const out = [];
-  if (matter.clientId) out.push({ contactId: matter.clientId, relationship: 'Client' });
-  for (const r of matter.related || []) if (r.contactId) out.push({ contactId: r.contactId, relationship: r.relationship || 'Related' });
+  if (matter.clientId) out.push({ contactId: matter.clientId, relationship: '委托人' });
+  for (const r of matter.related || []) if (r.contactId) out.push({ contactId: r.contactId, relationship: r.relationship || '关联方' });
   return out;
 }
 

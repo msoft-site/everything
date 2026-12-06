@@ -26,19 +26,19 @@ export function render(ctx) {
   const body = h('div.dash-body#dash-panel', { role: 'tabpanel' });
 
   const header = pageHeader({
-    title: 'Dashboard',
+    title: '仪表盘',
     subtitle: formatDate(app.today(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
     actions: [
-      h('button.btn', { type: 'button', onClick: () => openTaskDialog() }, icon('square-check', 16), h('span.hide-sm', 'New task')),
-      h('button.btn.primary', { type: 'button', onClick: () => openActivityDialog({ kind: 'time' }) }, icon('clock', 16), 'Record time'),
+      h('button.btn', { type: 'button', onClick: () => openTaskDialog() }, icon('square-check', 16), h('span.hide-sm', '新建任务')),
+      h('button.btn.primary', { type: 'button', onClick: () => openActivityDialog({ kind: 'time' }) }, icon('clock', 16), '记录工时'),
     ],
     tabs: tabs({
-      label: 'Dashboard',
+      label: '仪表盘',
       panelId: body.id,
       selected: tab,
       items: [
-        { id: 'personal', label: 'Personal' },
-        { id: 'firm', label: 'Firm' },
+        { id: 'personal', label: '个人' },
+        { id: 'firm', label: '律所' },
       ],
       onSelect: (id) => {
         tab = id;
@@ -49,12 +49,12 @@ export function render(ctx) {
   });
 
   function draw() {
-    body.setAttribute('aria-label', tab === 'firm' ? 'Firm' : 'Personal');
+    body.setAttribute('aria-label', tab === 'firm' ? '律所' : '个人');
     body.replaceChildren(tab === 'firm' ? firmView(ctx) : personalView(ctx));
   }
   draw();
 
-  return { title: 'Dashboard', node: h('div.page.dash', header, body) };
+  return { title: '仪表盘', node: h('div.page.dash', header, body) };
 }
 
 // ---- Personal ------------------------------------------------------------------------
@@ -63,7 +63,7 @@ function personalView(ctx) {
   const me = app.me();
   return h(
     'div.dash-grid',
-    !me ? h('div.notice.info.dash-span', icon('info', 16), h('span', 'Add yourself as a firm user to track your hours and tasks. ', h('a', { href: '#/settings/users' }, 'Open firm users'))) : null,
+    !me ? h('div.notice.info.dash-span', icon('info', 16), h('span', '将自己添加为律所用户以追踪您的工时和任务。', h('a', { href: '#/settings/users' }, '打开律所用户设置'))) : null,
     h(
       'div.dash-col',
       ctx.live(() => agendaCard(), ['tasks', 'events', 'matters', 'users']),
@@ -100,7 +100,7 @@ function agendaCard() {
           .map((t) =>
             h(
               'li.dash-task',
-              h('button.task-check', { type: 'button', 'aria-pressed': 'false', 'aria-label': `Mark complete: ${t.name}`, title: 'Mark complete', onClick: () => toggleTask(t) }, icon('check', 14)),
+              h('button.task-check', { type: 'button', 'aria-pressed': 'false', 'aria-label': `标记为已完成：${t.name}`, title: '标记为已完成', onClick: () => toggleTask(t) }, icon('check', 14)),
               h(
                 'div.grow',
                 h('button.task-name', { type: 'button', onClick: () => openTaskDialog({ task: t }) }, h('span.task-title', t.name)),
@@ -108,9 +108,9 @@ function agendaCard() {
               ),
             ),
           ),
-        tasks.length > 8 ? h('li.dash-more', h('a', { href: '#/tasks?due=due' }, `View all ${tasks.length} tasks`)) : null,
+        tasks.length > 8 ? h('li.dash-more', h('a', { href: '#/tasks?due=due' }, `查看全部 ${tasks.length} 项任务`)) : null,
       )
-    : h('div.dash-empty', icon('circle-check', 18), h('span', 'No tasks due today.'));
+    : h('div.dash-empty', icon('circle-check', 18), h('span', '今日无到期任务。'));
 
   const eventList = events.length
     ? h(
@@ -121,26 +121,26 @@ function agendaCard() {
             h(
               'button.dash-event',
               { type: 'button', onClick: () => openEventDialog({ event: e }) },
-              h('span.dash-event-time', e.allDay || !e.start ? 'All day' : formatTime(e.start)),
+              h('span.dash-event-time', e.allDay || !e.start ? '全天' : formatTime(e.start)),
               h('span.grow', h('span.dash-event-title', e.title), h('span.dash-event-sub', [e.location, e.matterId ? matterLabel(lookup.matter(e.matterId)) : ''].filter(Boolean).join(' · '))),
             ),
           ),
         ),
       )
-    : h('div.dash-empty', icon('calendar', 18), h('span', 'Nothing on your calendar today.'));
+    : h('div.dash-empty', icon('calendar', 18), h('span', '今日暂无日程安排。'));
 
   return card({
-    title: "Today's agenda",
-    actions: h('a.btn.sm.ghost', { href: '#/calendar' }, 'Calendar', icon('arrow-right', 14)),
+    title: '今日议程',
+    actions: h('a.btn.sm.ghost', { href: '#/calendar' }, '日程安排', icon('arrow-right', 14)),
     body: h(
       'div.agenda-split',
       h(
         'section',
-        { 'aria-label': 'Tasks due' },
-        h('h3.dash-sub', icon('list-checks', 15), 'Tasks due', h('span.count', String(tasks.length)), overdue ? h('span.pill.danger', `${overdue} overdue`) : null),
+        { 'aria-label': '到期任务' },
+        h('h3.dash-sub', icon('list-checks', 15), '到期任务', h('span.count', String(tasks.length)), overdue ? h('span.pill.danger', `${overdue} 项逾期`) : null),
         taskList,
       ),
-      h('section', { 'aria-label': 'Calendar events today' }, h('h3.dash-sub', icon('calendar', 15), 'Calendar events', h('span.count', String(events.length))), eventList),
+      h('section', { 'aria-label': '今日日程' }, h('h3.dash-sub', icon('calendar', 15), '今日日程', h('span.count', String(events.length))), eventList),
     ),
   });
 }
@@ -192,26 +192,26 @@ function hoursCard() {
   const expected = target ? (target * dayOfMonth) / monthDays : 0;
   const onPace = !target || h7.month / 60 >= expected * 0.95;
   return card({
-    title: 'My billable hours',
-    actions: h('a.btn.sm.ghost', { href: '#/activities' }, 'Activities', icon('arrow-right', 14)),
+    title: '我的可计费工时',
+    actions: h('a.btn.sm.ghost', { href: '#/activities' }, '工时与费用', icon('arrow-right', 14)),
     body: h(
       'div.stack',
-      h('div.hours-stats', hourStat('Today', h7.today), hourStat('This week', h7.week, formatMoney(h7.weekValue)), hourStat('This month', h7.month, formatMoney(h7.monthValue))),
+      h('div.hours-stats', hourStat('今日', h7.today), hourStat('本周', h7.week, formatMoney(h7.weekValue)), hourStat('本月', h7.month, formatMoney(h7.monthValue))),
       target
         ? h(
             'div.target',
-            h('div.target-row', h('span', 'Monthly target'), h('span.num', h('strong', formatHoursDecimal(h7.month, 1)), ` of ${target} h`)),
-            meter(pct, { label: 'Progress toward monthly billable target', tone: pct >= 100 ? 'success' : onPace ? 'accent' : 'warning' }),
-            h('div.subtle.small', onPace ? 'On pace for this month.' : `Behind pace by ${Math.max(0, expected - h7.month / 60).toFixed(1)} h.`),
+            h('div.target-row', h('span', '月度目标'), h('span.num', h('strong', formatHoursDecimal(h7.month, 1)), ` / ${target} 小时`)),
+            meter(pct, { label: '月度可计费工时目标进度', tone: pct >= 100 ? 'success' : onPace ? 'accent' : 'warning' }),
+            h('div.subtle.small', onPace ? '本月进度正常。' : `落后进度 ${Math.max(0, expected - h7.month / 60).toFixed(1)} 小时。`),
           )
-        : h('div.subtle.small', me ? 'Set a monthly target for yourself in Settings, Firm users.' : ''),
+        : h('div.subtle.small', me ? '可在“设置 · 律所用户”中为您自己设定月度工时目标。' : ''),
       weekChart(h7.days),
     ),
   });
 }
 
 function hourStat(label, minutes, sub) {
-  return h('div.hour-stat', h('span.stat-label', label), h('span.hour-value', formatHoursDecimal(minutes, 1), h('span.unit', 'h')), sub ? h('span.stat-sub', sub) : null);
+  return h('div.hour-stat', h('span.stat-label', label), h('span.hour-value', formatHoursDecimal(minutes, 1), h('span.unit', '小时')), sub ? h('span.stat-sub', sub) : null);
 }
 
 /** Seven-day stacked bar chart of hours (billable and other), drawn as SVG. */
@@ -231,8 +231,8 @@ function weekChart(days) {
     return n;
   };
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'week-chart', role: 'img' });
-  const desc = entries.map(([d, v]) => `${formatDate(d, { weekday: 'short' })} ${formatHoursDecimal(v.billable, 1)} billable, ${formatHoursDecimal(v.other, 1)} other`).join('; ');
-  svg.setAttribute('aria-label', `Hours over the last 7 days: ${desc}`);
+  const desc = entries.map(([d, v]) => `${formatDate(d, { weekday: 'short' })} 可计费 ${formatHoursDecimal(v.billable, 1)} 小时，其他 ${formatHoursDecimal(v.other, 1)} 小时`).join('；');
+  svg.setAttribute('aria-label', `最近 7 天工时：${desc}`);
   const plotH = H - padB - 4;
   svg.append(el('line', { x1: 0, x2: W, y1: plotH + 4, y2: plotH + 4, class: 'wc-axis' }));
   entries.forEach(([d, v], i) => {
@@ -246,7 +246,7 @@ function weekChart(days) {
     label.textContent = formatDate(d, { weekday: 'narrow' });
     svg.append(label);
   });
-  return h('figure.week-fig', svg, h('figcaption.chart-legend', h('span.lg.billable', 'Billable'), h('span.lg.other', 'Non-billable'), h('span.subtle', 'Last 7 days')));
+  return h('figure.week-fig', svg, h('figcaption.chart-legend', h('span.lg.billable', '可计费'), h('span.lg.other', '不可计费'), h('span.subtle', '最近 7 天')));
 }
 
 function billingTiles() {
@@ -280,21 +280,21 @@ function billingTiles() {
   let trust = 0;
   for (const a of store.all('accounts')) if (a.type === 'trust') trust += accountBalance(a, tx);
   return card({
-    title: 'Firm billing',
-    actions: h('a.btn.sm.ghost', { href: '#/billing' }, 'Billing', icon('arrow-right', 14)),
+    title: '律所账单概览',
+    actions: h('a.btn.sm.ghost', { href: '#/billing' }, '账单与收费', icon('arrow-right', 14)),
     body: h(
       'div.stats.dash-stats',
       // Drafts and bills awaiting approval: both are still to be issued.
       stat({
-        label: 'Draft bills',
+        label: '草稿账单',
         icon: 'file-pen',
         value: formatMoneyShort(draftT),
-        sub: pendingN ? `${pluralize(draftN, 'draft')}, ${pendingN} pending approval` : pluralize(draftN, 'bill'),
+        sub: pendingN ? `${draftN} 份草稿，${pendingN} 份待审批` : `${draftN} 份账单`,
         href: !draftN && pendingN ? '#/billing?status=pending' : '#/billing?status=draft',
       }),
-      stat({ label: 'Unpaid', icon: 'receipt-text', value: formatMoneyShort(unpaidT), sub: pluralize(unpaidN, 'bill'), href: '#/billing?status=unpaid' }),
-      stat({ label: 'Overdue', icon: 'alarm', value: formatMoneyShort(overdueT), sub: pluralize(overdueN, 'bill'), tone: overdueN ? 'danger' : '', href: '#/billing?status=overdue' }),
-      stat({ label: 'Held in trust', icon: 'vault', value: formatMoneyShort(trust), sub: 'All trust accounts', href: '#/accounts' }),
+      stat({ label: '未付款', icon: 'receipt-text', value: formatMoneyShort(unpaidT), sub: `${unpaidN} 份账单`, href: '#/billing?status=unpaid' }),
+      stat({ label: '已逾期', icon: 'alarm', value: formatMoneyShort(overdueT), sub: `${overdueN} 份账单`, tone: overdueN ? 'danger' : '', href: '#/billing?status=overdue' }),
+      stat({ label: '托管资金余额', icon: 'vault', value: formatMoneyShort(trust), sub: '全部托管账户', href: '#/accounts' }),
     ),
   });
 }
@@ -323,8 +323,8 @@ function recentMattersCard() {
       .map((m) => ({ m, date: '' }));
   }
   return card({
-    title: 'Recent matters',
-    actions: h('a.btn.sm.ghost', { href: '#/matters' }, 'Matters', icon('arrow-right', 14)),
+    title: '最近处理的案件',
+    actions: h('a.btn.sm.ghost', { href: '#/matters' }, '案件卷宗', icon('arrow-right', 14)),
     flush: true,
     body: recent.length
       ? h(
@@ -335,23 +335,23 @@ function recentMattersCard() {
               h(
                 'div.grow',
                 h('a.recent-title', { href: `#/matters/${m.id}` }, h('span.matter-num', m.displayNumber), ' ', m.description),
-                h('div.dash-meta', lookup.contactName(m.clientId), date ? h('span', `Last worked ${formatDate(date, { month: 'short', day: 'numeric' })}`) : null),
+                h('div.dash-meta', lookup.contactName(m.clientId), date ? h('span', `最近办理 ${formatDate(date, { month: 'short', day: 'numeric' })}`) : null),
               ),
               h(
                 'button.icon-btn.bordered.sm',
                 {
                   type: 'button',
-                  'aria-label': `Start timer on ${matterLabel(m)}`,
-                  title: 'Start timer on this matter',
+                  'aria-label': `为 ${matterLabel(m)} 开始计时`,
+                  title: '开始为此案件计时',
                   onClick: async () => {
-                    if (await startTimerOn(m.id)) toast(`Timer running on ${m.displayNumber || 'this matter'}`, { type: 'info' });
+                    if (await startTimerOn(m.id)) toast(`正在为 ${m.displayNumber || '此案件'} 计时`, { type: 'info' });
                   },
                 },
                 icon('play', 14),
               ),
               h(
                 'button.icon-btn.bordered.sm',
-                { type: 'button', 'aria-label': `Record time on ${matterLabel(m)}`, title: 'Record time', onClick: () => openActivityDialog({ kind: 'time', matterId: m.id }) },
+                { type: 'button', 'aria-label': `为 ${matterLabel(m)} 记录工时`, title: '记录工时', onClick: () => openActivityDialog({ kind: 'time', matterId: m.id }) },
                 icon('clock', 14),
               ),
             ),
@@ -360,9 +360,9 @@ function recentMattersCard() {
       : emptyState({
           compact: true,
           icon: 'briefcase',
-          title: 'No recent matters',
-          text: 'Matters you work on will show up here.',
-          actions: [h('a.btn.primary.sm', { href: '#/matters/new' }, 'New matter')],
+          title: '暂无最近案件',
+          text: '您经办的案件将显示在这里。',
+          actions: [h('a.btn.primary.sm', { href: '#/matters/new' }, '新建案件')],
           headingLevel: 3,
         }),
   });
@@ -375,7 +375,7 @@ function deadlinesCard() {
   const items = [];
   for (const m of store.all('matters')) {
     if (m.status === 'closed' || !m.solDate || m.solSatisfied || m.solDate > until) continue;
-    items.push({ date: m.solDate, kind: 'sol', title: 'Statute of limitations', sub: matterLabel(m), href: `#/matters/${m.id}` });
+    items.push({ date: m.solDate, kind: 'sol', title: '诉讼时效', sub: matterLabel(m), href: `#/matters/${m.id}` });
   }
   for (const e of store.all('events')) {
     if ((e.kind !== 'deadline' && e.kind !== 'court') || e.date < today || e.date > addDays(today, 21)) continue;
@@ -383,13 +383,13 @@ function deadlinesCard() {
       date: e.date,
       kind: e.kind,
       title: e.title,
-      sub: [e.start && !e.allDay ? formatTime(e.start) : 'All day', e.matterId ? lookup.matter(e.matterId)?.displayNumber : ''].filter(Boolean).join(' · '),
+      sub: [e.start && !e.allDay ? formatTime(e.start) : '全天', e.matterId ? lookup.matter(e.matterId)?.displayNumber : ''].filter(Boolean).join(' · '),
       event: e,
     });
   }
   items.sort((a, b) => a.date.localeCompare(b.date));
   return card({
-    title: 'Upcoming deadlines',
+    title: '即将到来的期限',
     count: items.length || null,
     flush: true,
     body: items.length
@@ -401,12 +401,12 @@ function deadlinesCard() {
             const inner = [
               h(`span.deadline-date.${tone}`, h('span.dd-day', String(Number(it.date.slice(8)))), h('span.dd-mon', formatDate(it.date, { month: 'short' }))),
               h('span.grow', h('span.deadline-title', icon(it.kind === 'sol' ? 'flag' : it.kind === 'court' ? 'gavel' : 'alarm', 14), it.title), h('span.deadline-sub', it.sub)),
-              h(`span.pill.${tone}`, d < 0 ? 'Passed' : d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : `${d} days`),
+              h(`span.pill.${tone}`, d < 0 ? '已过期' : d === 0 ? '今天' : d === 1 ? '明天' : `${d} 天后`),
             ];
             return h('li', it.href ? h('a.deadline-row', { href: it.href }, inner) : h('button.deadline-row', { type: 'button', onClick: () => openEventDialog({ event: it.event }) }, inner));
           }),
         )
-      : h('div.dash-empty.pad', icon('circle-check', 18), h('span', 'No limitation dates or court deadlines coming up.')),
+      : h('div.dash-empty.pad', icon('circle-check', 18), h('span', '近期无诉讼时效或开庭期限。')),
   });
 }
 
@@ -456,11 +456,11 @@ function firmStats() {
   for (const a of store.all('accounts')) if (a.type === 'trust') trust += accountBalance(a, tx);
   return h(
     'div.stats',
-    stat({ label: 'Billable hours this month', icon: 'clock', value: formatHoursDecimal(billableMin, 1), sub: `${formatMoney(value)} of work`, href: '#/activities' }),
-    stat({ label: 'Billed this month', icon: 'receipt-text', value: formatMoneyShort(billed), href: '#/billing?status=all' }),
-    stat({ label: 'Collected this month', icon: 'hand-coins', value: formatMoneyShort(collected), tone: collected ? 'success' : '', href: '#/billing?status=paid' }),
-    stat({ label: 'Accounts receivable', icon: 'coins', value: formatMoneyShort(outstanding), href: '#/billing/outstanding' }),
-    stat({ label: 'Held in trust', icon: 'vault', value: formatMoneyShort(trust), href: '#/accounts' }),
+    stat({ label: '本月可计费工时', icon: 'clock', value: formatHoursDecimal(billableMin, 1), sub: `价值 ${formatMoney(value)}`, href: '#/activities' }),
+    stat({ label: '本月已开票', icon: 'receipt-text', value: formatMoneyShort(billed), href: '#/billing?status=all' }),
+    stat({ label: '本月已收款', icon: 'hand-coins', value: formatMoneyShort(collected), tone: collected ? 'success' : '', href: '#/billing?status=paid' }),
+    stat({ label: '应收账款', icon: 'coins', value: formatMoneyShort(outstanding), href: '#/billing/outstanding' }),
+    stat({ label: '托管账户余额', icon: 'vault', value: formatMoneyShort(trust), href: '#/accounts' }),
   );
 }
 
@@ -484,23 +484,23 @@ function hoursByUserCard() {
   const rows = users.map((u) => ({ u, ...(per.get(u.id) || { billable: 0, other: 0, value: 0 }) })).sort((a, b) => b.billable - a.billable);
   const totals = rows.reduce((t, r) => ({ billable: t.billable + r.billable, other: t.other + r.other, value: t.value + r.value }), { billable: 0, other: 0, value: 0 });
   return card({
-    title: 'Hours by person this month',
+    title: '本月人员工时统计',
     flush: true,
     body: rows.length
       ? h(
           'div.table-scroll',
           h(
             'table.table-plain.hours-table',
-            h('caption.sr-only', 'Hours by person this month'),
+            h('caption.sr-only', '本月人员工时统计'),
             h(
               'thead',
               h(
                 'tr',
-                h('th', { scope: 'col' }, 'Person'),
-                h('th.r', { scope: 'col' }, 'Billable'),
-                h('th.r', { scope: 'col' }, 'Non-billable'),
-                h('th', { scope: 'col' }, 'Target'),
-                h('th.r', { scope: 'col' }, 'Value'),
+                h('th', { scope: 'col' }, '人员'),
+                h('th.r', { scope: 'col' }, '可计费'),
+                h('th.r', { scope: 'col' }, '不可计费'),
+                h('th', { scope: 'col' }, '目标'),
+                h('th.r', { scope: 'col' }, '金额'),
               ),
             ),
             h(
@@ -518,10 +518,10 @@ function hoursByUserCard() {
                     target
                       ? h(
                           'div.target-mini',
-                          meter(pct, { label: `${r.u.name} progress toward ${target} hours`, tone: pct >= 100 ? 'success' : 'accent' }),
-                          h('span.small.subtle.num', `${Math.round(pct)}% of ${target} h`),
+                          meter(pct, { label: `${r.u.name} 的 ${target} 小时目标进度`, tone: pct >= 100 ? 'success' : 'accent' }),
+                          h('span.small.subtle.num', `${Math.round(pct)}%（目标 ${target} 小时）`),
                         )
-                      : h('span.subtle.small', 'No target'),
+                      : h('span.subtle.small', '无目标'),
                   ),
                   h('td.r', moneyCell(r.value, { muted: true })),
                 );
@@ -529,16 +529,16 @@ function hoursByUserCard() {
             ),
             h(
               'tfoot',
-              h('tr', h('td', 'Total'), h('td.r.num', formatHoursDecimal(totals.billable, 1)), h('td.r.num', formatHoursDecimal(totals.other, 1)), h('td'), h('td.r', moneyCell(totals.value))),
+              h('tr', h('td', '合计'), h('td.r.num', formatHoursDecimal(totals.billable, 1)), h('td.r.num', formatHoursDecimal(totals.other, 1)), h('td'), h('td.r', moneyCell(totals.value))),
             ),
           ),
         )
       : emptyState({
           compact: true,
           icon: 'users',
-          title: 'No firm users yet',
-          text: 'Add the people in your firm to track their hours.',
-          actions: [h('a.btn.sm.primary', { href: '#/settings/users' }, 'Firm users')],
+          title: '暂无律所用户',
+          text: '添加律所成员以追踪其工时。',
+          actions: [h('a.btn.sm.primary', { href: '#/settings/users' }, '律所用户')],
           headingLevel: 3,
         }),
   });
@@ -548,26 +548,26 @@ function agingCard() {
   const store = app.store;
   const a = agingBuckets(store.all('bills'), store.all('payments'), app.today());
   const buckets = [
-    ['Current', a.current, 'accent'],
-    ['1 to 30 days', a.d30, 'warning'],
-    ['31 to 60 days', a.d60, 'warning'],
-    ['61 to 90 days', a.d90, 'danger'],
-    ['Over 90 days', a.d90plus, 'danger'],
+    ['未到期', a.current, 'accent'],
+    ['逾期 1–30 天', a.d30, 'warning'],
+    ['逾期 31–60 天', a.d60, 'warning'],
+    ['逾期 61–90 天', a.d90, 'danger'],
+    ['逾期 90 天以上', a.d90plus, 'danger'],
   ];
   const total = buckets.reduce((s, b) => s + b[1], 0);
   return card({
-    title: 'Receivables aging',
-    actions: h('a.btn.sm.ghost', { href: '#/billing/outstanding' }, 'Outstanding balances', icon('arrow-right', 14)),
+    title: '应收账款账龄',
+    actions: h('a.btn.sm.ghost', { href: '#/billing/outstanding' }, '未结余额', icon('arrow-right', 14)),
     body: h(
       'div.stack',
-      h('div.aging-total', h('span.stat-label', 'Total outstanding'), h('span.stat-value', formatMoney(total))),
+      h('div.aging-total', h('span.stat-label', '未结总额'), h('span.stat-value', formatMoney(total))),
       h(
         'ul.aging-list',
         buckets.map(([label, v, tone]) =>
           h(
             'li.aging-row',
             h('span.aging-label', label),
-            h('div.aging-bar', meter(total ? (v / total) * 100 : 0, { label: `${label}: ${formatMoney(v)}`, tone })),
+            h('div.aging-bar', meter(total ? (v / total) * 100 : 0, { label: `${label}：${formatMoney(v)}`, tone })),
             h('span.num.aging-value', formatMoney(v)),
           ),
         ),

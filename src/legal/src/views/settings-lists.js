@@ -22,7 +22,7 @@ import { newId } from '../core/ids.js';
  * })
  * Returns a node with .setItems(items).
  */
-export function listEditor({ label, items, onChange, addLabel = 'Add', placeholder = 'New item', usage, usageText, onRemoveUsed, onRename, idPrefix = 'it', extra, minItems = 0 }) {
+export function listEditor({ label, items, onChange, addLabel = '添加', placeholder = '新项目', usage, usageText, onRemoveUsed, onRename, idPrefix = 'it', extra, minItems = 0 }) {
   let list = items.map((x) => ({ ...x }));
   const listId = uniqueId('list');
   const ul = h('ul.list-editor', { id: listId, 'aria-label': label });
@@ -40,7 +40,7 @@ export function listEditor({ label, items, onChange, addLabel = 'Add', placehold
     if (j < 0 || j >= list.length) return;
     const next = [...list];
     [next[i], next[j]] = [next[j], next[i]];
-    commit(next, `${next[j].name} moved ${d < 0 ? 'up' : 'down'} to position ${j + 1} of ${next.length}`);
+    commit(next, `${next[j].name} 已${d < 0 ? '上移' : '下移'}至第 ${j + 1} / ${next.length} 位`);
     // Keep focus on the same control of the moved row.
     requestAnimationFrame(() => ul.children[j]?.querySelector(d < 0 ? '.le-up' : '.le-down')?.focus() || ul.children[j]?.querySelector('input')?.focus());
   }
@@ -48,15 +48,15 @@ export function listEditor({ label, items, onChange, addLabel = 'Add', placehold
   async function remove(i) {
     const it = list[i];
     if (list.length <= minItems) {
-      toast(`Keep at least ${minItems} ${minItems === 1 ? 'item' : 'items'}.`, { type: 'info' });
+      toast(`至少保留 ${minItems} 项。`, { type: 'info' });
       return;
     }
     const n = usage ? usage(it) : 0;
     if (n) {
       const ok = await confirmDialog({
-        title: `Remove "${it.name}"?`,
-        message: usageText ? usageText(n, it) : `${n} records use "${it.name}". They will keep working but lose this value.`,
-        confirmLabel: 'Remove',
+        title: `移除“${it.name}”？`,
+        message: usageText ? usageText(n, it) : `有 ${n} 条记录正在使用“${it.name}”。移除后这些记录仍可正常使用，但会失去该属性值。`,
+        confirmLabel: '移除',
         danger: true,
       });
       if (!ok) return;
@@ -64,7 +64,7 @@ export function listEditor({ label, items, onChange, addLabel = 'Add', placehold
     }
     commit(
       list.filter((_, k) => k !== i),
-      `${it.name} removed`,
+      `已移除 ${it.name}`,
     );
     requestAnimationFrame(() => (ul.children[Math.min(i, ul.children.length - 1)]?.querySelector('input') || addInput).focus());
   }
@@ -72,7 +72,7 @@ export function listEditor({ label, items, onChange, addLabel = 'Add', placehold
   function draw() {
     ul.replaceChildren(
       ...list.map((it, i) => {
-        const input = h('input.input.le-name', { type: 'text', value: it.name, 'aria-label': `${label} ${i + 1} name`, autocomplete: 'off' });
+        const input = h('input.input.le-name', { type: 'text', value: it.name, 'aria-label': `${label} 第 ${i + 1} 项名称`, autocomplete: 'off' });
         input.addEventListener('change', () => {
           const v = input.value.trim();
           if (!v) {
@@ -81,7 +81,7 @@ export function listEditor({ label, items, onChange, addLabel = 'Add', placehold
           }
           if (v === it.name) return;
           if (list.some((x, k) => k !== i && x.name.toLowerCase() === v.toLowerCase())) {
-            toast(`"${v}" is already in the list.`, { type: 'info' });
+            toast(`“${v}”已在列表中。`, { type: 'info' });
             input.value = it.name;
             return;
           }
@@ -97,13 +97,13 @@ export function listEditor({ label, items, onChange, addLabel = 'Add', placehold
           h('span.le-pos.subtle', { 'aria-hidden': 'true' }, String(i + 1)),
           input,
           extra ? extra(it, i) : null,
-          h('button.icon-btn.sm.le-up', { type: 'button', 'aria-label': `Move ${it.name} up`, disabled: i === 0 || null, onClick: () => move(i, -1) }, icon('arrow-up', 15)),
-          h('button.icon-btn.sm.le-down', { type: 'button', 'aria-label': `Move ${it.name} down`, disabled: i === list.length - 1 || null, onClick: () => move(i, 1) }, icon('arrow-down', 15)),
-          h('button.icon-btn.sm.le-del', { type: 'button', 'aria-label': `Remove ${it.name}`, onClick: () => remove(i) }, icon('trash', 15)),
+          h('button.icon-btn.sm.le-up', { type: 'button', 'aria-label': `上移 ${it.name}`, disabled: i === 0 || null, onClick: () => move(i, -1) }, icon('arrow-up', 15)),
+          h('button.icon-btn.sm.le-down', { type: 'button', 'aria-label': `下移 ${it.name}`, disabled: i === list.length - 1 || null, onClick: () => move(i, 1) }, icon('arrow-down', 15)),
+          h('button.icon-btn.sm.le-del', { type: 'button', 'aria-label': `移除 ${it.name}`, onClick: () => remove(i) }, icon('trash', 15)),
         );
       }),
     );
-    if (!list.length) ul.append(h('li.le-empty.subtle', 'Nothing here yet.'));
+    if (!list.length) ul.append(h('li.le-empty.subtle', '暂无项目。'));
   }
 
   const addInput = h('input.input', { type: 'text', placeholder, 'aria-label': addLabel, autocomplete: 'off' });
@@ -111,10 +111,10 @@ export function listEditor({ label, items, onChange, addLabel = 'Add', placehold
     const v = addInput.value.trim();
     if (!v) return addInput.focus();
     if (list.some((x) => x.name.toLowerCase() === v.toLowerCase())) {
-      toast(`"${v}" is already in the list.`, { type: 'info' });
+      toast(`“${v}”已在列表中。`, { type: 'info' });
       return;
     }
-    commit([...list, { id: `${idPrefix}-${newId()}`, name: v }], `${v} added`);
+    commit([...list, { id: `${idPrefix}-${newId()}`, name: v }], `已添加 ${v}`);
     addInput.value = '';
     addInput.focus();
   };

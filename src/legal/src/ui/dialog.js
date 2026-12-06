@@ -41,7 +41,7 @@ export function openDialog({ title, subtitle, body, footer, size = '', onClose, 
       ? h(
           'div.dialog-head',
           h('div.grow', h('h2', { id: titleId }, title), subtitle ? h('p.dialog-sub', subtitle) : null),
-          h('button.icon-btn', { type: 'button', 'aria-label': 'Close', onClick: () => close() }, icon('x')),
+          h('button.icon-btn', { type: 'button', 'aria-label': '关闭', onClick: () => close() }, icon('x')),
         )
       : null,
     h('div.dialog-body', { id: bodyId }, bodyNode),
@@ -89,7 +89,7 @@ function restoreFocus(opener) {
 }
 
 /** Promise-based confirm. Resolves true or false. */
-export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger = false, cancelLabel = 'Cancel' }) {
+export function confirmDialog({ title, message, confirmLabel = '确认', danger = false, cancelLabel = '取消' }) {
   return new Promise((resolve) => {
     let result = false;
     openDialog({
@@ -125,7 +125,7 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger
  * false. `extraButtons` adds secondary submit variants, each with
  * { label, value }; the clicked value is passed as formData.get('_action').
  */
-export function formDialog({ title, subtitle, size, body, submitLabel = 'Save', onSubmit, danger = false, extraFooter, extraButtons = [] }) {
+export function formDialog({ title, subtitle, size, body, submitLabel = '保存', onSubmit, danger = false, extraFooter, extraButtons = [] }) {
   return new Promise((resolve) => {
     let result = null;
     const formId = uniqueId('form');
@@ -165,7 +165,7 @@ export function formDialog({ title, subtitle, size, body, submitLabel = 'Save', 
       footer: ({ close }) => [
         extraFooter ? extraFooter({ close }) : null,
         h('div.spacer'),
-        h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
+        h('button.btn', { type: 'button', onClick: () => close() }, '取消'),
         extraButtons.map((b) => h('button.btn', { type: 'submit', form: formId, value: b.value }, b.label)),
         h(`button.btn.${danger ? 'danger' : 'primary'}`, { type: 'submit', form: formId, value: 'save' }, submitLabel),
       ],

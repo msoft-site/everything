@@ -30,8 +30,8 @@ function safeName(name) {
 /** Store one Blob or File; resolves the file reference. */
 export async function saveFile(file, { folder = 'firm', name } = {}) {
   const fileName = name || file.name || 'document';
-  if (file.size > MAX_BYTES) throw new Error(`${fileName} is larger than 50 MB.`);
-  if (app.team?.url && file.size > TEAM_MAX_BYTES) throw new Error(`${fileName} is larger than 8 MB, the limit for files in a shared firm.`);
+  if (file.size > MAX_BYTES) throw new Error(`${fileName} 超过了 50 MB 的限制。`);
+  if (app.team?.url && file.size > TEAM_MAX_BYTES) throw new Error(`${fileName} 超过了共享律所单文件 8 MB 的限制。`);
   const path = `docs/${safeName(folder)}/${newId()}-${safeName(fileName)}`;
   const type = file.type || guessType(fileName);
   if (app.demo || typeof puter === 'undefined') {
@@ -48,7 +48,7 @@ export async function readFile(ref) {
   let blob = memory.get(ref.path);
   if (!blob && typeof ref.demoText === 'string') blob = new Blob([ref.demoText], { type: 'text/plain' });
   if (!blob) {
-    if (app.demo || typeof puter === 'undefined') throw new Error('This file is not available in the demo.');
+    if (app.demo || typeof puter === 'undefined') throw new Error('此文件在演示模式下不可用。');
     if (app.team?.url) {
       const out = await call(app.team.url, 'fileRead', { path: ref.path }, { timeoutMs: 120000 });
       blob = new Blob([fromBase64(out.data)], { type: ref.type || out.type || '' });

@@ -32,7 +32,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol ==
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 
-function loading(label = 'Loading') {
+function loading(label = '正在加载') {
   mount(root, h('div.boot', { role: 'status', 'aria-label': label }, h('img', { src: './icons/icon.svg', alt: '' }), h('span.boot-bar')));
 }
 
@@ -60,7 +60,7 @@ async function handleSignIn() {
   } catch (err) {
     const code = err?.error || err?.code || err?.message;
     if (code === 'auth_window_closed') return;
-    toast(code === 'popup_blocked' ? 'Allow pop-ups for this site to sign in.' : 'Sign in did not complete. Please try again.', { type: 'error' });
+    toast(code === 'popup_blocked' ? '请允许此站点的弹出窗口以完成登录。' : '登录未完成，请重试。', { type: 'error' });
   }
 }
 
@@ -70,7 +70,7 @@ async function startSignedIn() {
     user = await platform.getUser();
   } catch (err) {
     console.error(err);
-    showWelcome('We could not reach your local account. Check your connection and try again.');
+    showWelcome('无法连接到您的本地账户，请检查网络连接后重试。');
     return;
   }
   app.user = { username: user.username, uuid: user.uuid };
@@ -89,7 +89,7 @@ async function startSignedIn() {
   const join = location.hash.startsWith('#/join') ? team.parseJoin(Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''))) : null;
   if (join && ws.unverified) {
     history.replaceState(null, '', location.pathname + location.search + '#/');
-    setTimeout(() => toast('The invitation could not be opened because Puter did not answer. Open the link again in a moment.', { type: 'error', duration: 8000 }), 600);
+    setTimeout(() => toast('由于服务未响应，暂时无法打开邀请链接，请稍后重新打开。', { type: 'error', duration: 8000 }), 600);
   } else if (join) ws = await acceptInvite(kv, ws, join);
   app.workspaces = ws;
 
@@ -128,14 +128,14 @@ async function startSignedIn() {
   window.addEventListener('legal:removed', () => {
     if (leaving || !app.team || app.team.role === 'owner') return;
     leaving = true;
-    toast('You no longer have access to this firm. Switching back to your own.', { type: 'error', duration: 8000 });
+    toast('您已不再拥有此律所的访问权限，正在切换回您自己的律所。', { type: 'error', duration: 8000 });
     setTimeout(
       () =>
         team.leaveWorkspace(app.team.url, { removed: true }).catch((err) => {
           console.warn('[legal] could not leave the firm', err);
           // The next refused request tries again.
           leaving = false;
-          toast('Could not switch back to your own firm. Check your connection; it will be tried again.', { type: 'error', duration: 8000 });
+          toast('无法切换回您自己的律所，请检查网络连接，系统将自动重试。', { type: 'error', duration: 8000 });
         }),
       2500,
     );
@@ -153,23 +153,23 @@ async function acceptInvite(kv, ws, { url, token }) {
   if (!ws.joined.some((j) => j.url === url)) {
     const host = new URL(url).hostname;
     const ok = await confirmDialog({
-      title: 'Join a firm?',
-      message: `You opened an invitation to a firm whose server is ${host}. While you work in that firm, its server acts with your Puter sign-in, so its owner could reach what this app keeps in your local account, including your own firm. What you add there is stored in their account. Only accept invitations from people you trust.`,
-      confirmLabel: 'Join firm',
+      title: '加入律所？',
+      message: `您打开了一个来自 ${host} 服务器的律所邀请。在该律所工作期间，其服务器将使用您的登录会话进行操作，因此该律所所有者可能会访问本应用保存在您本地账户中的数据（包括您自己的律所）。您在该律所添加的数据将存储在对方的账户中。请仅接受来自您信任人员的邀请。`,
+      confirmLabel: '加入律所',
     });
     if (!ok) return ws;
   }
   try {
     const res = await team.call(url, 'join', { token });
-    const entry = { url, business: res.business || 'Shared firm', role: res.role };
+    const entry = { url, business: res.business || '共享律所', role: res.role };
     const next = { ...ws, joined: [...ws.joined.filter((j) => j.url !== url), entry], current: url };
     await team.saveWorkspaces(kv, next);
-    setTimeout(() => toast(res.already ? `You are already a member of ${entry.business}.` : `Welcome to ${entry.business}. You joined as ${res.role === 'admin' ? 'an admin' : 'a member'}.`), 600);
+    setTimeout(() => toast(res.already ? `您已是 ${entry.business} 的成员。` : `欢迎加入 ${entry.business}！您已作为${res.role === 'admin' ? '管理员' : '成员'}加入。`), 600);
     return next;
   } catch (err) {
     // Already on the list (an old link opened again, or no connection): just open that firm.
     if (ws.joined.some((j) => j.url === url)) return { ...ws, current: url };
-    setTimeout(() => toast(err.message || 'This invitation could not be used.', { type: 'error' }), 600);
+    setTimeout(() => toast(err.message || '此邀请链接无法使用。', { type: 'error' }), 600);
     return ws;
   }
 }
@@ -201,41 +201,41 @@ function showWelcome(error) {
       h(
         'main.welcome-main',
         h('div.welcome-brand', h('img', { src: './icons/icon.svg', alt: '' }), h('span', APP_NAME)),
-        h('h1', 'Run your law practice from one place.'),
-        h('p.lead', 'Matters, contacts, time tracking, billing, trust accounting, calendar, tasks, and documents in a fast, focused workspace. Free and open source.'),
+        h('h1', '一站式高效管理您的律所业务。'),
+        h('p.lead', '在一个快速、专注的工作空间中管理案件、联系人、工时追踪、账单开具、托管账户、日程安排、任务与文档。免费且开源。'),
         error ? h('div.notice.danger', { role: 'alert' }, icon('alert', 16), h('span', error)) : null,
-        location.hash.startsWith('#/join') ? h('div.notice.info', icon('users', 16), h('span', 'You have been invited to join a firm. Sign in to accept the invitation.')) : null,
+        location.hash.startsWith('#/join') ? h('div.notice.info', icon('users', 16), h('span', '您收到了一份加入律所的邀请，请登录后接受邀请。')) : null,
         !available
-          ? h('div.notice.warning', { role: 'alert' }, icon('warning', 16), h('span', 'Storage service could not be loaded, so signing in is unavailable right now. You can still explore the sample firm.'))
+          ? h('div.notice.warning', { role: 'alert' }, icon('warning', 16), h('span', '存储服务未能加载，目前暂无法登录。您仍可浏览示例律所。'))
           : null,
         h(
           'div.cta',
-          h('button.btn.primary.lg', { type: 'button', disabled: !available || null, onClick: handleSignIn }, icon('log-in', 18), 'Sign in'),
+          h('button.btn.primary.lg', { type: 'button', disabled: !available || null, onClick: handleSignIn }, icon('log-in', 18), '登录'),
           h(
             'button.btn.lg',
             {
               type: 'button',
               onClick: async () => {
-                loading('Loading the sample firm');
+                loading('正在加载示例律所');
                 await startDemo();
               },
             },
-            'Explore a sample firm',
+            '体验示例律所',
           ),
         ),
         h(
           'ul.welcome-points',
           [
-            ['briefcase', 'Matters with stages, deadlines, related parties, and a full activity history'],
-            ['timer', 'One-click timer and fast time entry in tenths of an hour'],
-            ['receipt-text', 'Bills generated from unbilled work, with payments and aging'],
-            ['vault', 'Trust ledgers per matter that can never be overdrawn'],
+            ['briefcase', '案件全周期管理，支持阶段划分、截止期限、关联方及完整动态记录'],
+            ['timer', '一键计时器与按 0.1 小时精确记录的快速工时录入'],
+            ['receipt-text', '根据未开票工作一键生成账单，支持收款登记与账龄分析'],
+            ['vault', '按案件独立核算的托管账户分类账，严格防止透支'],
           ].map(([ic, text]) => h('li', icon(ic, 18), h('span', text))),
         ),
         h(
           'div.welcome-foot',
-          h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'Source on GitHub'),
-          h('span', 'Your data is stored locally.'),
+          h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'GitHub 源码'),
+          h('span', '您的数据保存在本地。'),
         ),
       ),
       h('div.welcome-art', { 'aria-hidden': 'true', html: WELCOME_ART }),
