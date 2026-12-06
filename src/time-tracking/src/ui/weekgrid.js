@@ -21,7 +21,7 @@ import { toast } from './toast.js';
 import { store } from '../lib/store.js';
 import { parseDuration, fmtClock, fmtTimer, fmtDuration, fmtWeekday, todayISO } from '../lib/time.js';
 
-const DURATION_HINT = 'Enter a duration like 1:30, 90m, or 1.5h';
+const DURATION_HINT = '请输入有效时长，例如 1:30、90m 或 1.5h';
 
 /** A cell's stored value as text ("1:30", or "" for nothing yet). */
 function cellText(seconds) {
@@ -113,8 +113,8 @@ export function weekGrid({ days, entries, extra = [], onAddRow, onJump }) {
     return {
       id,
       project,
-      label: project?.name || 'No project',
-      sublabel: client?.name || (project ? '' : 'project removed'),
+      label: project?.name || '无项目',
+      sublabel: client?.name || (project ? '' : '项目已移除'),
       slot: client?.slot || 8,
       missing: !project,
       sortKey: `${client?.name || 'zzz'} ${project?.name || 'zzz'}`,
@@ -128,7 +128,7 @@ export function weekGrid({ days, entries, extra = [], onAddRow, onJump }) {
   const foot = el('tfoot');
 
   head.append(el('tr', {},
-    el('th.grid-project-head', { scope: 'col' }, 'Project'),
+    el('th.grid-project-head', { scope: 'col' }, '项目'),
     days.map((d) => el('th', {
       scope: 'col',
       className: `grid-day-head${d === today ? ' today' : ''}`,
@@ -136,7 +136,7 @@ export function weekGrid({ days, entries, extra = [], onAddRow, onJump }) {
       el('span.grid-day-name', {}, fmtWeekday(d)),
       el('span.grid-day-num', {}, String(Number(d.slice(8))))
     )),
-    el('th.grid-total-head', { scope: 'col' }, 'Total')
+    el('th.grid-total-head', { scope: 'col' }, '合计')
   ));
 
   /**
@@ -160,18 +160,18 @@ export function weekGrid({ days, entries, extra = [], onAddRow, onJump }) {
         const removed = await store.deleteEntry(entry.id, entry.date);
         state.entries = [];
         state.seconds = 0;
-        toast(`Cleared ${fmtDuration(entry.seconds)} on ${row.label}`, {
+        toast(`已清空「${row.label}」的 ${fmtDuration(entry.seconds)}`, {
           icon: 'trash',
           action: removed && {
-            label: 'Undo',
+            label: '撤销',
             onClick: () => store.restoreEntries([removed])
-              .catch(() => toast('Could not restore, check your connection', { icon: 'wifiOff' })),
+              .catch(() => toast('无法恢复，请检查网络连接', { icon: 'wifiOff' })),
           },
         });
       } catch (err) {
         console.error(err);
         input.value = previous;
-        toast('Could not clear, check your connection', { icon: 'wifiOff' });
+        toast('无法清空，请检查网络连接', { icon: 'wifiOff' });
       }
       return;
     }
@@ -206,7 +206,7 @@ export function weekGrid({ days, entries, extra = [], onAddRow, onJump }) {
     } catch (err) {
       console.error(err);
       input.value = previous;
-      toast('Could not save, check your connection', { icon: 'wifiOff' });
+      toast('无法保存，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -283,16 +283,16 @@ export function weekGrid({ days, entries, extra = [], onAddRow, onJump }) {
       ),
       days.map((d, c) => {
         const state = cellState(byDay.get(d), row.id);
-        const label = `${row.label}, ${fmtWeekday(d)} ${Number(d.slice(8))}`;
+        const label = `${row.label}，${fmtWeekday(d)} ${Number(d.slice(8))}日`;
         if (state.locked || row.missing) {
           const locked = el('button.grid-locked', {
             type: 'button',
-            'aria-label': `${label}: ${fmtDuration(state.seconds)}, ${row.missing
-              ? 'project removed'
-              : 'more than one entry or already invoiced'}. Open the day.`,
+            'aria-label': `${label}：${fmtDuration(state.seconds)}，${row.missing
+              ? '项目已移除'
+              : '包含多条记录或已开票'}。点击跳转至当日明细。`,
             title: row.missing
-              ? 'This time belongs to a project that no longer exists'
-              : 'More than one entry, or already invoiced: open the day to edit it',
+              ? '该工时所属的项目已不存在'
+              : '包含多条记录或已开票：点击跳转至当日明细进行编辑',
             dataset: { pos: `${r},${c}` },
             onkeydown: (ev) => onCellKey(ev, locked),
             onclick: () => onJump(d),
@@ -333,7 +333,7 @@ export function weekGrid({ days, entries, extra = [], onAddRow, onJump }) {
   const dayTotals = days.map((d) => byDay.get(d).reduce((a, e) => a + e.seconds, 0));
   const weekTotal = dayTotals.reduce((a, b) => a + b, 0);
   foot.append(el('tr', {},
-    el('th.grid-project', { scope: 'row' }, 'Total'),
+    el('th.grid-project', { scope: 'row' }, '合计'),
     days.map((d, i) => el('td', {
       className: `grid-col-total${d === today ? ' today' : ''}`,
     }, dayTotals[i] ? fmtDuration(dayTotals[i]) : '')),
@@ -347,8 +347,8 @@ export function weekGrid({ days, entries, extra = [], onAddRow, onJump }) {
      all, though their existing time still gets a row. */
   const taken = new Set(ids);
   const available = store.activeProjects().filter((p) => !taken.has(p.id));
-  const picker = el('select.select', { 'aria-label': 'Add a project row' },
-    el('option', { value: '' }, available.length ? 'Add a project row' : 'Every project is already listed'),
+  const picker = el('select.select', { 'aria-label': '添加项目行' },
+    el('option', { value: '' }, available.length ? '添加项目行' : '所有项目均已列出'),
     store.activeClients().map((client) => {
       const own = available.filter((p) => p.clientId === client.id);
       if (!own.length) return null;
@@ -368,15 +368,15 @@ export function weekGrid({ days, entries, extra = [], onAddRow, onJump }) {
     el('div.grid-foot', {},
       el('div.select-wrap.grid-picker', {}, picker),
       el('p.grid-hint', {}, rows.length
-        ? 'Type a duration in any cell. Arrows and Tab move around; a cell holding several entries, or invoiced time, opens that day instead.'
-        : 'Pick a project to start filling in the week.')
+        ? '在任意单元格输入时长即可保存。使用方向键或 Tab 键切换单元格；包含多条记录或已开票的单元格点击可跳转当日明细。'
+        : '选择一个项目，开始填写本周工时。')
     )
   );
 
   if (!rows.length) {
     wrap.prepend(el('div.empty.empty-slim', {},
       el('div.empty-icon', { html: icon('calendar', 22) }),
-      el('p', {}, 'Nothing tracked this week yet. Add a project row and type the hours.')
+      el('p', {}, '本周暂无工时记录。添加项目行即可直接输入工时。')
     ));
   }
 

@@ -42,13 +42,13 @@ export function projectsView() {
   root.append(
     el('div.page-head.page-head-split', {},
       el('div', {},
-        el('h1.page-title', {}, 'Projects'),
-        el('p.page-sub', {}, 'Clients, projects, and rates')
+        el('h1.page-title', {}, '项目'),
+        el('p.page-sub', {}, '管理客户、项目与费率')
       ),
       el('button.btn.btn-primary.btn-slim', {
         html: icon('plus', 16, 2.2),
         onclick: () => openClientForm(),
-      }, ' New client')
+      }, ' 新建客户')
     ),
     body
   );
@@ -59,7 +59,7 @@ export function projectsView() {
   function archive(promise, { restoring }) {
     promise.catch((err) => {
       console.error(err);
-      toast(restoring ? 'Could not restore, check your connection' : 'Could not archive, check your connection',
+      toast(restoring ? '无法恢复，请检查网络连接' : '无法归档，请检查网络连接',
         { icon: 'wifiOff' });
     });
   }
@@ -69,9 +69,8 @@ export function projectsView() {
   const staleDays = () => Number(store.settings.unbilledAgeDays) || 30;
   function ageText(oldestISO) {
     const days = daysApart(oldestISO, todayISO());
-    if (days <= 0) return 'today';
-    if (days === 1) return '1 day old';
-    return `${days} days old`;
+    if (days <= 0) return '今天';
+    return `${days} 天前`;
   }
 
   /* Cards show the rate in effect today; history lives in the forms. */
@@ -89,9 +88,9 @@ export function projectsView() {
     if (!active.length && !archived.length) {
       body.append(el('div.empty', {},
         el('div.empty-icon', { html: icon('users', 26) }),
-        el('h3', {}, 'Who do you work for?'),
-        el('p', {}, 'Add a client, give it projects, and every hour you track lands in the right invoice.'),
-        el('button.btn.btn-primary', { onclick: () => openClientForm() }, 'Add your first client')
+        el('h3', {}, '您为哪些客户工作？'),
+        el('p', {}, '添加客户并创建项目后，您记录的每一小时工时都能准确归入对应账单。'),
+        el('button.btn.btn-primary', { onclick: () => openClientForm() }, '添加第一个客户')
       ));
       return;
     }
@@ -103,7 +102,7 @@ export function projectsView() {
         html: icon(showArchived ? 'chevD' : 'chevR', 15, 2),
         'aria-expanded': showArchived ? 'true' : 'false',
         onclick: () => { showArchived = !showArchived; keepFocus(body, render); },
-      }, ` Archived clients (${archived.length})`));
+      }, ` 已归档客户（${archived.length}）`));
       if (showArchived) {
         for (const client of archived) body.append(clientCard(client, { archived: true }));
       }
@@ -123,33 +122,33 @@ export function projectsView() {
     // A project without a rate of its own inherits the client rate, or the
     // global default when the client has none either; the row names the
     // level the rate really comes from.
-    const inherited = rateAt(client.rate, todayISO()) != null ? 'Client rate' : 'Default rate';
+    const inherited = rateAt(client.rate, todayISO()) != null ? '沿用客户费率' : '沿用默认费率';
     const u = unbilled.get(client.id);
     card.append(el('div.client-head', {},
       colorDot(client.slot, 12),
       el('div.grow', {},
         el('h2.client-name', {}, client.name),
-        el('p.client-sub', {}, rateText(client.rate, `Default rate (${fmtMoney(rateAt(store.settings.defaultRate, todayISO()) || 0, cur)}/h)`, cur))
+        el('p.client-sub', {}, rateText(client.rate, `默认费率（${fmtMoney(rateAt(store.settings.defaultRate, todayISO()) || 0, cur)}/h）`, cur))
       ),
       // Unbilled money, and how long it has been waiting: the age is what
       // separates work about to be billed from work quietly going stale.
       !archived && u && u.seconds > 0 && el('div.client-unbilled', {},
         el('div.client-unbilled-amt', {}, fmtMoney(u.amount, cur)),
         el('div.client-unbilled-label', {},
-          `Unbilled · ${fmtDuration(u.seconds)}`,
+          `未开票 · ${fmtDuration(u.seconds)}`,
           u.oldest && el('span', {
             className: `client-unbilled-age${daysApart(u.oldest, todayISO()) >= staleDays() ? ' stale' : ''}`,
           }, ` · ${ageText(u.oldest)}`)
         )
       ),
       !archived && el('button.icon-btn', {
-        html: icon('pencil', 17, 2), 'aria-label': `Edit ${client.name}`,
+        html: icon('pencil', 17, 2), 'aria-label': `编辑${client.name}`,
         onclick: () => openClientForm({ client }),
       }),
       el('button.icon-btn', {
         html: icon(archived ? 'unarchive' : 'archive', 17, 2),
-        'aria-label': archived ? `Restore ${client.name}` : `Archive ${client.name}`,
-        title: archived ? 'Restore client' : 'Archive client (history stays)',
+        'aria-label': archived ? `恢复${client.name}` : `归档${client.name}`,
+        title: archived ? '恢复客户' : '归档客户（历史记录保留）',
         onclick: () => archive(store.archiveClient(client.id, !archived), { restoring: archived }),
       })
     ));
@@ -160,23 +159,23 @@ export function projectsView() {
           el('div.grow', {},
             el('div.project-name', {},
               p.name,
-              !p.billable && el('span.chip.chip-plain', {}, 'Non-billable'),
-              p.archived && el('span.chip.chip-plain', {}, 'Archived')
+              !p.billable && el('span.chip.chip-plain', {}, '不可计费'),
+              p.archived && el('span.chip.chip-plain', {}, '已归档')
             ),
-            el('div.project-sub', {}, p.billable ? rateText(p.rate, inherited, cur) : 'Internal work'),
+            el('div.project-sub', {}, p.billable ? rateText(p.rate, inherited, cur) : '内部事务'),
             budgets.has(p.id) && budgetLine(budgets.get(p.id), cur)
           ),
           // An archived client's projects are managed by restoring the
           // client (which restores them all); a project restored on its
           // own would belong to an archived client and appear nowhere.
           !archived && !p.archived && el('button.icon-btn', {
-            html: icon('pencil', 16, 2), 'aria-label': `Edit ${p.name}`,
+            html: icon('pencil', 16, 2), 'aria-label': `编辑${p.name}`,
             onclick: () => openProjectForm({ project: p }),
           }),
           !archived && el('button.icon-btn', {
             html: icon(p.archived ? 'unarchive' : 'archive', 16, 2),
-            'aria-label': p.archived ? `Restore ${p.name}` : `Archive ${p.name}`,
-            title: p.archived ? 'Restore project' : 'Archive project (history stays)',
+            'aria-label': p.archived ? `恢复${p.name}` : `归档${p.name}`,
+            title: p.archived ? '恢复项目' : '归档项目（历史记录保留）',
             onclick: () => archive(store.archiveProject(p.id, !p.archived), { restoring: p.archived }),
           })
         ))
@@ -187,7 +186,7 @@ export function projectsView() {
       card.append(el('button.btn.btn-ghost.btn-slim.add-project', {
         html: icon('plus', 15, 2.2),
         onclick: () => openProjectForm({ clientId: client.id }),
-      }, ' Add project'));
+      }, ' 添加项目'));
     }
 
     return card;
@@ -198,7 +197,7 @@ export function projectsView() {
     const pct = Math.round(prog.ratio * 100);
     const fmt = (v) => (prog.kind === 'hours' ? fmtDuration(v) : fmtMoney(v, cur));
     const status = prog.ratio >= 1 ? 'over' : prog.ratio >= 0.8 ? 'warn' : '';
-    const statusText = status === 'over' ? ' · over budget' : status === 'warn' ? ' · close to budget' : '';
+    const statusText = status === 'over' ? ' · 已超预算' : status === 'warn' ? ' · 接近预算上限' : '';
     return el('div.budget-line', {},
       el('div.budget-track', { 'aria-hidden': 'true' },
         el('div', {
@@ -207,7 +206,7 @@ export function projectsView() {
         })),
       el('div.budget-text', {},
         status && el('span.budget-flag', { className: `budget-flag ${status}`, html: icon('alert', 12, 2.6) }),
-        `${fmt(prog.spent)} of ${fmt(prog.value)}${prog.period === 'monthly' ? ' this month' : ''} · ${pct}%${statusText}`
+        `${prog.period === 'monthly' ? '本月已用 ' : '已用 '}${fmt(prog.spent)} / ${fmt(prog.value)} · ${pct}%${statusText}`
       )
     );
   }

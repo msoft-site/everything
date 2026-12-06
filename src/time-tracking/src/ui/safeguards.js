@@ -95,9 +95,9 @@ function promptIdleGap(t, gapStart, now) {
   const project = store.project(t.projectId);
   const preGapSeconds = Math.max(0, Math.floor((gapStart - t.startedAt) / 1000));
   const sameDay = isoOf(new Date(gapStart)) === isoOf(new Date(now));
-  const gapStartText = new Intl.DateTimeFormat(undefined,
-    sameDay ? { hour: 'numeric', minute: '2-digit' }
-      : { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(gapStart);
+  const gapStartText = new Intl.DateTimeFormat('zh-CN',
+    sameDay ? { hour: '2-digit', minute: '2-digit', hour12: false }
+      : { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(gapStart);
 
   /* 'split': log the pre-gap time and restart the timer fresh from now.
      'trim': log the pre-gap time and stop. */
@@ -152,7 +152,7 @@ async function checkLongTimer() {
     return;
   }
 
-  notifyNative('计时器仍在运行', `您的 Hourly 计时器已超过 ${hours} 小时。还在工作吗？`);
+  notifyNative('计时器仍在运行', `您的工时统计计时器已超过 ${hours} 小时，还在工作吗？`);
 
   const project = store.project(store.timer?.projectId);
   const running = fmtDuration(store.elapsedSeconds());
@@ -206,7 +206,7 @@ async function checkDailyNudge() {
   if (entries.length) return;
   try { localStorage.setItem(NUDGE_LS, today); } catch {}
   toast('今天还没有记录工时。要启动计时器吗？', { icon: 'timer', duration: 6000 });
-  notifyNative('今天尚未记录工时', '您今天的 Hourly 工时表还是空的。');
+  notifyNative('今天尚未记录工时', '您今天的工时表还是空的。');
 }
 
 /**

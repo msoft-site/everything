@@ -185,7 +185,7 @@ export function roundSeconds(seconds, minutes = 0) {
    local day (the entry's own date), so they format in the local zone and
    nothing here converts between zones. */
 
-const TIME_FMT = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const TIME_FMT = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 /** "9:00 AM" or "09:00", in the user's own convention. */
 export function fmtTime(ms) {
@@ -246,11 +246,11 @@ export function timePartOf(value) {
   return `${pad2(hour)}:${m[2]}`;
 }
 
-const WD_FMT = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-const WD_LONG_FMT = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
-const DAY_FMT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-const DAY_YEAR_FMT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-const MONTH_FMT = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
+const WD_FMT = new Intl.DateTimeFormat('zh-CN', { weekday: 'short' });
+const WD_LONG_FMT = new Intl.DateTimeFormat('zh-CN', { weekday: 'long' });
+const DAY_FMT = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' });
+const DAY_YEAR_FMT = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', year: 'numeric' });
+const MONTH_FMT = new Intl.DateTimeFormat('zh-CN', { month: 'long', year: 'numeric' });
 
 /** "Tue" for an ISO date. */
 export function fmtWeekday(iso) {
@@ -269,7 +269,7 @@ export function fmtDayHeading(iso) {
   const today = todayISO();
   if (iso === today) return '今天';
   if (iso === addDays(today, -1)) return '昨天';
-  return `${WD_LONG_FMT.format(dateOf(iso))}, ${fmtDay(iso)}`;
+  return `${fmtDay(iso)} ${WD_LONG_FMT.format(dateOf(iso))}`;
 }
 
 /** "Aug 4 - Aug 10" (or with years when they differ). */

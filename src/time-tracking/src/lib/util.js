@@ -97,9 +97,9 @@ export function fmtMoney(n, currency = 'USD') {
   let fmt = moneyFmtCache.get(currency);
   if (!fmt) {
     try {
-      fmt = new Intl.NumberFormat(undefined, { style: 'currency', currency });
+      fmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency });
     } catch {
-      fmt = new Intl.NumberFormat(undefined, { style: 'decimal', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      fmt = new Intl.NumberFormat('zh-CN', { style: 'decimal', minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
     moneyFmtCache.set(currency, fmt);
   }

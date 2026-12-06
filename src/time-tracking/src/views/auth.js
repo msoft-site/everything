@@ -7,29 +7,28 @@ export function authView({ onSignedIn }) {
   const cta = el('button.btn.btn-primary.auth-cta', {
     onclick: async () => {
       cta.disabled = true;
-      cta.textContent = 'Loading local workspace…';
+      cta.textContent = '正在加载本地工作区…';
       try {
         await puter.auth.signIn();
         onSignedIn();
       } catch {
         cta.disabled = false;
-        cta.textContent = 'Sign in';
+        cta.textContent = '登录';
       }
     },
-  }, 'Sign in');
+  }, '登录');
 
   return el('div.auth-view', {},
-    el('img.auth-logo', { src: './icons/icon-192.png', width: 88, height: 88, alt: 'Hourly logo' }),
-    el('h1.auth-title', {}, 'Hourly'),
-    el('p.auth-sub', {}, 'Timesheets without the chore. Track billable hours by client, project, or task, on every device.'),
+    el('img.auth-logo', { src: './icons/icon-192.png', width: 88, height: 88, alt: '工时统计徽标' }),
+    el('h1.auth-title', {}, '工时统计'),
+    el('p.auth-sub', {}, '告别繁琐的工时表。随时随地按客户、项目或任务追踪可计费工时。'),
     el('div.auth-features', {},
-      feature('timer', 'One-tap timer that survives reloads, plus quick manual entries'),
-      feature('banknote', 'Rates per client, project, or entry, with billing-ready rounding'),
-      feature('cloud', 'Your data lives in your own local storage, not on our servers')
+      feature('timer', '一键计时，刷新页面不中断，也支持快速手动补录'),
+      feature('banknote', '按客户、项目或单条记录设置费率，支持计费向上取整'),
+      feature('cloud', '数据保存在您自己的本地存储中，私密安全')
     ),
     cta,
-    el('p.auth-note', {}, 'Free', el('span.dot-sep'), 'No ads', el('span.dot-sep'), 'Powered by ',
-      el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'))
+    el('p.auth-note', {}, '免费使用', el('span.dot-sep'), '无广告', el('span.dot-sep'), '本地离线可用')
   );
 
   function feature(ic, text) {

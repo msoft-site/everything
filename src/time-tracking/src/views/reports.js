@@ -19,39 +19,39 @@ import {
 import { fmtMoney, fmtMoneyList, downloadFile, round2 } from '../lib/util.js';
 
 const MODES = [
-  { key: 'report', label: 'Report' },
-  { key: 'insights', label: 'Insights' },
-  { key: 'invoices', label: 'Invoices' },
+  { key: 'report', label: '报表' },
+  { key: 'insights', label: '洞察' },
+  { key: 'invoices', label: '发票' },
 ];
 
 const RANGES = [
-  { key: 'week', label: 'This week' },
-  { key: 'lastweek', label: 'Last week' },
-  { key: 'month', label: 'This month' },
-  { key: 'lastmonth', label: 'Last month' },
-  { key: 'custom', label: 'Custom' },
+  { key: 'week', label: '本周' },
+  { key: 'lastweek', label: '上周' },
+  { key: 'month', label: '本月' },
+  { key: 'lastmonth', label: '上月' },
+  { key: 'custom', label: '自定义' },
 ];
 
 const GROUPS = [
-  { key: 'client', label: 'Client' },
-  { key: 'project', label: 'Project' },
-  { key: 'task', label: 'Task' },
+  { key: 'client', label: '客户' },
+  { key: 'project', label: '项目' },
+  { key: 'task', label: '任务' },
 ];
 
 const BILLING = [
-  { key: 'all', label: 'All' },
-  { key: 'unbilled', label: 'Unbilled' },
-  { key: 'invoiced', label: 'Invoiced' },
+  { key: 'all', label: '全部' },
+  { key: 'unbilled', label: '未开票' },
+  { key: 'invoiced', label: '已开票' },
 ];
 
 /* Invoice list filters. "Open" is everything not settled, overdue
    included, because that is the whole of what is owed; "Overdue" narrows
    it to the part that is late. */
 const INVOICE_FILTERS = [
-  { key: 'all', label: 'All' },
-  { key: 'open', label: 'Open' },
-  { key: 'overdue', label: 'Overdue' },
-  { key: 'paid', label: 'Paid' },
+  { key: 'all', label: '全部' },
+  { key: 'open', label: '待收款' },
+  { key: 'overdue', label: '已逾期' },
+  { key: 'paid', label: '已结清' },
 ];
 
 /* The tab can be addressed from outside the view (#/reports?view=invoices),
@@ -81,11 +81,11 @@ export function reportsView() {
   let lastEntries = [];
   let lastRange = null; // the range lastEntries were fetched for
 
-  const modeSeg = el('div.segmented.report-mode', { role: 'group', 'aria-label': 'Reports view' });
-  const rangeSeg = el('div.segmented.seg-scroll', { role: 'group', 'aria-label': 'Date range' });
+  const modeSeg = el('div.segmented.report-mode', { role: 'group', 'aria-label': '报表视图' });
+  const rangeSeg = el('div.segmented.seg-scroll', { role: 'group', 'aria-label': '日期范围' });
   const customRow = el('div.custom-range', { hidden: true });
-  const groupSeg = el('div.segmented', { role: 'group', 'aria-label': 'Group by' });
-  const billingSeg = el('div.segmented', { role: 'group', 'aria-label': 'Billing state' });
+  const groupSeg = el('div.segmented', { role: 'group', 'aria-label': '分组方式' });
+  const billingSeg = el('div.segmented', { role: 'group', 'aria-label': '开票状态' });
   const summary = el('div.stat-row.stat-row-4');
   const rangeNote = el('p.page-sub');
   const list = el('div');
@@ -96,7 +96,7 @@ export function reportsView() {
     html: icon('fileDown', 16, 2),
     onclick: () => {
       if (!lastEntries.length) {
-        toast('Nothing to export in this range', { icon: 'fileDown' });
+        toast('当前范围内暂无可导出的数据', { icon: 'fileDown' });
         return;
       }
       // Name the file for the range the rows actually came from: with a
@@ -106,28 +106,28 @@ export function reportsView() {
       // BOM: Excel needs it to read UTF-8 CSVs correctly.
       downloadFile('\ufeff' + entriesToCSV(lastEntries, store), `hourly-${from}-to-${to}.csv`, 'text/csv;charset=utf-8');
     },
-  }, ' Export CSV');
+  }, ' 导出 CSV');
 
   const printBtn = el('button.btn.btn-ghost.btn-slim', {
     html: icon('printer', 16, 2),
     onclick: () => window.print(),
-    title: 'Print an invoice-ready summary of this report',
-  }, ' Print');
+    title: '打印此报表的可开票汇总',
+  }, ' 打印');
 
   /* The client-facing document for a range: days, tasks, and durations,
      rather than this screen's grouped summary of them. */
   const timesheetBtn = el('button.btn.btn-ghost.btn-slim', {
     html: icon('calendar', 16, 2),
-    title: 'A printable timesheet for this range',
+    title: '生成此日期范围的可打印工时表',
     onclick: () => {
       if (!lastEntries.length) {
-        toast('Nothing in this range to put on a timesheet', { icon: 'calendar' });
+        toast('当前范围内没有可生成工时表的记录', { icon: 'calendar' });
         return;
       }
       const { from, to } = lastRange;
       openTimesheetSheet({ entries: lastEntries, from, to }).catch(console.error);
     },
-  }, ' Timesheet');
+  }, ' 工时表');
 
   /* The Invoices tab has its own action: an invoice that is not made of
      unbilled time (a fixed fee, an expense) has no client row in Report to
@@ -135,7 +135,7 @@ export function reportsView() {
   const newInvoiceBtn = el('button.btn.btn-primary.btn-slim', {
     html: icon('plus', 16, 2.2),
     onclick: () => openNewInvoice(),
-  }, ' New invoice');
+  }, ' 新建发票');
 
   const headActions = el('div.row.head-actions', {}, timesheetBtn, printBtn, exportBtn);
   const invoiceActions = el('div.row', { hidden: true }, newInvoiceBtn);
@@ -147,11 +147,11 @@ export function reportsView() {
     // its own control alone on the next, reading as part of "Group by".
     el('div.group-row', {},
       el('div.group-pair', {},
-        el('span.group-label', { id: 'group-by-label' }, 'Group by'),
+        el('span.group-label', { id: 'group-by-label' }, '分组'),
         groupSeg
       ),
       el('div.group-pair', {},
-        el('span.group-label', { id: 'billing-label' }, 'Billing'),
+        el('span.group-label', { id: 'billing-label' }, '开票状态'),
         billingSeg
       )
     )
@@ -160,7 +160,7 @@ export function reportsView() {
   root.append(
     el('div.page-head.page-head-split', {},
       el('div', {},
-        el('h1.page-title', {}, 'Reports'),
+        el('h1.page-title', {}, '报表'),
         rangeNote
       ),
       headActions,
@@ -268,14 +268,14 @@ export function reportsView() {
   }
 
   const fromInput = el('input.input', {
-    type: 'date', value: customFrom, 'aria-label': 'From date',
+    type: 'date', value: customFrom, 'aria-label': '开始日期',
     onchange: () => { customFrom = fromInput.value || customFrom; rerender(); },
   });
   const toInput = el('input.input', {
-    type: 'date', value: customTo, 'aria-label': 'To date',
+    type: 'date', value: customTo, 'aria-label': '结束日期',
     onchange: () => { customTo = toInput.value || customTo; rerender(); },
   });
-  customRow.append(fromInput, el('span.range-sep', { 'aria-hidden': 'true' }, 'to'), toInput);
+  customRow.append(fromInput, el('span.range-sep', { 'aria-hidden': 'true' }, '至'), toInput);
 
   /* ---------- report body ---------- */
 
@@ -306,7 +306,7 @@ export function reportsView() {
       return {
         from: addDays(cur.from, -7),
         to: addDays(partial ? today : cur.to, -7),
-        label: range === 'week' ? (partial ? 'last week to date' : 'last week') : 'the week before',
+        label: range === 'week' ? (partial ? '上周同期' : '上周') : '更前一周',
       };
     }
     if (range === 'month' || range === 'lastmonth') {
@@ -318,18 +318,18 @@ export function reportsView() {
       return {
         from: `${prevKey}-01`,
         to: partial ? sameDay : prevDays.at(-1),
-        label: range === 'month' ? (partial ? 'last month to date' : 'last month') : 'the month before',
+        label: range === 'month' ? (partial ? '上月同期' : '上月') : '更前一月',
       };
     }
     return null;
   }
 
   function comparison(delta, prevLabel, currency = null) {
-    if (delta === 0) return `Same as ${prevLabel}`;
+    if (delta === 0) return `与${prevLabel}持平`;
     const sign = delta > 0 ? '+' : '−';
     const abs = Math.abs(delta);
     const text = currency ? fmtMoney(abs, currency) : fmtDuration(abs);
-    return `${sign}${text} vs ${prevLabel}`;
+    return `较${prevLabel} ${sign}${text}`;
   }
 
   /**
@@ -351,7 +351,7 @@ export function reportsView() {
     const seq = ++renderSeq;
     let { from, to } = currentRange();
     if (from > to) [from, to] = [to, from];
-    rangeNote.textContent = `${fmtDay(from, { year: true })} to ${fmtDay(to, { year: true })}`;
+    rangeNote.textContent = `${fmtDay(from, { year: true })} 至 ${fmtDay(to, { year: true })}`;
 
     const prev = previousRange();
     const [fetched, prevFetched] = await Promise.all([
@@ -377,16 +377,16 @@ export function reportsView() {
 
     clear(summary);
     summary.append(
-      stat('Tracked', fmtDuration(totals.seconds),
+      stat('已记录', fmtDuration(totals.seconds),
         compare && comparison(totals.seconds - prevTotals.seconds, prev.label)),
-      stat('Billable', fmtDuration(totals.billableSeconds),
+      stat('可计费', fmtDuration(totals.billableSeconds),
         compare && comparison(totals.billableSeconds - prevTotals.billableSeconds, prev.label)),
       // The share compares tracked time with tracked time: billable
       // seconds carry billing rounding, which can push them past the
       // tracked total and the ratio past 100%.
-      stat('Utilization', totals.seconds > 0 ? `${Math.round((totals.trackedBillableSeconds / totals.seconds) * 100)}%` : '—',
-        totals.seconds > 0 && 'billable share of tracked'),
-      stat('Amount', moneyValue(amounts, store.settings.currency),
+      stat('计费率', totals.seconds > 0 ? `${Math.round((totals.trackedBillableSeconds / totals.seconds) * 100)}%` : '—',
+        totals.seconds > 0 && '可计费占总工时比例'),
+      stat('金额', moneyValue(amounts, store.settings.currency),
         compare && moneyComparison(amounts, store.amountsByCurrency(prevEntries), prev.label))
     );
 
@@ -394,7 +394,7 @@ export function reportsView() {
     if (!entries.length) {
       list.append(el('div.empty', {},
         el('div.empty-icon', { html: icon('chart', 26) }),
-        el('p', {}, 'No time tracked in this range.')
+        el('p', {}, '该日期范围内暂无工时记录。')
       ));
       return;
     }
@@ -425,17 +425,17 @@ export function reportsView() {
           // time shown, each client row can become a real invoice...
           groupBy === 'client' && billing === 'unbilled' && g.key !== 'none' && g.entries.length > 0 && el('button.icon-btn.report-mark', {
             html: icon('receipt', 17, 2),
-            'aria-label': `Create an invoice for ${g.label}`,
-            title: 'Create an invoice from this time',
+            'aria-label': `为 ${g.label} 创建发票`,
+            title: '根据这些工时创建发票',
             onclick: () => openCreateInvoice({ client: store.client(g.key), entries: g.entries }),
           }),
           // ...or plainly flip its shown entries (the pre-invoice flow).
           groupBy === 'client' && billing !== 'all' && g.entries.length > 0 && el('button.icon-btn.report-mark', {
             html: icon(billing === 'unbilled' ? 'checkCheck' : 'reset', 17, 2),
             'aria-label': billing === 'unbilled'
-              ? `Mark shown time for ${g.label} as invoiced`
-              : `Mark shown time for ${g.label} as not invoiced`,
-            title: billing === 'unbilled' ? 'Mark as invoiced (locks rates)' : 'Mark as not invoiced (unlocks rates)',
+              ? `将 ${g.label} 的已显示工时标记为已开票`
+              : `将 ${g.label} 的已显示工时标记为未开票`,
+            title: billing === 'unbilled' ? '标记为已开票（锁定费率）' : '标记为未开票（解锁费率）',
             onclick: () => markGroup(g),
           })
         ),
@@ -458,17 +458,16 @@ export function reportsView() {
     const targets = invoicing ? g.entries : g.entries.filter((e) => !store.invoiceFor(e.id));
     const onInvoices = g.entries.length - targets.length;
     if (!targets.length) {
-      toast('These entries are on issued invoices. Void the invoice to reopen them.', { icon: 'receipt' });
+      toast('这些记录已关联到已开具的发票，请先作废发票后再重新打开。', { icon: 'receipt' });
       return;
     }
     const n = targets.length;
-    const noun = n === 1 ? 'entry' : 'entries';
     const ok = await confirmDialog({
-      title: invoicing ? `Invoice ${g.label}?` : `Reopen ${g.label}?`,
+      title: invoicing ? `为 ${g.label} 标记已开票？` : `重新打开 ${g.label} 的记录？`,
       message: invoicing
-        ? `${n} ${noun} (${fmtDuration(g.seconds)}, ${fmtMoneyList(g.amounts, store.settings.currency)}) are marked as invoiced. Their rates and currency are locked so later changes never rewrite this bill.`
-        : `${n} ${noun} are marked as not invoiced. Their rates unlock and follow your current rates again.${onInvoices ? ` ${onInvoices} on issued invoices stay locked; void the invoice to reopen those.` : ''}`,
-      confirmLabel: invoicing ? 'Mark invoiced' : 'Mark not invoiced',
+        ? `将把 ${n} 条记录（${fmtDuration(g.seconds)}，${fmtMoneyList(g.amounts, store.settings.currency)}）标记为已开票，并锁定其费率与货币，后续修改不会影响历史账单。`
+        : `将把 ${n} 条记录标记为未开票，其费率将解锁并恢复跟随当前费率。${onInvoices ? ` 另有 ${onInvoices} 条记录位于已开具的发票中，仍保持锁定；如需解锁请先作废对应发票。` : ''}`,
+      confirmLabel: invoicing ? '标记为已开票' : '标记为未开票',
       danger: false,
     });
     if (!ok) return;
@@ -486,17 +485,17 @@ export function reportsView() {
           date: e.date,
           patch: invoiceLocksOf(e),
         })));
-      toast(invoicing ? `Invoiced ${changed} ${noun}` : `Reopened ${changed} ${noun}`, {
+      toast(invoicing ? `已标记 ${changed} 条记录为已开票` : `已重新打开 ${changed} 条记录`, {
         icon: 'checkCheck',
         action: {
-          label: 'Undo',
+          label: '撤销',
           onClick: () => undo()
-            .catch(() => toast('Could not undo, check your connection', { icon: 'wifiOff' })),
+            .catch(() => toast('无法撤销，请检查网络连接', { icon: 'wifiOff' })),
         },
       });
     } catch (err) {
       console.error(err);
-      toast('Could not update, check your connection', { icon: 'wifiOff' });
+      toast('无法更新，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -509,7 +508,7 @@ export function reportsView() {
      alone: a legend names the two series and the whole chart carries a
      text summary. */
 
-  const MONTH_SHORT = new Intl.DateTimeFormat(undefined, { month: 'short' });
+  const MONTH_SHORT = new Intl.DateTimeFormat('zh-CN', { month: 'short' });
   let insightsSeq = 0;
 
   async function renderInsights() {
@@ -522,7 +521,7 @@ export function reportsView() {
     const entries = await store.entriesBetween(`${monthKeys[0]}-01`, monthDays(curKey).at(-1));
     if (seq !== insightsSeq || mode !== 'insights') return;
 
-    rangeNote.textContent = `${fmtMonth(monthKeys[0])} to ${fmtMonth(curKey)}`;
+    rangeNote.textContent = `${fmtMonth(monthKeys[0])} 至 ${fmtMonth(curKey)}`;
 
     const cur = store.settings.currency;
     const perMonth = new Map(monthKeys.map((k) => [k, { seconds: 0, billableSeconds: 0, entries: [] }]));
@@ -554,17 +553,17 @@ export function reportsView() {
 
     clear(insightsBody);
     insightsBody.append(
-      el('h2.section-title', {}, 'Last 12 months'),
+      el('h2.section-title', {}, '最近 12 个月'),
       el('div.insight-chart', {
         role: 'img',
-        'aria-label': `Tracked and billable hours by month, ${fmtMonth(monthKeys[0])} to ${fmtMonth(curKey)}: `
-          + `${fmtDuration(twelve.seconds)} tracked, ${fmtDuration(twelve.billableSeconds)} billable, `
-          + `${fmtMoneyList(store.amountsByCurrency(entries), cur)} earned in total`,
+        'aria-label': `按月统计的已记录与可计费工时，${fmtMonth(monthKeys[0])} 至 ${fmtMonth(curKey)}：`
+          + `共记录 ${fmtDuration(twelve.seconds)}，可计费 ${fmtDuration(twelve.billableSeconds)}，`
+          + `合计收入 ${fmtMoneyList(store.amountsByCurrency(entries), cur)}`,
       },
         monthKeys.map((k) => {
           const m = perMonth.get(k);
           return el('div.insight-col', {
-            title: `${fmtMonth(k)}: ${fmtDuration(m.seconds)} tracked · ${fmtDuration(m.billableSeconds)} billable · ${fmtMoneyList(store.amountsByCurrency(m.entries), cur)}`,
+            title: `${fmtMonth(k)}：已记录 ${fmtDuration(m.seconds)} · 可计费 ${fmtDuration(m.billableSeconds)} · ${fmtMoneyList(store.amountsByCurrency(m.entries), cur)}`,
           },
             el('span.insight-col-track', {},
               el('span.insight-bar.tracked', {
@@ -579,31 +578,31 @@ export function reportsView() {
         })
       ),
       el('div.insight-legend', { 'aria-hidden': 'true' },
-        el('span.insight-legend-item', {}, el('span.legend-dot.tracked', {}), 'Tracked'),
-        el('span.insight-legend-item', {}, el('span.legend-dot.billable', {}), 'Billable')
+        el('span.insight-legend-item', {}, el('span.legend-dot.tracked', {}), '已记录'),
+        el('span.insight-legend-item', {}, el('span.legend-dot.billable', {}), '可计费')
       )
     );
 
     insightsBody.append(
-      el('h2.section-title', {}, `${year} so far`),
+      el('h2.section-title', {}, `${year} 年至今`),
       el('div.stat-row.stat-row-4', {},
-        stat('Tracked', fmtDuration(ytd.seconds)),
-        stat('Billable', fmtDuration(ytd.billableSeconds)),
-        stat('Utilization', ytd.seconds > 0 ? `${Math.round((ytd.trackedBillableSeconds / ytd.seconds) * 100)}%` : '—',
-          ytd.seconds > 0 && 'billable share of tracked'),
-        stat('Earned', moneyValue(ytdAmounts, cur))
+        stat('已记录', fmtDuration(ytd.seconds)),
+        stat('可计费', fmtDuration(ytd.billableSeconds)),
+        stat('计费率', ytd.seconds > 0 ? `${Math.round((ytd.trackedBillableSeconds / ytd.seconds) * 100)}%` : '—',
+          ytd.seconds > 0 && '可计费占总工时比例'),
+        stat('总收入', moneyValue(ytdAmounts, cur))
       )
     );
 
-    insightsBody.append(el('h2.section-title', {}, `Earnings by client, ${year}`));
+    insightsBody.append(el('h2.section-title', {}, `${year} 年各客户收入占比`));
     if (!shares.length) {
       insightsBody.append(el('div.empty.empty-slim', {},
-        el('p', {}, `Nothing earned in ${year} yet.`)));
+        el('p', {}, `${year} 年暂无收入记录。`)));
     } else {
       // Native append stringifies false; only real nodes may be passed.
       if (!oneCurrency) {
         insightsBody.append(el('p.search-note', {},
-          'Clients bill in different currencies, so the split below compares billable time; amounts stay per currency.'));
+          '各客户使用不同货币计费，因此下方占比按可计费工时对比，金额仍按各自货币显示。'));
       }
       insightsBody.append(
         el('div.card.report-list', { role: 'list' },
@@ -646,12 +645,12 @@ export function reportsView() {
     const overdueCount = buckets.reduce((n, b) => n + b.overdueCount, 0);
     const age = oldest ? Math.abs(daysApart(today, oldest)) : 0;
     return el('div.stat-row', {},
-      stat('Open', moneyValue(openAmounts, store.settings.currency),
-        `${openCount} invoice${openCount === 1 ? '' : 's'} unpaid`),
-      stat('Overdue', overdueCount ? moneyValue(overdueAmounts, store.settings.currency) : '—',
-        overdueCount ? `${overdueCount} past due` : 'nothing past due'),
-      stat('Oldest overdue', oldest ? `${age} day${age === 1 ? '' : 's'}` : '—',
-        oldest ? `due ${fmtDay(oldest, { year: true })}` : 'nothing late')
+      stat('待收款', moneyValue(openAmounts, store.settings.currency),
+        `${openCount} 张未结清发票`),
+      stat('已逾期', overdueCount ? moneyValue(overdueAmounts, store.settings.currency) : '—',
+        overdueCount ? `${overdueCount} 张已逾期` : '暂无逾期'),
+      stat('最长逾期', oldest ? `${age} 天` : '—',
+        oldest ? `到期日 ${fmtDay(oldest, { year: true })}` : '暂无逾期')
     );
   }
 
@@ -662,13 +661,13 @@ export function reportsView() {
     if (!ready.length) return null;
     const threshold = Number(store.settings.unbilledAgeDays) || 30;
     const wrap = el('div', {},
-      el('h2.section-title', {}, 'Ready to invoice'),
+      el('h2.section-title', {}, '待开票工时'),
       el('div.card.list-card', {}, ready.map((r) => {
         const stale = r.ageDays >= threshold;
         return el('div.entry-row', {},
           el('button.entry-main', {
             type: 'button',
-            'aria-label': `Invoice ${r.client.name}: ${fmtDuration(r.seconds)} unbilled, oldest ${r.ageDays} days`,
+            'aria-label': `为 ${r.client.name} 开票：未开票 ${fmtDuration(r.seconds)}，最早距今 ${r.ageDays} 天`,
             onclick: () => openInvoiceForClient(r.client),
           },
             el('span.color-dot', { style: { background: `var(--series-${r.client.slot || 8})` }, 'aria-hidden': 'true' }),
@@ -676,23 +675,23 @@ export function reportsView() {
               el('div.entry-title', {},
                 r.client.name,
                 // Age is the signal, so it is said in words, not colour.
-                stale && el('span.chip.chip-plain.chip-partial', {}, `${r.ageDays} days old`)
+                stale && el('span.chip.chip-plain.chip-partial', {}, `已积压 ${r.ageDays} 天`)
               ),
               el('div.entry-sub', {},
-                `${fmtDuration(r.seconds)} unbilled · oldest ${fmtDay(r.oldest, { year: true })}`
-                + (r.count > 1 ? ` · newest ${fmtDay(r.newest, { year: true })}` : ''))
+                `未开票 ${fmtDuration(r.seconds)} · 最早 ${fmtDay(r.oldest, { year: true })}`
+                + (r.count > 1 ? ` · 最新 ${fmtDay(r.newest, { year: true })}` : ''))
             ),
             el('div.entry-nums', {},
               el('div.entry-duration', {}, fmtMoney(r.amount, r.currency)),
               // How much work is waiting, which the age chip and the
               // subtitle do not say anywhere else.
-              el('div.entry-amount', {}, `${r.count} ${r.count === 1 ? 'entry' : 'entries'}`)
+              el('div.entry-amount', {}, `${r.count} 条记录`)
             )
           ),
           el('button.icon-btn.entry-resume', {
             html: icon('receipt', 17, 2),
-            'aria-label': `Create an invoice for ${r.client.name}`,
-            title: 'Create an invoice from this time',
+            'aria-label': `为 ${r.client.name} 创建发票`,
+            title: '根据这些工时创建发票',
             onclick: () => openInvoiceForClient(r.client),
           })
         );
@@ -711,12 +710,12 @@ export function reportsView() {
     clear(invoicesBody);
     const all = [...store.invoices].reverse();
     if (!all.length && !ready.length) {
-      rangeNote.textContent = 'Issued invoices, newest first';
+      rangeNote.textContent = '已开具的发票，按最新优先排序';
       invoicesBody.append(el('div.empty', {},
         el('div.empty-icon', { html: icon('receipt', 26) }),
-        el('h3', {}, 'No invoices yet'),
-        el('p', {}, 'Bill unbilled time from the Report tab (group by client, set Billing to Unbilled), or start one here for a fixed fee or an expense.'),
-        el('button.btn.btn-primary', { onclick: () => openNewInvoice() }, 'New invoice')
+        el('h3', {}, '暂无发票'),
+        el('p', {}, '可在「报表」标签页按客户分组并筛选「未开票」工时来生成发票，或直接在此新建固定费用/报销发票。'),
+        el('button.btn.btn-primary', { onclick: () => openNewInvoice() }, '新建发票')
       ));
       return;
     }
@@ -729,26 +728,26 @@ export function reportsView() {
        not there. */
     const summary = outstandingSummary(today);
     const owed = [
-      ready.length > 0 && 'work waiting to be billed',
-      summary && 'invoices waiting to be paid',
+      ready.length > 0 && '待开票工时',
+      summary && '待收款发票',
     ].filter(Boolean);
     rangeNote.textContent = owed.length
-      ? `Everything owed to you: ${owed.join(', and ')}`
-      : 'Every invoice is paid';
+      ? `应收款项一览：${owed.join('与')}`
+      : '所有发票均已结清';
     if (summary) invoicesBody.append(summary);
     const readySection = readyToInvoiceSection(ready, today);
     if (readySection) invoicesBody.append(readySection);
     if (!all.length) {
       invoicesBody.append(el('div.empty.empty-slim', { style: { marginTop: '14px' } },
-        el('p', {}, 'No invoices issued yet. Tap a client above to bill their time.')));
+        el('p', {}, '尚未开具发票，点击上方客户即可为其工时开票。')));
       return;
     }
-    invoicesBody.append(el('h2.section-title', {}, 'Invoices'));
+    invoicesBody.append(el('h2.section-title', {}, '发票列表'));
 
     /* The filter row only earns its space once there is something to
        filter: one invoice needs no segmented control. */
     if (all.length > 1) {
-      const seg = el('div.segmented.seg-scroll', { role: 'group', 'aria-label': 'Invoice state' });
+      const seg = el('div.segmented.seg-scroll', { role: 'group', 'aria-label': '发票状态' });
       const renderSeg = () => {
         clear(seg);
         for (const f of INVOICE_FILTERS) {
@@ -773,7 +772,7 @@ export function reportsView() {
     const shown = all.filter((inv) => matchesFilter(inv, invoiceFilter, today));
     if (!shown.length) {
       invoicesBody.append(el('div.empty.empty-slim', {},
-        el('p', {}, invoiceFilter === 'overdue' ? 'Nothing is past due.' : 'No invoices in this state.')));
+        el('p', {}, invoiceFilter === 'overdue' ? '暂无逾期发票。' : '当前状态下没有发票。')));
       return;
     }
 
@@ -787,7 +786,7 @@ export function reportsView() {
   function invoiceSize(inv) {
     if (inv.seconds > 0) return fmtDuration(inv.seconds);
     const n = (inv.lines || []).length;
-    return n ? `${n} ${n === 1 ? 'line' : 'lines'}` : '—';
+    return n ? `${n} 项明细` : '—';
   }
 
   function matchesFilter(inv, filter, today) {
@@ -807,15 +806,15 @@ export function reportsView() {
     // The sub line answers "when" and "how much is left", in that order,
     // because that is the order the question gets asked.
     const sub = [
-      `Issued ${fmtDay(inv.issueDate, { year: true })}`,
-      state === 'paid' ? 'paid in full' : due,
-      state === 'partial' ? `${fmtMoney(left, inv.currency)} of ${fmtMoney(inv.total, inv.currency)} left` : null,
+      `开票日 ${fmtDay(inv.issueDate, { year: true })}`,
+      state === 'paid' ? '已全额结清' : due,
+      state === 'partial' ? `待收 ${fmtMoney(left, inv.currency)} / 总额 ${fmtMoney(inv.total, inv.currency)}` : null,
     ].filter(Boolean).join(' · ');
 
     return el('div.entry-row', {},
       el('button.entry-main', {
         type: 'button',
-        'aria-label': `Open invoice ${invoiceNumber(inv.number)} for ${inv.billTo.name}, ${STATE_LABEL[state].toLowerCase()}`,
+        'aria-label': `打开发票 ${invoiceNumber(inv.number)}（${inv.billTo.name}，${STATE_LABEL[state]}）`,
         onclick: () => openInvoiceView(inv),
       },
         el('span.color-dot', { style: { background: `var(--series-${client?.slot || 8})` }, 'aria-hidden': 'true' }),
@@ -832,8 +831,8 @@ export function reportsView() {
         el('div.entry-nums', {},
           el('div.entry-duration', {}, fmtMoney(inv.total, inv.currency)),
           el('div.entry-amount', {},
-            paid > 0 && state !== 'paid' ? `${fmtMoney(left, inv.currency)} due`
-              : state !== 'paid' && inv.taxRate > 0 ? `incl. ${inv.taxRate}% tax`
+            paid > 0 && state !== 'paid' ? `待收 ${fmtMoney(left, inv.currency)}`
+              : state !== 'paid' && inv.taxRate > 0 ? `含 ${inv.taxRate}% 税`
                 : invoiceSize(inv))
         )
       ),
@@ -843,14 +842,14 @@ export function reportsView() {
       state === 'paid'
         ? el('button.icon-btn.entry-resume', {
           html: icon('printer', 17, 2),
-          'aria-label': `Print invoice ${invoiceNumber(inv.number)}`,
-          title: 'Open and print',
+          'aria-label': `打印发票 ${invoiceNumber(inv.number)}`,
+          title: '打开并打印',
           onclick: () => openInvoiceView(inv),
         })
         : el('button.icon-btn.entry-resume', {
           html: icon('banknote', 17, 2),
-          'aria-label': `Record a payment for invoice ${invoiceNumber(inv.number)}`,
-          title: 'Record a payment',
+          'aria-label': `登记发票 ${invoiceNumber(inv.number)} 的收款`,
+          title: '登记收款',
           onclick: () => openPaymentSheet(inv),
         })
     );

@@ -24,9 +24,9 @@ import {
 import { debounce } from '../lib/util.js';
 
 const UNITS = [
-  { key: 'week', label: 'Week' },
-  { key: 'grid', label: 'Grid' },
-  { key: 'month', label: 'Month' },
+  { key: 'week', label: '周' },
+  { key: 'grid', label: '网格' },
+  { key: 'month', label: '月' },
 ];
 
 /* Week and grid are two views of the same seven days, so they navigate
@@ -34,11 +34,11 @@ const UNITS = [
 const isWeekly = (unit) => unit !== 'month';
 
 const BILLING_FILTERS = [
-  { value: 'all', label: 'Everything' },
-  { value: 'billable', label: 'Billable' },
-  { value: 'nonbillable', label: 'Non-billable' },
-  { value: 'unbilled', label: 'Unbilled' },
-  { value: 'invoiced', label: 'Invoiced' },
+  { value: 'all', label: '全部记录' },
+  { value: 'billable', label: '可计费' },
+  { value: 'nonbillable', label: '不可计费' },
+  { value: 'unbilled', label: '未开票' },
+  { value: 'invoiced', label: '已开票' },
 ];
 
 export function timesheetView() {
@@ -80,7 +80,7 @@ export function timesheetView() {
   });
   const jumpBtn = el('button.title-jump', {
     type: 'button',
-    title: 'Jump to a date',
+    title: '跳转到指定日期',
     onclick: () => {
       jumpInput.value = isWeekly(unit) ? weekStart : `${monthKey}-01`;
       try { jumpInput.showPicker(); } catch { jumpInput.focus(); }
@@ -92,7 +92,7 @@ export function timesheetView() {
   );
   const rangeLabel = el('h1.page-title.page-title-range', { 'aria-live': 'polite' }, jumpBtn);
 
-  const unitSeg = el('div.segmented', { role: 'group', 'aria-label': 'Timesheet unit' });
+  const unitSeg = el('div.segmented', { role: 'group', 'aria-label': '工时表视图' });
   function renderUnitSeg() {
     clear(unitSeg);
     for (const u of UNITS) {
@@ -127,11 +127,11 @@ export function timesheetView() {
 
   const body = el('div');
   const prevBtn = el('button.icon-btn.bordered', {
-    html: icon('chevL', 18, 2), 'aria-label': 'Previous week',
+    html: icon('chevL', 18, 2), 'aria-label': '上一周',
     onclick: () => go(-1),
   });
   const nextBtn = el('button.icon-btn.bordered', {
-    html: icon('chevR', 18, 2), 'aria-label': 'Next week',
+    html: icon('chevR', 18, 2), 'aria-label': '下一周',
     onclick: () => go(1),
   });
   const todayBtn = el('button.btn.btn-ghost.btn-slim', {
@@ -140,14 +140,14 @@ export function timesheetView() {
       monthKey = monthKeyOf(todayISO());
       render().catch(console.error);
     },
-  }, 'Today');
+  }, '今天');
   const searchBtn = el('button.icon-btn.bordered', {
     html: icon('search', 18, 2),
-    'aria-label': 'Search entries',
+    'aria-label': '搜索记录',
     'aria-pressed': 'false',
     onclick: () => (searching ? exitSearch() : enterSearch()),
   });
-  const pageSub = el('p.page-sub', {}, 'Timesheet');
+  const pageSub = el('p.page-sub', {}, '工时表');
   /* Previous / Today / Next read as one control, so they wrap as one:
      loose in the header they overflow a phone by a couple of pixels and
      Next lands alone on the next line, an arrow away from its pair. */
@@ -159,7 +159,7 @@ export function timesheetView() {
         rangeLabel,
         pageSub
       ),
-      el('div.week-nav', { role: 'group', 'aria-label': 'Timesheet navigation' },
+      el('div.week-nav', { role: 'group', 'aria-label': '工时表导航' },
         searchBtn,
         unitSeg,
         dateNav
@@ -193,13 +193,13 @@ export function timesheetView() {
     // read `hidden` off the buttons themselves to stay out of search mode.
     for (const n of [unitSeg, dateNav, prevBtn, todayBtn, nextBtn]) n.hidden = true;
     jumpBtn.disabled = true; // the title is not a date range in search mode
-    rangeText.textContent = 'Search';
-    pageSub.textContent = 'Every entry, filter by text, client, or billing';
+    rangeText.textContent = '搜索';
+    pageSub.textContent = '按文本、客户或计费状态筛选所有工时记录';
 
     searchInput = el('input.input.search-input', {
       type: 'search', autocomplete: 'off',
-      placeholder: 'Task, notes, project, or client',
-      'aria-label': 'Search entries',
+      placeholder: '搜索任务、备注、项目或客户',
+      'aria-label': '搜索记录',
       oninput: debounce(() => {
         filters.query = searchInput.value.trim();
         selected.clear();
@@ -210,7 +210,7 @@ export function timesheetView() {
       type: 'button',
       html: icon('listChecks', 15, 2),
       'aria-pressed': 'false',
-      title: 'Select entries to edit them in bulk',
+      title: '选择多条记录进行批量编辑',
       onclick: () => {
         selecting = !selecting;
         selected.clear();
@@ -218,20 +218,20 @@ export function timesheetView() {
         selectBtn.classList.toggle('active-toggle', selecting);
         renderResults().catch(console.error);
       },
-    }, ' Select');
+    }, ' 批量选择');
     const clientSel = el('select.select', {
-      'aria-label': 'Filter by client',
+      'aria-label': '按客户筛选',
       onchange: () => {
         filters.clientId = clientSel.value;
         selected.clear();
         renderResults().catch(console.error);
       },
     },
-      el('option', { value: '' }, 'All clients'),
-      store.clients.map((c) => el('option', { value: c.id }, c.name + (c.archived ? ' (archived)' : '')))
+      el('option', { value: '' }, '全部客户'),
+      store.clients.map((c) => el('option', { value: c.id }, c.name + (c.archived ? '（已归档）' : '')))
     );
     const billingSel = el('select.select', {
-      'aria-label': 'Filter by billing state',
+      'aria-label': '按计费状态筛选',
       onchange: () => {
         filters.billing = billingSel.value;
         selected.clear();
@@ -262,7 +262,7 @@ export function timesheetView() {
     searchBtn.classList.remove('active-toggle');
     for (const n of [unitSeg, dateNav, prevBtn, todayBtn, nextBtn]) n.hidden = false;
     jumpBtn.disabled = false;
-    pageSub.textContent = 'Timesheet';
+    pageSub.textContent = '工时表';
     render().catch(console.error);
   }
 
@@ -283,9 +283,9 @@ export function timesheetView() {
 
     clear(searchResults);
     searchResults.append(el('div.stat-row', {},
-      stat('Matched', fmtDuration(totals.seconds)),
-      stat('Billable', fmtDuration(totals.billableSeconds)),
-      stat('Amount', moneyValue(store.amountsByCurrency(matches), store.settings.currency))
+      stat('匹配工时', fmtDuration(totals.seconds)),
+      stat('可计费', fmtDuration(totals.billableSeconds)),
+      stat('金额', moneyValue(store.amountsByCurrency(matches), store.settings.currency))
     ));
 
     /* Bulk-edit bar: selection summary and actions, sticky over long
@@ -303,28 +303,28 @@ export function timesheetView() {
       // to go through the helper that drops it.
       append(barNode, [
         el('span.bulk-count', {},
-          `${sel.length} selected · ${fmtDuration(store.totals(sel).seconds)}`),
+          `已选 ${sel.length} 条 · ${fmtDuration(store.totals(sel).seconds)}`),
         el('button.btn.btn-ghost.btn-slim', {
           disabled: !selectable.length || selectable.every((m) => selected.has(m.id)),
           onclick: () => {
             for (const m of selectable) selected.set(m.id, m);
             renderResults().catch(console.error);
           },
-        }, 'Select all'),
+        }, '全选'),
         el('button.btn.btn-ghost.btn-slim', {
           disabled: none,
           onclick: () => {
             selected.clear();
             renderResults().catch(console.error);
           },
-        }, 'Clear'),
-        lockedCount > 0 && el('span.bulk-note', {}, `${lockedCount} invoiced locked`),
+        }, '清空'),
+        lockedCount > 0 && el('span.bulk-note', {}, `${lockedCount} 条已开票已锁定`),
         el('div.bulk-actions', {},
-          el('button.btn.btn-ghost.btn-slim', { disabled: none, onclick: moveSelected }, 'Move to project'),
-          el('button.btn.btn-ghost.btn-slim', { disabled: none, onclick: setTaskOnSelected }, 'Set task'),
-          el('button.btn.btn-ghost.btn-slim', { disabled: none, onclick: () => setBillableOnSelected(true) }, 'Billable'),
-          el('button.btn.btn-ghost.btn-slim', { disabled: none, onclick: () => setBillableOnSelected(false) }, 'Non-billable'),
-          el('button.btn.btn-ghost.btn-slim.btn-danger-ghost', { disabled: none, style: { marginTop: 0 }, onclick: deleteSelected }, 'Delete')
+          el('button.btn.btn-ghost.btn-slim', { disabled: none, onclick: moveSelected }, '移至项目'),
+          el('button.btn.btn-ghost.btn-slim', { disabled: none, onclick: setTaskOnSelected }, '设置任务'),
+          el('button.btn.btn-ghost.btn-slim', { disabled: none, onclick: () => setBillableOnSelected(true) }, '设为可计费'),
+          el('button.btn.btn-ghost.btn-slim', { disabled: none, onclick: () => setBillableOnSelected(false) }, '设为不可计费'),
+          el('button.btn.btn-ghost.btn-slim.btn-danger-ghost', { disabled: none, style: { marginTop: 0 }, onclick: deleteSelected }, '删除')
         ),
       ]);
     };
@@ -336,7 +336,7 @@ export function timesheetView() {
 
     if (!matches.length) {
       searchResults.append(el('div.empty.empty-slim', { style: { marginTop: '14px' } },
-        el('p', {}, `Nothing matches since ${fmtMonth(startKey)}.`)
+        el('p', {}, `自 ${fmtMonth(startKey)} 以来没有匹配的记录。`)
       ));
     } else {
       // Newest first, grouped by day (entries already arrive sorted).
@@ -368,16 +368,16 @@ export function timesheetView() {
     }
 
     searchResults.append(el('p.search-note', {},
-      `Searching entries since ${fmtMonth(startKey)}.`,
+      `当前搜索范围：自 ${fmtMonth(startKey)} 起的记录。`,
       hasOlder && el('button.btn.btn-ghost.btn-slim.load-older', {
         onclick: () => { windowMonths += 6; renderResults().catch(console.error); },
-      }, 'Search older entries')
+      }, '搜索更早记录')
     ));
   }
 
   /* ---------- bulk actions on the selection ---------- */
 
-  const noun = (n) => (n === 1 ? 'entry' : 'entries');
+  const noun = () => '条记录';
 
   function selItems(patch) {
     return [...selected.values()].map((e) => ({ id: e.id, date: e.date, patch }));
@@ -390,17 +390,17 @@ export function timesheetView() {
     try {
       const res = await store.bulkPatch(items);
       selected.clear();
-      toast(`${message(res.changed)}${res.skipped ? `, ${res.skipped} invoiced skipped` : ''}`, {
+      toast(`${message(res.changed)}${res.skipped ? `，已跳过 ${res.skipped} 条已开票记录` : ''}`, {
         icon: 'checkCheck',
         action: res.changed ? {
-          label: 'Undo',
+          label: '撤销',
           onClick: () => store.bulkPatch(res.inverse)
-            .catch(() => toast('Could not undo, check your connection', { icon: 'wifiOff' })),
+            .catch(() => toast('无法撤销，请检查网络连接', { icon: 'wifiOff' })),
         } : null,
       });
     } catch (err) {
       console.error(err);
-      toast('Could not update, check your connection', { icon: 'wifiOff' });
+      toast('无法更新，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -408,27 +408,27 @@ export function timesheetView() {
     const n = selected.size;
     const project = projectSelect(store, null);
     const projectErr = fieldError(project);
-    nativeError(project, projectErr, 'Pick a project to move these entries to');
+    nativeError(project, projectErr, '请选择要移入的项目');
     const form = el('form.form', {
       onsubmit: async (e) => {
         e.preventDefault();
         if (!project.value) return;
         modal.close();
-        const name = store.project(project.value)?.name || 'that project';
-        await applyBulk(selItems({ projectId: project.value }), (c) => `Moved ${c} ${noun(c)} to ${name}`);
+        const name = store.project(project.value)?.name || '所选项目';
+        await applyBulk(selItems({ projectId: project.value }), (c) => `已将 ${c} ${noun(c)}移至「${name}」`);
       },
     },
-      el('div', {}, field('Project', project, { hint: 'Every selected entry moves to this project. Rates and billing follow it.' }), projectErr),
-      el('button.btn.btn-primary.btn-block', { type: 'submit' }, `Move ${n} ${noun(n)}`)
+      el('div', {}, field('项目', project, { hint: '所有已选记录都将移至该项目，费率与计费规则将随之更新。' }), projectErr),
+      el('button.btn.btn-primary.btn-block', { type: 'submit' }, `移动 ${n} ${noun(n)}`)
     );
-    const modal = openModal({ title: 'Move to project', content: form });
+    const modal = openModal({ title: '移至项目', content: form });
   }
 
   function setTaskOnSelected() {
     const n = selected.size;
     const task = el('input.input', {
       type: 'text', maxLength: 120, autocomplete: 'off',
-      placeholder: 'e.g. Design review', list: 'bulk-task-suggestions',
+      placeholder: '例如：设计评审', list: 'bulk-task-suggestions',
     });
     const taskList = el('datalist', { id: 'bulk-task-suggestions' });
     store.taskSuggestions()
@@ -440,53 +440,53 @@ export function timesheetView() {
         modal.close();
         const value = task.value.trim();
         await applyBulk(selItems({ task: value }),
-          (c) => (value ? `Task set on ${c} ${noun(c)}` : `Task cleared on ${c} ${noun(c)}`));
+          (c) => (value ? `已为 ${c} ${noun(c)}设置任务` : `已清空 ${c} ${noun(c)}的任务`));
       },
     },
-      field('Task', task, { hint: 'One spelling, one report group: replaces the task on every selected entry. Leave empty to clear it.' }),
+      field('任务', task, { hint: '统一任务名称以便报表汇总：将替换所有已选记录的任务名，留空则清空。' }),
       taskList,
-      el('button.btn.btn-primary.btn-block', { type: 'submit' }, `Set task on ${n} ${noun(n)}`)
+      el('button.btn.btn-primary.btn-block', { type: 'submit' }, `更新 ${n} ${noun(n)}的任务`)
     );
-    const modal = openModal({ title: 'Set task', content: form });
+    const modal = openModal({ title: '设置任务', content: form });
   }
 
   async function setBillableOnSelected(billable) {
     const sel = [...selected.values()];
     const n = sel.length;
     const ok = await confirmDialog({
-      title: billable ? `Mark ${n} ${noun(n)} billable?` : `Mark ${n} ${noun(n)} non-billable?`,
-      message: `${fmtDuration(store.totals(sel).seconds)} of selected time ${billable ? 'starts' : 'stops'} counting toward client bills.`,
-      confirmLabel: billable ? 'Mark billable' : 'Mark non-billable',
+      title: billable ? `将 ${n} ${noun(n)}标记为可计费？` : `将 ${n} ${noun(n)}标记为不可计费？`,
+      message: `所选的 ${fmtDuration(store.totals(sel).seconds)} 工时将${billable ? '计入' : '不再计入'}客户账单。`,
+      confirmLabel: billable ? '标记为可计费' : '标记为不可计费',
       danger: false,
     });
     if (!ok) return;
     await applyBulk(selItems({ billable }),
-      (c) => `Marked ${c} ${noun(c)} ${billable ? 'billable' : 'non-billable'}`);
+      (c) => `已将 ${c} ${noun(c)}标记为${billable ? '可计费' : '不可计费'}`);
   }
 
   async function deleteSelected() {
     const sel = [...selected.values()];
     const n = sel.length;
     const ok = await confirmDialog({
-      title: `Delete ${n} ${noun(n)}?`,
-      message: `${fmtDuration(store.totals(sel).seconds)} of tracked time is removed from your timesheet.`,
-      confirmLabel: `Delete ${n} ${noun(n)}`,
+      title: `删除 ${n} ${noun(n)}？`,
+      message: `所选的 ${fmtDuration(store.totals(sel).seconds)} 工时将从工时表中移除。`,
+      confirmLabel: `删除 ${n} ${noun(n)}`,
     });
     if (!ok) return;
     try {
       const res = await store.bulkDelete(sel.map((e) => ({ id: e.id, date: e.date })));
       selected.clear();
-      toast(`Deleted ${res.deleted} ${noun(res.deleted)}${res.skipped ? `, ${res.skipped} invoiced skipped` : ''}`, {
+      toast(`已删除 ${res.deleted} ${noun(res.deleted)}${res.skipped ? `，已跳过 ${res.skipped} 条已开票记录` : ''}`, {
         icon: 'trash',
         action: res.removed.length ? {
-          label: 'Undo',
+          label: '撤销',
           onClick: () => store.restoreEntries(res.removed)
-            .catch(() => toast('Could not restore, check your connection', { icon: 'wifiOff' })),
+            .catch(() => toast('无法恢复，请检查网络连接', { icon: 'wifiOff' })),
         } : null,
       });
     } catch (err) {
       console.error(err);
-      toast('Could not delete, check your connection', { icon: 'wifiOff' });
+      toast('无法删除，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
@@ -506,9 +506,9 @@ export function timesheetView() {
     const days = isWeekly(unit) ? weekDays(weekStart) : monthDays(monthKey);
     rangeText.textContent = isWeekly(unit) ? fmtWeekRange(weekStart) : fmtMonth(monthKey);
     // "Previous week" for the grid too: it is a week, shown differently.
-    const periodName = unit === 'month' ? 'month' : 'week';
-    prevBtn.setAttribute('aria-label', `Previous ${periodName}`);
-    nextBtn.setAttribute('aria-label', `Next ${periodName}`);
+    const periodName = unit === 'month' ? '月' : '周';
+    prevBtn.setAttribute('aria-label', `上一${periodName}`);
+    nextBtn.setAttribute('aria-label', `下一${periodName}`);
 
     const entries = await store.entriesBetween(days[0], days[days.length - 1]);
     // Search may have taken over the body while this render awaited;
@@ -534,13 +534,13 @@ export function timesheetView() {
     const countsTracked = store.settings.weeklyTargetKind === 'tracked';
     body.append(el('div.stat-row', {},
       targetHours > 0 && countsTracked
-        ? targetStatTile('Tracked', totals.seconds, targetHours)
-        : stat('Tracked', fmtDuration(totals.seconds)),
+        ? targetStatTile('已记录', totals.seconds, targetHours)
+        : stat('已记录', fmtDuration(totals.seconds)),
       targetHours > 0 && !countsTracked
-        ? targetStatTile('Billable', totals.billableSeconds, targetHours)
-        : stat('Billable', fmtDuration(totals.billableSeconds)),
+        ? targetStatTile('可计费', totals.billableSeconds, targetHours)
+        : stat('可计费', fmtDuration(totals.billableSeconds)),
       // Per-currency subtotals, side by side; never converted or summed.
-      stat('Amount', moneyValue(store.amountsByCurrency(entries), store.settings.currency))
+      stat('金额', moneyValue(store.amountsByCurrency(entries), store.settings.currency))
     ));
 
     if (unit === 'grid') {
@@ -579,7 +579,7 @@ export function timesheetView() {
       if (!withTime.length) {
         body.append(el('div.empty', {},
           el('div.empty-icon', { html: icon('calendar', 26) }),
-          el('p', {}, 'No time logged this month. Tap a day above to add an entry.')
+          el('p', {}, '本月暂无工时记录，点击上方日期即可添加记录。')
         ));
       }
       for (const d of withTime) body.append(daySection(d, byDay.get(d), today));
@@ -651,7 +651,7 @@ export function timesheetView() {
           secs > 0 && el('span.day-total', {}, fmtDuration(secs)),
           el('button.icon-btn', {
             html: icon('plus', 17, 2.2),
-            'aria-label': `Log time on ${fmtDayHeading(d)}`,
+            'aria-label': `在 ${fmtDayHeading(d)} 记录工时`,
             onclick: () => openEntryForm({ date: d }),
           })
         )
@@ -660,7 +660,7 @@ export function timesheetView() {
     if (dayEntries.length) {
       section.append(el('div.card.list-card', {}, dayEntries.map((e) => entryRow(e))));
     } else {
-      section.append(el('p.day-empty', {}, 'No time logged'));
+      section.append(el('p.day-empty', {}, '暂无工时记录'));
     }
     return section;
   }
@@ -676,7 +676,7 @@ export function timesheetView() {
     const total = secs.reduce((a, b) => a + b, 0);
     const active = secs.filter(Boolean).length;
     const range = unit === 'week' ? fmtWeekRange(days[0]) : fmtMonth(monthKeyOf(days[0]));
-    return `${range}: ${fmtDuration(total)} across ${active} day${active === 1 ? '' : 's'}`;
+    return `${range}：共 ${active} 天记录了 ${fmtDuration(total)}`;
   }
 
   const onChange = () => render().catch(console.error);

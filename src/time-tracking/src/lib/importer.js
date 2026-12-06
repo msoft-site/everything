@@ -102,7 +102,7 @@ export function parseImportDuration(value) {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
-const TRUTHY = new Set(['yes', 'true', '1', 'billable']);
+const TRUTHY = new Set(['yes', 'true', '1', 'billable', '是']);
 
 /**
  * Data rows to import items using a mapping. Returns { items, invalid };

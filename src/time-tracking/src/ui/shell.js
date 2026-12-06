@@ -26,7 +26,7 @@ const ROUTES = [
   { hash: '#/settings', label: '设置', icon: 'gear', view: settingsView },
 ];
 
-const BASE_TITLE = 'Hourly · 工时追踪';
+const BASE_TITLE = '工时统计';
 
 /* Budget crossings warn once per session per threshold: the map holds the
    highest bucket seen (0 under 80%, 1 at 80%+, 2 at 100%+), and only an
@@ -135,7 +135,7 @@ export function mountShell(appRoot) {
   const sidebar = el('nav.sidebar', { 'aria-label': '主导航' },
     el('div.brand', {},
       el('img', { src: './icons/icon-192.png', width: 30, height: 30, alt: '' }),
-      'Hourly'
+      '工时统计'
     ),
     sidebarNav,
     el('div.sidebar-spacer'),

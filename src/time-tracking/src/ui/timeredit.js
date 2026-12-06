@@ -19,7 +19,7 @@ export function openTimerEdit() {
   const started = new Date(t.startedAt);
   const project = projectSelect(store, t.projectId, { allowEmpty: false });
   const task = el('input.input', {
-    type: 'text', value: t.task, placeholder: 'e.g. Design review',
+    type: 'text', value: t.task, placeholder: '例如：设计评审',
     autocomplete: 'off', maxLength: 120,
   });
   const startInput = el('input.input', {
@@ -30,9 +30,9 @@ export function openTimerEdit() {
   const startErr = fieldError(startInput);
   // An empty or half-typed time never reaches the handler below: the
   // browser stops the submit first, so it needs its own wording here.
-  nativeError(startInput, startErr, 'Enter the time the timer started');
-  const billable = switchField('Billable', t.billable);
-  const save = el('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Save changes');
+  nativeError(startInput, startErr, '请输入计时器开始时间');
+  const billable = switchField('可计费', t.billable);
+  const save = el('button.btn.btn-primary.btn-block', { type: 'submit' }, '保存更改');
 
   const form = el('form.form', {
     onsubmit: async (e) => {
@@ -46,7 +46,7 @@ export function openTimerEdit() {
         startedAt = new Date(started.getFullYear(), started.getMonth(), started.getDate(), hh, mm, 0).getTime();
       }
       if (startedAt > Date.now()) {
-        startErr.show('The start time cannot be in the future');
+        startErr.show('开始时间不能晚于当前时间');
         startInput.focus();
         return;
       }
@@ -61,22 +61,22 @@ export function openTimerEdit() {
       } catch (err) {
         console.error(err);
         save.disabled = false;
-        toast('Could not save, check your connection', { icon: 'wifiOff' });
+        toast('无法保存，请检查网络连接', { icon: 'wifiOff' });
         return;
       }
       modal.close();
-      toast('Timer updated');
+      toast('计时器已更新');
     },
   },
-    field('Project', project),
-    field('Task', task),
+    field('项目', project),
+    field('任务', task),
     el('div', {},
-      field('Started at', startInput, { hint: 'Moves within the day the timer started; the entry lands on that day.' }),
+      field('开始时间', startInput, { hint: '仅可在计时器启动当天内调整，记录也将归属该日期。' }),
       startErr
     ),
     billable,
     save
   );
 
-  const modal = openModal({ title: 'Edit timer', content: form });
+  const modal = openModal({ title: '编辑计时器', content: form });
 }

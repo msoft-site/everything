@@ -92,7 +92,7 @@ export function openImporter() {
     append(body, [
       el('p.onboard-p', {},
         source === 'CSV'
-          ? '将文件中的列与 Hourly 字段进行匹配。'
+          ? '将文件中的列与工时统计字段进行匹配。'
           : `这看起来是 ${source} 的导出文件；以下列已为您自动匹配。`),
       el('div.import-map', {}, rows),
       el('button.btn.btn-primary.btn-block', {

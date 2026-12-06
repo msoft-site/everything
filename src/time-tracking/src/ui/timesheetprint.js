@@ -35,13 +35,13 @@ export async function openTimesheetSheet({ invoice = null, entries = null, from 
       rows = await store.invoiceEntries(invoice);
     } catch (err) {
       console.error(err);
-      toast('Could not read the entries for this invoice', { icon: 'wifiOff' });
+      toast('无法读取此发票对应的工时记录', { icon: 'wifiOff' });
       return;
     }
   }
   rows = (rows || []).slice().sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
   if (!rows.length) {
-    toast('No time to put on a timesheet', { icon: 'calendar' });
+    toast('暂无可生成工时表的记录', { icon: 'calendar' });
     return;
   }
 
@@ -119,7 +119,7 @@ export async function openTimesheetSheet({ invoice = null, entries = null, from 
     const dayRows = [];
     for (const [date, dayEntries] of byDay) {
       dayRows.push(el('tr.ts-day', {},
-        el('td.desc', {}, `${fmtWeekday(date)}, ${fmtDay(date, { year: true })}`),
+        el('td.desc', {}, `${fmtDay(date, { year: true })} ${fmtWeekday(date)}`),
         el('td.num', {}, hours(sumHours(dayEntries))),
         showAmounts && el('td.num', {}, groupMoney(dayEntries))
       ));
@@ -130,7 +130,7 @@ export async function openTimesheetSheet({ invoice = null, entries = null, from 
           // A range covering several clients names the client per line;
           // one client is already in the header.
           !onlyClient && !invoice ? client?.name : null,
-          project?.name || 'No project',
+          project?.name || '无项目',
           e.task,
         ].filter(Boolean).join(' · ');
         // Clients that require times on a timesheet (legal, public
@@ -141,7 +141,7 @@ export async function openTimesheetSheet({ invoice = null, entries = null, from 
           el('td.desc', {},
             span && el('span.ts-time', {}, `${span} · `),
             el('span.ts-label', {}, label),
-            !e.billable && el('span.ts-flag', {}, ' (non-billable)'),
+            !e.billable && el('span.ts-flag', {}, '（不可计费）'),
             showNotes && e.notes && el('span.ts-note', {}, e.notes)
           ),
           el('td.num', {}, hours(rowHours(e))),
@@ -158,35 +158,35 @@ export async function openTimesheetSheet({ invoice = null, entries = null, from 
       el('header.invoice-head', {},
         el('div.grow', {},
           logoSrc && el('img.invoice-logo', { src: logoSrc, alt: '' }),
-          el('div.invoice-business-name', {}, business.name || store.user?.username || 'Timesheet'),
+          el('div.invoice-business-name', {}, business.name || store.user?.username || '工时表'),
           business.address && el('p.invoice-address', {}, business.address),
-          business.taxId && el('p.invoice-meta-line', {}, `Tax ID: ${business.taxId}`)
+          business.taxId && el('p.invoice-meta-line', {}, `税号：${business.taxId}`)
         ),
         el('div.invoice-title-block', {},
-          el('div.invoice-doc-title', {}, 'TIMESHEET'),
+          el('div.invoice-doc-title', {}, '工时明细表'),
           invoice && el('div.invoice-number', {}, invoiceNo(invoice.number)),
           el('p.invoice-meta-line', {},
             `${fmtDay(periodFrom, { year: true })} – ${fmtDay(periodTo, { year: true })}`),
           invoice && el('p.invoice-meta-line', {},
-            `Supporting invoice ${invoiceNo(invoice.number)}`)
+            `对应发票 ${invoiceNo(invoice.number)}`)
         )
       ),
       billTo && el('section.invoice-billto', {},
-        el('div.invoice-label', {}, 'Prepared for'),
+        el('div.invoice-label', {}, '收件方'),
         el('div.invoice-billto-name', {}, billTo.name),
         billTo.address && el('p.invoice-address', {}, billTo.address),
-        billTo.taxId && el('p.invoice-meta-line', {}, `Tax ID: ${billTo.taxId}`)
+        billTo.taxId && el('p.invoice-meta-line', {}, `税号：${billTo.taxId}`)
       ),
       el('div.invoice-table-wrap', {},
         el('table.invoice-table.timesheet-table', {},
           el('thead', {}, el('tr', {},
-            el('th.desc', {}, 'Day and work'),
-            el('th.num', {}, 'Hours'),
-            showAmounts && el('th.num', {}, 'Amount')
+            el('th.desc', {}, '日期与工作内容'),
+            el('th.num', {}, '工时（小时）'),
+            showAmounts && el('th.num', {}, '金额')
           )),
           el('tbody', {}, dayRows),
           el('tfoot', {}, el('tr.ts-total', {},
-            el('td.desc', {}, `Total · ${byDay.size} ${byDay.size === 1 ? 'day' : 'days'} · ${fmtDuration(totalSeconds)}`),
+            el('td.desc', {}, `合计 · ${byDay.size} 天 · ${fmtDuration(totalSeconds)}`),
             el('td.num', {}, hours(sumHours(rows))),
             showAmounts && el('td.num', {}, groupMoney(rows))
           ))
@@ -196,9 +196,9 @@ export async function openTimesheetSheet({ invoice = null, entries = null, from 
       // part of it this time accounts for.
       (invoice || mixed) && el('footer.invoice-foot', {},
         invoice && el('p', {}, reconciles
-          ? `Time on this timesheet totals ${money(totalAmount)}. Invoice ${invoiceNo(invoice.number)} totals ${money(invoice.total)}, including any fees, expenses, discounts, and tax.`
-          : `This is the ${fmtDuration(totalSeconds)} billed on invoice ${invoiceNo(invoice.number)}, ${money(invoice.total)}.`),
-        mixed && el('p', {}, 'Work in this range bills in more than one currency, so amounts are shown per currency and not added together.')
+          ? `本工时表工时小计 ${money(totalAmount)}。发票 ${invoiceNo(invoice.number)} 总额为 ${money(invoice.total)}（含固定费用、报销、折扣及税费）。`
+          : `本表为发票 ${invoiceNo(invoice.number)} 对应的 ${fmtDuration(totalSeconds)} 工时明细，合计 ${money(invoice.total)}。`),
+        mixed && el('p', {}, '该日期范围内包含多种计费货币，金额已按各自货币分别列示，未合并汇总。')
       )
     );
   }
@@ -209,24 +209,24 @@ export async function openTimesheetSheet({ invoice = null, entries = null, from 
   };
 
   const label = invoice
-    ? `Timesheet for invoice ${invoiceNo(invoice.number)}`
-    : `Timesheet, ${fmtDay(periodFrom, { year: true })} to ${fmtDay(periodTo, { year: true })}`;
+    ? `发票 ${invoiceNo(invoice.number)} 工时明细表`
+    : `工时明细表（${fmtDay(periodFrom, { year: true })} 至 ${fmtDay(periodTo, { year: true })}）`;
 
   const overlay = openPrintOverlay({
     label,
     actions: () => [
-      toolbarToggle('Amounts', showAmounts, (on) => {
+      toolbarToggle('显示金额', showAmounts, (on) => {
         if (mixed && on) {
-          toast('Amounts in this range are in different currencies', { icon: 'banknote' });
+          toast('该范围内的金额包含多种货币', { icon: 'banknote' });
         }
         showAmounts = on;
         render();
       }),
-      toolbarToggle('Notes', showNotes, (on) => { showNotes = on; render(); }),
+      toolbarToggle('显示备注', showNotes, (on) => { showNotes = on; render(); }),
       el('button.btn.btn-primary.btn-slim', {
         html: icon('printer', 15, 2),
         onclick: () => window.print(),
-      }, ' Print or save as PDF'),
+      }, ' 打印或保存为 PDF'),
     ],
   });
   render();

@@ -29,12 +29,12 @@ export function targetStatTile(label, doneSeconds, targetHours) {
   const met = doneSeconds >= targetSeconds;
   return el('div.stat-tile', {
     role: 'img',
-    'aria-label': `${label}: ${fmtDuration(doneSeconds)} of the ${targetHours} hour weekly target`,
+    'aria-label': `${label}：已完成 ${fmtDuration(doneSeconds)}，每周目标 ${targetHours} 小时`,
   },
     el('div.stat-label', {}, label),
     el('div.stat-value', {},
       fmtDuration(doneSeconds),
-      el('span.stat-value-sub', {}, ` of ${targetHours}h`)
+      el('span.stat-value-sub', {}, ` / ${targetHours}h`)
     ),
     el('div.target-track', { 'aria-hidden': 'true' },
       el('div', {

@@ -1,7 +1,7 @@
 {
-  "name": "Hourly",
-  "short_name": "Hourly",
-  "description": "Track billable hours by client, project, or task.",
+  "name": "工时统计",
+  "short_name": "工时统计",
+  "description": "按客户、项目或任务追踪可计费工时。",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f8f8f9",
@@ -14,16 +14,16 @@
   ],
   "shortcuts": [
     {
-      "name": "Log time",
-      "short_name": "Log time",
-      "description": "Add a time entry without hunting for the button",
+      "name": "记录工时",
+      "short_name": "记录工时",
+      "description": "快速添加一条工时记录",
       "url": "./#/?action=log",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Stop timer",
-      "short_name": "Stop",
-      "description": "Stop the running timer and log the time",
+      "name": "停止计时器",
+      "short_name": "停止计时",
+      "description": "停止正在运行的计时器并保存工时",
       "url": "./#/?action=stop",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }

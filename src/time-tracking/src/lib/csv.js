@@ -61,8 +61,8 @@ export function toCSVLine(fields) {
 }
 
 export const CSV_HEADER = [
-  'Date', 'Start', 'End', 'Client', 'Project', 'Task', 'Notes',
-  'Duration', 'Hours', 'Billable', 'Rate', 'Currency', 'Amount', 'Invoiced',
+  '日期', '开始时间', '结束时间', '客户', '项目', '任务', '备注',
+  '时长', '工时（小时）', '可计费', '费率', '货币', '金额', '开票日期',
 ];
 
 /**
@@ -88,7 +88,7 @@ export function entriesToCSV(entries, store) {
       // "1:30" would silently shave the rest off the exported record.
       e.seconds % 60 ? fmtTimer(e.seconds) : fmtClock(e.seconds),
       toHours(e.seconds),
-      e.billable ? 'yes' : 'no',
+      e.billable ? '是' : '否',
       e.billable ? store.effectiveRate(e) : '',
       e.billable ? store.resolveCurrency(e) : '',
       e.billable ? store.entryAmount(e).toFixed(2) : '',

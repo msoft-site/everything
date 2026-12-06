@@ -1266,10 +1266,10 @@ class Store extends EventTarget {
     const oldKey = monthKeyOf(oldDate);
     const updated = await this.#mutateMonth(oldKey, async (entries) => {
       const existing = entries.find((e) => e.id === id);
-      if (!existing) throw new Error('Entry not found');
+      if (!existing) throw new Error('未找到该工时记录');
       // Invoiced entries are billing records: read-only until un-marked
       // (markInvoiced is the only door in or out of that state).
-      if (existing.invoicedAt) throw new Error('Entry is invoiced and locked');
+      if (existing.invoicedAt) throw new Error('该记录已开票并已锁定');
       const next = { ...existing, ...patch, updatedAt: stampFor(existing) };
       if (monthKeyOf(next.date) === oldKey) {
         await this.#persistMonth(oldKey, entries.map((e) => (e.id === id ? next : e)));
@@ -1308,7 +1308,7 @@ class Store extends EventTarget {
     const key = monthKeyOf(date);
     const entry = await this.#mutateMonth(key, async (entries) => {
       const found = entries.find((e) => e.id === id) || null;
-      if (found?.invoicedAt) throw new Error('Entry is invoiced and locked');
+      if (found?.invoicedAt) throw new Error('该记录已开票并已锁定');
       await this.#persistMonth(key, entries.filter((e) => e.id !== id));
       return found;
     });
@@ -1492,7 +1492,7 @@ class Store extends EventTarget {
     dueDate = undefined, lines = [],
   }) {
     const client = this.client(clientId);
-    if (!client) throw new Error('Client not found');
+    if (!client) throw new Error('未找到该客户');
     // Filter on the STORED copies, not the caller's: a stale list must
     // never sweep an entry that is already on another invoice.
     const fresh = await this.#entriesByRef(entries || []);
@@ -1500,7 +1500,7 @@ class Store extends EventTarget {
     const manual = normalizeInvoiceLines(lines);
     // A fixed-fee project has no tracked time to bill, so lines alone are
     // a complete invoice; nothing at all is still nothing.
-    if (!targets.length && !manual.length) throw new Error('Nothing to invoice');
+    if (!targets.length && !manual.length) throw new Error('没有可开票的项目');
 
     await this.markInvoiced(targets, true);
     // Read the locked copies back so totals reflect exactly what froze.
@@ -1594,9 +1594,9 @@ class Store extends EventTarget {
    */
   async addPayment(invoiceId, { date, amount, note = '' }) {
     const invoice = this.invoices.find((i) => i.id === invoiceId);
-    if (!invoice) throw new Error('Invoice not found');
+    if (!invoice) throw new Error('未找到该发票');
     const value = round2(Number(amount));
-    if (!Number.isFinite(value) || value <= 0) throw new Error('Enter the amount received');
+    if (!Number.isFinite(value) || value <= 0) throw new Error('请输入实收金额');
     const payment = { id: uid(), date: date || isoOf(new Date()), amount: value, note: note.trim() };
     // stampFor, not plain now: an invoice stamped ahead of this clock
     // (another device's, a restored backup's) would otherwise win the
@@ -1876,9 +1876,9 @@ class Store extends EventTarget {
     const prev = this.timer;
     const next = { ...prev, ...patch, task: String(patch.task ?? prev.task).trim() };
     if (patch.startedAt != null) {
-      if (next.startedAt > Date.now()) throw new Error('Start time is in the future');
+      if (next.startedAt > Date.now()) throw new Error('开始时间不能晚于当前时间');
       if (isoOf(new Date(next.startedAt)) !== isoOf(new Date(prev.startedAt))) {
-        throw new Error('Start time must stay on the same day');
+        throw new Error('开始时间必须保持在同一天');
       }
     }
     this.timer = next;
@@ -2147,7 +2147,7 @@ class Store extends EventTarget {
    */
   async saveLogo(blob) {
     const ext = LOGO_EXT[blob?.type];
-    if (!ext) throw new Error('Unsupported image type');
+    if (!ext) throw new Error('不支持的图片格式');
     // Two saves inside one millisecond would otherwise name the same file
     // and overwrite the logo an invoice issued a moment ago points at.
     let stamp = Date.now();
@@ -2255,14 +2255,14 @@ class Store extends EventTarget {
    * flow through one hardened path.
    */
   async importAll(data) {
-    if (data?.app !== 'hourly') throw new Error('Not an Hourly export');
+    if (data?.app !== 'hourly') throw new Error('不是有效的工时统计导出文件');
     // The version field is the migration hook: refuse data written by a
     // newer schema instead of silently mangling it. Older exports (and a
     // missing or garbled field) stay welcome, the shapes below tolerate
     // them.
     const version = Number(data.version ?? 1);
     if (Number.isFinite(version) && version > 1) {
-      throw new Error('This backup is from a newer version of Hourly');
+      throw new Error('此备份来自更新版本的工时统计应用');
     }
     // Backups are user-supplied files: take only the shapes this app
     // wrote. Month keys become file paths, so anything that is not a

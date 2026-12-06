@@ -77,7 +77,7 @@ async function boot() {
     if (!navigator.onLine) {
       showError('当前处于离线状态', '此设备尚未缓存您的数据副本。请先连接一次网络，之后即可离线使用。', () => location.reload());
     } else {
-      showError('无法加载您的数据', '与您的 本地存储通信时出现问题。', () => location.reload());
+      showError('无法加载您的数据', '与本地存储通信时出现问题。', () => location.reload());
     }
     return;
   }

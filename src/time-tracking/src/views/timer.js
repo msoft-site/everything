@@ -14,7 +14,7 @@ import { fmtTimer, fmtClock, fmtDuration, todayISO, weekStartOf, addDays } from 
 
 export function timerView() {
   const root = el('div.view');
-  const timerCard = el('section.timer-card', { 'aria-label': 'Timer' });
+  const timerCard = el('section.timer-card', { 'aria-label': '计时器' });
   const statsRow = el('div.stat-row');
   const todayList = el('div');
   let tick = null;
@@ -27,7 +27,7 @@ export function timerView() {
   root.append(
     el('div.page-head', {},
       el('div', {},
-        el('h1.page-title', {}, 'Timer'),
+        el('h1.page-title', {}, '计时器'),
         dateSub
       )
     ),
@@ -37,7 +37,7 @@ export function timerView() {
   );
 
   function todayHeading() {
-    return new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
+    return new Intl.DateTimeFormat('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
   }
 
   /* ---------- timer card ---------- */
@@ -64,8 +64,8 @@ export function timerView() {
       timerCard.append(
         el('div.timer-empty', {},
           el('div.empty-icon', { html: icon('folders', 26) }),
-          el('p', {}, 'Set up a client and a project, then start tracking.'),
-          el('a.btn.btn-primary', { href: '#/projects' }, 'Add a client')
+          el('p', {}, '先创建客户与项目，即可开始记录工时。'),
+          el('a.btn.btn-primary', { href: '#/projects' }, '添加客户')
         )
       );
       return;
@@ -74,11 +74,11 @@ export function timerView() {
     const project = projectSelect(store, draft.projectId || lastProjectId());
     project.removeAttribute('required');
     const task = el('input.input', {
-      type: 'text', value: draft.task, placeholder: 'What are you working on?',
-      autocomplete: 'off', maxLength: 120, 'aria-label': 'Task',
+      type: 'text', value: draft.task, placeholder: '正在处理什么任务？',
+      autocomplete: 'off', maxLength: 120, 'aria-label': '任务',
       oninput: () => { draft.task = task.value; },
     });
-    const billable = switchField('Billable', draft.billable ?? defaultBillable(project.value));
+    const billable = switchField('可计费', draft.billable ?? defaultBillable(project.value));
     billable.input.addEventListener('change', () => {
       draft.billable = billable.input.checked;
     });
@@ -93,14 +93,14 @@ export function timerView() {
     const start = el('button.btn.btn-primary.btn-start', {
       type: 'submit',
       html: icon('play', 20, 2.2),
-    }, ' Start');
+    }, ' 开始计时');
 
     // A real form, so Enter in the task field starts the timer.
     timerCard.append(el('form', {
       onsubmit: async (e) => {
         e.preventDefault();
         if (!project.value) {
-          toast('Pick a project first', { icon: 'folders' });
+          toast('请先选择一个项目', { icon: 'folders' });
           project.focus();
           return;
         }
@@ -118,13 +118,13 @@ export function timerView() {
         } catch (err) {
           console.error(err);
           start.disabled = false;
-          toast('Could not start, check your connection', { icon: 'wifiOff' });
+          toast('无法启动计时，请检查网络连接', { icon: 'wifiOff' });
         }
       },
     },
       el('div.timer-idle-grid', {},
-        field('Project', project),
-        field('Task', task)
+        field('项目', project),
+        field('任务', task)
       ),
       el('div.timer-idle-foot', {}, billable, start)
     ));
@@ -137,7 +137,7 @@ export function timerView() {
     const client = store.client(project?.clientId);
 
     const clock = el('div.timer-clock', {
-      role: 'timer', 'aria-label': 'Elapsed time',
+      role: 'timer', 'aria-label': '已计时时长',
     }, fmtTimer(store.elapsedSeconds()));
 
     const update = () => {
@@ -152,32 +152,32 @@ export function timerView() {
         stop.disabled = true;
         try {
           const entry = await store.stopTimer();
-          toast(`Logged ${fmtClock(entry.seconds)}`, { icon: 'check' });
+          toast(`已记录 ${fmtClock(entry.seconds)}`, { icon: 'check' });
         } catch (err) {
           console.error(err);
           stop.disabled = false;
-          toast('Could not stop, check your connection', { icon: 'wifiOff' });
+          toast('无法停止计时，请检查网络连接', { icon: 'wifiOff' });
         }
       },
-    }, ' Stop');
+    }, ' 停止');
 
     timerCard.append(
       el('div.timer-running-head', {},
         el('div.timer-live-dot', { 'aria-hidden': 'true' }),
         el('div.grow', {},
           el('div.timer-running-title', {},
-            project?.name || 'No project',
+            project?.name || '无项目',
             t.task && el('span.entry-task', {}, ` · ${t.task}`)
           ),
           el('div.timer-running-sub', {},
             client?.name || '',
-            !t.billable && el('span.chip.chip-plain', {}, 'Non-billable')
+            !t.billable && el('span.chip.chip-plain', {}, '不可计费')
           )
         ),
         el('button.icon-btn', {
           html: icon('pencil', 17, 2),
-          'aria-label': 'Edit timer',
-          title: 'Edit project, task, or start time',
+          'aria-label': '编辑计时器',
+          title: '编辑项目、任务或开始时间',
           onclick: openTimerEdit,
         })
       ),
@@ -186,13 +186,13 @@ export function timerView() {
         el('button.btn.btn-ghost', {
           onclick: async () => {
             const ok = await confirmDialog({
-              title: 'Discard timer?',
-              message: 'The elapsed time is thrown away without logging an entry.',
-              confirmLabel: 'Discard',
+              title: '放弃当前计时？',
+              message: '已计时的时长将被丢弃，不会保存为工时记录。',
+              confirmLabel: '放弃',
             });
-            if (ok) await store.discardTimer().catch(() => toast('Could not discard, check your connection', { icon: 'wifiOff' }));
+            if (ok) await store.discardTimer().catch(() => toast('无法放弃计时，请检查网络连接', { icon: 'wifiOff' }));
           },
-        }, 'Discard'),
+        }, '放弃'),
         stop
       )
     );
@@ -237,26 +237,26 @@ export function timerView() {
       ? weekTotals.seconds
       : weekTotals.billableSeconds;
     statsRow.append(
-      stat('Today', fmtDuration(dayTotals.seconds)),
+      stat('今日', fmtDuration(dayTotals.seconds)),
       targetHours > 0
-        ? targetStatTile('This week', weekDone, targetHours)
-        : stat('This week', fmtDuration(weekTotals.seconds)),
+        ? targetStatTile('本周', weekDone, targetHours)
+        : stat('本周', fmtDuration(weekTotals.seconds)),
       // Per-currency subtotals, side by side; never converted or summed.
       // "Billable" is a duration everywhere else in the app, so the money
       // tile is "Amount" here too, with its period spelled out because the
       // tiles beside it cover two different ones.
-      stat('Amount', moneyValue(store.amountsByCurrency(weekEntries), store.settings.currency),
-        'billable this week')
+      stat('金额', moneyValue(store.amountsByCurrency(weekEntries), store.settings.currency),
+        '本周可计费')
     );
 
     clear(todayList);
-    todayList.append(el('h2.section-title', {}, 'Today'));
+    todayList.append(el('h2.section-title', {}, '今日记录'));
     if (!todayEntries.length) {
       todayList.append(el('div.empty.empty-slim', {},
-        el('p', {}, 'Nothing logged yet today.'),
+        el('p', {}, '今天还没有工时记录。'),
         store.activeProjects().length > 0 && el('button.btn.btn-ghost', {
           onclick: () => openEntryForm(),
-        }, 'Log time manually')
+        }, '手动记录工时')
       ));
     } else {
       // No resume button while a timer runs: it can only answer with "a
@@ -273,7 +273,7 @@ export function timerView() {
     const chips = recent.filter((e) => !todaySigs.has(sig(e)));
     if (chips.length) {
       todayList.append(
-        el('h2.section-title', {}, 'Pick up where you left off'),
+        el('h2.section-title', {}, '快速继续上次工作'),
         el('div.chip-row', {}, chips.map((e) => {
           const p = store.project(e.projectId);
           const c = store.client(p?.clientId);
@@ -290,7 +290,7 @@ export function timerView() {
 
   async function resume(entry) {
     if (store.running) {
-      toast('A timer is already running', { icon: 'timer' });
+      toast('已有计时器正在运行', { icon: 'timer' });
       return;
     }
     try {
@@ -301,7 +301,7 @@ export function timerView() {
       });
     } catch (err) {
       console.error(err);
-      toast('Could not start, check your connection', { icon: 'wifiOff' });
+      toast('无法启动计时，请检查网络连接', { icon: 'wifiOff' });
     }
   }
 
