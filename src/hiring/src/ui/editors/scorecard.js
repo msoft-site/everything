@@ -60,7 +60,7 @@ function starPicker(label, initial, onChange) {
         type: 'button',
         role: 'radio',
         class: 'star-btn',
-        'aria-label': `${i} out of 5`,
+        'aria-label': `${i} 分（满分 5 分）`,
         onClick: () => select(value === i ? null : i),
       },
       icon('star', 18)
@@ -84,8 +84,8 @@ export function openScorecardEditor(ctx, { candidate, interviewId = null, scorec
   const job = ctx.store.state.jobs.find((j) => j.id === candidate.jobId);
   const ratingFields = isNew ? ratingFieldsForJob(job) : ratingFieldsForScorecard(scorecard);
 
-  const author = el('input', { class: 'input', type: 'text', value: scorecard?.author ?? '', placeholder: 'Who is giving this feedback?' });
-  const notes = el('textarea', { class: 'textarea', rows: 4, placeholder: 'Evidence and examples, not just impressions.' });
+  const author = el('input', { class: 'input', type: 'text', value: scorecard?.author ?? '', placeholder: '评估人姓名' });
+  const notes = el('textarea', { class: 'textarea', rows: 4, placeholder: '请填写具体事实依据与案例，而非仅主观印象。' });
   notes.value = scorecard?.notes ?? '';
 
   /* The guide this interview was run from: its questions become note
@@ -133,7 +133,7 @@ export function openScorecardEditor(ctx, { candidate, interviewId = null, scorec
       class: 'textarea',
       rows: 2,
       maxlength: String(MAX_GUIDE_ANSWER),
-      placeholder: 'What they said',
+      placeholder: '候选人回答要点',
       'aria-label': q.question,
     });
     box.value = answers.get(key(q.question)) ?? '';
@@ -195,7 +195,7 @@ export function openScorecardEditor(ctx, { candidate, interviewId = null, scorec
   };
   const recButtons = el(
     'div',
-    { class: 'rec-picker', role: 'radiogroup', 'aria-label': 'Overall recommendation' },
+    { class: 'rec-picker', role: 'radiogroup', 'aria-label': '综合推荐结论' },
     RECOMMENDATIONS.map((r, i) => {
       const btn = el(
         'button',
@@ -209,7 +209,7 @@ export function openScorecardEditor(ctx, { candidate, interviewId = null, scorec
   radioGroupKeys(recButtons, recBtns, pickRec);
   paintRecs();
 
-  const save = el('button', { class: 'btn btn-primary' }, isNew ? 'Save scorecard' : 'Save changes');
+  const save = el('button', { class: 'btn btn-primary' }, isNew ? '保存评分卡' : '保存更改');
   save.addEventListener('click', async () => {
     const data = {
       author: author.value,
@@ -225,30 +225,30 @@ export function openScorecardEditor(ctx, { candidate, interviewId = null, scorec
     });
     if (ok) {
       modal.close();
-      toast('Scorecard saved');
+      toast('评分卡已保存');
     }
   });
 
   const modal = openModal({
-    title: isNew ? `Scorecard for ${candidate.name}` : 'Edit scorecard',
+    title: isNew ? `${candidate.name} 的面试评分卡` : '编辑评分卡',
     content: [
-      field('Reviewer', author, 'sc-author'),
+      field('评估人', author, 'sc-author'),
       guideName
-        ? el('p', { class: 'muted small' }, `Guide: ${guideName}. Each question is answered beside the dimension it feeds.`)
+        ? el('p', { class: 'muted small' }, `面试指南：${guideName}。每个问题均展示在对应评估维度下方。`)
         : null,
-      el('div', { class: 'field' }, el('label', {}, 'Ratings'), el('div', { class: 'rating-grid' }, ratingRows)),
+      el('div', { class: 'field' }, el('label', {}, '维度评分'), el('div', { class: 'rating-grid' }, ratingRows)),
       looseAnswers.length > 0
         ? el(
             'div',
             { class: 'field' },
-            el('label', {}, 'Other guide questions'),
+            el('label', {}, '其他面试指南问题'),
             el('div', { class: 'guide-answers' }, looseAnswers.map(questionBlock))
           )
         : null,
-      el('div', { class: 'field' }, el('label', {}, 'Overall recommendation'), recButtons),
-      field('Notes', notes, 'sc-notes'),
+      el('div', { class: 'field' }, el('label', {}, '综合推荐结论'), recButtons),
+      field('评估备注', notes, 'sc-notes'),
       errors.node,
     ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), save],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), save],
   });
 }

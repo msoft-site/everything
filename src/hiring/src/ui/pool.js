@@ -25,11 +25,11 @@ export function openPoolDialog(ctx, candidate) {
      trimmed to thirty characters on save without a word. */
   const { input: tags, datalist: tagList } = tagInput(store.state.candidates, {
     label: null,
-    placeholder: 'e.g. strong, bad timing, senior',
+    placeholder: '例如：技术扎实、薪资待沟通、资深',
   });
   tags.addEventListener('keydown', (e) => e.key === 'Enter' && save.click());
 
-  const save = el('button', { class: 'btn btn-primary' }, icon('bookmark', 15), isMember ? 'Add these tags' : 'Add to pool');
+  const save = el('button', { class: 'btn btn-primary' }, icon('bookmark', 15), isMember ? '添加标签' : '加入人才库');
   save.addEventListener('click', async () => {
     const cleaned = parseTags(tags.value);
     save.disabled = true;
@@ -39,9 +39,9 @@ export function openPoolDialog(ctx, candidate) {
       toast(
         isMember
           ? cleaned.length > 0
-            ? `${plural(cleaned.length, 'tag')} added`
-            : 'Nothing changed'
-          : `${candidate.name} added to the talent pool`
+            ? `已添加 ${cleaned.length} 个标签`
+            : '未做更改'
+          : `已将 ${candidate.name} 加入人才库`
       );
     } catch (err) {
       save.disabled = false;
@@ -63,33 +63,33 @@ export function openPoolDialog(ctx, candidate) {
             try {
               await store.removeFromPool(candidate.id);
               modal.close();
-              toast(`${candidate.name} removed from the talent pool`);
+              toast(`已将 ${candidate.name} 移出人才库`);
             } catch (err) {
               button.disabled = false;
               toast(err.message, 'error');
             }
           },
         },
-        'Remove from pool'
+        '移出人才库'
       )
     : null;
 
   const modal = openModal({
-    title: isMember ? 'Talent pool' : `Add ${candidate.name} to the talent pool`,
+    title: isMember ? '人才库' : `将 ${candidate.name} 加入人才库`,
     content: [
       el(
         'p',
         { class: 'confirm-message' },
-        'Pool members keep their full profile and history, and resurface here when a similar role opens.'
+        '人才库成员会保留完整档案与历史记录，日后有相似职位开放时可随时重新激活。'
       ),
       currentTags.length > 0
-        ? el('div', { class: 'field' }, el('label', {}, 'Their tags'), el('div', { class: 'tag-row' }, currentTags.map((t) => tagChip(t))))
+        ? el('div', { class: 'field' }, el('label', {}, '已有标签'), el('div', { class: 'tag-row' }, currentTags.map((t) => tagChip(t))))
         : null,
-      field('Add tags (comma-separated)', tags, 'pool-tags'),
+      field('添加标签（用逗号分隔）', tags, 'pool-tags'),
       tagList,
-      el('p', { class: 'muted small' }, 'Tags belong to the candidate, not to the pool: they stay searchable and filterable if this person comes back into play.'),
+      el('p', { class: 'muted small' }, '标签归属于候选人本人，而非仅限人才库：若该候选人重新进入招聘流程，标签仍可搜索和筛选。'),
     ],
-    footer: [remove, el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), save],
+    footer: [remove, el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), save],
   });
 }
 
@@ -98,19 +98,19 @@ export function openConsiderDialog(ctx, candidate) {
   const { store } = ctx;
   const jobs = store.state.jobs.filter((j) => j.status !== 'closed');
   if (jobs.length === 0) {
-    toast('No open jobs to consider them for. Create or reopen one first.', 'error');
+    toast('暂无开放中的职位可供推荐。请先新建或重新开放一个职位。', 'error');
     return;
   }
   const job = jobSelect(jobs, jobs[0]?.id);
 
-  const start = el('button', { class: 'btn btn-primary' }, icon('user-plus', 15), 'Start candidacy');
+  const start = el('button', { class: 'btn btn-primary' }, icon('user-plus', 15), '发起应聘流程');
   start.addEventListener('click', async () => {
     start.disabled = true;
     try {
       await store.reengageCandidate(candidate.id, job.value);
       modal.close();
       ctx.navigate(`candidates/${candidate.id}`);
-      toast(`${candidate.name} is back in play, in Applied`);
+      toast(`${candidate.name} 已重新进入“已投递”阶段`);
     } catch (err) {
       start.disabled = false;
       toast(err.message, 'error');
@@ -118,15 +118,15 @@ export function openConsiderDialog(ctx, candidate) {
   });
 
   const modal = openModal({
-    title: `Consider ${candidate.name} for…`,
+    title: `为 ${candidate.name} 匹配职位…`,
     content: [
       el(
         'p',
         { class: 'confirm-message' },
-        'They return to the board in Applied with their whole history: past interviews, feedback, and notes stay on the profile.'
+        '候选人将带着完整历史记录回到“已投递”阶段，过往面试、评分卡与备注均会保留在档案中。'
       ),
-      field('Job', job, 'consider-job'),
+      field('目标职位', job, 'consider-job'),
     ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), start],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), start],
   });
 }

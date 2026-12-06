@@ -83,7 +83,7 @@ function eventLines({ title, description = '', date, start, end, location = '', 
   // hand-edited backup) makes clients reject the entire file, which is
   // worse than refusing loudly here.
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date ?? ''))) {
-    throw new Error('A calendar event needs a full date (YYYY-MM-DD).');
+    throw new Error('日历事件需要完整的日期（YYYY-MM-DD）。');
   }
   const zone = normalizeTimeZone(timeZone);
   const startAt = zone ? icsUTC(date, start, zone) : null;
@@ -123,7 +123,7 @@ export function buildICS({ now = new Date(), ...event }) {
  * is written unattended, and one bad record must not stop the rest from
  * reaching the user's calendar.
  */
-export function buildCalendar(events, { name = 'Interviews', now = new Date(), refreshHours = 0 } = {}) {
+export function buildCalendar(events, { name = '面试日程', now = new Date(), refreshHours = 0 } = {}) {
   const stamp = icsStamp(now);
   const lines = [];
   for (const event of events) {

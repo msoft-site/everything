@@ -9,10 +9,10 @@ import { STATUS } from './pipeline.js';
 
 /** Choices for settings.retentionMonths; empty means keep forever. */
 export const RETENTION_OPTIONS = [
-  { value: '', label: 'Forever (default)' },
-  { value: '6', label: 'After 6 months' },
-  { value: '12', label: 'After 12 months' },
-  { value: '24', label: 'After 24 months' },
+  { value: '', label: '永久保留（默认）' },
+  { value: '6', label: '6 个月后清理' },
+  { value: '12', label: '12 个月后清理' },
+  { value: '24', label: '24 个月后清理' },
 ];
 
 /** When the candidate was archived: the last archive event, best-effort. */

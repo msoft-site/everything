@@ -55,9 +55,9 @@ const COLLECTIONS = [...DATA_COLLECTIONS, 'settings'];
 const DEFAULT_SETTINGS = { onboarded: false, sampleData: false, companyName: '', timeZone: '' };
 
 export const JOB_STATUS = ['draft', 'open', 'closed'];
-export const JOB_TYPES = ['Full-time', 'Part-time', 'Contract', 'Internship'];
-export const WORK_MODES = ['Onsite', 'Hybrid', 'Remote'];
-export const CANDIDATE_SOURCES = ['Job board', 'Referral', 'Sourced', 'Agency', 'Career page', 'Other'];
+export const JOB_TYPES = ['全职', '兼职', '合同工', '实习'];
+export const WORK_MODES = ['线下办公', '混合办公', '远程办公'];
+export const CANDIDATE_SOURCES = ['招聘网站', '内部推荐', '主动寻访', '猎头渠道', '公司官网', '其他'];
 
 const ATTACHMENTS_DIR = 'hiring-data/attachments';
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
@@ -90,7 +90,7 @@ export function sanitizeFileName(name) {
 function normalizeClosesOn(value) {
   if (value === null || value === undefined || value === '') return null;
   const text = String(value).trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw new Error('The closing date needs to be a complete date.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw new Error('截止日期必须是完整的日期格式。');
   return text;
 }
 
@@ -99,7 +99,7 @@ function normalizeSalary(value) {
   if (value === null || value === undefined || value === '') return null;
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount < 0) {
-    throw new Error('Salary must be a positive number.');
+    throw new Error('薪资必须为正数。');
   }
   return amount;
 }
@@ -162,13 +162,13 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
 
   function requireJob(id) {
     const job = state.jobs.find((j) => j.id === id);
-    if (!job) throw new Error('Job not found.');
+    if (!job) throw new Error('未找到该职位。');
     return job;
   }
 
   function requireCandidate(id) {
     const candidate = state.candidates.find((c) => c.id === id);
-    if (!candidate) throw new Error('Candidate not found.');
+    if (!candidate) throw new Error('未找到该候选人。');
     return candidate;
   }
 
@@ -176,14 +176,14 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
   function requireActiveCandidate(id, action) {
     const candidate = requireCandidate(id);
     if (candidate.status !== STATUS.ACTIVE) {
-      throw new Error(`Restore the candidate before ${action}.`);
+      throw new Error(`请先恢复候选人，再${action}。`);
     }
     return candidate;
   }
 
   function requireOffer(id) {
     const offer = state.offers.find((o) => o.id === id);
-    if (!offer) throw new Error('Offer not found.');
+    if (!offer) throw new Error('未找到该 Offer。');
     return offer;
   }
 
@@ -212,7 +212,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
    * that changed.
    */
   function applyStageMove(candidate, stage) {
-    if (!isValidStage(stage, state.settings)) throw new Error(`Unknown stage: ${stage}`);
+    if (!isValidStage(stage, state.settings)) throw new Error(`未知阶段：${stage}`);
     if (candidate.stage === stage) return [];
     logEvent(candidate, { type: 'stage', from: candidate.stage, to: stage });
     candidate.stage = stage;
@@ -348,14 +348,14 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
 
     // ---- Jobs -----------------------------------------------------------
 
-    async addJob({ title, department = '', location = '', type = 'Full-time', workMode = 'Onsite', description = '', salaryMin = null, salaryMax = null, currency = 'USD', status = 'open', ratingFields = null, screeningQuestions = null, closesOn = null }) {
+    async addJob({ title, department = '', location = '', type = '全职', workMode = '线下办公', description = '', salaryMin = null, salaryMax = null, currency = 'CNY', status = 'open', ratingFields = null, screeningQuestions = null, closesOn = null }) {
       const trimmed = String(title ?? '').trim();
-      if (!trimmed) throw new Error('A job title is required.');
-      if (!JOB_STATUS.includes(status)) throw new Error(`Unknown job status: ${status}`);
+      if (!trimmed) throw new Error('请填写职位名称。');
+      if (!JOB_STATUS.includes(status)) throw new Error(`未知的职位状态：${status}`);
       const lo = normalizeSalary(salaryMin);
       const hi = normalizeSalary(salaryMax);
       if (lo !== null && hi !== null && lo > hi) {
-        throw new Error('The salary minimum is above the maximum.');
+        throw new Error('最低薪资不能高于最高薪资。');
       }
       const job = {
         id: uid('job'),
@@ -387,7 +387,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async updateJob(id, patch) {
       const job = requireJob(id);
       if (patch.title !== undefined && !String(patch.title).trim()) {
-        throw new Error('A job title is required.');
+        throw new Error('请填写职位名称。');
       }
       const next = { ...job, ...patch };
       if (patch.title !== undefined) next.title = String(patch.title).trim();
@@ -395,9 +395,9 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
       next.salaryMax = normalizeSalary(next.salaryMax);
       next.closesOn = normalizeClosesOn(next.closesOn);
       if (next.salaryMin !== null && next.salaryMax !== null && next.salaryMin > next.salaryMax) {
-        throw new Error('The salary minimum is above the maximum.');
+        throw new Error('最低薪资不能高于最高薪资。');
       }
-      if (!JOB_STATUS.includes(next.status)) throw new Error(`Unknown job status: ${next.status}`);
+      if (!JOB_STATUS.includes(next.status)) throw new Error(`未知的职位状态：${next.status}`);
       if (patch.ratingFields !== undefined) next.ratingFields = normalizeRatingFields(patch.ratingFields);
       if (patch.screeningQuestions !== undefined) {
         next.screeningQuestions = normalizeScreeningQuestions(patch.screeningQuestions);
@@ -427,9 +427,9 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
 
     async addCandidate({ name, jobId, email = '', phone = '', source = '', link = '', notes = '', stage = 'applied', answers = null, timeZone = '', tags = [] }) {
       const trimmed = String(name ?? '').trim();
-      if (!trimmed) throw new Error('A candidate name is required.');
+      if (!trimmed) throw new Error('请填写候选人姓名。');
       requireJob(jobId);
-      if (!isValidStage(stage, state.settings)) throw new Error(`Unknown stage: ${stage}`);
+      if (!isValidStage(stage, state.settings)) throw new Error(`未知阶段：${stage}`);
       const cleanAnswers = normalizeAnswers(answers);
       const candidate = {
         id: uid('cnd'),
@@ -466,7 +466,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async updateCandidate(id, patch) {
       const candidate = requireCandidate(id);
       if (patch.name !== undefined && !String(patch.name).trim()) {
-        throw new Error('A candidate name is required.');
+        throw new Error('请填写候选人姓名。');
       }
       const touched = new Set(['candidates']);
       if (patch.jobId !== undefined && patch.jobId !== candidate.jobId) {
@@ -499,7 +499,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async moveStage(id, stage) {
       const candidate = requireCandidate(id);
       if (candidate.status !== STATUS.ACTIVE) {
-        throw new Error('Restore the candidate before moving them.');
+        throw new Error('请先恢复候选人，再移动其阶段。');
       }
       const touched = applyStageMove(candidate, stage);
       if (touched.length > 0) {
@@ -512,7 +512,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async advanceStage(id) {
       const candidate = requireCandidate(id);
       const next = nextStage(candidate.stage, state.settings);
-      if (!next) throw new Error('Already at the final stage.');
+      if (!next) throw new Error('已处于最后一个阶段。');
       return this.moveStage(id, next);
     },
 
@@ -522,7 +522,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
      * skipped. Returns how many actually moved.
      */
     async moveCandidatesStage(ids, stage) {
-      if (!isValidStage(stage, state.settings)) throw new Error(`Unknown stage: ${stage}`);
+      if (!isValidStage(stage, state.settings)) throw new Error(`未知阶段：${stage}`);
       const touched = new Set();
       let moved = 0;
       for (const id of ids) {
@@ -562,7 +562,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
 
     async rejectCandidate(id, { reason = '', withdrawn = false } = {}) {
       const candidate = requireCandidate(id);
-      if (candidate.status !== STATUS.ACTIVE) throw new Error('Candidate is already closed.');
+      if (candidate.status !== STATUS.ACTIVE) throw new Error('该候选人已归档关闭。');
       candidate.status = withdrawn ? STATUS.WITHDRAWN : STATUS.REJECTED;
       // The archive sorts and labels by stageChangedAt ("Rejected · 2d ago");
       // stamp it like restoreCandidate does, or the label shows the last
@@ -598,7 +598,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
       // letting the user find out the next time they look.
       const distinct = new Set((Array.isArray(tags) ? tags : []).map(tagKey).filter(Boolean)).size;
       if (distinct > MAX_TAGS) {
-        throw new Error(`A candidate can carry up to ${MAX_TAGS} tags. Remove ${distinct - MAX_TAGS}.`);
+        throw new Error(`每位候选人最多可添加 ${MAX_TAGS} 个标签，请移除 ${distinct - MAX_TAGS} 个。`);
       }
       candidate.tags = normalizeTags(tags);
       if (candidate.pool?.tags) delete candidate.pool.tags;
@@ -654,7 +654,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async addToPool(id, tags = []) {
       const candidate = requireCandidate(id);
       if (!candidate.pool && candidate.status === STATUS.ACTIVE) {
-        throw new Error('Only archived candidates join the talent pool.');
+        throw new Error('仅已归档的候选人可加入人才库。');
       }
       if (!candidate.pool) logEvent(candidate, { type: 'pool', action: 'added' });
       candidate.pool = { addedAt: candidate.pool?.addedAt ?? now() };
@@ -685,7 +685,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
       const candidate = requireCandidate(id);
       requireJob(jobId);
       if (candidate.status === STATUS.ACTIVE) {
-        throw new Error('This candidate is already in play.');
+        throw new Error('该候选人已处于在招流程中。');
       }
       const touched = new Set(['candidates']);
       // An offer still open when the candidacy was abandoned is not live
@@ -768,13 +768,13 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
         const row = entry.row ?? index + 1;
         const name = String(entry.name ?? '').trim();
         if (!name) {
-          skipped.push({ row, reason: 'Missing name' });
+          skipped.push({ row, reason: '缺少姓名' });
           return;
         }
         const email = String(entry.email ?? '').trim();
         const emailKey = email.toLowerCase();
         if (skipDuplicates && emailKey && seenEmails.has(emailKey)) {
-          skipped.push({ row, reason: `Duplicate email (${email})` });
+          skipped.push({ row, reason: `邮箱重复（${email}）` });
           return;
         }
         if (emailKey) seenEmails.add(emailKey);
@@ -1029,7 +1029,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async addCandidateNote(id, text) {
       const candidate = requireCandidate(id);
       const trimmed = String(text ?? '').trim();
-      if (!trimmed) throw new Error('A note needs some text.');
+      if (!trimmed) throw new Error('请输入备注内容。');
       logEvent(candidate, { type: 'note', id: uid('evt'), text: trimmed.slice(0, 1000) });
       await persist('candidates');
       notify();
@@ -1041,7 +1041,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
       const candidate = requireCandidate(candidateId);
       const before = candidate.history?.length ?? 0;
       candidate.history = (candidate.history ?? []).filter((e) => !(e.type === 'note' && e.id === eventId));
-      if (candidate.history.length === before) throw new Error('Note not found.');
+      if (candidate.history.length === before) throw new Error('未找到该备注。');
       await persist('candidates');
       notify();
     },
@@ -1071,7 +1071,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async markEmailSent(candidateId, eventId) {
       const candidate = requireCandidate(candidateId);
       const event = (candidate.history ?? []).find((e) => e.type === 'email' && e.id === eventId);
-      if (!event) throw new Error('That email is not on the timeline.');
+      if (!event) throw new Error('时间线中未找到该邮件记录。');
       if (event.sent) return event;
       event.sent = true;
       event.sentAt = now();
@@ -1122,7 +1122,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async toggleFollowup(candidateId, followupId, done = undefined) {
       const candidate = requireCandidate(candidateId);
       const followup = (candidate.followups ?? []).find((f) => f.id === followupId);
-      if (!followup) throw new Error('Follow-up not found.');
+      if (!followup) throw new Error('未找到该跟进事项。');
       followup.done = done === undefined ? !followup.done : Boolean(done);
       followup.completedAt = followup.done ? now() : null;
       await persist('candidates');
@@ -1134,7 +1134,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
       const candidate = requireCandidate(candidateId);
       const before = candidate.followups?.length ?? 0;
       candidate.followups = (candidate.followups ?? []).filter((f) => f.id !== followupId);
-      if (candidate.followups.length === before) throw new Error('Follow-up not found.');
+      if (candidate.followups.length === before) throw new Error('未找到该跟进事项。');
       await persist('candidates');
       notify();
     },
@@ -1149,12 +1149,12 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
       const candidate = requireCandidate(candidateId);
       const list = candidate.attachments ?? [];
       if (list.length >= MAX_ATTACHMENTS_PER_CANDIDATE) {
-        throw new Error(`A candidate can hold up to ${MAX_ATTACHMENTS_PER_CANDIDATE} attachments.`);
+        throw new Error(`每位候选人最多可上传 ${MAX_ATTACHMENTS_PER_CANDIDATE} 个附件。`);
       }
       const bytes = Number(size ?? data?.size);
-      if (!Number.isFinite(bytes) || bytes <= 0) throw new Error('That file looks empty.');
+      if (!Number.isFinite(bytes) || bytes <= 0) throw new Error('该文件内容为空。');
       if (bytes > MAX_ATTACHMENT_BYTES) {
-        throw new Error(`Attachments are capped at ${Math.round(MAX_ATTACHMENT_BYTES / 1024 / 1024)} MB per file.`);
+        throw new Error(`单个附件大小不能超过 ${Math.round(MAX_ATTACHMENT_BYTES / 1024 / 1024)} MB。`);
       }
       const attachment = {
         id: uid('att'),
@@ -1177,14 +1177,14 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async readAttachment(candidateId, attachmentId) {
       const candidate = requireCandidate(candidateId);
       const attachment = (candidate.attachments ?? []).find((a) => a.id === attachmentId);
-      if (!attachment) throw new Error('Attachment not found.');
+      if (!attachment) throw new Error('未找到该附件。');
       return backend.readFile(attachmentPath(candidateId, attachment));
     },
 
     async deleteAttachment(candidateId, attachmentId) {
       const candidate = requireCandidate(candidateId);
       const attachment = (candidate.attachments ?? []).find((a) => a.id === attachmentId);
-      if (!attachment) throw new Error('Attachment not found.');
+      if (!attachment) throw new Error('未找到该附件。');
       try {
         await backend.deleteFile(attachmentPath(candidateId, attachment));
       } catch (err) {
@@ -1202,7 +1202,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
       // New interviews are for people still in process — the editor's own
       // candidate list agrees. Rescheduling or deleting what already
       // exists stays open: cleanup must not require un-archiving anyone.
-      const candidate = requireActiveCandidate(candidateId, 'scheduling an interview');
+      const candidate = requireActiveCandidate(candidateId, '安排面试');
       assertValid(validateInterview({ date, start, end, type, timeZone }));
       const interview = {
         id: uid('itv'),
@@ -1233,7 +1233,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
 
     async updateInterview(id, patch) {
       const interview = state.interviews.find((i) => i.id === id);
-      if (!interview) throw new Error('Interview not found.');
+      if (!interview) throw new Error('未找到该面试记录。');
       const next = { ...interview, ...patch };
       assertValid(validateInterview(next));
       if (patch.timeZone !== undefined) next.timeZone = normalizeTimeZone(patch.timeZone);
@@ -1273,7 +1273,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
      * so every list that orders interviews by time keeps working.
      */
     async proposeInterview({ candidateId, slots, timeZone = '', type = 'video', interviewers = [], location = '', meetingLink = '', notes = '', guideId = '' }) {
-      const candidate = requireActiveCandidate(candidateId, 'proposing interview times');
+      const candidate = requireActiveCandidate(candidateId, '发送备选面试时间');
       assertValid(validateSlots(slots));
       const clean = normalizeSlots(slots);
       assertValid(validateInterview({ ...clean[0], type, timeZone }));
@@ -1304,11 +1304,11 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     /** The candidate picked one: the proposal becomes a scheduled interview. */
     async confirmInterviewSlot(id, index) {
       const interview = state.interviews.find((i) => i.id === id);
-      if (!interview) throw new Error('Interview not found.');
-      if (!isProposed(interview)) throw new Error('This interview already has a fixed time.');
+      if (!interview) throw new Error('未找到该面试记录。');
+      if (!isProposed(interview)) throw new Error('该面试已确定具体时间。');
       const slot = normalizeSlots(interview.slots)[index];
-      if (!slot) throw new Error('That option is no longer on the list.');
-      const candidate = requireActiveCandidate(interview.candidateId, 'confirming the time');
+      if (!slot) throw new Error('该备选时间已不在列表中。');
+      const candidate = requireActiveCandidate(interview.candidateId, '确认面试时间');
       assertValid(validateInterview({ ...slot, type: interview.type, timeZone: interview.timeZone }));
       Object.assign(interview, slot);
       interview.status = 'scheduled';
@@ -1324,7 +1324,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
 
     /** Scorecards written for this interview survive; they lose the link only. */
     async deleteInterview(id) {
-      if (!state.interviews.some((i) => i.id === id)) throw new Error('Interview not found.');
+      if (!state.interviews.some((i) => i.id === id)) throw new Error('未找到该面试记录。');
       state.interviews = state.interviews.filter((i) => i.id !== id);
       let scorecardsTouched = false;
       state.scorecards = state.scorecards.map((s) => {
@@ -1371,7 +1371,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
 
     async updateScorecard(id, patch) {
       const scorecard = state.scorecards.find((s) => s.id === id);
-      if (!scorecard) throw new Error('Scorecard not found.');
+      if (!scorecard) throw new Error('未找到该评分卡。');
       const next = { ...scorecard, ...patch };
       assertValid(validateScorecard(next));
       if (patch.guideAnswers !== undefined) next.guideAnswers = normalizeGuideAnswers(patch.guideAnswers) ?? undefined;
@@ -1382,7 +1382,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     },
 
     async deleteScorecard(id) {
-      if (!state.scorecards.some((s) => s.id === id)) throw new Error('Scorecard not found.');
+      if (!state.scorecards.some((s) => s.id === id)) throw new Error('未找到该评分卡。');
       state.scorecards = state.scorecards.filter((s) => s.id !== id);
       await persist('scorecards');
       notify();
@@ -1390,10 +1390,10 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
 
     // ---- Offers ---------------------------------------------------------
 
-    async createOffer({ candidateId, salary, currency = 'USD', bonus = null, equity = '', startDate, expires = null, notes = '' }) {
-      const candidate = requireActiveCandidate(candidateId, 'drafting an offer');
+    async createOffer({ candidateId, salary, currency = 'CNY', bonus = null, equity = '', startDate, expires = null, notes = '' }) {
+      const candidate = requireActiveCandidate(candidateId, '起草 Offer');
       if (state.offers.some((o) => o.candidateId === candidateId && isOpenOffer(o))) {
-        throw new Error('This candidate already has an open offer.');
+        throw new Error('该候选人已有进行中的 Offer。');
       }
       assertValid(validateOffer({ salary, startDate, expires, bonus }));
       const offer = {
@@ -1425,7 +1425,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async updateOffer(id, patch) {
       const offer = requireOffer(id);
       if (offer.status !== OFFER_STATUS.DRAFT) {
-        throw new Error('Only draft offers can be edited.');
+        throw new Error('仅草稿状态的 Offer 可以编辑。');
       }
       const next = { ...offer, ...patch };
       assertValid(validateOffer(next));
@@ -1441,9 +1441,9 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async sendOffer(id) {
       const offer = requireOffer(id);
       if (!canTransition(offer.status, OFFER_STATUS.SENT)) {
-        throw new Error(`A ${offer.status} offer cannot be sent.`);
+        throw new Error(`当前状态的 Offer 无法发送。`);
       }
-      const candidate = requireActiveCandidate(offer.candidateId, 'sending the offer');
+      const candidate = requireActiveCandidate(offer.candidateId, '发送 Offer');
       offer.status = OFFER_STATUS.SENT;
       offer.sentAt = now();
       logEvent(candidate, { type: 'offer', action: 'sent' });
@@ -1465,11 +1465,11 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async signOffer(id, signerName) {
       const offer = requireOffer(id);
       if (!canTransition(offer.status, OFFER_STATUS.SIGNED)) {
-        throw new Error(`A ${offer.status} offer cannot be signed.`);
+        throw new Error(`当前状态的 Offer 无法签署。`);
       }
       const name = String(signerName ?? '').trim();
-      if (!name) throw new Error('Type the signer’s full name to record the signature.');
-      const candidate = requireActiveCandidate(offer.candidateId, 'recording the signature');
+      if (!name) throw new Error('请输入签署人姓名以记录电子签名。');
+      const candidate = requireActiveCandidate(offer.candidateId, '记录签名');
       offer.status = OFFER_STATUS.SIGNED;
       offer.signedAt = now();
       offer.resolvedAt = offer.signedAt;
@@ -1493,7 +1493,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async _closeOffer(id, status) {
       const offer = requireOffer(id);
       if (!canTransition(offer.status, status)) {
-        throw new Error(`A ${offer.status} offer cannot be marked ${status}.`);
+        throw new Error(`当前状态的 Offer 无法标记为该状态。`);
       }
       const candidate = state.candidates.find((c) => c.id === offer.candidateId);
       offer.status = status;
@@ -1508,7 +1508,7 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
     async deleteOffer(id) {
       const offer = requireOffer(id);
       if (offer.status === OFFER_STATUS.SENT || offer.status === OFFER_STATUS.SIGNED) {
-        throw new Error('Withdraw the offer before deleting it.');
+        throw new Error('请先撤回 Offer，再进行删除。');
       }
       state.offers = state.offers.filter((o) => o.id !== id);
       await persist('offers');
@@ -1519,24 +1519,24 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
 
     _requirePlan(candidateId) {
       const plan = state.onboarding[candidateId];
-      if (!plan) throw new Error('No onboarding plan for this candidate.');
+      if (!plan) throw new Error('该候选人暂无入职计划。');
       return plan;
     },
 
     async toggleOnboardingTask(candidateId, taskId, done = undefined) {
       const plan = this._requirePlan(candidateId);
       const task = plan.tasks.find((t) => t.id === taskId);
-      if (!task) throw new Error('Task not found.');
+      if (!task) throw new Error('未找到该任务。');
       task.done = done === undefined ? !task.done : Boolean(done);
       await persist('onboarding');
       notify();
       return task;
     },
 
-    async addOnboardingTask(candidateId, title, category = 'Other') {
+    async addOnboardingTask(candidateId, title, category = '其他') {
       const plan = this._requirePlan(candidateId);
       const trimmed = String(title ?? '').trim();
-      if (!trimmed) throw new Error('A task needs a title.');
+      if (!trimmed) throw new Error('请填写任务标题。');
       const task = { id: uid('task'), title: trimmed, category, done: false };
       plan.tasks.push(task);
       await persist('onboarding');
@@ -1584,13 +1584,13 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
 
     /** The parsed payload of one snapshot, ready for restoreBackup. */
     async readSnapshot(name) {
-      if (!isSnapshotName(name)) throw new Error('That is not a snapshot this app wrote.');
+      if (!isSnapshotName(name)) throw new Error('这不是本应用生成的快照文件。');
       const blob = await backend.readFile(`${SNAPSHOT_DIR}/${name}`);
       return JSON.parse(typeof blob === 'string' ? blob : await blob.text());
     },
 
     async deleteSnapshot(name) {
-      if (!isSnapshotName(name)) throw new Error('That is not a snapshot this app wrote.');
+      if (!isSnapshotName(name)) throw new Error('这不是本应用生成的快照文件。');
       try {
         await backend.deleteFile(`${SNAPSHOT_DIR}/${name}`);
       } catch (err) {

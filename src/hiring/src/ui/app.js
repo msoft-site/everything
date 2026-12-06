@@ -41,15 +41,15 @@ import { browserTimeZone, zoneAbbreviation, zoneLabel } from '../lib/zones.js';
 import { timeZoneSelect } from './editors/form.js';
 
 const VIEWS = {
-  dashboard: { title: 'Overview', icon: 'dashboard', render: renderDashboard },
-  jobs: { title: 'Jobs', icon: 'briefcase', render: renderJobs },
-  pipeline: { title: 'Pipeline', icon: 'kanban', render: renderPipeline },
-  candidates: { title: 'Candidate', icon: 'user', render: renderCandidate, nav: 'pipeline' },
-  compare: { title: 'Compare', icon: 'users', render: renderCompare, nav: 'pipeline' },
-  interviews: { title: 'Interviews', icon: 'calendar', render: renderInterviews },
-  offers: { title: 'Offers', icon: 'signature', render: renderOffers },
-  onboarding: { title: 'Onboarding', icon: 'rocket', render: renderOnboarding },
-  reports: { title: 'Reports', icon: 'chart', render: renderReports },
+  dashboard: { title: '总览', icon: 'dashboard', render: renderDashboard },
+  jobs: { title: '职位', icon: 'briefcase', render: renderJobs },
+  pipeline: { title: '招聘流程', icon: 'kanban', render: renderPipeline },
+  candidates: { title: '候选人', icon: 'user', render: renderCandidate, nav: 'pipeline' },
+  compare: { title: '候选人对比', icon: 'users', render: renderCompare, nav: 'pipeline' },
+  interviews: { title: '面试', icon: 'calendar', render: renderInterviews },
+  offers: { title: '录用 Offer', icon: 'signature', render: renderOffers },
+  onboarding: { title: '入职管理', icon: 'rocket', render: renderOnboarding },
+  reports: { title: '数据报表', icon: 'chart', render: renderReports },
 };
 
 const SIDEBAR_ORDER = ['dashboard', 'jobs', 'pipeline', 'interviews', 'offers', 'onboarding', 'reports'];
@@ -64,9 +64,9 @@ const TABBAR_MORE = SIDEBAR_ORDER.filter((name) => !TABBAR_ORDER.includes(name))
 
 const THEME_KEY = 'hiring.theme';
 const THEMES = [
-  { value: 'light', label: 'Light', icon: 'sun' },
-  { value: 'dark', label: 'Dark', icon: 'moon' },
-  { value: 'system', label: 'System', icon: 'monitor' },
+  { value: 'light', label: '浅色', icon: 'sun' },
+  { value: 'dark', label: '深色', icon: 'moon' },
+  { value: 'system', label: '跟随系统', icon: 'monitor' },
 ];
 
 function getTheme() {
@@ -115,7 +115,7 @@ function openThemeMenu(anchor) {
   const rect = anchor.getBoundingClientRect();
   const menu = el(
     'div',
-    { class: 'menu', role: 'menu', 'aria-label': 'Theme' },
+    { class: 'menu', role: 'menu', 'aria-label': '主题' },
     THEMES.map((t) =>
       el(
         'button',
@@ -234,7 +234,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       'button',
       {
         class: 'btn btn-ghost btn-icon',
-        'aria-label': 'Theme',
+        'aria-label': '主题',
         'aria-haspopup': 'menu',
         'aria-expanded': 'false',
         dataset: focusKey ? { focusKey } : null,
@@ -247,7 +247,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
   function openSettings() {
     const modalRef = { current: null };
     const { settings } = store.state;
-    const company = el('input', { class: 'input', type: 'text', value: settings.companyName ?? '', placeholder: 'Shown on offer letters and emails' });
+    const company = el('input', { class: 'input', type: 'text', value: settings.companyName ?? '', placeholder: '显示在录用 Offer 函和邮件中' });
     /* Where the apply button on every published page sends applications.
        It used to live only in the Publish dialog — which is offered for a
        job that is not published yet — so once every open role was live
@@ -258,7 +258,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       class: 'input',
       type: 'email',
       value: settings.applyEmail ?? '',
-      placeholder: 'applications@yourcompany.com',
+      placeholder: '请输入接收简历的邮箱地址',
     });
 
     /* Pipeline stages: rename, reorder, add, and remove intermediate steps.
@@ -288,10 +288,10 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
     function removeBlockedReason(held) {
       if (!held) return null;
       if (held.active === 0) {
-        return `${plural(held.archived, 'archived candidate')} would be stranded: this stage is where they get restored to`;
+        return `有 ${held.archived} 位已归档候选人依赖此阶段：恢复时他们将回到此处`;
       }
-      const archived = held.archived > 0 ? ` (${plural(held.archived, 'archived one')} holds it too)` : '';
-      return `Move its ${plural(held.active, 'candidate')} out first${archived}`;
+      const archived = held.archived > 0 ? `（另有 ${held.archived} 位已归档候选人也关联此阶段）` : '';
+      return `请先将其中的 ${held.active} 位候选人移至其他阶段${archived}`;
     }
 
     function moveStageRow(i, delta) {
@@ -315,8 +315,8 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
             type: 'text',
             value: s.label,
             disabled: anchor,
-            placeholder: 'Stage name',
-            'aria-label': `Stage ${i + 1} name`,
+            placeholder: '阶段名称',
+            'aria-label': `第 ${i + 1} 阶段名称`,
             onInput: (e) => {
               s.label = e.target.value;
             },
@@ -326,7 +326,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
               'button',
               {
                 class: 'btn btn-ghost btn-icon btn-sm',
-                'aria-label': `${label} ${s.label || 'stage'}`,
+                'aria-label': `${label} ${s.label || '阶段'}`,
                 title: label,
                 disabled: anchor || (delta < 0 ? i <= 1 : i >= last - 1),
                 dataset: { stageMove: `${s.key}:${delta}` },
@@ -342,19 +342,19 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
             el('span', { class: 'stage-editor-icon' }, icon(stageIconFor(s.key), 15)),
             input,
             anchor
-              ? el('span', { class: 'stage-editor-hint' }, i === 0 ? 'First' : 'Last')
+              ? el('span', { class: 'stage-editor-hint' }, i === 0 ? '首阶段' : '终阶段')
               : el(
                   'span',
                   { class: 'stage-editor-controls' },
-                  mover(-1, 'Move up', 'chevron-up'),
-                  mover(1, 'Move down', 'chevron-down'),
+                  mover(-1, '上移', 'chevron-up'),
+                  mover(1, '下移', 'chevron-down'),
                   removable
                     ? el(
                         'button',
                         {
                           class: 'btn btn-ghost btn-icon btn-sm btn-icon-danger',
-                          'aria-label': `Remove ${s.label || 'stage'}`,
-                          title: blocked ?? 'Remove stage',
+                          'aria-label': `移除 ${s.label || '阶段'}`,
+                          title: blocked ?? '移除阶段',
                           disabled: Boolean(blocked),
                           onClick: () => {
                             if (stagesAtOpen.some((x) => x.key === s.key)) retiredDraft[s.key] = s.label.trim() || s.key;
@@ -365,7 +365,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
                         },
                         icon('x', 14)
                       )
-                    : el('span', { class: 'stage-editor-hint', title: 'A signed offer hires the candidate' }, 'Signing')
+                    : el('span', { class: 'stage-editor-hint', title: '签署 Offer 后候选人将自动转为已录用' }, '签约阶段')
                 )
           );
         })
@@ -387,7 +387,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
         },
       },
       icon('plus', 14),
-      'Add stage'
+      '添加阶段'
     );
 
     /* Email and letter templates: working copies per key, one visible at
@@ -402,8 +402,8 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
     let currentKey = EMAIL_TEMPLATES[0].key;
     // Both controls sit under the one "Email templates" label; name each
     // like the editors name their compound fields.
-    const subject = el('input', { class: 'input', type: 'text', 'aria-label': 'Subject' });
-    const body = el('textarea', { class: 'textarea', rows: 8, 'aria-label': 'Body' });
+    const subject = el('input', { class: 'input', type: 'text', 'aria-label': '邮件主题' });
+    const body = el('textarea', { class: 'textarea', rows: 8, 'aria-label': '正文内容' });
     const variablesHint = el('p', { class: 'muted small' });
     const stash = () => {
       drafts[currentKey] = { subject: subject.value, body: body.value };
@@ -419,13 +419,13 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       // real children.
       variablesHint.replaceChildren(
         ...[
-          'Variables: ',
+          '可用变量：',
           // Per template, not the union of all of them: each one is
           // rendered with only the values its own call site builds, so
           // offering {{date}} while editing the rejection email was an
           // invitation to put a blank space in front of a candidate.
           (key === LETTER_KEY ? OFFER_TEMPLATE_VARIABLES : templateVariables(key)).map((v) => `{{${v}}}`).join('  '),
-          key === LETTER_KEY ? '. A line whose variables all come up empty is left out of the letter.' : null,
+          key === LETTER_KEY ? '。如果某行中的所有变量都为空，该行将在函件中自动省略。' : null,
         ].filter(Boolean)
       );
     };
@@ -433,14 +433,14 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       'select',
       {
         class: 'select',
-        'aria-label': 'Template',
+        'aria-label': '选择模板',
         onChange: (e) => {
           stash();
           show(e.target.value);
         },
       },
       EMAIL_TEMPLATES.map((t) => el('option', { value: t.key }, t.label)),
-      el('option', { value: LETTER_KEY }, 'Offer letter')
+      el('option', { value: LETTER_KEY }, '录用 Offer 函')
     );
     // Choosing which template is on screen is navigation, not an edit, so
     // keep it away from the dialog's dirty tracker. Otherwise opening
@@ -467,11 +467,11 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
           // "Discard changes?" at all — under a toast that said it
           // happened. Same duty the stage rows below discharge.
           notifyChanged(body);
-          toast('Template reset to the default');
+          toast('已恢复默认模板');
         },
       },
       icon('restore', 14),
-      'Reset'
+      '恢复默认'
     );
     show(currentKey);
 
@@ -502,7 +502,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       if (permission === 'granted') {
         browserCheck.checked = true;
       } else {
-        toast('The browser blocked notifications. Allow them in the site settings first.', 'error');
+        toast('浏览器已阻止通知权限，请先在站点设置中允许通知。', 'error');
       }
     });
 
@@ -512,14 +512,14 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
     const own = browserTimeZone();
     const ownAbbr = own ? zoneAbbreviation(own) : '';
     const timeZone = timeZoneSelect(settings.timeZone ?? '', {
-      emptyLabel: own ? `This device · ${zoneLabel(own)}${ownAbbr ? ` (${ownAbbr})` : ''}` : 'This device',
+      emptyLabel: own ? `当前设备 · ${zoneLabel(own)}${ownAbbr ? ` (${ownAbbr})` : ''}` : '当前设备',
     });
 
     /* The working window open-slot suggestions are drawn from. */
     const hours = workingHours(settings);
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const workStart = el('input', { class: 'input', type: 'time', value: hours.start, 'aria-label': 'Working day starts' });
-    const workEnd = el('input', { class: 'input', type: 'time', value: hours.end, 'aria-label': 'Working day ends' });
+    const dayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const workStart = el('input', { class: 'input', type: 'time', value: hours.start, 'aria-label': '工作开始时间' });
+    const workEnd = el('input', { class: 'input', type: 'time', value: hours.end, 'aria-label': '工作结束时间' });
     const dayChecks = dayNames.map((label, index) => {
       const box = el('input', { type: 'checkbox', class: 'task-check', checked: hours.days.includes(index), id: `work-day-${index}` });
       return { index, box, node: el('label', { class: 'task-label day-check', for: `work-day-${index}` }, box, el('span', {}, label)) };
@@ -528,18 +528,18 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
     /* Data retention: surface archived candidates past the window. */
     const retention = el(
       'select',
-      { class: 'select', 'aria-label': 'Keep archived candidates' },
+      { class: 'select', 'aria-label': '已归档候选人保留期限' },
       RETENTION_OPTIONS.map((o) =>
         el('option', { value: o.value, selected: String(settings.retentionMonths ?? '') === o.value }, o.label)
       )
     );
     const dueCount = retentionDue(store.state).length;
 
-    const save = el('button', { class: 'btn btn-primary' }, 'Save');
+    const save = el('button', { class: 'btn btn-primary' }, '保存');
     save.addEventListener('click', async () => {
       stash();
       if (stageDraft.some((s) => !s.label.trim())) {
-        toast('Every pipeline stage needs a name.', 'error');
+        toast('每个招聘阶段都必须填写名称。', 'error');
         return;
       }
       /* workingHours() falls back to the default window whenever the
@@ -552,15 +552,15 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       const workFrom = toMinutes(workStart.value);
       const workTo = toMinutes(workEnd.value);
       if (workFrom === null || workTo === null) {
-        toast('Set when your working day starts and ends.', 'error');
+        toast('请设置工作日的开始与结束时间。', 'error');
         return;
       }
       if (workTo <= workFrom) {
-        toast('The working day has to end after it starts.', 'error');
+        toast('工作结束时间必须晚于开始时间。', 'error');
         return;
       }
       if (workDays.length === 0) {
-        toast('Pick at least one working day — open interview times are suggested inside them.', 'error');
+        toast('请至少选择一个工作日，用于推荐空闲面试时段。', 'error');
         return;
       }
       // The same test publishing applies: the address is baked into every
@@ -568,7 +568,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       // a typo there.
       const applyTo = applyEmail.value.trim();
       if (applyTo && !applyTo.includes('@')) {
-        toast('That does not look like an email address applications can reach.', 'error');
+        toast('请输入有效的收件邮箱地址。', 'error');
         return;
       }
       // And a live page cannot be left with nowhere to apply: clearing the
@@ -577,7 +577,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       const livePages = store.state.jobs.filter((j) => j.published && j.status === 'open').length;
       if (!applyTo && livePages > 0) {
         toast(
-          `${plural(livePages, 'job page')} ${livePages === 1 ? 'is' : 'are'} live and ${livePages === 1 ? 'needs' : 'need'} an address for the apply button. Unpublish first if you want the pages without one.`,
+          `当前有 ${livePages} 个已发布职位页需要收件邮箱以供投递。如不需要收件邮箱，请先取消发布这些职位页。`,
           'error'
         );
         return;
@@ -604,7 +604,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
         if (!OFFER_TEMPLATE_VARIABLES.includes(name)) unknown.add(name);
       }
       if (unknown.size > 0) {
-        toast(`Heads up: {{${[...unknown].join('}}, {{')}}} won’t be filled in and will render blank.`, 'error');
+        toast(`提示：变量 {{${[...unknown].join('}}、{{')}}} 不会被自动替换，发送时将显示为空。`, 'error');
       }
       // Persist the stage list only when it was actually edited, so an
       // untouched account keeps following the app defaults.
@@ -643,7 +643,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
         return;
       }
       modal.close();
-      toast('Settings saved');
+      toast('设置已保存');
       // Every published job page prints the company name — in its heading,
       // its <title>, its share card, and its JobPosting data — and bakes
       // the applications address into its apply button; so does the index
@@ -657,32 +657,32 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
           await reconcilePublishedPages(ctx);
         } catch (err) {
           console.error(err);
-          toast('Couldn’t update the published job pages. Review them from the Jobs view.', 'error');
+          toast('无法同步更新已发布的职位页，请前往「职位」页面检查。', 'error');
         }
       }
     });
     company.addEventListener('keydown', (e) => e.key === 'Enter' && save.click());
 
     const modal = openModal({
-      title: 'Settings',
+      title: '设置',
       wide: true,
       content: [
-        field('Company name', company, 'set-company'),
+        field('公司名称', company, 'set-company'),
         el(
           'div',
           { class: 'field' },
-          el('label', { for: 'set-apply-email' }, 'Applications go to'),
+          el('label', { for: 'set-apply-email' }, '简历接收邮箱'),
           applyEmail,
           el(
             'p',
             { class: 'muted small' },
-            'Where the apply button on your published job pages sends applications. Changing it re-renders the pages that are live.'
+            '已发布职位页上的投递按钮将把申请发送至此邮箱。修改后会自动重新渲染所有在线职位页。'
           )
         ),
         el(
           'div',
           { class: 'field' },
-          el('label', {}, 'Pipeline stages'),
+          el('label', {}, '招聘流程阶段'),
           stageRows,
           el('div', { class: 'input-row' }, addStage),
           el(
@@ -690,13 +690,13 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
             { class: 'muted small' },
             // The tooltip on a disabled button reaches neither keyboard nor
             // touch, so the rule that blocks the click is spelled out here.
-            'Applied and Hired anchor the pipeline, and signing an offer still hires the candidate. Renaming keeps candidate history; a stage holding candidates can’t be removed, archived ones included, since this is the stage they would be restored to.'
+            '「新申请」与「已录用」固定在流程两端，签署 Offer 后候选人将自动转为已录用。重命名阶段会保留候选人历史记录；仍包含候选人（含已归档候选人）的阶段无法移除。'
           )
         ),
         el(
           'div',
           { class: 'field' },
-          el('label', {}, 'Email & letter templates'),
+          el('label', {}, '邮件与 Offer 函模板'),
           el('div', { class: 'input-row' }, picker, reset),
           subject,
           body,
@@ -705,30 +705,30 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
         el(
           'div',
           { class: 'field' },
-          el('label', { for: 'set-zone' }, 'Interview time zone'),
+          el('label', { for: 'set-zone' }, '面试默认时区'),
           timeZone,
           el(
             'p',
             { class: 'muted small' },
-            'The zone new interviews are scheduled in, and the one their invitations and calendar files name. Each interview can override it, and a candidate with a time zone of their own gets both readings shown.'
+            '安排新面试及生成日历邀请时默认使用的时区。每场面试均可单独覆盖；若候选人设置了自己的时区，系统将同时展示双方当地时间。'
           )
         ),
         el(
           'div',
           { class: 'field' },
-          el('label', {}, 'Working hours'),
+          el('label', {}, '工作时间'),
           el('div', { class: 'input-row' }, workStart, el('span', { class: 'input-sep', 'aria-hidden': 'true' }, '–'), workEnd),
           el('div', { class: 'day-checks' }, dayChecks.map((d) => d.node)),
           el(
             'p',
             { class: 'muted small' },
-            'Where “Suggest open times” looks when you propose interview slots. It never suggests a time that is already booked.'
+            '用于「推荐空闲时段」功能自动挑选面试时间，系统会自动避开已安排的面试。'
           )
         ),
         el(
           'div',
           { class: 'field' },
-          el('label', {}, 'Interview guides'),
+          el('label', {}, '面试题库指南'),
           el(
             'div',
             { class: 'input-row' },
@@ -742,24 +742,24 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
                 },
               },
               icon('list-checks', 14),
-              'Edit interview guides…'
+              '编辑面试指南…'
             ),
             el(
               'span',
               { class: 'muted small' },
-              guidesFrom(settings).length > 0 ? plural(guidesFrom(settings).length, 'guide') : 'None yet'
+              guidesFrom(settings).length > 0 ? `${guidesFrom(settings).length} 份指南` : '暂无指南'
             )
           ),
           el(
             'p',
             { class: 'muted small' },
-            'The questions behind an interview. Attach a guide to a format or a stage and scheduling picks it by default; the scorecard then asks for a note per question, beside the dimension it feeds.'
+            '配置每轮面试的考察问题。将指南关联到面试类型或招聘阶段后，排期时会自动选中，并在评分卡中逐题记录反馈。'
           )
         ),
         el(
           'div',
           { class: 'field' },
-          el('label', {}, 'Onboarding templates'),
+          el('label', {}, '入职清单模板'),
           el(
             'div',
             { class: 'input-row' },
@@ -773,20 +773,20 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
                 },
               },
               icon('rocket', 14),
-              'Edit onboarding templates…'
+              '编辑入职模板…'
             ),
-            el('span', { class: 'muted small' }, plural(onboardingTemplates(settings).length, 'template'))
+            el('span', { class: 'muted small' }, `${onboardingTemplates(settings).length} 份模板`)
           ),
           el(
             'p',
             { class: 'muted small' },
-            'The checklist a signed offer stamps onto a new hire. Attach a template to a job or a department, and give a task a date relative to the start date so it comes due instead of only sitting unticked.'
+            '候选人签署 Offer 后自动生成的入职待办清单。可按职位或部门关联模板，并相对入职日期设置任务截止时间。'
           )
         ),
         el(
           'div',
           { class: 'field' },
-          el('label', {}, 'Interview calendar'),
+          el('label', {}, '面试日历订阅'),
           el(
             'div',
             { class: 'input-row' },
@@ -802,33 +802,33 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
                 },
               },
               icon('calendar', 14),
-              calendarFeedUrl(settings) ? 'Manage the calendar link…' : 'Subscribe in your calendar…'
+              calendarFeedUrl(settings) ? '管理日历订阅链接…' : '订阅到日历应用…'
             ),
-            calendarFeedUrl(settings) ? el('span', { class: 'muted small' }, 'Sharing is on') : null
+            calendarFeedUrl(settings) ? el('span', { class: 'muted small' }, '已开启共享') : null
           ),
           el(
             'p',
             { class: 'muted small' },
-            'Publishes your interviews as one calendar your own app can subscribe to, instead of a file per interview. The link is public but unlisted; the dialog explains exactly what it carries.'
+            '将所有面试发布为一份可订阅的日历链接，方便在常用日历应用中自动同步，无需逐场下载。'
           )
         ),
         el(
           'div',
           { class: 'field' },
-          el('label', {}, 'Reminders'),
-          el('label', { class: 'task-label', for: 'rem-browser' }, browserCheck, el('span', {}, 'Browser notifications (asks for permission)')),
-          reminderRow('interviews', 'Interviews starting soon'),
-          reminderRow('proposals', 'Proposed interview times with no reply'),
-          reminderRow('offers', 'Offers expiring within 3 days'),
-          reminderRow('scorecards', 'Interviews still missing a scorecard'),
-          reminderRow('followups', 'Follow-ups that are due'),
-          reminderRow('onboarding', 'Onboarding tasks coming due'),
-          el('p', { class: 'muted small' }, 'There is no server behind the app, so notifications fire only while a tab is open. The same items appear under Needs attention on the overview.')
+          el('label', {}, '提醒设置'),
+          el('label', { class: 'task-label', for: 'rem-browser' }, browserCheck, el('span', {}, '浏览器桌面通知（需授权）')),
+          reminderRow('interviews', '即将开始的面试'),
+          reminderRow('proposals', '待候选人回复的备选面试时间'),
+          reminderRow('offers', '3 天内即将过期的 Offer'),
+          reminderRow('scorecards', '尚未填写评分卡的面试'),
+          reminderRow('followups', '已到期的跟进事项'),
+          reminderRow('onboarding', '即将到期的入职任务'),
+          el('p', { class: 'muted small' }, '本应用无后台服务器，浏览器通知仅在页面打开时触发。所有提醒事项也会同步显示在「总览」的待处理列表中。')
         ),
         el(
           'div',
           { class: 'field' },
-          el('label', {}, 'Keep archived candidates'),
+          el('label', {}, '已归档候选人保留期限'),
           el(
             'div',
             { class: 'input-row' },
@@ -849,19 +849,19 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
                     },
                   },
                   icon('hourglass', 14),
-                  `Review ${dueCount} due`
+                  `审核 ${dueCount} 位到期记录`
                 )
               : null
           ),
           el(
             'p',
             { class: 'muted small' },
-            'Archived candidates older than the window surface for review, here and on the pipeline’s Archived tab. Nothing is deleted without your confirmation, and talent-pool members are always kept.'
+            '超过保留期限的已归档候选人会在此处及「已归档」标签页中提示审核。未经您确认绝不会自动删除，人才库成员将始终保留。'
           )
         ),
         dataSection(modalRef),
       ],
-      footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), save],
+      footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), save],
     });
     applyEmail.id = 'set-apply-email';
     timeZone.id = 'set-zone';
@@ -884,7 +884,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
           class: 'btn btn-sm',
           onClick: () => {
             downloadFile(filename, make(store.state), 'text/csv');
-            toast(`${label} exported`);
+            toast(`已导出${label}`);
           },
         },
         icon('download', 14),
@@ -900,7 +900,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       try {
         payload = JSON.parse(await file.text());
       } catch {
-        toast('That file is not valid JSON.', 'error');
+        toast('该文件不是有效的 JSON 格式。', 'error');
         return;
       }
       const problems = validateBackup(payload);
@@ -909,16 +909,16 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
         return;
       }
       const ok = await confirmDialog({
-        title: 'Restore this backup?',
-        message: `Everything currently in the app is replaced by the backup from ${formatTimestamp(payload.exportedAt) || 'an unknown date'} (${plural(payload.data.jobs.length, 'job')}, ${plural(payload.data.candidates.length, 'candidate')}).`,
-        confirmLabel: 'Replace everything',
+        title: '确认恢复此备份？',
+        message: `应用中的当前数据将被全部替换为 ${formatTimestamp(payload.exportedAt) || '未知时间'} 的备份（包含 ${payload.data.jobs.length} 个职位、${payload.data.candidates.length} 位候选人）。`,
+        confirmLabel: '全部替换',
         danger: true,
       });
       if (!ok) return;
       try {
         await store.restoreBackup(payload);
         modalRef.current?.close();
-        toast('Backup restored');
+        toast('备份已恢复');
       } catch (err) {
         toast(err.message, 'error');
         return;
@@ -931,14 +931,14 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
         await reconcilePublishedPages(ctx);
       } catch (err) {
         console.error(err);
-        toast('Couldn’t sync the published job pages. Review them from the Jobs view.', 'error');
+        toast('无法同步已发布的职位页，请前往「职位」页面检查。', 'error');
       }
     });
 
     return el(
       'div',
       { class: 'field' },
-      el('label', {}, 'Data'),
+      el('label', {}, '数据管理'),
       el(
         'div',
         { class: 'data-actions' },
@@ -955,7 +955,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
             },
           },
           icon('upload', 14),
-          'Import candidates'
+          '导入候选人'
         ),
         el(
           'button',
@@ -967,11 +967,11 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
             },
           },
           icon('mail', 14),
-          'Paste application'
+          '粘贴申请邮件'
         ),
-        exportButton('Candidates CSV', candidatesCSV, `hiring-candidates-${stamp}.csv`),
-        exportButton('Interviews CSV', interviewsCSV, `hiring-interviews-${stamp}.csv`),
-        exportButton('Offers CSV', offersCSV, `hiring-offers-${stamp}.csv`)
+        exportButton('候选人 CSV', candidatesCSV, `hiring-candidates-${stamp}.csv`),
+        exportButton('面试记录 CSV', interviewsCSV, `hiring-interviews-${stamp}.csv`),
+        exportButton('Offer 记录 CSV', offersCSV, `hiring-offers-${stamp}.csv`)
       ),
       el(
         'div',
@@ -982,13 +982,13 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
             class: 'btn btn-sm',
             onClick: () => {
               downloadFile(`hiring-backup-${stamp}.json`, JSON.stringify(buildBackup(store.state), null, 2), 'application/json');
-              toast('Backup downloaded');
+              toast('备份已下载');
             },
           },
           icon('download', 14),
-          'Download backup'
+          '下载备份'
         ),
-        el('button', { class: 'btn btn-sm', onClick: () => restoreInput.click() }, icon('restore', 14), 'Restore backup'),
+        el('button', { class: 'btn btn-sm', onClick: () => restoreInput.click() }, icon('restore', 14), '恢复备份'),
         restoreInput,
         el(
           'button',
@@ -1000,11 +1000,11 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
             },
           },
           icon('cloud', 14),
-          'Snapshots…'
+          '历史快照…'
         ),
         snapshotNote
       ),
-      el('p', { class: 'muted small' }, 'The backup file holds every job, candidate, interview, scorecard, offer, and setting. Attachments live in local storage and are not part of it. The app also keeps its own dated snapshots in your drive, including one taken before anything irreversible.')
+      el('p', { class: 'muted small' }, '备份文件包含全部职位、候选人、面试、评分卡、Offer 与设置（不包含本地附件）。系统也会自动在存储中按日期保存快照，并在执行不可逆操作前自动留存。')
     );
   }
 
@@ -1061,7 +1061,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
         'div',
         { class: 'brand' },
         brandMark(30),
-        el('div', { class: 'brand-name' }, 'Hiring')
+        el('div', { class: 'brand-name' }, '招聘管理')
       ),
       el(
         'button',
@@ -1070,10 +1070,10 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
         // these needs the key to hand focus back after a save.
         { class: 'nav-item nav-search', dataset: { focusKey: 'sidebar-search' }, onClick: () => openQuickFind(ctx) },
         icon('search', 17),
-        el('span', {}, 'Search'),
+        el('span', {}, '搜索'),
         el('kbd', { class: 'nav-kbd' }, isMac ? '⌘K' : 'Ctrl K')
       ),
-      el('nav', { class: 'nav', 'aria-label': 'Main' }, SIDEBAR_ORDER.map((name) => navButton(name, 'nav-item'))),
+      el('nav', { class: 'nav', 'aria-label': '主导航' }, SIDEBAR_ORDER.map((name) => navButton(name, 'nav-item'))),
       el(
         'div',
         { class: 'sidebar-footer' },
@@ -1087,19 +1087,19 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
           el(
             'div',
             { class: 'user-info' },
-            el('div', { class: 'name' }, user?.username ?? 'Account'),
-            el('div', { class: 'meta' }, 'Signed in')
+            el('div', { class: 'name' }, user?.username ?? '当前账户'),
+            el('div', { class: 'meta' }, '已登录')
           ),
           el(
             'button',
-            { class: 'btn btn-ghost btn-icon', 'aria-label': 'Settings', title: 'Settings', dataset: { focusKey: 'sidebar-settings' }, onClick: openSettings },
+            { class: 'btn btn-ghost btn-icon', 'aria-label': '设置', title: '设置', dataset: { focusKey: 'sidebar-settings' }, onClick: openSettings },
             icon('settings', 16)
           ),
           themeButton('sidebar-theme'),
           canSignOut
             ? el(
                 'button',
-                { class: 'btn btn-ghost btn-icon', 'aria-label': 'Sign out', title: 'Sign out', dataset: { focusKey: 'sidebar-signout' }, onClick: onSignOut },
+                { class: 'btn btn-ghost btn-icon', 'aria-label': '退出登录', title: '退出登录', dataset: { focusKey: 'sidebar-signout' }, onClick: onSignOut },
                 icon('log-out', 16)
               )
             : null
@@ -1107,7 +1107,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
         el(
           'div',
           { class: 'powered' },
-          'Powered by ',
+          '技术支持：',
           el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noreferrer' }, 'Puter')
         )
       )
@@ -1119,13 +1119,13 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       'header',
       { class: 'mobile-topbar' },
       brandMark(28),
-      el('div', { class: 'brand-name' }, 'Hiring'),
+      el('div', { class: 'brand-name' }, '招聘管理'),
       el('span', { class: 'spacer' }),
-      el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': 'Search', onClick: () => openQuickFind(ctx) }, icon('search', 16)),
-      el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': 'Settings', onClick: openSettings }, icon('settings', 16)),
+      el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': '搜索', onClick: () => openQuickFind(ctx) }, icon('search', 16)),
+      el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': '设置', onClick: openSettings }, icon('settings', 16)),
       themeButton(),
       canSignOut
-        ? el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': 'Sign out', onClick: onSignOut }, icon('log-out', 16))
+        ? el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': '退出登录', onClick: onSignOut }, icon('log-out', 16))
         : null
     );
   }
@@ -1134,10 +1134,10 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
   function openMoreNav() {
     const here = VIEWS[parseRoute().name].nav ?? parseRoute().name;
     const modal = openModal({
-      title: 'More',
+      title: '更多',
       content: el(
         'nav',
-        { class: 'nav-sheet', 'aria-label': 'More views' },
+        { class: 'nav-sheet', 'aria-label': '更多视图' },
         TABBAR_MORE.map((name) =>
           el(
             'button',
@@ -1162,7 +1162,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
     const activeName = VIEWS[route.name].nav ?? route.name;
     return el(
       'nav',
-      { class: 'tabbar', 'aria-label': 'Main' },
+      { class: 'tabbar', 'aria-label': '主导航' },
       el(
         'div',
         { class: 'tabbar-inner' },
@@ -1180,7 +1180,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
                 onClick: openMoreNav,
               },
               icon('ellipsis', 20),
-              el('span', {}, 'More')
+              el('span', {}, '更多')
             )
           : null
       )
@@ -1198,7 +1198,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
         'div',
         { class: 'sample-banner' },
         icon('sparkles', 14),
-        el('span', { class: 'grow' }, 'Sample data. Explore freely, nothing here is yours.'),
+        el('span', { class: 'grow' }, '当前为示例数据，您可以自由体验，所有内容均为演示数据。'),
         el(
           'button',
           {
@@ -1209,10 +1209,10 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
               // confirm must say so: a user who added a real job and
               // resumes while exploring loses them here, irreversibly.
               const ok = await confirmDialog({
-                title: 'Start fresh?',
+                title: '重新开始？',
                 message:
-                  'This removes everything currently in the app: the sample records and anything you added while exploring, including uploaded files. Download a backup from Settings first if you want to keep any of it.',
-                confirmLabel: 'Wipe everything',
+                  '此操作将清空应用中的全部数据，包括示例记录以及您在体验期间新增的所有内容和附件。如需保留，请先在「设置」中下载备份。',
+                confirmLabel: '清空全部数据',
                 danger: true,
               });
               if (!ok) return;
@@ -1226,7 +1226,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
                 await store.wipeSampleData();
               } catch (err) {
                 console.error(err);
-                toast('Couldn’t wipe the sample data. Check your connection.', 'error');
+                toast('无法清空示例数据，请检查网络连接。', 'error');
                 return;
               }
               // The banner sits on every route, so the wipe can be run
@@ -1238,7 +1238,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
               openOnboarding(store, ctx);
             },
           },
-          'Start fresh'
+          '清空并重新开始'
         )
       )
     );
@@ -1253,7 +1253,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
     tabbar(),
     el(
       'button',
-      { class: 'fab', 'aria-label': 'Add candidate', onClick: () => openCandidateEditor(ctx) },
+      { class: 'fab', 'aria-label': '添加候选人', onClick: () => openCandidateEditor(ctx) },
       icon('user-plus', 22)
     )
   );
@@ -1323,7 +1323,7 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       }
     }
 
-    document.title = `${view.title} · Hiring`;
+    document.title = `${view.title} · 招聘管理`;
   }
 
   const unsubscribe = store.subscribe(() => render());

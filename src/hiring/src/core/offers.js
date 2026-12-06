@@ -22,11 +22,11 @@ const TRANSITIONS = {
 };
 
 export const OFFER_STATUS_LABELS = {
-  draft: 'Draft',
-  sent: 'Awaiting signature',
-  signed: 'Signed',
-  declined: 'Declined',
-  withdrawn: 'Withdrawn',
+  draft: '草稿',
+  sent: '待签署',
+  signed: '已签署',
+  declined: '已拒绝',
+  withdrawn: '已撤回',
 };
 
 export function canTransition(from, to) {
@@ -42,15 +42,15 @@ export function isOpenOffer(offer) {
 export function validateOffer({ salary, startDate, expires, bonus }) {
   const errors = [];
   const pay = Number(salary);
-  if (!Number.isFinite(pay) || pay <= 0) errors.push('Enter a base salary.');
+  if (!Number.isFinite(pay) || pay <= 0) errors.push('请输入基本年薪。');
   if (bonus !== null && bonus !== undefined && bonus !== '') {
     const extra = Number(bonus);
-    if (!Number.isFinite(extra) || extra < 0) errors.push('The signing bonus cannot be negative.');
+    if (!Number.isFinite(extra) || extra < 0) errors.push('签约奖金不能为负数。');
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(startDate ?? ''))) errors.push('Pick a start date.');
-  if (expires && !/^\d{4}-\d{2}-\d{2}$/.test(String(expires))) errors.push('The expiry date is malformed.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(startDate ?? ''))) errors.push('请选择入职日期。');
+  if (expires && !/^\d{4}-\d{2}-\d{2}$/.test(String(expires))) errors.push('有效期格式不正确。');
   if (expires && /^\d{4}-\d{2}-\d{2}$/.test(String(startDate ?? '')) && expires > startDate) {
-    errors.push('The offer should expire before the start date.');
+    errors.push('Offer 有效期应早于入职日期。');
   }
   return errors;
 }
@@ -71,26 +71,26 @@ export function expiringOffers(offers, { withinDays = 3, now = new Date() } = {}
  */
 export const DEFAULT_OFFER_TEMPLATE = `{{sentDate}} · {{company}}
 
-Dear {{name}},
+{{name}} 您好：
 
-We are delighted to offer you the position of {{job}}{{team}}. We believe your experience will make a real difference here, and we hope you feel the same.
+我们非常荣幸地向您发出「{{job}}」{{team}}职位的正式录用通知。我们相信您的经验与能力将为团队带来重要价值，也期待您能加入我们。
 
-The key terms of this offer:
+录用核心条款如下：
 
-  Position      {{job}}
-  Base salary   {{salary}} per year
-  Signing bonus {{bonus}}
-  Equity        {{equity}}
-  Start date    {{startDate}}
+  职位名称    {{job}}
+  基本薪资    {{salary}} / 年
+  签约奖金    {{bonus}}
+  股权激励    {{equity}}
+  入职日期    {{startDate}}
 
-This offer remains open until {{expires}}.
+本录用通知有效期至 {{expires}}。
 
 {{notes}}
 
-We are excited about what we can build together.
+期待与您携手共创未来！
 
-Warm regards,
-The {{company}} team
+此致
+{{company}} 团队
 
 {{signature}}`;
 
@@ -116,11 +116,11 @@ export function offerTemplate(settings) {
 }
 
 /** Every placeholder value the letter template can use. */
-export function offerLetterVars(offer, candidate, job, { companyName = 'Our company', now = new Date() } = {}) {
+export function offerLetterVars(offer, candidate, job, { companyName = '我们公司', now = new Date() } = {}) {
   return {
     name: candidate.name,
     job: job.title,
-    team: job.department ? ` on our ${job.department} team` : '',
+    team: job.department ? `（${job.department}）` : '',
     company: companyName,
     salary: formatMoney(offer.salary, offer.currency),
     bonus: offer.bonus ? formatMoney(offer.bonus, offer.currency) : '',
@@ -128,10 +128,10 @@ export function offerLetterVars(offer, candidate, job, { companyName = 'Our comp
     startDate: formatDate(offer.startDate, now),
     expires: offer.expires ? formatDate(offer.expires, now) : '',
     notes: offer.notes ?? '',
-    sentDate: formatTimestamp(offer.sentAt, now) || 'Draft',
+    sentDate: formatTimestamp(offer.sentAt, now) || '草稿',
     signature:
       offer.status === OFFER_STATUS.SIGNED && offer.signerName
-        ? `----------------------------------------\nSigned electronically by ${offer.signerName}\non ${formatTimestamp(offer.signedAt, now)}`
+        ? `----------------------------------------\n电子签名：${offer.signerName}\n签署日期：${formatTimestamp(offer.signedAt, now)}`
         : '',
   };
 }
@@ -161,6 +161,6 @@ export function renderOfferLetter(template, vars) {
  * full name + timestamp) is stored on the offer itself. Pass `template`
  * (see offerTemplate) to apply the user's customized wording.
  */
-export function offerLetterText(offer, candidate, job, { companyName = 'Our company', now = new Date(), template = DEFAULT_OFFER_TEMPLATE } = {}) {
+export function offerLetterText(offer, candidate, job, { companyName = '我们公司', now = new Date(), template = DEFAULT_OFFER_TEMPLATE } = {}) {
   return renderOfferLetter(template, offerLetterVars(offer, candidate, job, { companyName, now }));
 }

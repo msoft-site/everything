@@ -20,9 +20,7 @@ import { formatDate, formatTimestamp, relativeDays } from '../../lib/dates.js';
 import { formatMoney, plural } from '../../lib/format.js';
 
 const MAX_COMPARE = 4;
-/* Spelled out, because the copy that names it also spells "two": "Pick
-   two to 4 candidates" read like a half-finished sentence. */
-const MAX_COMPARE_WORD = 'four';
+const MAX_COMPARE_WORD = '4';
 
 /** Pick a job and 2–4 of its candidates, then jump to the comparison. */
 export function openCompareDialog(ctx, jobId = null) {
@@ -31,7 +29,7 @@ export function openCompareDialog(ctx, jobId = null) {
     (j) => store.state.candidates.filter((c) => c.jobId === j.id && isActive(c)).length >= 2
   );
   if (comparableJobs.length === 0) {
-    toast('Comparison needs a job with at least two active candidates.', 'error');
+    toast('需要至少包含 2 位流程中候选人的职位才能进行对比。', 'error');
     return;
   }
 
@@ -42,7 +40,7 @@ export function openCompareDialog(ctx, jobId = null) {
   const list = el('div', { class: 'row-list compare-pick' });
   const picked = new Set();
 
-  const go = el('button', { class: 'btn btn-primary', disabled: true }, icon('users', 15), 'Compare');
+  const go = el('button', { class: 'btn btn-primary', disabled: true }, icon('users', 15), '开始对比');
   go.addEventListener('click', () => {
     modal.close();
     ctx.navigate(`compare/${[...picked].join(',')}`);
@@ -88,7 +86,7 @@ export function openCompareDialog(ctx, jobId = null) {
             'div',
             { class: 'item-main' },
             el('div', { class: 'item-title' }, c.name),
-            el('div', { class: 'item-sub' }, reviews > 0 ? plural(reviews, 'review') : 'No reviews yet')
+            el('div', { class: 'item-sub' }, reviews > 0 ? `${reviews} 份评价` : '暂无评价')
           ),
           stageBadge(c.stage, settings)
         );
@@ -104,13 +102,13 @@ export function openCompareDialog(ctx, jobId = null) {
   renderList();
 
   const modal = openModal({
-    title: 'Compare candidates',
+    title: '对比候选人',
     content: [
-      el('p', { class: 'confirm-message' }, `Pick two to ${MAX_COMPARE_WORD} candidates for a side-by-side of their feedback, interviews, and offer.`),
-      el('div', { class: 'field' }, el('label', { for: 'cmp-job' }, 'Job'), job),
+      el('p', { class: 'confirm-message' }, `请选择 2 至 ${MAX_COMPARE_WORD} 位候选人，并排对比他们的面试评价、面次与 Offer 条件。`),
+      el('div', { class: 'field' }, el('label', { for: 'cmp-job' }, '职位'), job),
       list,
     ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), go],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), go],
   });
   job.id = 'cmp-job';
 }
@@ -124,9 +122,9 @@ export function renderCompare(ctx, param) {
   if (candidates.length < 2) {
     return emptyState({
       iconName: 'users',
-      title: 'Nothing to compare',
-      message: 'Pick at least two candidates from the pipeline’s Compare action.',
-      actions: [el('button', { class: 'btn', onClick: () => ctx.navigate('pipeline') }, 'Back to pipeline')],
+      title: '暂无可对比的候选人',
+      message: '请从「招聘流程」页面的对比功能中至少选择 2 位候选人。',
+      actions: [el('button', { class: 'btn', onClick: () => ctx.navigate('pipeline') }, '返回招聘流程')],
     });
   }
 
@@ -190,7 +188,7 @@ export function renderCompare(ctx, param) {
     el(
       'tbody',
       {},
-      row('Overall rating', (col) =>
+      row('综合评分', (col) =>
         col.summary.average === null
           ? el('span', { class: 'muted' }, '–')
           : el(
@@ -200,7 +198,7 @@ export function renderCompare(ctx, param) {
               el('span', { class: 'tnum' }, col.summary.average.toFixed(1)),
               col.summary.leaning
                 ? badge(
-                    col.summary.leaning === 'hire' ? 'Leaning hire' : col.summary.leaning === 'no_hire' ? 'Leaning no' : 'Split',
+                    col.summary.leaning === 'hire' ? '倾向录用' : col.summary.leaning === 'no_hire' ? '倾向淘汰' : '意见分歧',
                     col.summary.leaning === 'hire' ? 'success' : col.summary.leaning === 'no_hire' ? 'danger' : ''
                   )
                 : null
@@ -209,9 +207,9 @@ export function renderCompare(ctx, param) {
       fields.map((field) =>
         row(field.label, (col) => num(col.summary.byField[field.key]?.toFixed(1) ?? null))
       ),
-      row('Recommendations', (col) =>
+      row('面试官结论', (col) =>
         col.cards.length === 0
-          ? el('span', { class: 'muted' }, 'None yet')
+          ? el('span', { class: 'muted' }, '暂无评价')
           : el(
               'div',
               { class: 'compare-recs' },
@@ -229,25 +227,25 @@ export function renderCompare(ctx, param) {
       questions.map((question) =>
         row(question.label, (col) => {
           const answer = answerFor(col.candidate, question);
-          if (answer === null) return el('span', { class: 'muted' }, 'No answer');
+          if (answer === null) return el('span', { class: 'muted' }, '未作答');
           const mismatch = question.mustHave && !isYesAnswer(answer);
           return el('span', { class: mismatch ? 'compare-answer is-flagged' : 'compare-answer' }, answer);
         })
       ),
-      row('Interviews', (col) => num(String(col.interviews))),
-      row('Days in process', (col) => num(`${col.daysInProcess}d`)),
-      row('Applied', (col) => `${formatTimestamp(col.candidate.createdAt)} (${relativeDays(col.candidate.createdAt)})`),
-      row('Source', (col) => col.candidate.source || el('span', { class: 'muted' }, 'Unknown')),
-      row('Offer', (col) =>
+      row('面试次数', (col) => num(String(col.interviews))),
+      row('流程耗时', (col) => num(`${col.daysInProcess} 天`)),
+      row('申请时间', (col) => `${formatTimestamp(col.candidate.createdAt)}（${relativeDays(col.candidate.createdAt)}）`),
+      row('来源渠道', (col) => col.candidate.source || el('span', { class: 'muted' }, '未知')),
+      row('录用 Offer', (col) =>
         col.offer
           ? el(
               'div',
               { class: 'compare-offer' },
-              el('span', { class: 'tnum' }, `${formatMoney(col.offer.salary, col.offer.currency)} / year`),
+              el('span', { class: 'tnum' }, `${formatMoney(col.offer.salary, col.offer.currency)} / 年`),
               el('span', { class: 'muted small' }, [
-                col.offer.bonus ? `${formatMoney(col.offer.bonus, col.offer.currency)} bonus` : null,
+                col.offer.bonus ? `奖金 ${formatMoney(col.offer.bonus, col.offer.currency)}` : null,
                 col.offer.equity || null,
-                `starts ${formatDate(col.offer.startDate)}`,
+                `${formatDate(col.offer.startDate)} 入职`,
               ]
                 .filter(Boolean)
                 .join(' · ')),
@@ -259,25 +257,25 @@ export function renderCompare(ctx, param) {
   );
 
   return [
-    el('button', { class: 'btn btn-ghost back-link', onClick: () => ctx.navigate('pipeline') }, icon('arrow-left', 15), 'Pipeline'),
+    el('button', { class: 'btn btn-ghost back-link', onClick: () => ctx.navigate('pipeline') }, icon('arrow-left', 15), '招聘流程'),
     el(
       'div',
       { class: 'view-header' },
       el(
         'div',
         {},
-        el('h1', {}, 'Compare'),
-        el('p', { class: 'subtitle' }, job ? `${job.title} · ${plural(candidates.length, 'finalist')}` : plural(candidates.length, 'candidate'))
+        el('h1', {}, '候选人对比'),
+        el('p', { class: 'subtitle' }, job ? `${job.title} · ${candidates.length} 位候选人` : `${candidates.length} 位候选人`)
       ),
       el(
         'div',
         { class: 'view-actions' },
-        el('button', { class: 'btn', onClick: () => window.print() }, icon('printer', 15), 'Print'),
+        el('button', { class: 'btn', onClick: () => window.print() }, icon('printer', 15), '打印'),
         el(
           'button',
           { class: 'btn', onClick: () => openCompareDialog(ctx, candidates[0].jobId) },
           icon('users', 15),
-          'Change selection'
+          '重新选择'
         )
       )
     ),

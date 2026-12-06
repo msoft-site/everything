@@ -25,7 +25,7 @@ const MAX_KV_VALUE_BYTES = 400 * 1024;
 export function createPuterBackend(puterInstance) {
   const p = () => {
     const instance = puterInstance ?? globalThis.puter;
-    if (!instance?.kv) throw new Error('Storage engine is not available');
+    if (!instance?.kv) throw new Error('存储引擎不可用');
     return instance;
   };
 
@@ -42,7 +42,7 @@ export function createPuterBackend(puterInstance) {
         // is left of the value. Refuse to load instead — the damaged
         // data stays in storage, recoverable by hand.
         throw new Error(
-          `Your saved ${collection} could not be read. Loading stopped so the stored data is not overwritten.`
+          `无法读取已保存的 ${collection} 数据，已停止加载以防覆盖现有存储内容。`
         );
       }
     },
@@ -60,7 +60,7 @@ export function createPuterBackend(puterInstance) {
       // fails the same way. Say what is wrong and what helps.
       if (new TextEncoder().encode(value).length > MAX_KV_VALUE_BYTES) {
         throw new Error(
-          `The ${collection} data is too large to save (over the 400 KB storage limit). Download a backup from Settings, then remove records you no longer need.`
+          `${collection} 数据过大，无法保存（超过 400 KB 存储上限）。请先在“设置”中下载备份，然后清理不再需要的记录。`
         );
       }
       return value;

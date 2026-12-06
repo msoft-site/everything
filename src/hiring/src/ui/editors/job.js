@@ -25,33 +25,33 @@ function checkboxRow(id, labelText, checked, onChange) {
 }
 
 const STATUS_OPTIONS = [
-  { value: 'open', label: 'Open · accepting candidates' },
-  { value: 'draft', label: 'Draft · not yet published' },
-  { value: 'closed', label: 'Closed · no longer hiring' },
+  { value: 'open', label: '招聘中 · 接收候选人投递' },
+  { value: 'draft', label: '草稿 · 尚未发布' },
+  { value: 'closed', label: '已关闭 · 停止招聘' },
 ];
 
 export function openJobEditor(ctx, job = null) {
   const isNew = !job;
   const errors = errorRegion();
 
-  const title = el('input', { class: 'input', type: 'text', value: job?.title ?? '', placeholder: 'e.g. Senior Frontend Engineer' });
-  const department = el('input', { class: 'input', type: 'text', value: job?.department ?? '', placeholder: 'e.g. Engineering' });
-  const location = el('input', { class: 'input', type: 'text', value: job?.location ?? '', placeholder: 'e.g. Berlin, Germany' });
-  const type = optionSelect(JOB_TYPES, job?.type ?? 'Full-time');
-  const workMode = optionSelect(WORK_MODES, job?.workMode ?? 'Onsite');
+  const title = el('input', { class: 'input', type: 'text', value: job?.title ?? '', placeholder: '例如：高级前端工程师' });
+  const department = el('input', { class: 'input', type: 'text', value: job?.department ?? '', placeholder: '例如：研发部' });
+  const location = el('input', { class: 'input', type: 'text', value: job?.location ?? '', placeholder: '例如：上海 / 远程' });
+  const type = optionSelect(JOB_TYPES, job?.type ?? '全职');
+  const workMode = optionSelect(WORK_MODES, job?.workMode ?? '线下办公');
   const status = optionSelect(STATUS_OPTIONS, job?.status ?? 'open');
   // Published as the posting's validThrough, so aggregators stop serving
   // the role once it has passed. Blank means "no deadline".
   const closesOn = el('input', { class: 'input', type: 'date', value: job?.closesOn ?? '' });
   // These share one visual "Salary range" label, so each needs its own name.
-  const salaryMin = el('input', { class: 'input', type: 'number', min: '0', step: '1000', value: job?.salaryMin ?? '', placeholder: 'Min', 'aria-label': 'Minimum salary' });
-  const salaryMax = el('input', { class: 'input', type: 'number', min: '0', step: '1000', value: job?.salaryMax ?? '', placeholder: 'Max', 'aria-label': 'Maximum salary' });
-  const currency = optionSelect(CURRENCIES, job?.currency ?? 'USD');
-  currency.setAttribute('aria-label', 'Currency');
+  const salaryMin = el('input', { class: 'input', type: 'number', min: '0', step: '1000', value: job?.salaryMin ?? '', placeholder: '最低', 'aria-label': '最低年薪' });
+  const salaryMax = el('input', { class: 'input', type: 'number', min: '0', step: '1000', value: job?.salaryMax ?? '', placeholder: '最高', 'aria-label': '最高年薪' });
+  const currency = optionSelect(CURRENCIES, job?.currency ?? 'CNY');
+  currency.setAttribute('aria-label', '币种');
   const description = el('textarea', {
     class: 'textarea',
     rows: 7,
-    placeholder: 'What the role is, what they will do, and what you look for.\n\nLines starting with "- " render as bullet points on the job page.',
+    placeholder: '职位简介、工作职责与任职要求。\n\n以“- ”开头的行将在公开职位页中渲染为项目符号列表。',
   });
   description.value = job?.description ?? '';
 
@@ -72,8 +72,8 @@ export function openJobEditor(ctx, job = null) {
             class: 'input',
             type: 'text',
             value: f.label,
-            placeholder: 'e.g. Product sense',
-            'aria-label': `Rating dimension ${i + 1}`,
+            placeholder: '例如：产品洞察力',
+            'aria-label': `评分维度 ${i + 1}`,
             onInput: (e) => {
               f.label = e.target.value;
             },
@@ -82,8 +82,8 @@ export function openJobEditor(ctx, job = null) {
             'button',
             {
               class: 'btn btn-ghost btn-icon btn-sm btn-icon-danger',
-              'aria-label': `Remove ${f.label || 'dimension'}`,
-              title: 'Remove dimension',
+              'aria-label': `移除 ${f.label || '评分维度'}`,
+              title: '移除评分维度',
               onClick: () => {
                 rubricDraft.splice(i, 1);
                 renderRubricRows();
@@ -116,18 +116,18 @@ export function openJobEditor(ctx, job = null) {
       ...questionDraft.map((q, i) => {
         const kind = optionSelect(SCREENING_KINDS, q.kind);
         kind.classList.add('q-kind');
-        kind.setAttribute('aria-label', `Answer type for question ${i + 1}`);
+        kind.setAttribute('aria-label', `第 ${i + 1} 题的回答类型`);
         const options = el('input', {
           class: 'input',
           type: 'text',
           value: q.options,
-          placeholder: 'Options, comma separated — e.g. 0–2 years, 3–5 years, 5+ years',
-          'aria-label': `Options for question ${i + 1}`,
+          placeholder: '选项，用逗号分隔 — 例如：0-2 年, 3-5 年, 5 年以上',
+          'aria-label': `第 ${i + 1} 题的选项`,
           onInput: (e) => {
             q.options = e.target.value;
           },
         });
-        const mustHave = checkboxRow(`q-must-${i}`, 'Must be yes', q.mustHave, (checked) => {
+        const mustHave = checkboxRow(`q-must-${i}`, '必须为“是”', q.mustHave, (checked) => {
           q.mustHave = checked;
         });
         const syncKind = () => {
@@ -146,8 +146,8 @@ export function openJobEditor(ctx, job = null) {
             type: 'text',
             value: q.label,
             maxlength: String(MAX_QUESTION_LENGTH),
-            placeholder: 'e.g. Are you authorized to work in Germany?',
-            'aria-label': `Question ${i + 1}`,
+            placeholder: '例如：您目前是否可以全职在本地办公？',
+            'aria-label': `筛选问题 ${i + 1}`,
             onInput: (e) => {
               q.label = e.target.value;
             },
@@ -156,7 +156,7 @@ export function openJobEditor(ctx, job = null) {
             'div',
             { class: 'q-editor-controls' },
             kind,
-            checkboxRow(`q-req-${i}`, 'Required', q.required, (checked) => {
+            checkboxRow(`q-req-${i}`, '必填', q.required, (checked) => {
               q.required = checked;
             }),
             mustHave,
@@ -165,8 +165,8 @@ export function openJobEditor(ctx, job = null) {
               'button',
               {
                 class: 'btn btn-ghost btn-icon btn-sm btn-icon-danger',
-                'aria-label': `Remove ${q.label || `question ${i + 1}`}`,
-                title: 'Remove question',
+                'aria-label': `移除 ${q.label || `问题 ${i + 1}`}`,
+                title: '移除问题',
                 onClick: () => {
                   questionDraft.splice(i, 1);
                   renderQuestionRows();
@@ -192,7 +192,7 @@ export function openJobEditor(ctx, job = null) {
       class: 'btn btn-sm',
       onClick: () => {
         if (questionDraft.length >= MAX_SCREENING_QUESTIONS) {
-          errors.show(`An apply form can ask up to ${MAX_SCREENING_QUESTIONS} questions.`);
+          errors.show(`申请表单最多可设置 ${MAX_SCREENING_QUESTIONS} 个筛选问题。`);
           return;
         }
         questionDraft.push({ id: uid('q'), label: '', kind: 'short', required: false, mustHave: false, options: '' });
@@ -202,7 +202,7 @@ export function openJobEditor(ctx, job = null) {
       },
     },
     icon('plus', 14),
-    'Add question'
+    '添加筛选问题'
   );
 
   const addDimension = el(
@@ -217,17 +217,17 @@ export function openJobEditor(ctx, job = null) {
       },
     },
     icon('plus', 14),
-    'Add dimension'
+    '添加评分维度'
   );
 
-  const save = el('button', { class: 'btn btn-primary' }, isNew ? 'Create job' : 'Save changes');
+  const save = el('button', { class: 'btn btn-primary' }, isNew ? '创建职位' : '保存更改');
   save.addEventListener('click', async () => {
     if (rubricDraft.some((f) => !f.label.trim())) {
-      errors.show('Every rating dimension needs a name (or remove the empty row).');
+      errors.show('每个评分维度都需要填写名称（或移除空白行）。');
       return;
     }
     if (questionDraft.some((q) => !q.label.trim())) {
-      errors.show('Every screening question needs its wording (or remove the empty row).');
+      errors.show('每个筛选问题都需要填写题干（或移除空白行）。');
       return;
     }
     const cleanQuestions = questionDraft.map((q) => ({
@@ -241,18 +241,18 @@ export function openJobEditor(ctx, job = null) {
       // that vanished were choices the public apply form would never
       // offer again. Refuse below instead, the way too few does.
       ...(q.kind === 'choice'
-        ? { options: [...new Set(q.options.split(',').map((o) => o.trim()).filter(Boolean))] }
+        ? { options: [...new Set(q.options.split(/[,，]/).map((o) => o.trim()).filter(Boolean))] }
         : {}),
     }));
     const thin = cleanQuestions.find((q) => q.kind === 'choice' && q.options.length < 2);
     if (thin) {
-      errors.show(`“${thin.label}” offers a choice, so it needs at least two comma-separated options.`);
+      errors.show(`“${thin.label}”为单选题，请至少提供两个用逗号分隔的选项。`);
       return;
     }
     const crowded = cleanQuestions.find((q) => q.kind === 'choice' && q.options.length > MAX_SCREENING_OPTIONS);
     if (crowded) {
       errors.show(
-        `“${crowded.label}” lists ${crowded.options.length} options; an apply form asks for at most ${MAX_SCREENING_OPTIONS}. Remove ${crowded.options.length - MAX_SCREENING_OPTIONS}.`
+        `“${crowded.label}”列出了 ${crowded.options.length} 个选项，表单最多支持 ${MAX_SCREENING_OPTIONS} 个，请移除 ${crowded.options.length - MAX_SCREENING_OPTIONS} 个。`
       );
       return;
     }
@@ -265,8 +265,8 @@ export function openJobEditor(ctx, job = null) {
       // "$120,000") lands in the error region instead of silently saving
       // as "not stated" — and, on a published job, stripping the pay
       // range from the live public page.
-      const minValue = parsedValue(salaryMin, 'The salary minimum');
-      const maxValue = parsedValue(salaryMax, 'The salary maximum');
+      const minValue = parsedValue(salaryMin, '最低薪资');
+      const maxValue = parsedValue(salaryMax, '最高薪资');
       const data = {
         title: title.value,
         department: department.value,
@@ -278,7 +278,7 @@ export function openJobEditor(ctx, job = null) {
         salaryMax: maxValue === '' ? null : Number(maxValue),
         currency: currency.value,
         description: description.value,
-        closesOn: parsedValue(closesOn, 'The closing date') || null,
+        closesOn: parsedValue(closesOn, '截止日期') || null,
         screeningQuestions: cleanQuestions,
         ...(rubricChanged || job?.ratingFields ? { ratingFields: cleanRubric } : {}),
       };
@@ -291,7 +291,7 @@ export function openJobEditor(ctx, job = null) {
     });
     if (ok) {
       modal.close();
-      toast(isNew ? 'Job created' : 'Job updated');
+      toast(isNew ? '职位已创建' : '职位已更新');
       // The public page syncs after the save is reported: a network
       // failure here is a publish problem, not a rejected edit — the
       // record is already persisted, and re-clicking Save (which the
@@ -301,60 +301,60 @@ export function openJobEditor(ctx, job = null) {
           await syncPublishedJob(ctx, job.id);
         } catch (err) {
           console.error(err);
-          toast('Saved, but the public job page couldn’t be updated. Republish it from the job page.', 'error');
+          toast('已保存，但公开职位页同步更新失败，请从职位详情页重新发布。', 'error');
         }
       }
     }
   });
 
   const modal = openModal({
-    title: isNew ? 'New job' : 'Edit job',
+    title: isNew ? '新建职位' : '编辑职位',
     wide: true,
     content: el(
       'div',
       { class: 'form-grid' },
-      el('div', { class: 'span-2' }, field('Job title', title, 'job-title')),
-      field('Department', department, 'job-dept'),
-      field('Location', location, 'job-loc'),
-      field('Employment type', type, 'job-type'),
-      field('Work mode', workMode, 'job-mode'),
+      el('div', { class: 'span-2' }, field('职位名称', title, 'job-title')),
+      field('所属部门', department, 'job-dept'),
+      field('工作地点', location, 'job-loc'),
+      field('雇佣类型', type, 'job-type'),
+      field('办公模式', workMode, 'job-mode'),
       el(
         'div',
         { class: 'span-2' },
         field(
-          'Salary range (per year)',
+          '年薪范围',
           el('div', { class: 'input-row' }, salaryMin, el('span', { class: 'input-sep', 'aria-hidden': 'true' }, '–'), salaryMax, currency)
         )
       ),
-      el('div', { class: 'span-2' }, field('Job description', description, 'job-desc')),
+      el('div', { class: 'span-2' }, field('职位描述', description, 'job-desc')),
       el(
         'div',
         { class: 'span-2 field' },
-        el('label', {}, 'Scorecard rubric'),
+        el('label', {}, '评分卡维度'),
         rubricRows,
         el('div', { class: 'input-row' }, addDimension),
         el(
           'p',
           { class: 'muted small' },
-          'What interviewers rate on this job’s scorecards. Feedback already written keeps the dimensions it was rated against; remove every row to return to the default rubric.'
+          '面试官在该职位评分卡中需要打分的维度。已提交的评分卡会保留当时的维度；删除所有行可恢复默认评分标准。'
         )
       ),
       el(
         'div',
         { class: 'span-2 field' },
-        el('label', {}, 'Screening questions'),
+        el('label', {}, '筛选问题'),
         questionRows,
         el('div', { class: 'input-row' }, addQuestion),
         el(
           'p',
           { class: 'muted small' },
-          'Asked on the published job page, below name and email, and captured onto the candidate. Mark a yes/no question “Must be yes” to flag applications that answer otherwise — nothing is rejected automatically.'
+          '展示在公开职位页的姓名与邮箱下方，并自动记录至候选人档案。将“是/否”题勾选“必须为‘是’”可标记不符合条件的申请（不会自动拒绝）。'
         )
       ),
-      field('Status', status, 'job-status'),
-      field('Applications close', closesOn, 'job-closes'),
+      field('职位状态', status, 'job-status'),
+      field('申请截止日期', closesOn, 'job-closes'),
       el('div', { class: 'span-2' }, errors.node)
     ),
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), save],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), save],
   });
 }

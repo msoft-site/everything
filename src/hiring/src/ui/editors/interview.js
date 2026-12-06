@@ -60,8 +60,8 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
     // looking at a full archive tab, and hides the one-click fix.
     toast(
       store.state.candidates.length === 0
-        ? 'Add a candidate first, then schedule their interview.'
-        : 'Every candidate is archived. Restore one, or re-engage a talent-pool member, to schedule an interview.',
+        ? '请先添加候选人，再安排面试。'
+        : '所有候选人均已归档。请先恢复一名候选人或从人才库重新激活后再安排面试。',
       'error'
     );
     return;
@@ -82,8 +82,8 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
 
   const date = el('input', { class: 'input', type: 'date', value: interview?.date ?? defaultInterviewDate() });
   // The pair shares one visual "Time" label; name each input for AT.
-  const start = el('input', { class: 'input', type: 'time', value: interview?.start ?? DEFAULT_START, 'aria-label': 'Start time' });
-  const end = el('input', { class: 'input', type: 'time', value: interview?.end ?? DEFAULT_END, 'aria-label': 'End time' });
+  const start = el('input', { class: 'input', type: 'time', value: interview?.start ?? DEFAULT_START, 'aria-label': '开始时间' });
+  const end = el('input', { class: 'input', type: 'time', value: interview?.end ?? DEFAULT_END, 'aria-label': '结束时间' });
   const type = optionSelect(INTERVIEW_TYPES, interview?.type ?? 'video');
   /* The zone those two times are in. New interviews follow the account
      default, and failing that this device — the answer almost every time,
@@ -94,11 +94,11 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
     class: 'input',
     type: 'text',
     value: (interview?.interviewers ?? []).join(', '),
-    placeholder: 'Names, comma-separated',
+    placeholder: '面试官姓名，多个请用逗号分隔',
   });
-  const location = el('input', { class: 'input', type: 'text', value: interview?.location ?? '', placeholder: 'Office, room, or address' });
-  const meetingLink = el('input', { class: 'input', type: 'url', value: interview?.meetingLink ?? '', placeholder: 'https://… (video call link)' });
-  const notes = el('textarea', { class: 'textarea', rows: 2, placeholder: 'Focus areas, panel notes.' });
+  const location = el('input', { class: 'input', type: 'text', value: interview?.location ?? '', placeholder: '办公室、会议室或详细地址' });
+  const meetingLink = el('input', { class: 'input', type: 'url', value: interview?.meetingLink ?? '', placeholder: 'https://…（视频会议链接）' });
+  const notes = el('textarea', { class: 'textarea', rows: 2, placeholder: '考察重点、面试官备注等。' });
   notes.value = interview?.notes ?? '';
 
   /* The question set this interview runs from. It follows the format (and
@@ -109,7 +109,7 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
   const guideSelect = el(
     'select',
     { class: 'select', onChange: () => (guideTouched = true) },
-    el('option', { value: '' }, guides.length > 0 ? 'No guide' : 'No guides yet — add them in Settings'),
+    el('option', { value: '' }, guides.length > 0 ? '不使用面试指南' : '暂无面试指南 — 可在设置中添加'),
     guides.map((g) => el('option', { value: g.id, selected: g.id === interview?.guideId }, g.name))
   );
   const suggestGuide = () => {
@@ -137,7 +137,7 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
     const clashes = interviewConflicts(draftOf(), committedInterviews(store.state.interviews, store.state.candidates));
     if (clashes.length === 0) return;
     const first = clashes[0];
-    const who = store.state.candidates.find((c) => c.id === first.candidateId)?.name ?? 'another candidate';
+    const who = store.state.candidates.find((c) => c.id === first.candidateId)?.name ?? '其他候选人';
     conflictBox.appendChild(
       el(
         'div',
@@ -145,7 +145,7 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
         icon('warning', 15),
         // Named with its zone: the clash may well be the reason two slots
         // that look an hour apart are actually the same hour.
-        `Overlaps ${who}’s interview at ${interviewTimeWithZone(first, first.start, settings)} (same people or candidate). You can still save.`
+        `与 ${who} 在 ${interviewTimeWithZone(first, first.start, settings)} 的面试时间冲突（同一面试官或同一候选人），仍可继续保存。`
       )
     );
   };
@@ -163,14 +163,14 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
     if (first) Object.assign(draft, first);
     const span =
       mode === 'propose'
-        ? `${slotDraft.length} options · first: ${formatDate(draft.date)} ${formatTime(draft.start)} – ${interviewTimeWithZone(draft, draft.end, settings)}`
+        ? `${slotDraft.length} 个备选时段 · 首个：${formatDate(draft.date)} ${formatTime(draft.start)} – ${interviewTimeWithZone(draft, draft.end, settings)}`
         : `${formatTime(draft.start)} – ${interviewTimeWithZone(draft, draft.end, settings)}`;
     const theirs = candidate?.timeZone ? secondReading(draft, candidate.timeZone, settings) : '';
     // replaceChildren stringifies null into a literal "null" text node.
     zoneHint.replaceChildren(
       ...[
-        theirs ? `${span} · ${theirs} for ${candidate.name.split(' ')[0]}` : span,
-        candidate && !candidate.timeZone ? ' · add their time zone on the profile to see their reading too' : null,
+        theirs ? `${span} · ${candidate.name.split(' ')[0]} 当地时间：${theirs}` : span,
+        candidate && !candidate.timeZone ? ' · 在候选人档案中添加时区后可同步显示对方当地时间' : null,
       ].filter(Boolean)
     );
   };
@@ -206,7 +206,7 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
           class: 'input',
           type: 'date',
           value: slot.date,
-          'aria-label': `Option ${i + 1} date`,
+          'aria-label': `备选时间 ${i + 1} 日期`,
           onInput: (e) => {
             slot.date = e.target.value;
             updateZoneHint();
@@ -216,7 +216,7 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
           class: 'input',
           type: 'time',
           value: slot.end,
-          'aria-label': `Option ${i + 1} end time`,
+          'aria-label': `备选时间 ${i + 1} 结束时间`,
           onInput: (e) => {
             slot.end = e.target.value;
             updateZoneHint();
@@ -226,7 +226,7 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
           class: 'input',
           type: 'time',
           value: slot.start,
-          'aria-label': `Option ${i + 1} start time`,
+          'aria-label': `备选时间 ${i + 1} 开始时间`,
           onInput: (e) => {
             slot.start = e.target.value;
             // Keep the length the user chose: moving an option should not
@@ -253,8 +253,8 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
             'button',
             {
               class: 'btn btn-ghost btn-icon btn-sm btn-icon-danger',
-              'aria-label': `Remove option ${i + 1}`,
-              title: 'Remove option',
+              'aria-label': `移除备选时间 ${i + 1}`,
+              title: '移除备选时间',
               onClick: () => {
                 slotDraft.splice(i, 1);
                 renderSlotRows();
@@ -275,7 +275,7 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
       class: 'btn btn-sm',
       onClick: () => {
         if (slotDraft.length >= MAX_PROPOSAL_SLOTS) {
-          errors.show(`Four options is plenty — more reads as indecision than as flexibility.`);
+          errors.show('最多提供 4 个备选时间即可，过多反而容易让候选人难以抉择。');
           return;
         }
         const last = slotDraft.at(-1);
@@ -289,14 +289,14 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
       },
     },
     icon('plus', 14),
-    'Add option'
+    '添加备选时间'
   );
 
   const suggest = el(
     'button',
     {
       class: 'btn btn-sm',
-      title: 'Fill the options with open windows in your working week',
+      title: '根据工作时间自动推荐空闲时段',
       onClick: () => {
         const duration = Math.max(15, (toMinutes(end.value) ?? 60) - (toMinutes(start.value) ?? 0));
         const found = suggestSlots(committedInterviews(store.state.interviews, store.state.candidates), {
@@ -306,7 +306,7 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
           count: 3,
         });
         if (found.length === 0) {
-          errors.show('No open windows in your working hours over the next two weeks. Add options by hand, or widen the window in Settings.');
+          errors.show('未来两周的工作时段内暂无空闲窗口。请手动添加时间，或在“设置”中放宽工作时间范围。');
           return;
         }
         slotDraft.length = 0;
@@ -316,7 +316,7 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
       },
     },
     icon('sparkles', 14),
-    'Suggest open times'
+    '智能推荐空闲时段'
   );
 
   const sendEmail = el('input', {
@@ -329,26 +329,26 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
     'label',
     { class: 'task-label', for: 'itv-send-slots' },
     sendEmail,
-    el('span', {}, 'Open the email with these options afterwards')
+    el('span', {}, '保存后立即打开邮件发送这些备选时间')
   );
 
   // The single date belongs to the fixed-time mode: each proposed option
   // carries its own, so leaving it on screen invites editing a field that
   // no longer decides anything.
-  const dateBox = field('Date', date, 'itv-date');
+  const dateBox = field('日期', date, 'itv-date');
   const fixedBox = el(
     'div',
     { class: 'span-2' },
-    field('Time', el('div', { class: 'input-row' }, start, el('span', { class: 'input-sep', 'aria-hidden': 'true' }, '–'), end))
+    field('时间', el('div', { class: 'input-row' }, start, el('span', { class: 'input-sep', 'aria-hidden': 'true' }, '–'), end))
   );
   const proposeBox = el(
     'div',
     { class: 'span-2 field' },
-    el('label', {}, 'Options to offer'),
+    el('label', {}, '备选面试时间'),
     slotRows,
     el('div', { class: 'input-row' }, addSlot, suggest),
     emailRow,
-    el('p', { class: 'muted small' }, 'The candidate replies with the one that suits them; confirming it here turns this into a normal interview.')
+    el('p', { class: 'muted small' }, '候选人回复确认其合适的时间后，在此确认即可转为正式面试日程。')
   );
 
   const modeButton = (value, label) =>
@@ -368,10 +368,10 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
   // switch replaced the button under the pointer, so pressing one threw
   // focus out of the dialog and onto <body> — the second press then
   // needed a fresh tab all the way in.
-  const modeButtons = [modeButton('fixed', 'One fixed time'), modeButton('propose', 'Propose times')];
+  const modeButtons = [modeButton('fixed', '指定固定时间'), modeButton('propose', '提供多个备选时间')];
   const modeToggle = el(
     'div',
-    { class: 'segmented', role: 'group', 'aria-label': 'How to book this interview' },
+    { class: 'segmented', role: 'group', 'aria-label': '面试预约方式' },
     modeButtons
   );
   const paintToggle = () => {
@@ -391,12 +391,12 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
       );
       renderSlotRows();
     }
-    save.replaceChildren(mode === 'propose' ? (isNew ? 'Propose times' : 'Save options') : isNew ? 'Schedule' : 'Save changes');
+    save.replaceChildren(mode === 'propose' ? (isNew ? '发送备选时间' : '保存备选时间') : isNew ? '安排面试' : '保存更改');
     updateZoneHint();
     checkConflicts();
   }
 
-  const save = el('button', { class: 'btn btn-primary' }, isNew ? 'Schedule' : 'Save changes');
+  const save = el('button', { class: 'btn btn-primary' }, isNew ? '安排面试' : '保存更改');
   save.addEventListener('click', async () => {
     let proposed = null;
     const ok = await runSave(save, errors, async () => {
@@ -409,7 +409,7 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
         guideId: guideSelect.value,
         interviewers: parseInterviewers(interviewers.value),
         location: location.value,
-        meetingLink: linkValue(meetingLink, 'The meeting link'),
+        meetingLink: linkValue(meetingLink, '会议链接'),
         notes: notes.value,
       };
       if (mode === 'propose') {
@@ -428,7 +428,7 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
     });
     if (ok) {
       modal.close();
-      toast(mode === 'propose' ? (isNew ? 'Times proposed' : 'Options updated') : isNew ? 'Interview scheduled' : 'Interview updated');
+      toast(mode === 'propose' ? (isNew ? '备选时间已创建' : '备选时间已更新') : isNew ? '面试已安排' : '面试已更新');
       const candidate = store.state.candidates.find((c) => c.id === (proposed?.candidateId ?? candidateSelect.value));
       if (mode === 'propose' && sendEmail.checked && candidate?.email && proposed) {
         const job = store.state.jobs.find((j) => j.id === candidate.jobId);
@@ -438,26 +438,26 @@ export function openInterviewEditor(ctx, interview = null, { candidateId = null 
   });
 
   const modal = openModal({
-    title: isNew ? 'Schedule interview' : 'Edit interview',
+    title: isNew ? '安排面试' : '编辑面试',
     content: el(
       'div',
       { class: 'form-grid' },
-      el('div', { class: 'span-2' }, field('Candidate', candidateSelect, 'itv-candidate')),
+      el('div', { class: 'span-2' }, field('候选人', candidateSelect, 'itv-candidate')),
       dateBox,
-      field('Format', type, 'itv-type'),
+      field('面试形式', type, 'itv-type'),
       el('div', { class: 'span-2' }, modeToggle),
       fixedBox,
       proposeBox,
-      el('div', { class: 'span-2 field' }, el('label', { for: 'itv-zone' }, 'Time zone'), zone, zoneHint),
-      guides.length > 0 ? el('div', { class: 'span-2' }, field('Interview guide', guideSelect, 'itv-guide')) : null,
-      el('div', { class: 'span-2' }, field('Interviewers', interviewers, 'itv-people')),
-      el('div', { class: 'span-2' }, field('Meeting link', meetingLink, 'itv-link')),
-      el('div', { class: 'span-2' }, field('Location', location, 'itv-location')),
-      el('div', { class: 'span-2' }, field('Notes', notes, 'itv-notes')),
+      el('div', { class: 'span-2 field' }, el('label', { for: 'itv-zone' }, '时区'), zone, zoneHint),
+      guides.length > 0 ? el('div', { class: 'span-2' }, field('面试指南', guideSelect, 'itv-guide')) : null,
+      el('div', { class: 'span-2' }, field('面试官', interviewers, 'itv-people')),
+      el('div', { class: 'span-2' }, field('会议链接', meetingLink, 'itv-link')),
+      el('div', { class: 'span-2' }, field('面试地点', location, 'itv-location')),
+      el('div', { class: 'span-2' }, field('备注', notes, 'itv-notes')),
       el('div', { class: 'span-2' }, conflictBox),
       el('div', { class: 'span-2' }, errors.node)
     ),
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), save],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), save],
   });
   zone.id = 'itv-zone';
   renderSlotRows();

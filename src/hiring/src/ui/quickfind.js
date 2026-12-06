@@ -23,10 +23,10 @@ export function openQuickFind(ctx) {
     'aria-expanded': 'true',
     'aria-autocomplete': 'list',
     'aria-controls': 'palette-results',
-    'aria-label': 'Search candidates, jobs, and interviews',
-    placeholder: 'Search candidates, jobs, interviews…',
+    'aria-label': '搜索候选人、职位和面试',
+    placeholder: '搜索候选人、职位、面试…',
   });
-  const list = el('div', { class: 'palette-results', id: 'palette-results', role: 'listbox', 'aria-label': 'Results' });
+  const list = el('div', { class: 'palette-results', id: 'palette-results', role: 'listbox', 'aria-label': '搜索结果' });
   const hint = el('div', { class: 'palette-hint', 'aria-live': 'polite' });
 
   function close({ refocus = true } = {}) {
@@ -86,16 +86,16 @@ export function openQuickFind(ctx) {
             el('div', { class: 'palette-item-title' }, r.title),
             r.subtitle ? el('div', { class: 'palette-item-sub' }, r.subtitle) : null
           ),
-          r.archived ? badge(r.type === 'job' ? 'Closed' : 'Archived') : null
+          r.archived ? badge(r.type === 'job' ? '已关闭' : '已归档') : null
         )
       )
     );
     input.setAttribute('aria-activedescendant', results.length > 0 ? `palette-item-${active}` : '');
     const q = input.value.trim();
     hint.textContent = !q
-      ? 'Type to search. ↑↓ to move, Enter to open, Esc to close.'
+      ? '输入关键词开始搜索 · ↑↓ 移动 · Enter 打开 · Esc 关闭'
       : results.length === 0
-        ? 'No matches.'
+        ? '未找到匹配结果。'
         : '';
   }
 
@@ -149,7 +149,7 @@ export function openQuickFind(ctx) {
     },
     el(
       'div',
-      { class: 'palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Quick find' },
+      { class: 'palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': '快速查找' },
       el('div', { class: 'palette-input-row' }, icon('search', 16), input),
       list,
       hint

@@ -23,19 +23,19 @@ export function openBulkArchive(ctx, ids, { reason = '', onDone } = {}) {
     .map((id) => store.state.candidates.find((c) => c.id === id))
     .filter((c) => c && c.status === 'active');
   if (candidates.length === 0) {
-    toast('No active candidates selected.', 'error');
+    toast('未选择在招候选人。', 'error');
     return;
   }
   const emailable = candidates.filter((c) => c.email);
 
   const kind = optionSelect(
     [
-      { value: 'rejected', label: 'Rejected (we passed)' },
-      { value: 'withdrawn', label: 'Withdrawn (they pulled out)' },
+      { value: 'rejected', label: '已拒绝（未通过）' },
+      { value: 'withdrawn', label: '已撤回（候选人主动放弃）' },
     ],
     'rejected'
   );
-  const reasonInput = el('input', { class: 'input', type: 'text', value: reason, placeholder: 'Optional, kept on each timeline' });
+  const reasonInput = el('input', { class: 'input', type: 'text', value: reason, placeholder: '选填，将记录在每位候选人的时间线上' });
   const emailCheck = el('input', { type: 'checkbox', class: 'task-check', id: 'bulk-email' });
   const emailRow =
     emailable.length > 0
@@ -43,7 +43,7 @@ export function openBulkArchive(ctx, ids, { reason = '', onDone } = {}) {
           'label',
           { class: 'task-label', for: 'bulk-email' },
           emailCheck,
-          el('span', {}, `Walk through rejection email drafts afterwards (${plural(emailable.length, 'candidate')} with an email)`)
+          el('span', {}, `归档后逐一打开婉拒信草稿（${emailable.length} 位候选人有邮箱）`)
         )
       : null;
   // Rejection drafts only make sense when the company is doing the rejecting.
@@ -51,7 +51,7 @@ export function openBulkArchive(ctx, ids, { reason = '', onDone } = {}) {
     if (emailRow) emailRow.style.display = kind.value === 'rejected' ? '' : 'none';
   });
 
-  const archive = el('button', { class: 'btn btn-danger' }, icon('ban', 15), `Archive ${plural(candidates.length, 'candidate')}`);
+  const archive = el('button', { class: 'btn btn-danger' }, icon('ban', 15), `归档 ${candidates.length} 位候选人`);
   archive.addEventListener('click', async () => {
     archive.disabled = true;
     try {
@@ -60,7 +60,7 @@ export function openBulkArchive(ctx, ids, { reason = '', onDone } = {}) {
         { reason: reasonInput.value, withdrawn: kind.value === 'withdrawn' }
       );
       modal.close();
-      toast(`${plural(affected.length, 'candidate')} archived`);
+      toast(`已归档 ${affected.length} 位候选人`);
       onDone?.(affected);
       if (kind.value === 'rejected' && emailCheck.checked) {
         startRejectQueue(ctx, affected.filter((c) => c.email));
@@ -72,14 +72,14 @@ export function openBulkArchive(ctx, ids, { reason = '', onDone } = {}) {
   });
 
   const modal = openModal({
-    title: `Archive ${plural(candidates.length, 'candidate')}?`,
+    title: `归档 ${candidates.length} 位候选人？`,
     content: [
-      el('p', { class: 'confirm-message' }, 'They move to the archive together. Nothing is deleted, and anyone can be restored later.'),
-      field('Archive as', kind, 'bulk-kind'),
-      field('Reason', reasonInput, 'bulk-reason'),
+      el('p', { class: 'confirm-message' }, '候选人将一并移至归档列表，不会删除任何数据，日后可随时恢复。'),
+      field('归档类型', kind, 'bulk-kind'),
+      field('原因', reasonInput, 'bulk-reason'),
       emailRow,
     ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), archive],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), archive],
   });
 }
 
@@ -99,16 +99,16 @@ export function startRejectQueue(ctx, candidates) {
   const opened = [];
 
   const body = el('div', { style: { display: 'contents' } });
-  const modal = openModal({ title: 'Rejection emails', content: body });
+  const modal = openModal({ title: '批量发送婉拒信', content: body });
 
   function renderDone() {
-    const markAll = el('button', { class: 'btn btn-primary' }, icon('check', 15), `Mark ${plural(opened.length, 'email')} as sent`);
+    const markAll = el('button', { class: 'btn btn-primary' }, icon('check', 15), `将 ${opened.length} 封邮件标记为已发送`);
     markAll.addEventListener('click', async () => {
       markAll.disabled = true;
       try {
         const marked = await store.markEmailsSent(opened);
         modal.close();
-        toast(`${plural(marked, 'email')} marked as sent`);
+        toast(`已将 ${marked} 封邮件标记为已发送`);
       } catch (err) {
         markAll.disabled = false;
         toast(err.message, 'error');
@@ -118,12 +118,12 @@ export function startRejectQueue(ctx, candidates) {
       el(
         'p',
         { class: 'confirm-message' },
-        `${plural(opened.length, 'draft')} opened. Each one is on its candidate's timeline as a draft — confirm them here once you have sent them, or leave them as drafts.`
+        `已打开 ${opened.length} 封邮件草稿。每封邮件均已记录在候选人时间线中——如已发送，请在此一键确认；也可保留为草稿。`
       ),
       el(
         'div',
         { class: 'modal-footer no-pad' },
-        el('button', { class: 'btn', onClick: () => modal.close() }, 'Leave as drafts'),
+        el('button', { class: 'btn', onClick: () => modal.close() }, '保留为草稿'),
         el('span', { class: 'grow' }),
         markAll
       )
@@ -135,7 +135,7 @@ export function startRejectQueue(ctx, candidates) {
     if (index >= queue.length) {
       if (opened.length === 0) {
         modal.close();
-        toast('No drafts opened');
+        toast('未打开任何邮件草稿');
         return;
       }
       renderDone();
@@ -143,13 +143,13 @@ export function startRejectQueue(ctx, candidates) {
     }
     const candidate = queue[index];
     const job = store.state.jobs.find((j) => j.id === candidate.jobId);
-    const open = el('button', { class: 'btn btn-primary' }, icon('mail', 15), 'Open draft');
+    const open = el('button', { class: 'btn btn-primary' }, icon('mail', 15), '打开邮件草稿');
     open.addEventListener('click', async () => {
       // Disabled across the await (the clipboard fallback takes a moment):
       // a double-click would draft this candidate twice and advance the
       // queue by two, silently skipping the next person.
       open.disabled = true;
-      const logged = await composeEmail(ctx, 'reject', candidate, { job: job?.title ?? 'the role' });
+      const logged = await composeEmail(ctx, 'reject', candidate, { job: job?.title ?? '该职位' });
       if (logged) opened.push(logged);
       index += 1;
       renderStep();
@@ -163,10 +163,10 @@ export function startRejectQueue(ctx, candidates) {
           renderStep();
         },
       },
-      'Skip'
+      '跳过'
     );
     body.replaceChildren(
-      el('p', { class: 'confirm-message' }, `Draft ${index + 1} of ${queue.length}. Each one opens in your own mail app. Send it there, then come back for the next.`),
+      el('p', { class: 'confirm-message' }, `第 ${index + 1} / ${queue.length} 封草稿。每封将在您的本地邮箱客户端中打开，发送后返回此处继续下一位。`),
       el(
         'div',
         { class: 'item-row' },
@@ -178,7 +178,7 @@ export function startRejectQueue(ctx, candidates) {
           el('div', { class: 'item-sub' }, candidate.email)
         )
       ),
-      el('div', { class: 'modal-footer no-pad' }, el('button', { class: 'btn', onClick: () => modal.close() }, 'Stop'), el('span', { class: 'grow' }), skip, open)
+      el('div', { class: 'modal-footer no-pad' }, el('button', { class: 'btn', onClick: () => modal.close() }, '停止'), el('span', { class: 'grow' }), skip, open)
     );
     open.focus();
   }
@@ -195,7 +195,7 @@ export function openBulkTag(ctx, ids) {
   const { store } = ctx;
   const candidates = ids.map((id) => store.state.candidates.find((c) => c.id === id)).filter(Boolean);
   if (candidates.length === 0) {
-    toast('Nothing selected.', 'error');
+    toast('未选择任何候选人。', 'error');
     return;
   }
 
@@ -203,12 +203,12 @@ export function openBulkTag(ctx, ids) {
   // No aria-label: the field carries a visible "Add these tags" label
   // below, and an aria-label would override it — the screen said one
   // thing and a screen reader said another.
-  const { input, datalist } = tagInput(store.state.candidates, { label: null, placeholder: 'Add a tag…' });
+  const { input, datalist } = tagInput(store.state.candidates, { label: null, placeholder: '输入标签…' });
   const chips = el('div', { class: 'tag-row' });
   const renderChips = () => {
     chips.replaceChildren(
       ...(draft.length === 0
-        ? [el('span', { class: 'muted small' }, 'Nothing to add yet.')]
+        ? [el('span', { class: 'muted small' }, '暂未添加标签。')]
         : draft.map((tag) =>
             tagChip(tag, () => {
               draft.splice(draft.indexOf(tag), 1);
@@ -244,12 +244,12 @@ export function openBulkTag(ctx, ids) {
     };
   });
 
-  const apply = el('button', { class: 'btn btn-primary' }, icon('tag', 15), 'Apply tags');
+  const apply = el('button', { class: 'btn btn-primary' }, icon('tag', 15), '应用标签');
   apply.addEventListener('click', async () => {
     addTyped();
     const remove = removeChecks.filter((r) => r.box.checked).map((r) => r.tag);
     if (draft.length === 0 && remove.length === 0) {
-      toast('Add a tag, or pick one to remove.', 'error');
+      toast('请添加新标签，或选择要移除的标签。', 'error');
       return;
     }
     apply.disabled = true;
@@ -261,11 +261,11 @@ export function openBulkTag(ctx, ids) {
       modal.close();
       // A candidate already carrying the maximum silently kept their old
       // list; say so rather than counting them among the retagged.
-      const full = atCapacity > 0 ? `${plural(atCapacity, 'candidate')} already at the ${MAX_TAGS}-tag limit` : '';
+      const full = atCapacity > 0 ? `${atCapacity} 位候选人已达 ${MAX_TAGS} 个标签上限` : '';
       if (changed === 0) {
-        toast(full ? `Nothing changed — ${full}.` : 'Nothing to change — they already read that way', full ? 'error' : 'success');
+        toast(full ? `未做更改 — ${full}。` : '未做更改 — 候选人已拥有这些标签', full ? 'error' : 'success');
       } else {
-        toast(`${plural(changed, 'candidate')} retagged${full ? `, ${full}` : ''}`);
+        toast(`已更新 ${changed} 位候选人的标签${full ? `（${full}）` : ''}`);
       }
     } catch (err) {
       apply.disabled = false;
@@ -274,19 +274,19 @@ export function openBulkTag(ctx, ids) {
   });
 
   const modal = openModal({
-    title: `Tag ${plural(candidates.length, 'candidate')}`,
+    title: `为 ${candidates.length} 位候选人设置标签`,
     content: [
-      el('div', { class: 'field' }, el('label', { for: 'bulk-tag-add' }, 'Add these tags'), el('div', { class: 'input-row' }, input, datalist, el('button', { class: 'btn', onClick: addTyped }, 'Add')), chips),
+      el('div', { class: 'field' }, el('label', { for: 'bulk-tag-add' }, '添加以下标签'), el('div', { class: 'input-row' }, input, datalist, el('button', { class: 'btn', onClick: addTyped }, '添加')), chips),
       removeChecks.length > 0
         ? el(
             'div',
             { class: 'field' },
-            el('label', {}, 'Remove tags they carry'),
+            el('label', {}, '移除已有标签'),
             el('div', { class: 'day-checks' }, removeChecks.map((r) => r.node))
           )
         : null,
     ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), apply],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), apply],
   });
   input.id = 'bulk-tag-add';
 }

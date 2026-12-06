@@ -4,7 +4,7 @@ import { icon } from '../../lib/icons.js';
 import { safeHttpUrl } from '../../lib/url.js';
 import { browserTimeZone, knownTimeZones, zoneAbbreviation, zoneLabel } from '../../lib/zones.js';
 
-export const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CHF', 'SEK', 'INR', 'JPY'];
+export const CURRENCIES = ['CNY', 'USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CHF', 'SEK', 'INR', 'JPY'];
 
 export function errorRegion() {
   const node = el('div', { class: 'error-region', 'aria-live': 'polite' });
@@ -51,8 +51,8 @@ export function optionSelect(options, selected) {
  */
 export function parsedValue(input, label) {
   if (input.validity?.badInput) {
-    const kind = input.type === 'date' ? 'complete date' : 'number';
-    throw new Error(`${label} isn’t a ${kind}. Fix it or clear the field.`);
+    const kind = input.type === 'date' ? '完整的日期' : '数字';
+    throw new Error(`${label}不是有效的${kind}，请修正或清空该字段。`);
   }
   return input.value;
 }
@@ -67,7 +67,7 @@ export function parsedValue(input, label) {
 export function linkValue(input, label) {
   const value = input.value.trim();
   if (value && !safeHttpUrl(value)) {
-    throw new Error(`${label} doesn’t look like a web address. Use a full link like https://example.com/….`);
+    throw new Error(`${label}看起来不是有效的网址，请使用完整链接（如 https://example.com/…）。`);
   }
   return value;
 }
@@ -81,7 +81,7 @@ export async function runSave(button, errors, action) {
     return true;
   } catch (err) {
     button.disabled = false;
-    errors.show(err.message ?? 'Something went wrong.');
+    errors.show(err.message ?? '发生错误。');
     return false;
   }
 }
@@ -101,7 +101,7 @@ export function timeZoneSelect(selected, { emptyLabel = null } = {}) {
   if (own) {
     const abbr = zoneAbbreviation(own);
     select.appendChild(
-      el('optgroup', { label: 'This device' }, option(own, `${zoneLabel(own)}${abbr ? ` · ${abbr}` : ''}`))
+      el('optgroup', { label: '当前设备时区' }, option(own, `${zoneLabel(own)}${abbr ? ` · ${abbr}` : ''}`))
     );
   }
   const rest = knownTimeZones().filter((zone) => zone !== own);
@@ -109,6 +109,6 @@ export function timeZoneSelect(selected, { emptyLabel = null } = {}) {
   // optionSelect keeps an unknown value: saving must not silently move an
   // interview to another zone.
   if (current && current !== own && !rest.includes(current)) rest.unshift(current);
-  select.appendChild(el('optgroup', { label: 'All time zones' }, rest.map((zone) => option(zone, zoneLabel(zone)))));
+  select.appendChild(el('optgroup', { label: '全部时区' }, rest.map((zone) => option(zone, zoneLabel(zone)))));
   return select;
 }

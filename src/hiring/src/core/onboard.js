@@ -13,20 +13,20 @@ import { uid, isSafeId } from '../lib/id.js';
 import { addDays, daysBetween, todayISO } from '../lib/dates.js';
 
 export const DEFAULT_ONBOARDING_TASKS = [
-  { title: 'Signed offer letter on file', category: 'Paperwork' },
-  { title: 'Employment contract and tax forms', category: 'Paperwork' },
-  { title: 'Background and reference checks', category: 'Paperwork' },
-  { title: 'Create accounts: email, chat, and tools', category: 'IT & access', offsetDays: -3 },
-  { title: 'Order laptop and equipment', category: 'IT & access', offsetDays: -7 },
-  { title: 'Add to payroll and benefits', category: 'People ops' },
-  { title: 'Schedule first-day orientation', category: 'People ops', offsetDays: -2 },
-  { title: 'Assign an onboarding buddy', category: 'Team', offsetDays: -1 },
-  { title: 'Share the 30/60/90-day plan', category: 'Team', offsetDays: 7 },
+  { title: '录用 Offer 函已签署归档', category: '入职文件' },
+  { title: '劳动合同与税务登记表', category: '入职文件' },
+  { title: '背景调查与推荐人核实', category: '入职文件' },
+  { title: '开通账号：邮箱、即时通讯与办公工具', category: 'IT 与权限', offsetDays: -3 },
+  { title: '申领电脑及办公设备', category: 'IT 与权限', offsetDays: -7 },
+  { title: '录入薪酬与社保福利系统', category: '人事运营' },
+  { title: '安排入职首日迎新引导', category: '人事运营', offsetDays: -2 },
+  { title: '指派入职导师（Buddy）', category: '团队融入', offsetDays: -1 },
+  { title: '同步 30/60/90 天工作计划', category: '团队融入', offsetDays: 7 },
 ];
 
 export const DEFAULT_TEMPLATE = {
   id: 'default',
-  name: 'Standard onboarding',
+  name: '标准入职计划',
   tasks: DEFAULT_ONBOARDING_TASKS,
   jobIds: [],
   departments: [],
@@ -54,7 +54,7 @@ export function normalizeOnboardingTemplates(value) {
       const offset = Number(task?.offsetDays);
       tasks.push({
         title,
-        category: trim(task?.category, 40) || 'Other',
+        category: trim(task?.category, 40) || '其他',
         // A whole number of days either side of the start date; anything
         // else is "no date", not a task nobody can act on.
         ...(Number.isInteger(offset) && Math.abs(offset) <= 365 ? { offsetDays: offset } : {}),
@@ -106,7 +106,7 @@ export function buildOnboardingPlan(template = null, makeId = () => uid('task'))
   return tasks.map((t) => ({
     id: makeId(),
     title: t.title,
-    category: t.category ?? 'Other',
+    category: t.category ?? '其他',
     ...(Number.isInteger(t.offsetDays) ? { offsetDays: t.offsetDays } : {}),
     done: false,
   }));
@@ -121,18 +121,18 @@ export function taskDueDate(task, startDate) {
 
 /** "7 days before the start date" — how an offset reads to a human. */
 export function offsetLabel(offsetDays) {
-  if (!Number.isInteger(offsetDays)) return 'No date';
-  if (offsetDays === 0) return 'On the start date';
+  if (!Number.isInteger(offsetDays)) return '无截止日期';
+  if (offsetDays === 0) return '入职当天';
   const days = Math.abs(offsetDays);
-  return `${days} ${days === 1 ? 'day' : 'days'} ${offsetDays < 0 ? 'before' : 'after'} the start date`;
+  return `${offsetDays < 0 ? '入职前' : '入职后'} ${days} 天`;
 }
 
 /** The same, short enough for a select in a row of three controls. */
 export function offsetShort(offsetDays) {
-  if (!Number.isInteger(offsetDays)) return 'No date';
-  if (offsetDays === 0) return 'Start date';
+  if (!Number.isInteger(offsetDays)) return '无日期';
+  if (offsetDays === 0) return '入职当天';
   const days = Math.abs(offsetDays);
-  return `${days}d ${offsetDays < 0 ? 'before' : 'after'}`;
+  return `${offsetDays < 0 ? '入职前' : '入职后'} ${days} 天`;
 }
 
 /** When a signature was recorded, for ordering two of them. */
@@ -218,7 +218,7 @@ export function onboardingProgress(tasks) {
 export function groupTasks(tasks) {
   const groups = new Map();
   for (const task of tasks ?? []) {
-    const key = task.category || 'Other';
+    const key = task.category || '其他';
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(task);
   }

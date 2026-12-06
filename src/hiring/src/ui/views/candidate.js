@@ -64,15 +64,15 @@ export function renderCandidate(ctx, candidateId) {
   if (!candidate) {
     return emptyState({
       iconName: 'user',
-      title: 'Candidate not found',
-      message: 'They may have been deleted.',
-      actions: [el('button', { class: 'btn', onClick: () => ctx.navigate('pipeline') }, 'Back to pipeline')],
+      title: '未找到该候选人',
+      message: '该候选人可能已被删除。',
+      actions: [el('button', { class: 'btn', onClick: () => ctx.navigate('pipeline') }, '返回招聘流程')],
     });
   }
   const job = store.state.jobs.find((j) => j.id === candidate.jobId);
 
   return [
-    el('button', { class: 'btn btn-ghost back-link', onClick: () => ctx.navigate('pipeline') }, icon('arrow-left', 15), 'Pipeline'),
+    el('button', { class: 'btn btn-ghost back-link', onClick: () => ctx.navigate('pipeline') }, icon('arrow-left', 15), '招聘流程'),
     profileHeader(ctx, candidate, job),
     el(
       'div',
@@ -109,7 +109,7 @@ function profileHeader(ctx, candidate, job) {
     'select',
     {
       class: 'select stage-select',
-      'aria-label': 'Stage',
+      'aria-label': '招聘阶段',
       disabled: !active,
       dataset: { focusKey: `stage-select-${candidate.id}` },
     },
@@ -118,7 +118,7 @@ function profileHeader(ctx, candidate, job) {
   stageSelect.addEventListener('change', async (e) => {
     try {
       await store.moveStage(candidate.id, e.target.value);
-      toast(`Moved to ${stageLabel(e.target.value, settings)}`);
+      toast(`已移至「${stageLabel(e.target.value, settings)}」`);
     } catch (err) {
       toast(err.message, 'error');
       ctx.refresh();
@@ -143,14 +143,14 @@ function profileHeader(ctx, candidate, job) {
           onClick: async () => {
             try {
               await store.advanceStage(candidate.id);
-              toast(`Moved to ${stageLabel(next, settings)}`);
+              toast(`已移至「${stageLabel(next, settings)}」`);
             } catch (err) {
               toast(err.message, 'error');
             }
           },
         },
         icon('arrow-right', 15),
-        `Move to ${stageLabel(next, settings)}`
+        `推进至${stageLabel(next, settings)}`
       )
     );
   }
@@ -166,7 +166,7 @@ function profileHeader(ctx, candidate, job) {
         'button',
         { class: 'btn', dataset: { focusKey: statusKey }, onClick: () => openArchiveDialog(ctx, candidate) },
         icon('ban', 15),
-        'Archive…'
+        '归档…'
       )
     );
   } else {
@@ -178,16 +178,16 @@ function profileHeader(ctx, candidate, job) {
           dataset: { focusKey: statusKey },
           onClick: async () => {
             await store.restoreCandidate(candidate.id);
-            toast(`${candidate.name} restored`);
+            toast(`已恢复 ${candidate.name}`);
           },
         },
         icon('restore', 15),
-        'Restore'
+        '恢复'
       )
     );
     if (candidate.pool) {
       actions.appendChild(
-        el('button', { class: 'btn', onClick: () => openConsiderDialog(ctx, candidate) }, icon('user-plus', 15), 'Consider for job…')
+        el('button', { class: 'btn', onClick: () => openConsiderDialog(ctx, candidate) }, icon('user-plus', 15), '推荐至新职位…')
       );
     }
     actions.appendChild(
@@ -195,23 +195,23 @@ function profileHeader(ctx, candidate, job) {
         'button',
         { class: 'btn', onClick: () => openPoolDialog(ctx, candidate) },
         icon('bookmark', 15),
-        candidate.pool ? 'Talent pool' : 'Add to talent pool'
+        candidate.pool ? '人才库' : '加入人才库'
       )
     );
   }
   actions.appendChild(
     iconButton({
       name: 'download',
-      label: 'Export this candidate’s data (JSON)',
+      label: '导出该候选人数据 (JSON)',
       size: 16,
       onClick: () => exportCandidate(ctx, candidate),
     })
   );
-  actions.appendChild(iconButton({ name: 'pencil', label: 'Edit candidate', size: 16, onClick: () => openCandidateEditor(ctx, candidate) }));
+  actions.appendChild(iconButton({ name: 'pencil', label: '编辑候选人', size: 16, onClick: () => openCandidateEditor(ctx, candidate) }));
   actions.appendChild(
     iconButton({
       name: 'trash',
-      label: 'Delete candidate',
+      label: '删除候选人',
       size: 16,
       danger: true,
       onClick: async () => {
@@ -222,20 +222,20 @@ function profileHeader(ctx, candidate, job) {
         // the one thing here that cannot be re-derived from anywhere.
         const files = candidate.attachments?.length ?? 0;
         const ok = await confirmDialog({
-          title: `Delete ${candidate.name}?`,
+          title: `删除 ${candidate.name}？`,
           message: [
-            'Their interviews, scorecards, offers, and onboarding plan are permanently removed.',
-            files > 0 ? `${plural(files, 'uploaded file')} ${files === 1 ? 'is' : 'are'} deleted from local storage too.` : null,
+            '该候选人的所有面试、评分卡、Offer 与入职计划将被永久删除。',
+            files > 0 ? `此外，本地存储中的 ${files} 个上传附件也将一并删除。` : null,
           ]
             .filter(Boolean)
             .join(' '),
-          confirmLabel: 'Delete',
+          confirmLabel: '删除',
           danger: true,
         });
         if (!ok) return;
         await store.deleteCandidate(candidate.id);
         ctx.navigate('pipeline');
-        toast('Candidate deleted');
+        toast('候选人已删除');
       },
     })
   );
@@ -255,17 +255,17 @@ function profileHeader(ctx, candidate, job) {
           { class: 'title-row' },
           el('h1', { class: 'profile-name' }, candidate.name),
           statusBadge(candidate, settings),
-          candidate.pool ? badge('Talent pool', 'accent') : null
+          candidate.pool ? badge('人才库', 'accent') : null
         ),
         el(
           'p',
           { class: 'subtitle' },
           [
-            job ? job.title : 'Job no longer exists',
-            job && active ? `${plural(daysInStage(candidate), 'day')} in ${stageLabel(candidate.stage, settings)}` : null,
+            job ? job.title : '关联职位已删除',
+            job && active ? `在「${stageLabel(candidate.stage, settings)}」停留 ${daysInStage(candidate)} 天` : null,
             // "Did I already reply to her?" — answerable without digging
             // through a mail client.
-            lastContactedAt(candidate) ? `last contacted ${relativeDays(lastContactedAt(candidate))}` : null,
+            lastContactedAt(candidate) ? `最近联系：${relativeDays(lastContactedAt(candidate))}` : null,
           ]
             .filter(Boolean)
             .join(' · ')
@@ -288,19 +288,19 @@ function openArchiveDialog(ctx, candidate) {
   const job = store.state.jobs.find((j) => j.id === candidate.jobId);
   const kind = optionSelect(
     [
-      { value: 'rejected', label: 'Rejected (we passed)' },
-      { value: 'withdrawn', label: 'Withdrawn (they pulled out)' },
+      { value: 'rejected', label: '已拒绝（未通过）' },
+      { value: 'withdrawn', label: '已撤回（候选人主动放弃）' },
     ],
     'rejected'
   );
-  const reason = el('input', { class: 'input', type: 'text', placeholder: 'Optional, kept on the timeline' });
+  const reason = el('input', { class: 'input', type: 'text', placeholder: '选填，将记录在时间线上' });
   const emailCheck = el('input', { type: 'checkbox', class: 'task-check', id: 'reject-email' });
   const emailRow = candidate.email
     ? el(
         'label',
         { class: 'task-label', for: 'reject-email' },
         emailCheck,
-        el('span', {}, 'Open a rejection email draft afterwards')
+        el('span', {}, '归档后打开婉拒信邮件草稿')
       )
     : null;
   // A rejection draft only makes sense when the company is doing the
@@ -309,7 +309,7 @@ function openArchiveDialog(ctx, candidate) {
     if (emailRow) emailRow.style.display = kind.value === 'rejected' ? '' : 'none';
   });
 
-  const archive = el('button', { class: 'btn btn-danger' }, icon('ban', 15), 'Archive');
+  const archive = el('button', { class: 'btn btn-danger' }, icon('ban', 15), '归档');
   archive.addEventListener('click', async () => {
     archive.disabled = true;
     const withdrawn = kind.value === 'withdrawn';
@@ -322,19 +322,19 @@ function openArchiveDialog(ctx, candidate) {
     }
     const sendEmail = !withdrawn && emailCheck.checked;
     modal.close();
-    toast(`${candidate.name} ${withdrawn ? 'marked as withdrawn' : 'rejected'}`);
-    if (sendEmail) composeEmail(ctx, 'reject', candidate, { job: job?.title ?? 'the role' });
+    toast(`${candidate.name} 已标记为${withdrawn ? '已撤回' : '已拒绝'}`);
+    if (sendEmail) composeEmail(ctx, 'reject', candidate, { job: job?.title ?? '该职位' });
   });
 
   const modal = openModal({
-    title: `Archive ${candidate.name}?`,
+    title: `归档 ${candidate.name}？`,
     content: [
-      el('p', { class: 'confirm-message' }, 'They move to the archive. You can restore them later; nothing is deleted.'),
-      field('Archive as', kind, 'reject-kind'),
-      field('Reason', reason, 'reject-reason'),
+      el('p', { class: 'confirm-message' }, '候选人将移至归档列表，不会删除任何数据，日后可随时恢复。'),
+      field('归档类型', kind, 'reject-kind'),
+      field('原因', reason, 'reject-reason'),
       emailRow,
     ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), archive],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), archive],
   });
 }
 
@@ -366,14 +366,14 @@ function contactRow(candidate) {
 
 function aboutCard(ctx, candidate, job) {
   const rows = [
-    ['Applied', `${formatTimestamp(candidate.createdAt)} (${relativeDays(candidate.createdAt)})`],
-    ['Source', candidate.source || 'Unknown'],
-    ['Job', job?.title ?? 'Deleted job'],
+    ['申请时间', `${formatTimestamp(candidate.createdAt)}（${relativeDays(candidate.createdAt)}）`],
+    ['来源渠道', candidate.source || '未知'],
+    ['应聘职位', job?.title ?? '已删除的职位'],
   ];
   return el(
     'div',
     { class: 'card card-pad' },
-    el('h2', { class: 'card-title' }, 'Details'),
+    el('h2', { class: 'card-title' }, '基本信息'),
     el(
       'dl',
       { class: 'detail-list' },
@@ -394,7 +394,7 @@ function tagEditor(ctx, candidate) {
   const { store } = ctx;
   const tags = candidateTags(candidate);
   const { input, datalist } = tagInput(store.state.candidates, {
-    label: `Add a tag for ${candidate.name}`,
+    label: `为 ${candidate.name} 添加标签`,
     focusKey: `tag-add-${candidate.id}`,
   });
   const add = () =>
@@ -406,7 +406,7 @@ function tagEditor(ctx, candidate) {
   return el(
     'div',
     { class: 'tag-editor' },
-    el('h3', { class: 'answer-list-title' }, 'Tags'),
+    el('h3', { class: 'answer-list-title' }, '标签'),
     el(
       'div',
       { class: 'tag-row' },
@@ -422,9 +422,9 @@ function tagEditor(ctx, candidate) {
           }
         })
       ),
-      tags.length === 0 ? el('span', { class: 'muted small' }, 'No tags yet — “senior”, “needs sponsorship”, “referred by Ada”.') : null
+      tags.length === 0 ? el('span', { class: 'muted small' }, '暂无标签 — 例如：「资深」「内推」「可快速到岗」。') : null
     ),
-    el('div', { class: 'task-add' }, input, datalist, el('button', { class: 'btn btn-sm', onClick: add }, icon('plus', 14), 'Add'))
+    el('div', { class: 'task-add' }, input, datalist, el('button', { class: 'btn btn-sm', onClick: add }, icon('plus', 14), '添加'))
   );
 }
 
@@ -441,7 +441,7 @@ function answerList(candidate, job) {
   return el(
     'div',
     { class: 'answer-list' },
-    el('h3', { class: 'answer-list-title' }, 'Screening answers'),
+    el('h3', { class: 'answer-list-title' }, '初筛问答'),
     answers.map((a) => {
       const mismatch = flagged.has(String(a.label).trim().toLowerCase());
       return el(
@@ -452,7 +452,7 @@ function answerList(candidate, job) {
           'div',
           { class: `answer-a${mismatch ? ' is-flagged' : ''}` },
           mismatch
-            ? el('span', { class: 'answer-flag', role: 'img', 'aria-label': 'Does not meet a must-have' }, icon('circle-alert', 13))
+            ? el('span', { class: 'answer-flag', role: 'img', 'aria-label': '未满足必选条件' }, icon('circle-alert', 13))
             : null,
           el('span', {}, a.answer)
         )
@@ -469,7 +469,7 @@ function followupsCard(ctx, candidate) {
   const today = todayISO();
 
   const dueChip = (f) => {
-    if (f.done) return el('span', { class: 'muted small' }, `done ${relativeDays(f.completedAt)}`);
+    if (f.done) return el('span', { class: 'muted small' }, `完成于 ${relativeDays(f.completedAt)}`);
     const dueToday = f.dueDate === today;
     // Lateness by the clock, like the overview and the reminders: a 9:00
     // follow-up read in the afternoon is late, and the chip said "today
@@ -481,9 +481,9 @@ function followupsCard(ctx, candidate) {
       { class: `followup-due tnum${overdue ? ' is-overdue' : dueToday ? ' is-today' : ''}` },
       icon(overdue ? 'circle-alert' : 'calendar-check', 12),
       overdue
-        ? `was due ${dueToday && f.dueTime ? formatTime(f.dueTime) : formatDate(f.dueDate)}`
+        ? `已逾期（${dueToday && f.dueTime ? formatTime(f.dueTime) : formatDate(f.dueDate)}）`
         : dueToday
-          ? `today${f.dueTime ? ` ${formatTime(f.dueTime)}` : ''}`
+          ? `今天${f.dueTime ? ` ${formatTime(f.dueTime)}` : ''}`
           : formatDate(f.dueDate)
     );
   };
@@ -494,16 +494,16 @@ function followupsCard(ctx, candidate) {
     el(
       'div',
       { class: 'card-title-row' },
-      el('h2', { class: 'card-title' }, 'Follow-ups'),
+      el('h2', { class: 'card-title' }, '跟进提醒'),
       el(
         'button',
         { class: 'btn btn-sm', onClick: () => openFollowupDialog(ctx, candidate) },
         icon('plus', 14),
-        'Add follow-up'
+        '添加跟进'
       )
     ),
     followups.length === 0
-      ? el('p', { class: 'card-empty' }, 'No follow-ups. Promise yourself a next step, like “call Thursday”, and it shows up on the overview when due.')
+      ? el('p', { class: 'card-empty' }, '暂无跟进事项。添加一条下一步提醒（如「周四电话回访」），到期时将自动显示在总览中。')
       : el(
           'div',
           { class: 'row-list' },
@@ -518,7 +518,7 @@ function followupsCard(ctx, candidate) {
                   type: 'checkbox',
                   class: 'task-check',
                   checked: f.done,
-                  'aria-label': `Done: ${f.text}`,
+                  'aria-label': `完成：${f.text}`,
                   dataset: { focusKey: `followup-check-${f.id}` },
                   onChange: () => store.toggleFollowup(candidate.id, f.id),
                 }),
@@ -527,7 +527,7 @@ function followupsCard(ctx, candidate) {
               dueChip(f),
               iconButton({
                 name: 'x',
-                label: `Delete follow-up: ${f.text}`,
+                label: `删除跟进：${f.text}`,
                 size: 13,
                 onClick: async () => {
                   try {
@@ -561,7 +561,7 @@ function attachmentsCard(ctx, candidate) {
     'button',
     { class: 'btn btn-sm', dataset: { focusKey: uploadKey }, onClick: () => fileInput.click() },
     icon('upload', 14),
-    'Upload'
+    '上传附件'
   );
 
   /* Writing a file to the cloud takes as long as the file and the
@@ -574,7 +574,7 @@ function attachmentsCard(ctx, candidate) {
   const setUploading = (busy) => {
     const live = document.querySelector(`[data-focus-key="${CSS.escape(uploadKey)}"]`) ?? uploadButton;
     live.disabled = busy;
-    live.replaceChildren(icon('upload', 14), busy ? 'Uploading…' : 'Upload');
+    live.replaceChildren(icon('upload', 14), busy ? '上传中…' : '上传附件');
   };
 
   fileInput.addEventListener('change', async () => {
@@ -592,14 +592,14 @@ function attachmentsCard(ctx, candidate) {
           await store.addAttachment(candidate.id, { name: file.name, type: file.type, size: file.size, data: file });
           added += 1;
         } catch (err) {
-          toast(`${file.name}: ${err.message}`, 'error');
+          toast(`${file.name}：${err.message}`, 'error');
         }
       }
     } finally {
       setUploading(false);
     }
     // Failures already toasted their own reason; report only real adds.
-    if (added > 0) toast(plural(added, 'file') + ' added');
+    if (added > 0) toast(`已添加 ${added} 个附件`);
   });
 
   const download = async (attachment) => {
@@ -607,7 +607,7 @@ function attachmentsCard(ctx, candidate) {
       const blob = await store.readAttachment(candidate.id, attachment.id);
       downloadFile(attachment.name, blob, attachment.type || 'application/octet-stream');
     } catch (err) {
-      toast(err.message ?? 'Couldn’t read that file.', 'error');
+      toast(err.message ?? '无法读取该文件。', 'error');
     }
   };
 
@@ -618,11 +618,11 @@ function attachmentsCard(ctx, candidate) {
     el(
       'div',
       { class: 'card-title-row' },
-      el('h2', { class: 'card-title' }, 'Attachments'),
+      el('h2', { class: 'card-title' }, '附件资料'),
       uploadButton
     ),
     attachments.length === 0
-      ? el('p', { class: 'card-empty' }, 'No files yet. Keep the resume and portfolio here, next to the rest of the profile.')
+      ? el('p', { class: 'card-empty' }, '暂无附件。可在此上传简历、作品集等候选人资料。')
       : el(
           'div',
           { class: 'row-list' },
@@ -636,7 +636,7 @@ function attachmentsCard(ctx, candidate) {
                 { class: 'item-main' },
                 el(
                   'button',
-                  { class: 'link-button item-title', onClick: () => download(attachment), title: `Download ${attachment.name}` },
+                  { class: 'link-button item-title', onClick: () => download(attachment), title: `下载 ${attachment.name}` },
                   attachment.name
                 ),
                 el('div', { class: 'item-sub' }, [formatBytes(attachment.size), relativeDays(attachment.at)].filter(Boolean).join(' · '))
@@ -644,22 +644,22 @@ function attachmentsCard(ctx, candidate) {
               el(
                 'div',
                 { class: 'item-actions' },
-                iconButton({ name: 'download', label: `Download ${attachment.name}`, onClick: () => download(attachment) }),
+                iconButton({ name: 'download', label: `下载 ${attachment.name}`, onClick: () => download(attachment) }),
                 iconButton({
                   name: 'trash',
-                  label: `Delete ${attachment.name}`,
+                  label: `删除 ${attachment.name}`,
                   danger: true,
                   onClick: async () => {
                     const ok = await confirmDialog({
-                      title: 'Delete this file?',
-                      message: `“${attachment.name}” is permanently removed from your cloud.`,
-                      confirmLabel: 'Delete',
+                      title: '删除此文件？',
+                      message: `「${attachment.name}」将被永久移除。`,
+                      confirmLabel: '删除',
                       danger: true,
                     });
                     if (!ok) return;
                     try {
                       await store.deleteAttachment(candidate.id, attachment.id);
-                      toast('Attachment deleted');
+                      toast('附件已删除');
                     } catch (err) {
                       toast(err.message, 'error');
                     }
@@ -685,7 +685,7 @@ function interviewsCard(ctx, candidate) {
     el(
       'div',
       { class: 'card-title-row' },
-      el('h2', { class: 'card-title' }, 'Interviews'),
+      el('h2', { class: 'card-title' }, '面试记录'),
       // Archived candidates can't be scheduled (the store refuses); hide
       // the invitation the way the offers card hides "New offer".
       isActive(candidate)
@@ -693,12 +693,12 @@ function interviewsCard(ctx, candidate) {
             'button',
             { class: 'btn btn-sm', onClick: () => openInterviewEditor(ctx, null, { candidateId: candidate.id }) },
             icon('calendar-plus', 14),
-            'Schedule'
+            '安排面试'
           )
         : null
     ),
     interviews.length === 0
-      ? el('p', { class: 'card-empty' }, 'No interviews yet.')
+      ? el('p', { class: 'card-empty' }, '暂无面试记录。')
       : el(
           'div',
           { class: 'row-list' },
@@ -726,7 +726,7 @@ function interviewsCard(ctx, candidate) {
                   // The end carries the zone for the pair: "2:00 PM – 3:00 PM
                   // GMT+1", and nothing extra when it is our own clock.
                   proposed
-                    ? `${plural(slots.length, 'time')} proposed`
+                    ? `已提议 ${slots.length} 个备选时间`
                     : `${formatDate(itv.date)} · ${formatTime(itv.start)} – ${interviewTimeLabel(itv, itv.end, store.state.settings)}`
                 ),
                 el(
@@ -737,10 +737,10 @@ function interviewsCard(ctx, candidate) {
                     // Not when it repeats the format's own name, which is
                     // exactly what a guide called "Phone screen" would do.
                     guide && guide.name !== type.label ? guide.name : null,
-                    proposed ? `sent ${relativeDays(itv.proposedAt ?? itv.createdAt)}, no reply yet` : null,
+                    proposed ? `发送于 ${relativeDays(itv.proposedAt ?? itv.createdAt)}，尚未回复` : null,
                     // What the same moment reads as where they are.
-                    theirs ? `${theirs} their time` : null,
-                    itv.interviewers.length ? `with ${itv.interviewers.join(', ')}` : null,
+                    theirs ? `对方当地时间 ${theirs}` : null,
+                    itv.interviewers.length ? `面试官：${itv.interviewers.join('、')}` : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')
@@ -763,7 +763,7 @@ function interviewsCard(ctx, candidate) {
                           'button',
                           {
                             class: 'btn btn-sm',
-                            title: passed ? 'This time has already passed' : 'Confirm this time',
+                            title: passed ? '该时间已过' : '确认此时间',
                             // Same guard: confirming settles the interview
                             // before the save returns, so a second click
                             // answered "This interview already has a fixed
@@ -776,7 +776,7 @@ function interviewsCard(ctx, candidate) {
                             },
                           },
                           icon(passed ? 'circle-alert' : 'check', 13),
-                          `${slotLabel(itv, slot, store.state.settings)}${passed ? ' · passed' : ''}`
+                          `${slotLabel(itv, slot, store.state.settings)}${passed ? ' · 已过' : ''}`
                         );
                       })
                     )
@@ -793,8 +793,8 @@ function interviewsCard(ctx, candidate) {
                         href: joinUrl,
                         target: '_blank',
                         rel: 'noreferrer',
-                        'aria-label': 'Join video call',
-                        title: 'Join video call',
+                        'aria-label': '加入视频会议',
+                        title: '加入视频会议',
                       },
                       icon('video', 15)
                     )
@@ -808,7 +808,7 @@ function interviewsCard(ctx, candidate) {
                 isPast && !proposed
                   ? iconButton({
                       name: 'clipboard',
-                      label: 'Write the scorecard for this interview',
+                      label: '为此场面试填写评分卡',
                       onClick: () => openScorecardEditor(ctx, { candidate, interviewId: itv.id }),
                     })
                   : null,
@@ -820,7 +820,7 @@ function interviewsCard(ctx, candidate) {
                       name: 'mail',
                       // Nothing has been agreed yet, so the draft offers the
                       // options rather than confirming a time.
-                      label: proposed ? 'Email the options again' : 'Email the invitation',
+                      label: proposed ? '重新发送备选时段邮件' : '发送面试邀请邮件',
                       onClick: () =>
                         proposed
                           ? composeEmail(ctx, 'slots', candidate, slotVars(itv, job, store.state.settings))
@@ -830,7 +830,7 @@ function interviewsCard(ctx, candidate) {
                 guide
                   ? iconButton({
                       name: 'list-checks',
-                      label: `Open the ${guide.name} guide`,
+                      label: `打开「${guide.name}」面试指南`,
                       onClick: () => openGuideView(ctx, guide, { candidate, interview: itv }),
                     })
                   : null,
@@ -838,21 +838,21 @@ function interviewsCard(ctx, candidate) {
                   ? null
                   : iconButton({
                       name: 'calendar-plus',
-                      label: 'Download calendar invite',
+                      label: '下载日历邀请 (.ics)',
                       onClick: () => downloadICS(itv, candidate, job),
                     }),
-                iconButton({ name: 'pencil', label: 'Edit interview', onClick: () => openInterviewEditor(ctx, itv) }),
+                iconButton({ name: 'pencil', label: '编辑面试', onClick: () => openInterviewEditor(ctx, itv) }),
                 iconButton({
                   name: 'trash',
-                  label: 'Delete interview',
+                  label: '删除面试',
                   danger: true,
                   onClick: async () => {
                     const ok = await confirmDialog({
-                      title: proposed ? 'Withdraw these options?' : 'Delete this interview?',
+                      title: proposed ? '撤回这些备选时间？' : '删除此场面试？',
                       message: proposed
-                        ? 'The proposal is removed. The candidate keeps the email you already sent, so tell them if it no longer stands.'
-                        : 'Any scorecards written for it are kept.',
-                      confirmLabel: proposed ? 'Withdraw' : 'Delete',
+                        ? '该备选提议将被移除。如已向候选人发送过邮件，请另行通知对方。'
+                        : '已填写的评分卡仍会保留。',
+                      confirmLabel: proposed ? '撤回' : '删除',
                       danger: true,
                     });
                     if (ok) await store.deleteInterview(itv.id);
@@ -873,10 +873,10 @@ function interviewsCard(ctx, candidate) {
 export function inviteVars(interview, job, candidate = null, settings = null) {
   const theirs = secondReading(interview, candidate?.timeZone, settings);
   return {
-    job: job?.title ?? 'the role',
+    job: job?.title ?? '该职位',
     date: formatDateLong(interview.date),
-    time: `${interviewTimeWithZone(interview, interview.start, settings)}${theirs ? ` (${theirs} your time)` : ''}`,
-    where: interview.meetingLink || interview.location || 'To be confirmed',
+    time: `${interviewTimeWithZone(interview, interview.start, settings)}${theirs ? `（您的当地时间 ${theirs}）` : ''}`,
+    where: interview.meetingLink || interview.location || '待确认',
   };
 }
 
@@ -886,9 +886,9 @@ export function inviteVars(interview, job, candidate = null, settings = null) {
  */
 export function slotVars(interview, job, settings = null) {
   return {
-    job: job?.title ?? 'the role',
+    job: job?.title ?? '该职位',
     options: slotOptionsText(interview, settings),
-    where: interview.meetingLink || interview.location || 'To be confirmed',
+    where: interview.meetingLink || interview.location || '待确认',
   };
 }
 
@@ -908,14 +908,14 @@ export async function confirmSlot(ctx, interview, index) {
     toast(err.message, 'error');
     return;
   }
-  const when = `${formatDateLong(confirmed.date)} at ${interviewTimeWithZone(confirmed, confirmed.start, settings)}`;
-  toast(`Interview confirmed for ${when}`);
+  const when = `${formatDateLong(confirmed.date)} ${interviewTimeWithZone(confirmed, confirmed.start, settings)}`;
+  toast(`面试时间已确认：${when}`);
   const candidate = store.state.candidates.find((c) => c.id === confirmed.candidateId);
   if (!candidate?.email) return;
   const ok = await confirmDialog({
-    title: 'Time confirmed',
-    message: `${when}. Send ${candidate.name.split(' ')[0]} the invitation now? The calendar file is on the interview row either way.`,
-    confirmLabel: 'Email the invitation',
+    title: '面试时间已确认',
+    message: `${when}。是否立即向 ${candidate.name} 发送面试邀请邮件？日历文件也可在面试行中随时下载。`,
+    confirmLabel: '发送邀请邮件',
   });
   if (!ok) return;
   const job = store.state.jobs.find((j) => j.id === candidate.jobId);
@@ -930,12 +930,12 @@ export function slotLabel(interview, slot, settings = null) {
 
 export function downloadICS(interview, candidate, job) {
   const type = interviewTypeInfo(interview.type);
-  const title = `Interview: ${candidate.name}${job ? ` (${job.title})` : ''}`;
+  const title = `面试：${candidate.name}${job ? `（${job.title}）` : ''}`;
   let ics;
   try {
     ics = buildICS({
     title,
-    description: [type.label, interview.interviewers.length ? `Panel: ${interview.interviewers.join(', ')}` : '', interview.notes]
+    description: [type.label, interview.interviewers.length ? `面试官：${interview.interviewers.join('、')}` : '', interview.notes]
       .filter(Boolean)
       .join('\n'),
       date: interview.date,
@@ -957,7 +957,7 @@ export function downloadICS(interview, candidate, job) {
     return;
   }
   downloadFile(icsFilename(title), ics, 'text/calendar');
-  toast('Calendar invite downloaded');
+  toast('日历邀请已下载');
 }
 
 /* ---- Scorecards --------------------------------------------------------- */
@@ -975,12 +975,12 @@ function scorecardsCard(ctx, candidate) {
     el(
       'div',
       { class: 'card-title-row' },
-      el('h2', { class: 'card-title' }, 'Scorecards'),
+      el('h2', { class: 'card-title' }, '面试评分卡'),
       el(
         'button',
         { class: 'btn btn-sm', onClick: () => openScorecardEditor(ctx, { candidate }) },
         icon('plus', 14),
-        'Add feedback'
+        '添加评价'
       )
     ),
     summary.count > 0 && summary.average !== null
@@ -989,16 +989,16 @@ function scorecardsCard(ctx, candidate) {
           { class: 'score-summary' },
           ratingStars(summary.average),
           el('span', { class: 'tnum' }, summary.average.toFixed(1)),
-          el('span', { class: 'muted' }, `· ${plural(summary.count, 'review')} ·`),
+          el('span', { class: 'muted' }, `· ${summary.count} 份评价 ·`),
           el(
             'span',
             { class: `lean lean-${summary.leaning}` },
-            summary.leaning === 'hire' ? 'Leaning hire' : summary.leaning === 'no_hire' ? 'Leaning no' : 'Split panel'
+            summary.leaning === 'hire' ? '倾向录用' : summary.leaning === 'no_hire' ? '倾向淘汰' : '意见分歧'
           )
         )
       : null,
     cards.length === 0
-      ? el('p', { class: 'card-empty' }, 'No feedback yet. Scorecards keep the debrief structured and comparable.')
+      ? el('p', { class: 'card-empty' }, '暂无面试评价。评分卡可让团队复盘更加结构化且便于横向对比。')
       : el(
           'div',
           { class: 'row-list' },
@@ -1015,16 +1015,16 @@ function scorecardsCard(ctx, candidate) {
                 recommendationBadge(sc.recommendation),
                 avg !== null ? el('span', { class: 'scorecard-avg' }, ratingStars(avg)) : null,
                 el('span', { class: 'grow' }),
-                iconButton({ name: 'pencil', label: 'Edit scorecard', onClick: () => openScorecardEditor(ctx, { candidate, scorecard: sc }) }),
+                iconButton({ name: 'pencil', label: '编辑评分卡', onClick: () => openScorecardEditor(ctx, { candidate, scorecard: sc }) }),
                 iconButton({
                   name: 'trash',
-                  label: 'Delete scorecard',
+                  label: '删除评分卡',
                   danger: true,
                   onClick: async () => {
                     const ok = await confirmDialog({
-                      title: 'Delete this scorecard?',
-                      message: `${sc.author}’s feedback will be removed.`,
-                      confirmLabel: 'Delete',
+                      title: '删除此评分卡？',
+                      message: `将移除 ${sc.author} 填写的面试反馈。`,
+                      confirmLabel: '删除',
                       danger: true,
                     });
                     if (ok) await store.deleteScorecard(sc.id);
@@ -1067,7 +1067,7 @@ function offerCard(ctx, candidate) {
 
   const body = [];
   if (!shown) {
-    body.push(el('p', { class: 'card-empty' }, 'No offer yet. Draft one when the panel leans hire.'));
+    body.push(el('p', { class: 'card-empty' }, '暂无 Offer。团队决定录用时可在此起草。'));
   } else {
     body.push(
       el(
@@ -1076,15 +1076,15 @@ function offerCard(ctx, candidate) {
         el(
           'div',
           { class: 'offer-terms' },
-          el('span', { class: 'offer-salary tnum' }, `${formatMoney(shown.salary, shown.currency)} / year`),
+          el('span', { class: 'offer-salary tnum' }, `${formatMoney(shown.salary, shown.currency)} / 年`),
           el(
             'span',
             { class: 'muted small' },
             [
-              shown.bonus ? `${formatMoney(shown.bonus, shown.currency)} bonus` : null,
+              shown.bonus ? `奖金 ${formatMoney(shown.bonus, shown.currency)}` : null,
               shown.equity || null,
-              `starts ${formatDate(shown.startDate)}`,
-              shown.expires && shown.status === OFFER_STATUS.SENT ? `expires ${formatDate(shown.expires)}` : null,
+              `${formatDate(shown.startDate)} 入职`,
+              shown.expires && shown.status === OFFER_STATUS.SENT ? `有效期至 ${formatDate(shown.expires)}` : null,
             ]
               .filter(Boolean)
               .join(' · ')
@@ -1102,13 +1102,13 @@ function offerCard(ctx, candidate) {
     el(
       'div',
       { class: 'card-title-row no-pad' },
-      el('h2', { class: 'card-title' }, 'Offer'),
+      el('h2', { class: 'card-title' }, '录用 Offer'),
       !open && isActive(candidate)
         ? el(
             'button',
             { class: 'btn btn-sm', onClick: () => openOfferEditor(ctx, null, { candidateId: candidate.id }) },
             icon('plus', 14),
-            'Draft offer'
+            '起草 Offer'
           )
         : null
     ),
@@ -1119,7 +1119,7 @@ function offerCard(ctx, candidate) {
 export function offerActions(ctx, offer) {
   const { store } = ctx;
   const buttons = [];
-  const letter = el('button', { class: 'btn btn-sm', onClick: () => openOfferLetter(ctx, offer) }, icon('file-text', 14), 'Letter');
+  const letter = el('button', { class: 'btn btn-sm', onClick: () => openOfferLetter(ctx, offer) }, icon('file-text', 14), '查看录用函');
   // Sending and signing require an active candidate (the store throws a
   // "restore first" otherwise) — hide those the way Schedule and "Draft
   // offer" are hidden, instead of offering a dead end. Closing out the
@@ -1143,7 +1143,7 @@ export function offerActions(ctx, offer) {
                 button.disabled = true;
                 try {
                   await store.sendOffer(offer.id);
-                  toast('Offer marked as sent');
+                  toast('Offer 已标记为发送');
                 } catch (err) {
                   button.disabled = false;
                   toast(err.message, 'error');
@@ -1151,29 +1151,29 @@ export function offerActions(ctx, offer) {
               },
             },
             icon('send', 14),
-            'Send'
+            '发送'
           )
         : null,
-      el('button', { class: 'btn btn-sm', onClick: () => openOfferEditor(ctx, offer) }, icon('pencil', 14), 'Edit'),
+      el('button', { class: 'btn btn-sm', onClick: () => openOfferEditor(ctx, offer) }, icon('pencil', 14), '编辑'),
       letter,
       el(
         'button',
         {
           class: 'btn btn-sm btn-danger',
           onClick: async () => {
-            const ok = await confirmDialog({ title: 'Delete this draft?', message: 'The draft offer is removed.', confirmLabel: 'Delete', danger: true });
+            const ok = await confirmDialog({ title: '删除此 Offer 草稿？', message: '该 Offer 草稿将被永久移除。', confirmLabel: '删除', danger: true });
             if (ok) await store.deleteOffer(offer.id);
           },
         },
         icon('trash', 14),
-        'Delete'
+        '删除'
       )
     );
   } else if (offer.status === OFFER_STATUS.SENT) {
     const emailJob = store.state.jobs.find((j) => j.id === offer.jobId);
     buttons.push(
       active
-        ? el('button', { class: 'btn btn-sm btn-primary', onClick: () => openSignOffer(ctx, offer) }, icon('signature', 14), 'Record signature')
+        ? el('button', { class: 'btn btn-sm btn-primary', onClick: () => openSignOffer(ctx, offer) }, icon('signature', 14), '记录签署')
         : null,
       letter,
       active && candidate?.email && emailJob
@@ -1185,13 +1185,13 @@ export function offerActions(ctx, offer) {
                 composeEmail(ctx, 'offer', candidate, {
                   job: emailJob.title,
                   letter: offerLetterText(offer, candidate, emailJob, {
-                    companyName: store.state.settings.companyName || 'Our company',
+                    companyName: store.state.settings.companyName || '我们公司',
                     template: offerTemplate(store.state.settings),
                   }),
                 }),
             },
             icon('mail', 14),
-            'Email offer'
+            '邮件发送 Offer'
           )
         : null,
       el(
@@ -1199,10 +1199,10 @@ export function offerActions(ctx, offer) {
         {
           class: 'btn btn-sm',
           onClick: async () => {
-            const ok = await confirmDialog({ title: 'Mark as declined?', message: 'The candidate turned this offer down.', confirmLabel: 'Mark declined', danger: true });
+            const ok = await confirmDialog({ title: '标记为已拒绝？', message: '候选人拒绝了此份 Offer。', confirmLabel: '标记已拒绝', danger: true });
             if (ok) {
               await store.declineOffer(offer.id);
-              toast('Offer marked declined');
+              toast('Offer 已标记为拒绝');
             }
           },
         },
@@ -1211,17 +1211,17 @@ export function offerActions(ctx, offer) {
         // (Record signature, Letter, Email offer, Withdraw), so it read
         // as a status chip rather than the button that records the
         // outcome. Its own dialog and toast already say "Mark declined".
-        'Mark declined'
+        '标记已拒绝'
       ),
       el(
         'button',
         {
           class: 'btn btn-sm',
           onClick: async () => {
-            const ok = await confirmDialog({ title: 'Withdraw this offer?', message: 'The offer is taken off the table.', confirmLabel: 'Withdraw', danger: true });
+            const ok = await confirmDialog({ title: '撤回此 Offer？', message: '撤回后该 Offer 将立即失效。', confirmLabel: '撤回', danger: true });
             if (ok) {
               await store.withdrawOffer(offer.id);
-              toast('Offer withdrawn');
+              toast('Offer 已撤回');
             }
           },
         },
@@ -1229,7 +1229,7 @@ export function offerActions(ctx, offer) {
         // end of four that do. `ban` is what the timeline already draws
         // beside a withdrawal.
         icon('ban', 14),
-        'Withdraw'
+        '撤回'
       )
     );
   } else {
@@ -1254,8 +1254,8 @@ function onboardingCard(ctx, candidate) {
   const addInput = el('input', {
     class: 'input',
     type: 'text',
-    placeholder: 'Add a task…',
-    'aria-label': 'New onboarding task',
+    placeholder: '添加入职任务…',
+    'aria-label': '新建入职任务',
     dataset: { focusKey: `task-add-${candidate.id}` },
   });
   const addTask = () => addFromInput(addInput, (title) => store.addOnboardingTask(candidate.id, title));
@@ -1267,10 +1267,10 @@ function onboardingCard(ctx, candidate) {
     el(
       'div',
       { class: 'card-title-row no-pad' },
-      el('h2', { class: 'card-title' }, 'Onboarding'),
-      el('span', { class: 'muted small tnum' }, `${done}/${total} done`)
+      el('h2', { class: 'card-title' }, '入职清单'),
+      el('span', { class: 'muted small tnum' }, `已完成 ${done}/${total}`)
     ),
-    progressBar(pct, 'Onboarding progress'),
+    progressBar(pct, '入职进度'),
     startDateNote(plan.tasks, startDate),
     el(
       'div',
@@ -1301,7 +1301,7 @@ function onboardingCard(ctx, candidate) {
               taskDue(task, startDate, today),
               iconButton({
                 name: 'x',
-                label: `Remove task: ${task.title}`,
+                label: `移除任务：${task.title}`,
                 size: 13,
                 onClick: () => store.removeOnboardingTask(candidate.id, task.id),
               })
@@ -1310,7 +1310,7 @@ function onboardingCard(ctx, candidate) {
         )
       )
     ),
-    el('div', { class: 'task-add' }, addInput, el('button', { class: 'btn btn-sm', onClick: addTask }, icon('plus', 14), 'Add'))
+    el('div', { class: 'task-add' }, addInput, el('button', { class: 'btn btn-sm', onClick: addTask }, icon('plus', 14), '添加'))
   );
 }
 
@@ -1319,56 +1319,56 @@ function onboardingCard(ctx, candidate) {
 function eventLabel(event, jobs, settings) {
   switch (event.type) {
     case 'created':
-      return `Added to the pipeline (${stageLabel(event.stage ?? 'applied', settings)})`;
+      return `加入招聘流程（${stageLabel(event.stage ?? 'applied', settings)}）`;
     case 'stage':
-      return `Moved from ${stageLabel(event.from, settings)} to ${stageLabel(event.to, settings)}`;
+      return `从「${stageLabel(event.from, settings)}」移至「${stageLabel(event.to, settings)}」`;
     case 'interview':
       // Proposing times is not a booking, and the event carries a count of
       // options instead of a date — so the scheduled wording read
       // "Interview scheduled for " with nothing after it, next to a
       // timestamp that looked like the missing date.
       if (event.action === 'proposed') {
-        return event.count ? `Proposed ${plural(event.count, 'time')} to choose from` : 'Proposed interview times';
+        return event.count ? `已发送 ${event.count} 个备选面试时间` : '已发送备选面试时间';
       }
       return event.date
-        ? `Interview scheduled for ${formatDate(event.date)}${event.start ? ` at ${formatTime(event.start)}` : ''}`
-        : 'Interview scheduled';
+        ? `已安排面试：${formatDate(event.date)}${event.start ? ` ${formatTime(event.start)}` : ''}`
+        : '已安排面试';
     case 'scorecard':
-      return `${event.author} left feedback`;
+      return `${event.author} 提交了面试评分卡`;
     case 'offer':
       return {
-        created: 'Offer drafted',
-        sent: 'Offer sent',
-        signed: 'Offer signed',
-        declined: 'Offer declined',
-        withdrawn: 'Offer withdrawn',
-      }[event.action] ?? 'Offer updated';
+        created: '起草了 Offer',
+        sent: '发送了 Offer',
+        signed: '签署了 Offer',
+        declined: '拒绝了 Offer',
+        withdrawn: '撤回了 Offer',
+      }[event.action] ?? '更新了 Offer';
     case 'rejected':
-      return event.reason ? `Rejected: ${event.reason}` : 'Rejected';
+      return event.reason ? `已拒绝：${event.reason}` : '已拒绝';
     case 'withdrawn':
-      return event.reason ? `Withdrew: ${event.reason}` : 'Withdrew from the process';
+      return event.reason ? `已撤回：${event.reason}` : '候选人主动撤回';
     case 'restored':
-      return 'Restored to the pipeline';
+      return '已恢复至招聘流程';
     case 'pool':
-      return event.action === 'removed' ? 'Removed from the talent pool' : 'Added to the talent pool';
+      return event.action === 'removed' ? '已移出人才库' : '已加入人才库';
     case 'reengaged': {
       const title = jobs.find((j) => j.id === event.to)?.title;
-      return title ? `Re-engaged for the ${title} job` : 'Re-engaged for another role';
+      return title ? `已推荐至「${title}」职位` : '已推荐至其他职位';
     }
     case 'attachment':
-      return `Attached ${event.name}`;
+      return `上传了附件 ${event.name}`;
     case 'note':
       return event.text;
     case 'email': {
-      const label = EMAIL_TEMPLATES.find((t) => t.key === event.template)?.label ?? 'Email';
-      const subject = event.subject ? `: ${event.subject}` : '';
+      const label = EMAIL_TEMPLATES.find((t) => t.key === event.template)?.label ?? '邮件';
+      const subject = event.subject ? `：${event.subject}` : '';
       // Honest wording: a mailto draft is all the app can witness, so a
       // draft says "opened" until the user confirms it went out.
-      return event.sent ? `${label} sent${subject}` : `${label} draft opened${subject}`;
+      return event.sent ? `已发送${label}${subject}` : `已打开${label}草稿${subject}`;
     }
     case 'job': {
       const title = jobs.find((j) => j.id === event.to)?.title;
-      return title ? `Moved to the ${title} job` : 'Moved to another job';
+      return title ? `已转至「${title}」职位` : '已转至其他职位';
     }
     default:
       return event.type;
@@ -1402,8 +1402,8 @@ function timelineCard(ctx, candidate) {
     // Matches the store's cap, so a long paste is trimmed where the user
     // can still see it rather than after the save.
     maxlength: '1000',
-    placeholder: 'Add a note…',
-    'aria-label': 'Add a timeline note',
+    placeholder: '添加备注…',
+    'aria-label': '添加时间线备注',
     dataset: { focusKey: `note-add-${candidate.id}` },
   });
   const addNote = () => addFromInput(noteInput, (text) => store.addCandidateNote(candidate.id, text));
@@ -1412,10 +1412,10 @@ function timelineCard(ctx, candidate) {
   return el(
     'div',
     { class: 'card card-pad' },
-    el('h2', { class: 'card-title' }, 'Timeline'),
-    el('div', { class: 'task-add note-add' }, noteInput, el('button', { class: 'btn btn-sm', onClick: addNote }, icon('plus', 14), 'Add')),
+    el('h2', { class: 'card-title' }, '动态时间线'),
+    el('div', { class: 'task-add note-add' }, noteInput, el('button', { class: 'btn btn-sm', onClick: addNote }, icon('plus', 14), '添加')),
     events.length === 0
-      ? el('p', { class: 'card-empty' }, 'No activity yet.')
+      ? el('p', { class: 'card-empty' }, '暂无活动记录。')
       : el(
           'ol',
           { class: 'timeline' },
@@ -1435,7 +1435,7 @@ function timelineCard(ctx, candidate) {
                     'button',
                     {
                       class: 'btn btn-sm timeline-action',
-                      title: 'Confirm you sent this message',
+                      title: '确认您已发出此封邮件',
                       onClick: async (e) => {
                         e.currentTarget.disabled = true;
                         try {
@@ -1446,19 +1446,19 @@ function timelineCard(ctx, candidate) {
                       },
                     },
                     icon('check', 13),
-                    'Mark as sent'
+                    '标记为已发送'
                   )
                 : null,
               event.type === 'note'
                 ? iconButton({
                     name: 'x',
-                    label: 'Delete note',
+                    label: '删除备注',
                     size: 13,
                     onClick: async () => {
                       const ok = await confirmDialog({
-                        title: 'Delete this note?',
-                        message: 'The note is removed from the timeline.',
-                        confirmLabel: 'Delete',
+                        title: '删除此备注？',
+                        message: '该备注将从时间线中移除。',
+                        confirmLabel: '删除',
                         danger: true,
                       });
                       if (!ok) return;

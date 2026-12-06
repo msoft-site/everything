@@ -80,9 +80,9 @@ export function renderPipeline(ctx) {
   const search = el('input', {
     class: 'input search-input',
     type: 'search',
-    placeholder: 'Search candidates…',
+    placeholder: '搜索候选人…',
     value: ui.pipelineQuery ?? '',
-    'aria-label': 'Search candidates',
+    'aria-label': '搜索候选人',
     dataset: { focusKey: 'pipeline-search' },
     onInput: (e) => {
       ui.pipelineQuery = e.target.value;
@@ -97,21 +97,21 @@ export function renderPipeline(ctx) {
         'select',
         {
           class: 'select job-filter',
-          'aria-label': 'Filter by tag',
+          'aria-label': '按标签筛选',
           dataset: { focusKey: 'pipeline-tag-filter' },
           onChange: (e) => {
             ui.pipelineTag = e.target.value;
             ctx.refresh();
           },
         },
-        el('option', { value: '' }, 'All tags'),
+        el('option', { value: '' }, '全部标签'),
         tags.map(({ tag, count }) => el('option', { value: tag, selected: tag === tagFilter }, `${tag} · ${count}`))
       )
     : null;
 
-  const jobsFilterSelect = jobSelect(jobs, jobFilter, { allLabel: 'All jobs' });
+  const jobsFilterSelect = jobSelect(jobs, jobFilter, { allLabel: '全部职位' });
   jobsFilterSelect.classList.add('job-filter');
-  jobsFilterSelect.setAttribute('aria-label', 'Filter by job');
+  jobsFilterSelect.setAttribute('aria-label', '按职位筛选');
   jobsFilterSelect.dataset.focusKey = 'pipeline-job-filter';
   jobsFilterSelect.addEventListener('change', (e) => {
     ui.pipelineJob = e.target.value;
@@ -123,8 +123,8 @@ export function renderPipeline(ctx) {
   const activeCount = candidates.filter(isActive).length;
   const subtitle =
     tab === 'active' && (jobFilter || query || tagFilter)
-      ? `Showing ${visibleIds.size} of ${plural(activeCount, 'active candidate')}`
-      : plural(activeCount, 'active candidate');
+      ? `显示 ${visibleIds.size} / 共 ${activeCount} 位在招候选人`
+      : `${activeCount} 位在招候选人`;
 
   const header = el(
     'div',
@@ -132,7 +132,7 @@ export function renderPipeline(ctx) {
     el(
       'div',
       {},
-      el('h1', {}, 'Pipeline'),
+      el('h1', {}, '招聘流程'),
       el('p', { class: 'subtitle' }, subtitle)
     ),
     el(
@@ -147,7 +147,7 @@ export function renderPipeline(ctx) {
             {
               class: `btn${selectMode ? ' btn-primary' : ''}`,
               'aria-pressed': String(selectMode),
-              title: 'Select candidates for bulk actions',
+              title: '多选候选人执行批量操作',
               // Turning selection on or off re-renders the board, and this
               // very button with it; the key hands focus to its
               // replacement so the toggle can be pressed twice in a row.
@@ -159,7 +159,7 @@ export function renderPipeline(ctx) {
               },
             },
             icon('list-checks', 15),
-            'Select'
+            '多选'
           )
         : null,
       tab === 'active'
@@ -167,37 +167,37 @@ export function renderPipeline(ctx) {
             'button',
             {
               class: 'btn',
-              title: 'Side-by-side comparison of finalists',
+              title: '并排对比候选人表现',
               onClick: () => openCompareDialog(ctx, jobFilter || null),
             },
             icon('users', 15),
-            'Compare'
+            '对比'
           )
         : null,
       segmented(
         [
-          { value: 'active', label: 'Active' },
-          { value: 'archived', label: 'Archived' },
-          { value: 'pool', label: 'Talent pool' },
+          { value: 'active', label: '进行中' },
+          { value: 'archived', label: '已归档' },
+          { value: 'pool', label: '人才库' },
         ],
         tab,
         (v) => {
           ui.pipelineTab = v;
           ctx.refresh();
         },
-        'Candidate status'
+        '候选人状态'
       ),
       el(
         'button',
-        { class: 'btn', title: 'Add a candidate from an application email', onClick: () => openPasteApplication(ctx) },
+        { class: 'btn', title: '从申请邮件中解析并添加候选人', onClick: () => openPasteApplication(ctx) },
         icon('mail', 15),
-        'Paste application'
+        '粘贴申请'
       ),
       el(
         'button',
         { class: 'btn btn-primary', onClick: () => openCandidateEditor(ctx, null, { jobId: jobFilter || null }) },
         icon('user-plus', 15),
-        'Add candidate'
+        '添加候选人'
       )
     )
   );
@@ -207,9 +207,9 @@ export function renderPipeline(ctx) {
       header,
       emptyState({
         iconName: 'kanban',
-        title: 'The board needs a job first',
-        message: 'Create a job posting, then track its candidates from Applied to Hired here.',
-        actions: [el('button', { class: 'btn btn-primary', onClick: () => ctx.navigate('jobs') }, 'Go to jobs')],
+        title: '请先创建一个职位',
+        message: '创建职位后，即可在此看板中追踪候选人从投递到录用的全流程。',
+        actions: [el('button', { class: 'btn btn-primary', onClick: () => ctx.navigate('jobs') }, '前往职位管理')],
       }),
     ];
   }
@@ -230,18 +230,18 @@ export function renderPipeline(ctx) {
       header,
       emptyState({
         iconName: 'search',
-        title: 'No candidates match',
+        title: '没有匹配的候选人',
         message: [
-          query ? `None of the ${plural(activeTotal, 'active candidate')} match “${ui.pipelineQuery}”` : null,
-          !query && jobTitle ? `No active candidate is on ${jobTitle}` : null,
-          !query && !jobTitle && tagFilter ? `No active candidate is tagged “${tagFilter}”` : null,
-          query && jobTitle ? `on ${jobTitle}` : null,
-          query && tagFilter ? `tagged “${tagFilter}”` : null,
-          !query && jobTitle && tagFilter ? `and tagged “${tagFilter}”` : null,
+          query ? `${activeTotal} 位流程中候选人均不匹配「${ui.pipelineQuery}」` : null,
+          !query && jobTitle ? `「${jobTitle}」下暂无流程中候选人` : null,
+          !query && !jobTitle && tagFilter ? `暂无带有「${tagFilter}」标签的流程中候选人` : null,
+          query && jobTitle ? `职位：${jobTitle}` : null,
+          query && tagFilter ? `标签：${tagFilter}` : null,
+          !query && jobTitle && tagFilter ? `且带有「${tagFilter}」标签` : null,
         ]
           .filter(Boolean)
-          .join(', ')
-          .concat('.'),
+          .join('，')
+          .concat('。'),
         actions: [
           el(
             'button',
@@ -255,7 +255,7 @@ export function renderPipeline(ctx) {
               },
             },
             icon('restore', 15),
-            'Clear the filters'
+            '清除筛选条件'
           ),
         ],
       }),
@@ -276,7 +276,7 @@ export function renderPipeline(ctx) {
   // The scroll key lets render() hand the horizontal position back after
   // a re-render: without it, dropping a card into an off-screen column
   // snapped the board back to Applied on every single move.
-  const board = el('div', { class: 'board', role: 'group', 'aria-label': 'Pipeline board', dataset: { scrollKey: 'pipeline-board' } });
+  const board = el('div', { class: 'board', role: 'group', 'aria-label': '招聘流程看板', dataset: { scrollKey: 'pipeline-board' } });
   for (const stage of stagesFrom(store.state.settings)) {
     const cards = candidates
       .filter((c) => isActive(c) && c.stage === stage.key && matches(c))
@@ -291,7 +291,7 @@ export function renderPipeline(ctx) {
         // each stage as an unnamed blob of cards — the stage being the
         // one thing the board exists to convey.
         role: 'group',
-        'aria-label': `${stage.label}, ${plural(cards.length, 'candidate')}`,
+        'aria-label': `${stage.label}，${cards.length} 位候选人`,
         dataset: { stage: stage.key },
       },
       el(
@@ -304,7 +304,7 @@ export function renderPipeline(ctx) {
       el(
         'div',
         { class: 'board-col-body' },
-        cards.length === 0 ? el('div', { class: 'board-empty' }, 'No one here') : null,
+        cards.length === 0 ? el('div', { class: 'board-empty' }, '暂无候选人') : null,
         cards.map((c) =>
           boardCard(ctx, c, scorecardsByCandidate, jobsById, !jobFilter, {
             selectMode,
@@ -360,7 +360,7 @@ function selectionBar(ctx) {
   const target = stages.some((s) => s.key === ui.bulkStage) ? ui.bulkStage : stages[0].key;
   const stageSelect = el(
     'select',
-    { class: 'select', 'aria-label': 'Move selection to stage', dataset: { focusKey: 'bulk-stage' } },
+    { class: 'select', 'aria-label': '将选中候选人移动至阶段', dataset: { focusKey: 'bulk-stage' } },
     stages.map((s) => el('option', { value: s.key, selected: s.key === target }, s.label))
   );
   stageSelect.addEventListener('change', () => {
@@ -376,7 +376,7 @@ function selectionBar(ctx) {
         try {
           const moved = await store.moveCandidatesStage([...ui.pipelineSelected], stageSelect.value);
           ui.pipelineSelected.clear();
-          toast(`${plural(moved, 'candidate')} moved to ${stageLabel(stageSelect.value, settings)}`);
+          toast(`已将 ${moved} 位候选人移至「${stageLabel(stageSelect.value, settings)}」`);
           ctx.refresh();
         } catch (err) {
           toast(err.message, 'error');
@@ -384,7 +384,7 @@ function selectionBar(ctx) {
       },
     },
     icon('arrow-right', 14),
-    'Move'
+    '移动'
   );
 
   const tag = el(
@@ -395,7 +395,7 @@ function selectionBar(ctx) {
       onClick: () => openBulkTag(ctx, [...ui.pipelineSelected]),
     },
     icon('tag', 14),
-    'Tag…'
+    '标签…'
   );
 
   const archive = el(
@@ -412,13 +412,13 @@ function selectionBar(ctx) {
         }),
     },
     icon('ban', 14),
-    'Archive…'
+    '归档…'
   );
 
   return el(
     'div',
-    { class: 'bulk-bar', role: 'toolbar', 'aria-label': 'Bulk actions' },
-    el('span', { class: 'bulk-count tnum' }, count === 0 ? 'Select candidates' : `${count} selected`),
+    { class: 'bulk-bar', role: 'toolbar', 'aria-label': '批量操作' },
+    el('span', { class: 'bulk-count tnum' }, count === 0 ? '请选择候选人' : `已选 ${count} 人`),
     stageSelect,
     move,
     tag,
@@ -434,7 +434,7 @@ function selectionBar(ctx) {
           ctx.refresh();
         },
       },
-      'Done'
+      '完成'
     )
   );
 }
@@ -473,8 +473,8 @@ function boardCard(ctx, candidate, scorecardsByCandidate, jobsById, showJob, sel
       // The stage is in the card's own label too: element-jumping
       // navigation skips the column group's announcement.
       'aria-label': selectMode
-        ? `Select ${candidate.name}`
-        : `${candidate.name}, ${plural(days, 'day')} in ${stageLabel(candidate.stage, ctx.store.state.settings)}. Open profile`,
+        ? `选择 ${candidate.name}`
+        : `${candidate.name}，在「${stageLabel(candidate.stage, ctx.store.state.settings)}」停留 ${days} 天。打开档案`,
       // In selection mode this card is a checkbox, and ticking one
       // re-renders the whole board — so every Space dropped focus on
       // <body>, and picking a second candidate by keyboard meant tabbing
@@ -499,8 +499,8 @@ function boardCard(ctx, candidate, scorecardsByCandidate, jobsById, showJob, sel
             'button',
             {
               class: 'btn btn-ghost btn-icon btn-sm board-card-action',
-              'aria-label': `Add a follow-up for ${candidate.name}`,
-              title: 'Add follow-up',
+              'aria-label': `为 ${candidate.name} 添加跟进事项`,
+              title: '添加跟进',
               onClick: (e) => {
                 e.stopPropagation();
                 openFollowupDialog(ctx, candidate);
@@ -527,13 +527,13 @@ function boardCard(ctx, candidate, scorecardsByCandidate, jobsById, showJob, sel
     el(
       'div',
       { class: 'board-card-meta' },
-      el('span', { class: 'board-card-days' }, icon('clock', 12), `${days}d`),
+      el('span', { class: 'board-card-days' }, icon('clock', 12), `${days}天`),
       openFollowups.length > 0
         ? el(
             'span',
             {
               class: `board-card-days${dueFollowupCount > 0 ? ' followup-alert' : ''}`,
-              title: dueFollowupCount > 0 ? plural(dueFollowupCount, 'follow-up') + ' due' : plural(openFollowups.length, 'open follow-up'),
+              title: dueFollowupCount > 0 ? `${dueFollowupCount} 项跟进已到期` : `${openFollowups.length} 项待跟进`,
             },
             icon('calendar-check', 12),
             String(openFollowups.length)
@@ -545,8 +545,8 @@ function boardCard(ctx, candidate, scorecardsByCandidate, jobsById, showJob, sel
             {
               class: 'board-card-days is-flagged',
               role: 'img',
-              'aria-label': `${plural(mismatches.length, 'must-have')} not met: ${mismatches.map((q) => q.label).join(', ')}`,
-              title: `Must-have not met: ${mismatches.map((q) => q.label).join(', ')}`,
+              'aria-label': `${mismatches.length} 项必选条件未满足：${mismatches.map((q) => q.label).join('、')}`,
+              title: `必选条件未满足：${mismatches.map((q) => q.label).join('、')}`,
             },
             icon('circle-alert', 12),
             mismatches.length > 1 ? String(mismatches.length) : null
@@ -555,15 +555,15 @@ function boardCard(ctx, candidate, scorecardsByCandidate, jobsById, showJob, sel
       contacted
         ? el(
             'span',
-            { class: 'board-card-days', title: `Last contacted ${relativeDays(contacted)}` },
+            { class: 'board-card-days', title: `最近联系：${relativeDays(contacted)}` },
             icon('mail', 12),
-            `${daysSince(contacted)}d`
+            `${daysSince(contacted)}天`
           )
         : null,
       (candidate.attachments?.length ?? 0) > 0
         ? el(
             'span',
-            { class: 'board-card-days', title: plural(candidate.attachments.length, 'attachment') },
+            { class: 'board-card-days', title: `${candidate.attachments.length} 个附件` },
             icon('paperclip', 12),
             String(candidate.attachments.length)
           )
@@ -573,7 +573,7 @@ function boardCard(ctx, candidate, scorecardsByCandidate, jobsById, showJob, sel
             'span',
             { class: `board-card-lean lean-${summary.leaning}` },
             icon(summary.leaning === 'hire' ? 'circle-check' : summary.leaning === 'no_hire' ? 'circle-alert' : 'info', 12),
-            plural(summary.count, 'review')
+            `${summary.count} 份评价`
           )
         : null
     )
@@ -606,9 +606,9 @@ function renderArchived(ctx, matches) {
           el(
             'span',
             { class: 'grow' },
-            `${plural(due.length, 'candidate')} passed your ${store.state.settings.retentionMonths}-month retention window.`
+            `${due.length} 位已归档候选人已超过 ${store.state.settings.retentionMonths} 个月的数据保留期限。`
           ),
-          el('button', { class: 'btn btn-sm', onClick: () => openRetentionReview(ctx) }, 'Review…')
+          el('button', { class: 'btn btn-sm', onClick: () => openRetentionReview(ctx) }, '去审核…')
         )
       : null;
 
@@ -621,13 +621,13 @@ function renderArchived(ctx, matches) {
       all.length === 0
         ? emptyState({
             iconName: 'inbox',
-            title: 'Nothing archived',
-            message: 'Rejected and withdrawn candidates end up here, and can be restored any time.',
+            title: '暂无已归档候选人',
+            message: '已拒绝或主动撤回的候选人将保存在此处，随时可以恢复。',
           })
         : emptyState({
             iconName: 'inbox',
-            title: 'No archived candidates match',
-            message: 'Adjust the search or the job filter to see the rest of the archive.',
+            title: '没有匹配的已归档候选人',
+            message: '请调整搜索关键词或职位筛选条件以查看其他归档记录。',
           }),
     ];
   }
@@ -656,17 +656,17 @@ function renderArchived(ctx, matches) {
             'div',
             { class: 'item-main' },
             el('div', { class: 'item-title' }, c.name),
-            el('div', { class: 'item-sub' }, `${job?.title ?? 'Unknown job'} · ${relativeDays(c.stageChangedAt)}`)
+            el('div', { class: 'item-sub' }, `${job?.title ?? '未知职位'} · ${relativeDays(c.stageChangedAt)}`)
           ),
           el('div', { class: 'tag-row archive-tags' }, candidateTags(c).slice(0, 4).map((t) => tagChip(t))),
-          c.pool ? badge('Pool', 'accent') : null,
-          badge(c.status === 'rejected' ? 'Rejected' : 'Withdrawn', c.status === 'rejected' ? 'danger' : ''),
+          c.pool ? badge('人才库', 'accent') : null,
+          badge(c.status === 'rejected' ? '已拒绝' : '已撤回', c.status === 'rejected' ? 'danger' : ''),
           el(
             'button',
             {
               class: 'btn btn-ghost btn-icon btn-sm',
-              'aria-label': c.pool ? 'Edit talent pool entry' : 'Add to talent pool',
-              title: c.pool ? 'Edit talent pool entry' : 'Add to talent pool',
+              'aria-label': c.pool ? '编辑人才库记录' : '加入人才库',
+              title: c.pool ? '编辑人才库记录' : '加入人才库',
               onClick: (e) => {
                 e.stopPropagation();
                 openPoolDialog(ctx, c);
@@ -681,11 +681,11 @@ function renderArchived(ctx, matches) {
               onClick: async (e) => {
                 e.stopPropagation();
                 await store.restoreCandidate(c.id);
-                toast(`${c.name} restored to ${stageLabel(c.stage, store.state.settings)}`);
+                toast(`已将 ${c.name} 恢复至「${stageLabel(c.stage, store.state.settings)}」`);
               },
             },
             icon('restore', 14),
-            'Restore'
+            '恢复'
           )
         );
       })
@@ -706,13 +706,13 @@ function renderPool(ctx, matches) {
     return all.length === 0
       ? emptyState({
           iconName: 'bookmark',
-          title: 'The talent pool is empty',
-          message: 'Archive a strong candidate, then add them to the pool from their profile or the archive. They resurface here when a similar role opens.',
+          title: '人才库为空',
+          message: '归档优秀候选人后，可在其档案或归档列表中将其加入人才库。日后开放类似职位时可随时重新联系。',
         })
       : emptyState({
           iconName: 'bookmark',
-          title: 'No pool members match',
-          message: 'Adjust the search or the job filter to see the whole pool.',
+          title: '没有匹配的人才库成员',
+          message: '请调整搜索关键词或职位筛选条件以查看全部人才库成员。',
         });
   }
 
@@ -744,17 +744,17 @@ function renderPool(ctx, matches) {
               c.name,
               candidateTags(c).map((t) => tagChip(t))
             ),
-            el('div', { class: 'item-sub' }, `${job?.title ?? 'Unknown job'} · joined the pool ${relativeDays(c.pool.addedAt)}`)
+            el('div', { class: 'item-sub' }, `${job?.title ?? '未知职位'} · 入库于 ${relativeDays(c.pool.addedAt)}`)
           ),
           active
             ? stageBadge(c.stage, store.state.settings)
-            : badge(c.status === 'rejected' ? 'Rejected' : 'Withdrawn', c.status === 'rejected' ? 'danger' : ''),
+            : badge(c.status === 'rejected' ? '已拒绝' : '已撤回', c.status === 'rejected' ? 'danger' : ''),
           el(
             'button',
             {
               class: 'btn btn-ghost btn-icon btn-sm',
-              'aria-label': 'Edit talent pool entry',
-              title: 'Edit talent pool entry',
+              'aria-label': '编辑人才库记录',
+              title: '编辑人才库记录',
               onClick: (e) => {
                 e.stopPropagation();
                 openPoolDialog(ctx, c);
@@ -774,7 +774,7 @@ function renderPool(ctx, matches) {
                   },
                 },
                 icon('user-plus', 14),
-                'Consider for job…'
+                '推荐至新职位…'
               )
         );
       })

@@ -55,10 +55,10 @@ export function daysSince(iso, now = new Date()) {
    the locale and is an order of magnitude slower than formatting with one,
    and these run per row on every render (an interview row alone formats
    two times). */
-const DATE_FMT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-const DATE_FMT_Y = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-const WEEKDAY_FMT = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-const TIME_FMT = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const DATE_FMT = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' });
+const DATE_FMT_Y = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', year: 'numeric' });
+const WEEKDAY_FMT = new Intl.DateTimeFormat('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' });
+const TIME_FMT = new Intl.DateTimeFormat('zh-CN', { hour: 'numeric', minute: '2-digit', hour12: false });
 
 /** 'Mar 4' within the current year, 'Mar 4, 2025' otherwise. */
 export function formatDate(isoDate, now = new Date()) {
@@ -111,14 +111,14 @@ export function formatDateTime(iso, now = new Date()) {
 /** Relative label for list metadata: 'today', 'yesterday', '5d ago', '2y ago'. */
 export function relativeDays(iso, now = new Date()) {
   const days = daysSince(iso, now);
-  if (days === 0) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days < 30) return `${days}d ago`;
+  if (days === 0) return '今天';
+  if (days === 1) return '昨天';
+  if (days < 30) return `${days} 天前`;
   // Months only up to a year: an archive holds candidates for as long as
   // the retention window allows, and "36mo ago" is arithmetic the reader
   // has to do. Counted in whole years past that, so the two scales never
   // disagree at the boundary (day 360 is still 12 months, not 0 years).
-  if (days < 365) return `${Math.floor(days / 30)}mo ago`;
+  if (days < 365) return `${Math.floor(days / 30)} 个月前`;
   const years = Math.floor(days / 365);
-  return years === 1 ? '1y ago' : `${years}y ago`;
+  return `${years} 年前`;
 }

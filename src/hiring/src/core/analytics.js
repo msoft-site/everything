@@ -199,7 +199,7 @@ export function averageDaysInStage(candidates, nowIso, settings = null) {
 export function sourceBreakdown(candidates) {
   const map = new Map();
   for (const candidate of candidates) {
-    const key = String(candidate.source ?? '').trim() || 'Unknown';
+    const key = String(candidate.source ?? '').trim() || '未知来源';
     if (!map.has(key)) map.set(key, { source: key, total: 0, hired: 0 });
     const row = map.get(key);
     row.total += 1;

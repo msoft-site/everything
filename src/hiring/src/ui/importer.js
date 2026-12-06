@@ -16,20 +16,20 @@ import { plural } from '../lib/format.js';
  */
 function openJobsMissing(store, need) {
   return store.state.jobs.length === 0
-    ? `Create a job first; ${need}.`
-    : `Every job is closed, and ${need}. Reopen one, or create a new job.`;
+    ? `请先创建一个职位，${need}。`
+    : `当前所有职位均已关闭，${need}。请重新开放一个职位或新建职位。`;
 }
 
 export function openImportWizard(ctx) {
   const { store } = ctx;
   const jobs = store.state.jobs.filter((j) => j.status !== 'closed');
   if (jobs.length === 0) {
-    toast(openJobsMissing(store, 'imported candidates need one'), 'error');
+    toast(openJobsMissing(store, '导入候选人需要关联在招职位'), 'error');
     return;
   }
 
   const body = el('div', { style: { display: 'contents' } });
-  const modal = openModal({ title: 'Import candidates', wide: true, content: body });
+  const modal = openModal({ title: '导入候选人', wide: true, content: body });
 
   // The CSV text survives the wizard's steps: coming Back from the
   // mapping step to fix a column must not throw away what was pasted.
@@ -49,7 +49,7 @@ export function openImportWizard(ctx) {
       class: 'textarea',
       id: 'imp-csv',
       rows: 8,
-      placeholder: 'Paste CSV here: one candidate per line, with a header row like\nName, Email, Phone, Source, Notes',
+      placeholder: '在此粘贴 CSV 数据：每行一位候选人，首行可包含表头，例如：\n姓名, 邮箱, 电话, 来源, 备注',
     });
     textarea.value = csvText;
     const fileInput = el('input', { type: 'file', accept: '.csv,text/csv,text/plain', style: { display: 'none' } });
@@ -61,17 +61,17 @@ export function openImportWizard(ctx) {
       } catch {
         // A file moved, renamed, or on a disconnected volume rejects the
         // read; without this the click just silently does nothing.
-        toast(`Couldn’t read ${file.name}. Check the file and try again.`, 'error');
+        toast(`无法读取 ${file.name}，请检查文件后重试。`, 'error');
       }
       fileInput.value = '';
     });
 
-    const next = el('button', { class: 'btn btn-primary' }, 'Continue');
+    const next = el('button', { class: 'btn btn-primary' }, '继续');
     next.addEventListener('click', () => {
       csvText = textarea.value;
       const rows = parseCSVWithLines(csvText);
       if (rows.length === 0) {
-        toast('Nothing to import yet. Paste CSV or choose a file.', 'error');
+        toast('暂无可导入的数据，请粘贴 CSV 内容或选择文件。', 'error');
         return;
       }
       renderMapping(rows);
@@ -86,27 +86,27 @@ export function openImportWizard(ctx) {
         // fell back to naming itself after its own placeholder — which is
         // a worked example, not a label, and is not what a voice-control
         // user reads on the screen in front of them.
-        el('label', { for: 'imp-csv' }, 'CSV data'),
+        el('label', { for: 'imp-csv' }, 'CSV 数据'),
         textarea,
         el(
           'div',
           { class: 'input-row' },
-          el('button', { class: 'btn btn-sm', onClick: () => fileInput.click() }, icon('upload', 14), 'Choose a file'),
-          el('span', { class: 'muted small' }, 'or paste above')
+          el('button', { class: 'btn btn-sm', onClick: () => fileInput.click() }, icon('upload', 14), '选择文件'),
+          el('span', { class: 'muted small' }, '或在上方直接粘贴')
         ),
         fileInput
       ),
-      el('div', { class: 'modal-footer no-pad' }, el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), next)
+      el('div', { class: 'modal-footer no-pad' }, el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), next)
     );
   }
 
   /* Step 2: map columns, pick the job, import */
   function renderMapping(rows) {
     const hasHeader = looksLikeHeader(rows[0].cells);
-    const headers = hasHeader ? rows[0].cells.map((h) => String(h).trim()) : rows[0].cells.map((_, i) => `Column ${i + 1}`);
+    const headers = hasHeader ? rows[0].cells.map((h) => String(h).trim()) : rows[0].cells.map((_, i) => `第 ${i + 1} 列`);
     const dataRows = hasHeader ? rows.slice(1) : rows;
     if (dataRows.length === 0) {
-      toast('That file only has a header row.', 'error');
+      toast('该文件只包含表头行，没有候选人数据。', 'error');
       return;
     }
 
@@ -122,8 +122,8 @@ export function openImportWizard(ctx) {
     const mappingRows = IMPORT_FIELDS.map((f) => {
       const select = el(
         'select',
-        { class: 'select', 'aria-label': `Column for ${f.label}` },
-        el('option', { value: '-1' }, 'Not in this file'),
+        { class: 'select', 'aria-label': `${f.label}对应的列` },
+        el('option', { value: '-1' }, '文件中不包含此项'),
         headers.map((h, i) => el('option', { value: String(i), selected: i === guessColumn(headers, f) }, h))
       );
       const saved = savedColumns.values[f.key];
@@ -154,19 +154,19 @@ export function openImportWizard(ctx) {
     const renderPreview = () => {
       const samples = dataRows.slice(0, 3).map(entryAt);
       preview.replaceChildren(
-        el('span', {}, `${plural(dataRows.length, 'row')} · preview: `),
+        el('span', {}, `共 ${dataRows.length} 行 · 预览：`),
         samples
-          .map((s) => [s.name || '(no name)', s.email].filter(Boolean).join(' '))
+          .map((s) => [s.name || '（无姓名）', s.email].filter(Boolean).join(' '))
           .join(' · ')
       );
     };
     for (const select of Object.values(columnPickers)) select.addEventListener('change', renderPreview);
     renderPreview();
 
-    const run = el('button', { class: 'btn btn-primary' }, icon('upload', 15), `Import ${plural(dataRows.length, 'candidate')}`);
+    const run = el('button', { class: 'btn btn-primary' }, icon('upload', 15), `导入 ${dataRows.length} 位候选人`);
     run.addEventListener('click', async () => {
       if (Number(columnPickers.name.value) < 0) {
-        toast('Pick which column holds the name.', 'error');
+        toast('请选择包含姓名的列。', 'error');
         return;
       }
       run.disabled = true;
@@ -176,7 +176,7 @@ export function openImportWizard(ctx) {
           skipDuplicates: dedupe.checked,
         });
         modal.close();
-        toast(`${plural(added, 'candidate')} imported${skipped.length ? `, ${skipped.length} skipped` : ''}`);
+        toast(`已导入 ${added} 位候选人${skipped.length ? `，跳过 ${skipped.length} 行` : ''}`);
         if (skipped.length > 0) showSkipped(skipped);
       } catch (err) {
         run.disabled = false;
@@ -185,16 +185,16 @@ export function openImportWizard(ctx) {
     });
 
     body.replaceChildren(
-      field('Add every row to this job', job, 'imp-job'),
-      el('div', { class: 'field' }, el('label', {}, 'Columns'), el('div', { class: 'mapping-grid' }, mappingRows)),
-      el('label', { class: 'task-label', for: 'imp-dedupe' }, dedupe, el('span', {}, 'Skip rows whose email already exists')),
+      field('将所有候选人添加至该职位', job, 'imp-job'),
+      el('div', { class: 'field' }, el('label', {}, '字段映射'), el('div', { class: 'mapping-grid' }, mappingRows)),
+      el('label', { class: 'task-label', for: 'imp-dedupe' }, dedupe, el('span', {}, '跳过邮箱已存在的重复记录')),
       preview,
       el(
         'div',
         { class: 'modal-footer no-pad' },
-        el('button', { class: 'btn btn-ghost', onClick: () => renderSource() }, icon('arrow-left', 14), 'Back'),
+        el('button', { class: 'btn btn-ghost', onClick: () => renderSource() }, icon('arrow-left', 14), '上一步'),
         el('span', { class: 'grow' }),
-        el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
+        el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
         run
       )
     );
@@ -202,14 +202,14 @@ export function openImportWizard(ctx) {
 
   function showSkipped(skipped) {
     const report = openModal({
-      title: `${plural(skipped.length, 'row')} skipped`,
+      title: `已跳过 ${skipped.length} 行`,
       content: el(
         'ul',
         { class: 'skip-list' },
-        skipped.slice(0, 50).map((s) => el('li', {}, `Row ${s.row}: ${s.reason}`)),
-        skipped.length > 50 ? el('li', {}, `…and ${skipped.length - 50} more`) : null
+        skipped.slice(0, 50).map((s) => el('li', {}, `第 ${s.row} 行：${s.reason}`)),
+        skipped.length > 50 ? el('li', {}, `…以及另外 ${skipped.length - 50} 行`) : null
       ),
-      footer: [el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary', onClick: () => report.close() }, 'Done')],
+      footer: [el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary', onClick: () => report.close() }, '完成')],
     });
   }
 
@@ -226,7 +226,7 @@ export function openPasteApplication(ctx) {
   const { store } = ctx;
   const jobs = store.state.jobs.filter((j) => j.status !== 'closed');
   if (jobs.length === 0) {
-    toast(openJobsMissing(store, 'applications need one'), 'error');
+    toast(openJobsMissing(store, '接收申请需要关联在招职位'), 'error');
     return;
   }
 
@@ -234,7 +234,7 @@ export function openPasteApplication(ctx) {
     class: 'textarea',
     rows: 9,
     placeholder:
-      'Paste the application email here, ideally including the subject line.\n\nApplications sent from your public job page carry their fields and the job they belong to; freeform emails are parsed best-effort.',
+      '请在此粘贴收到的申请邮件（建议包含邮件主题）。\n\n通过公开职位页发送的申请会自动解析所有字段与所属职位；其他自由格式邮件也会尽力提取信息。',
   });
   // No aria-label here: field() below gives this select a real <label
   // for>, and an aria-label overrides it. The two disagreed — the screen
@@ -276,23 +276,23 @@ export function openPasteApplication(ctx) {
         ? el(
             'div',
             { class: 'paste-preview-grid' },
-            row('Name', parsed.name),
-            row('Email', parsed.email),
-            row('Phone', parsed.phone),
-            row('Link', parsed.link),
-            row('Notes', parsed.notes.length > 120 ? `${parsed.notes.slice(0, 120)}…` : parsed.notes),
+            row('姓名', parsed.name),
+            row('邮箱', parsed.email),
+            row('电话', parsed.phone),
+            row('链接', parsed.link),
+            row('备注', parsed.notes.length > 120 ? `${parsed.notes.slice(0, 120)}…` : parsed.notes),
             // A token that resolves to a closed job never reaches the
             // select (it lists open jobs only) — asserting the bare title
             // here would claim a filing the Add button won't perform.
             row(
-              'Job',
+              '职位',
               matchedJob
                 ? jobs.some((j) => j.id === matchedJob.id)
                   ? matchedJob.title
-                  : `${matchedJob.title} is closed. Pick one below`
+                  : `${matchedJob.title} 已关闭，请在下方另选`
                 : parsed.jobId
-                  ? 'Not found. Pick one below'
-                  : 'No job token. Pick one below'
+                  ? '未找到对应职位，请在下方选择'
+                  : '未识别到职位标识，请在下方选择'
             ),
             // Screening answers get their own stacked block below the
             // fielded rows: a question is a sentence, and the label
@@ -312,13 +312,13 @@ export function openPasteApplication(ctx) {
                 )
               : null
           )
-        : el('p', { class: 'muted small' }, 'No fields recognized yet. The name is required; everything else is optional.'),
+        : el('p', { class: 'muted small' }, '暂未识别到字段，至少需要包含姓名，其余字段均为选填。'),
       existing
         ? el(
             'div',
             { class: 'form-error' },
             icon('circle-alert', 15),
-            el('span', { class: 'grow' }, `${parsed.email} already belongs to ${existing.name}.`),
+            el('span', { class: 'grow' }, `${parsed.email} 已归属于候选人 ${existing.name}。`),
             el(
               'button',
               {
@@ -328,7 +328,7 @@ export function openPasteApplication(ctx) {
                   ctx.navigate(`candidates/${existing.id}`);
                 },
               },
-              'Open profile'
+              '查看档案'
             )
           )
         : null,
@@ -336,11 +336,11 @@ export function openPasteApplication(ctx) {
   }
   text.addEventListener('input', renderPreview);
 
-  const add = el('button', { class: 'btn btn-primary' }, icon('user-plus', 15), 'Add candidate');
+  const add = el('button', { class: 'btn btn-primary' }, icon('user-plus', 15), '添加候选人');
   add.addEventListener('click', async () => {
     renderPreview();
     if (!parsed?.name) {
-      toast('Couldn’t find a name in the email. Add a "Name:" line.', 'error');
+      toast('未在邮件中找到姓名，请添加一行 "Name: 姓名"。', 'error');
       return;
     }
     add.disabled = true;
@@ -353,7 +353,7 @@ export function openPasteApplication(ctx) {
             phone: parsed.phone,
             link: parsed.link,
             notes: parsed.notes,
-            source: 'Career page',
+            source: '招聘官网',
             answers: parsed.answers,
           },
         ],
@@ -361,13 +361,13 @@ export function openPasteApplication(ctx) {
       );
       if (added === 0) {
         add.disabled = false;
-        toast(skipped[0]?.reason ?? 'Nothing was added.', 'error');
+        toast(skipped[0]?.reason ?? '未能添加候选人。', 'error');
         return;
       }
       const candidate = store.state.candidates.at(-1);
       modal.close();
       ctx.navigate(`candidates/${candidate.id}`);
-      toast(`${candidate.name} added from their application`);
+      toast(`已从申请邮件添加 ${candidate.name}`);
     } catch (err) {
       add.disabled = false;
       toast(err.message, 'error');
@@ -375,13 +375,13 @@ export function openPasteApplication(ctx) {
   });
 
   const modal = openModal({
-    title: 'Paste application',
+    title: '粘贴申请邮件',
     wide: true,
     content: [
-      field('Application email', text, 'paste-email'),
+      field('申请邮件内容', text, 'paste-email'),
       preview,
-      field('Add to this job', job, 'paste-job'),
+      field('添加至此职位', job, 'paste-job'),
     ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), add],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), add],
   });
 }

@@ -11,10 +11,10 @@
 import { isSafeId } from '../lib/id.js';
 
 export const SCREENING_KINDS = [
-  { value: 'short', label: 'Short text' },
-  { value: 'long', label: 'Long text' },
-  { value: 'yesno', label: 'Yes / no' },
-  { value: 'choice', label: 'One of a few options' },
+  { value: 'short', label: '单行文本' },
+  { value: 'long', label: '多行文本' },
+  { value: 'yesno', label: '是 / 否' },
+  { value: 'choice', label: '单项选择' },
 ];
 
 export const MAX_SCREENING_QUESTIONS = 8;

@@ -3,10 +3,10 @@
 import { isSafeId } from '../lib/id.js';
 
 export const RATING_FIELDS = [
-  { key: 'skills', label: 'Role skills' },
-  { key: 'experience', label: 'Experience' },
-  { key: 'communication', label: 'Communication' },
-  { key: 'collaboration', label: 'Collaboration' },
+  { key: 'skills', label: '岗位技能' },
+  { key: 'experience', label: '工作经验' },
+  { key: 'communication', label: '沟通表达' },
+  { key: 'collaboration', label: '团队协作' },
 ];
 
 /**
@@ -43,10 +43,10 @@ export function ratingFieldsForScorecard(scorecard) {
 }
 
 export const RECOMMENDATIONS = [
-  { value: 'strong_yes', label: 'Strong yes', score: 2 },
-  { value: 'yes', label: 'Yes', score: 1 },
-  { value: 'no', label: 'No', score: -1 },
-  { value: 'strong_no', label: 'Strong no', score: -2 },
+  { value: 'strong_yes', label: '强烈推荐', score: 2 },
+  { value: 'yes', label: '推荐录用', score: 1 },
+  { value: 'no', label: '不建议录用', score: -1 },
+  { value: 'strong_no', label: '坚决不录用', score: -2 },
 ];
 
 export function recommendationInfo(value) {
@@ -60,11 +60,11 @@ export function isValidRating(value) {
 /** Returns a list of human-readable problems; empty when valid. */
 export function validateScorecard({ author, recommendation, ratings }) {
   const errors = [];
-  if (!String(author ?? '').trim()) errors.push('Add the reviewer’s name.');
-  if (!recommendationInfo(recommendation)) errors.push('Pick an overall recommendation.');
+  if (!String(author ?? '').trim()) errors.push('请填写评估人姓名。');
+  if (!recommendationInfo(recommendation)) errors.push('请选择综合推荐结论。');
   for (const [key, value] of Object.entries(ratings ?? {})) {
     if (value !== null && value !== undefined && !isValidRating(value)) {
-      errors.push(`Rating for ${key} must be between 1 and 5.`);
+      errors.push(`${key} 的评分必须在 1 到 5 分之间。`);
     }
   }
   return errors;

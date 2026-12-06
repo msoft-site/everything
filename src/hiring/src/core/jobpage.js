@@ -217,19 +217,19 @@ function applyFormHtml(job, applyEmail, closes = false) {
   // Marked when the posting has a closing date: the script at the end of
   // the page takes the form down once that date has passed.
   return `<section class="apply-section"${closes ? ' data-when-open' : ''}>
-<h2>Apply for this role</h2>
+<h2>申请此职位</h2>
 <form id="apply-form">
 <div class="apply-grid">
-<label class="apply-field"><span>Name</span><input name="name" required autocomplete="name"></label>
-<label class="apply-field"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
-<label class="apply-field"><span>Phone <span class="opt">(optional)</span></span><input name="phone" type="tel" autocomplete="tel"></label>
-<label class="apply-field"><span>Link <span class="opt">(optional)</span></span><input name="link" type="url" placeholder="LinkedIn, portfolio, …"></label>
+<label class="apply-field"><span>姓名</span><input name="name" required autocomplete="name"></label>
+<label class="apply-field"><span>邮箱</span><input name="email" type="email" required autocomplete="email"></label>
+<label class="apply-field"><span>电话 <span class="opt">（选填）</span></span><input name="phone" type="tel" autocomplete="tel"></label>
+<label class="apply-field"><span>个人链接 <span class="opt">（选填）</span></span><input name="link" type="url" placeholder="领英、作品集或个人主页…"></label>
 </div>
 ${screeningFieldsHtml(questions)}
-<label class="apply-field apply-note"><span>Anything you’d like us to know <span class="opt">(optional)</span></span><textarea name="note" maxlength="600"></textarea></label>
-<button class="apply-btn" type="submit">Apply by email</button>
-<p class="hint">Submitting opens your own email app with the application addressed to ${escapeHtml(applyEmail)}. Attach your resume there and hit send.</p>
-<p class="hint" data-apply-fallback hidden>Your email app should be opening now. If nothing happened — some browsers have no mail app to hand — send your application to <a href="mailto:${escapeHtml(applyEmail)}">${escapeHtml(applyEmail)}</a> yourself; what you typed above is still here.</p>
+<label class="apply-field apply-note"><span>其他想让我们了解的内容 <span class="opt">（选填）</span></span><textarea name="note" maxlength="600"></textarea></label>
+<button class="apply-btn" type="submit">通过邮件投递</button>
+<p class="hint">提交后将打开您的邮箱客户端，并自动填入收件人 ${escapeHtml(applyEmail)}。请在邮件中附上简历并发送。</p>
+<p class="hint" data-apply-fallback hidden>您的邮箱客户端应该正在打开。如果没有反应（部分浏览器未配置默认邮箱），请手动将申请发送至 <a href="mailto:${escapeHtml(applyEmail)}">${escapeHtml(applyEmail)}</a>，您在上方填写的内容仍保留在此处。</p>
 </form>
 <script>
 (function () {
@@ -281,17 +281,17 @@ function screeningFieldsHtml(questions) {
   const rows = questions.map((q, i) => {
     const name = escapeHtml(questionField(i));
     const req = q.required ? ' required' : '';
-    const label = `<span>${escapeHtml(q.label)}${q.required ? '' : ' <span class="opt">(optional)</span>'}</span>`;
+    const label = `<span>${escapeHtml(q.label)}${q.required ? '' : ' <span class="opt">（选填）</span>'}</span>`;
     let control;
     if (q.kind === 'long') {
       control = `<textarea name="${name}" maxlength="600"${req}></textarea>`;
     } else if (q.kind === 'yesno' || q.kind === 'choice') {
-      const options = q.kind === 'yesno' ? ['Yes', 'No'] : (q.options ?? []);
+      const options = q.kind === 'yesno' ? ['是', '否'] : (q.options ?? []);
       // A required select needs an empty option that cannot be chosen, or
       // the browser counts it as answered before the applicant touches it.
       const blank = q.required
-        ? '<option value="" disabled selected>Choose…</option>'
-        : '<option value="">No answer</option>';
+        ? '<option value="" disabled selected>请选择…</option>'
+        : '<option value="">暂不回答</option>';
       control = `<select name="${name}"${req}>${blank}${options.map((o) => `<option>${escapeHtml(o)}</option>`).join('')}</select>`;
     } else {
       control = `<input name="${name}" maxlength="200"${req}>`;
@@ -312,7 +312,7 @@ function siteBase(siteUrl) {
   return String(siteUrl ?? '').trim().replace(/\/+$/, '');
 }
 
-const companyText = (companyName) => String(companyName ?? '').trim() || 'We are hiring';
+const companyText = (companyName) => String(companyName ?? '').trim() || '我们正在招聘';
 
 /** One line of prose, cut on a word boundary. */
 function truncate(text, max) {
@@ -333,7 +333,7 @@ export function jobMetaDescription(job, companyName) {
   // Bullet markers are layout, not prose: "- Ship code" reads as a stray
   // dash in a one-line summary.
   const body = String(job.description ?? '').replace(/^[-*]\s+/gm, '');
-  const parts = [`${String(job.title ?? '')} at ${companyText(companyName)}`, facts, truncate(body, 180)];
+  const parts = [`${companyText(companyName)} · ${String(job.title ?? '')}`, facts, truncate(body, 180)];
   return truncate(parts.filter(Boolean).join(' · '), 300);
 }
 
@@ -342,6 +342,10 @@ const EMPLOYMENT_TYPES = {
   'Part-time': 'PART_TIME',
   Contract: 'CONTRACTOR',
   Internship: 'INTERN',
+  全职: 'FULL_TIME',
+  兼职: 'PART_TIME',
+  合同工: 'CONTRACTOR',
+  实习: 'INTERN',
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -358,7 +362,7 @@ export function jobPostingJsonLd(job, { companyName = '', siteUrl = '' } = {}) {
     '@context': 'https://schema.org/',
     '@type': 'JobPosting',
     title: String(job.title ?? ''),
-    description: descriptionHtml(job.description) || escapeHtml(`${job.title} at ${companyText(companyName)}`),
+    description: descriptionHtml(job.description) || escapeHtml(`${companyText(companyName)} · ${job.title}`),
     hiringOrganization: {
       '@type': 'Organization',
       name: companyText(companyName),
@@ -377,7 +381,7 @@ export function jobPostingJsonLd(job, { companyName = '', siteUrl = '' } = {}) {
   // Remote roles need jobLocationType plus where applicants may live;
   // anything else needs a place. A hybrid role is both — it has an office
   // and it is where the office is.
-  if (job.workMode === 'Remote') {
+  if (job.workMode === 'Remote' || job.workMode === '远程办公') {
     data.jobLocationType = 'TELECOMMUTE';
     if (location) data.applicantLocationRequirements = { '@type': 'Country', name: location };
   } else if (location) {
@@ -433,7 +437,7 @@ function jsonLdHtml(data) {
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }
 
-const CLOSES_FMT = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const CLOSES_FMT = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', year: 'numeric' });
 
 /** 'September 30, 2026' — the public page is English, like its copy. */
 function formatCloses(isoDate) {
@@ -478,7 +482,7 @@ export function buildJobPageHtml(job, { companyName = '', applyEmail = '', siteU
   const description = jobMetaDescription(job, companyName);
   const closes = formatCloses(job.closesOn);
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -493,14 +497,14 @@ ${jsonLdHtml(jobPostingJsonLd(job, { companyName, siteUrl }))}
 <p class="company">${escapeHtml(company)}</p>
 <h1>${escapeHtml(job.title)}</h1>
 ${meta ? `<p class="meta">${escapeHtml(meta)}</p>` : ''}
-${salary ? `<span class="salary">${escapeHtml(salary)} per year</span>` : ''}
+${salary ? `<span class="salary">${escapeHtml(salary)} / 年</span>` : ''}
 <div class="desc">
-${descriptionHtml(job.description) || '<p>Get in touch to hear more about this role.</p>'}
+${descriptionHtml(job.description) || '<p>欢迎联系我们，了解更多职位详情。</p>'}
 </div>
-${closes ? `<p class="closes" data-when-open>Applications close on ${escapeHtml(closes)}.</p>` : ''}
+${closes ? `<p class="closes" data-when-open>申请截止日期：${escapeHtml(closes)}。</p>` : ''}
 ${applyEmail ? applyFormHtml(job, applyEmail, Boolean(closes)) : ''}
-${closes ? `<p class="closes" data-when-closed hidden>Applications for this role closed on ${escapeHtml(closes)}.</p>` : ''}
-<footer>Published with Hiring on Puter.</footer>
+${closes ? `<p class="closes" data-when-closed hidden>该职位已于 ${escapeHtml(closes)} 停止接收申请。</p>` : ''}
+<footer>由 Puter 招聘管理生成。</footer>
 ${closes ? closesScript(job.closesOn) : ''}
 </main>
 </body>
@@ -552,19 +556,19 @@ export function buildSiteIndexHtml(jobs, { companyName = '', siteUrl = '' } = {}
     )
     .join('\n');
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
-<title>Open roles · ${escapeHtml(company)}</title>
+<title>在招职位 · ${escapeHtml(company)}</title>
 ${metaTagsHtml({
-  title: `Open roles · ${company}`,
+  title: `在招职位 · ${company}`,
   description: jobs.length
-    ? `${jobs.length === 1 ? '1 open role' : `${jobs.length} open roles`} at ${company}: ${jobs
+    ? `${company} 现有 ${jobs.length} 个在招职位：${jobs
         .map((j) => j.title)
-        .join(', ')}`
-    : `Open roles at ${company}.`,
+        .join('、')}`
+    : `${company} 在招职位列表。`,
   company,
   canonical: siteBase(siteUrl) ? `${siteBase(siteUrl)}/` : '',
 })}
@@ -580,10 +584,10 @@ ul.jobs li[hidden], ul.jobs[hidden] { display:none; }
 <body>
 <main>
 <p class="company">${escapeHtml(company)}</p>
-<h1>Open roles</h1>
+<h1>在招职位</h1>
 ${items ? `<ul class="jobs">\n${items}\n</ul>` : ''}
-<p class="meta" data-empty${items ? ' hidden' : ''}>No open roles right now. Check back soon.</p>
-<footer>Published with Hiring on Puter.</footer>
+<p class="meta" data-empty${items ? ' hidden' : ''}>当前暂无在招职位，请稍后再来查看。</p>
+<footer>由 Puter 招聘管理生成。</footer>
 ${closing ? indexClosesScript() : ''}
 </main>
 </body>

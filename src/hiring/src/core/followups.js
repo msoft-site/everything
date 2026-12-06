@@ -9,9 +9,9 @@ import { todayISO, toMinutes } from '../lib/dates.js';
 /** Returns a list of human-readable problems; empty when valid. */
 export function validateFollowup({ text, dueDate, dueTime }) {
   const errors = [];
-  if (!String(text ?? '').trim()) errors.push('Describe the follow-up.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dueDate ?? ''))) errors.push('Pick a due date.');
-  if (dueTime && toMinutes(dueTime) === null) errors.push('The due time is malformed.');
+  if (!String(text ?? '').trim()) errors.push('请填写跟进内容。');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dueDate ?? ''))) errors.push('请选择截止日期。');
+  if (dueTime && toMinutes(dueTime) === null) errors.push('截止时间格式不正确。');
   return errors;
 }
 

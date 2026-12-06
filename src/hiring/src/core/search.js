@@ -82,8 +82,8 @@ export function quickFind(state, query, { limit = 12, now = new Date() } = {}) {
       route: `candidates/${c.id}`,
       title: c.name,
       subtitle: [
-        jobTitle(c.jobId) ?? 'Unknown job',
-        inNotes !== -1 ? noteSnippet(c.notes, q) : matchedTag ? `tagged “${matchedTag}”` : c.email || null,
+        jobTitle(c.jobId) ?? '未知职位',
+        inNotes !== -1 ? noteSnippet(c.notes, q) : matchedTag ? `标签 “${matchedTag}”` : c.email || null,
       ]
         .filter(Boolean)
         .join(' · '),
@@ -102,7 +102,7 @@ export function quickFind(state, query, { limit = 12, now = new Date() } = {}) {
       type: 'job',
       route: `jobs/${job.id}`,
       title: job.title,
-      subtitle: [job.status === 'open' ? 'Open' : job.status === 'draft' ? 'Draft' : 'Closed', job.location || null]
+      subtitle: [job.status === 'open' ? '招聘中' : job.status === 'draft' ? '草稿' : '已关闭', job.location || null]
         .filter(Boolean)
         .join(' · '),
       archived: job.status === 'closed',
@@ -118,7 +118,7 @@ export function quickFind(state, query, { limit = 12, now = new Date() } = {}) {
     results.push({
       type: 'interview',
       route: `candidates/${itv.candidateId}`,
-      title: `${candidate?.name ?? 'Unknown candidate'} · ${interviewTypeInfo(itv.type).label}`,
+      title: `${candidate?.name ?? '未知候选人'} · ${interviewTypeInfo(itv.type).label}`,
       subtitle: `${formatDate(itv.date, now)} · ${formatTime(itv.start)}`,
       archived: false,
       score,

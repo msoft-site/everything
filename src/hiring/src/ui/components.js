@@ -76,8 +76,8 @@ export function stageBadge(stage, settings = null) {
 }
 
 export function statusBadge(candidate, settings = null) {
-  if (candidate.status === 'rejected') return badge('Rejected', 'danger');
-  if (candidate.status === 'withdrawn') return badge('Withdrawn', '');
+  if (candidate.status === 'rejected') return badge('已拒绝', 'danger');
+  if (candidate.status === 'withdrawn') return badge('已撤回', '');
   return stageBadge(candidate.stage, settings);
 }
 
@@ -142,7 +142,7 @@ export function statCard({ label, value, sub, iconName, onClick }) {
   );
 }
 
-export function segmented(options, value, onChange, ariaLabel = 'Filter') {
+export function segmented(options, value, onChange, ariaLabel = '筛选') {
   const group = el('div', { class: 'segmented', role: 'group', 'aria-label': ariaLabel });
   for (const opt of options) {
     group.appendChild(
@@ -177,7 +177,7 @@ export function progressBar(pct, label) {
       'aria-valuenow': String(pct),
       'aria-valuemin': '0',
       'aria-valuemax': '100',
-      'aria-label': label ?? 'Progress',
+      'aria-label': label ?? '进度',
     },
     el('div', { class: 'progress-fill', style: { width: `${pct}%` } })
   );
@@ -231,7 +231,7 @@ export async function addFromInput(input, submit) {
     const field = replacement instanceof HTMLElement ? replacement : input;
     field.value = text;
     field.focus();
-    toast(err.message ?? 'Couldn’t save that.', 'error');
+    toast(err.message ?? '保存失败。', 'error');
     return false;
   }
 }
@@ -265,13 +265,13 @@ export function downloadFile(filename, text, mime = 'text/plain') {
 }
 
 /** Resolves true when the text made it to the clipboard. */
-export async function copyText(text, message = 'Copied to clipboard') {
+export async function copyText(text, message = '已复制到剪贴板') {
   try {
     await navigator.clipboard.writeText(text);
     toast(message);
     return true;
   } catch {
-    toast('Couldn’t access the clipboard.', 'error');
+    toast('无法访问剪贴板。', 'error');
     return false;
   }
 }
@@ -280,7 +280,7 @@ export async function copyText(text, message = 'Copied to clipboard') {
 export function ratingStars(value, size = 13) {
   // Averages arrive as raw floats; announce them the way they are shown.
   const shown = Number.isInteger(value) ? String(value) : value.toFixed(1);
-  const wrap = el('span', { class: 'stars', role: 'img', 'aria-label': `${shown} out of 5` });
+  const wrap = el('span', { class: 'stars', role: 'img', 'aria-label': `${shown} 分（满分 5 分）` });
   for (let i = 1; i <= 5; i++) {
     const star = icon('star', size);
     if (i <= Math.round(value)) star.classList.add('is-filled');
@@ -322,7 +322,7 @@ export function tagChip(tag, onRemove = null) {
     onRemove
       ? el(
           'button',
-          { class: 'tag-chip-x', 'aria-label': `Remove tag ${tag}`, title: `Remove ${tag}`, onClick: onRemove },
+          { class: 'tag-chip-x', 'aria-label': `移除标签 ${tag}`, title: `移除 ${tag}`, onClick: onRemove },
           icon('x', 11)
         )
       : null
@@ -340,7 +340,7 @@ export function tagChip(tag, onRemove = null) {
  * voice-control user asking for the words on the screen and matching
  * nothing.
  */
-export function tagInput(candidates, { label = 'New tag', focusKey = null, placeholder = 'Add a tag…' } = {}) {
+export function tagInput(candidates, { label = '新标签', focusKey = null, placeholder = '添加标签…' } = {}) {
   const listId = `tags-${Math.random().toString(36).slice(2, 8)}`;
   const input = el('input', {
     class: 'input',

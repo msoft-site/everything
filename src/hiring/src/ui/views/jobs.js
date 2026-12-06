@@ -14,9 +14,9 @@ import { formatSalaryRange, plural } from '../../lib/format.js';
 import { formatDate, relativeDays, todayISO } from '../../lib/dates.js';
 
 const JOB_BADGES = {
-  open: ['Open', 'success'],
-  draft: ['Draft', ''],
-  closed: ['Closed', 'danger'],
+  open: ['招聘中', 'success'],
+  draft: ['草稿', ''],
+  closed: ['已关闭', 'danger'],
 };
 
 function jobStatusBadge(status) {
@@ -43,27 +43,27 @@ function renderJobList(ctx) {
     el(
       'div',
       {},
-      el('h1', {}, 'Jobs'),
-      el('p', { class: 'subtitle' }, plural(jobs.filter((j) => j.status === 'open').length, 'open role'))
+      el('h1', {}, '职位管理'),
+      el('p', { class: 'subtitle' }, `${jobs.filter((j) => j.status === 'open').length} 个在招职位`)
     ),
     el(
       'div',
       { class: 'view-actions' },
       segmented(
         [
-          { value: 'all', label: 'All' },
-          { value: 'open', label: 'Open' },
-          { value: 'draft', label: 'Drafts' },
-          { value: 'closed', label: 'Closed' },
+          { value: 'all', label: '全部' },
+          { value: 'open', label: '招聘中' },
+          { value: 'draft', label: '草稿' },
+          { value: 'closed', label: '已关闭' },
         ],
         filter,
         (v) => {
           ui.jobFilter = v;
           ctx.refresh();
         },
-        'Job status'
+        '职位状态'
       ),
-      el('button', { class: 'btn btn-primary', onClick: () => openJobEditor(ctx) }, icon('plus', 15), 'New job')
+      el('button', { class: 'btn btn-primary', onClick: () => openJobEditor(ctx) }, icon('plus', 15), '新建职位')
     )
   );
 
@@ -76,14 +76,14 @@ function renderJobList(ctx) {
       jobs.length === 0
         ? emptyState({
             iconName: 'briefcase',
-            title: 'No jobs yet',
-            message: 'A job posting is the starting point: candidates, interviews, and offers all hang off it.',
-            actions: [el('button', { class: 'btn btn-primary', onClick: () => openJobEditor(ctx) }, icon('plus', 15), 'Create a job')],
+            title: '暂无职位',
+            message: '职位是招聘流程的起点：候选人、面试安排和录用 Offer 都关联在职位下。',
+            actions: [el('button', { class: 'btn btn-primary', onClick: () => openJobEditor(ctx) }, icon('plus', 15), '创建职位')],
           })
         : emptyState({
             iconName: 'briefcase',
-            title: `No ${filter} jobs`,
-            message: 'No job is in this state right now. Switch the filter to see the rest.',
+            title: `暂无${JOB_BADGES[filter]?.[0] ?? ''}职位`,
+            message: '当前状态下没有职位，请切换筛选条件查看其他职位。',
           }),
     ];
   }
@@ -123,7 +123,7 @@ function renderJobList(ctx) {
       el(
         'div',
         { class: 'job-card-foot' },
-        el('span', { class: 'job-card-count' }, icon('users', 14), plural(activeCount, 'active candidate')),
+        el('span', { class: 'job-card-count' }, icon('users', 14), `${activeCount} 位在招候选人`),
         stageDots(funnelCounts(jobCandidates, null, store.state.settings), store.state.settings)
       )
     );
@@ -139,7 +139,7 @@ function renderJobList(ctx) {
  */
 function renderDescription(text) {
   const lines = String(text ?? '').split('\n').map((l) => l.trim());
-  if (!lines.some(Boolean)) return el('p', { class: 'muted' }, 'No description yet.');
+  if (!lines.some(Boolean)) return el('p', { class: 'muted' }, '暂无职位描述。');
 
   const out = [];
   let paragraph = [];
@@ -176,9 +176,9 @@ function renderJobDetail(ctx, jobId) {
   if (!job) {
     return emptyState({
       iconName: 'briefcase',
-      title: 'Job not found',
-      message: 'It may have been deleted.',
-      actions: [el('button', { class: 'btn', onClick: () => ctx.navigate('jobs') }, 'Back to jobs')],
+      title: '未找到该职位',
+      message: '该职位可能已被删除。',
+      actions: [el('button', { class: 'btn', onClick: () => ctx.navigate('jobs') }, '返回职位列表')],
     });
   }
 
@@ -192,7 +192,7 @@ function renderJobDetail(ctx, jobId) {
     'button',
     { class: 'btn btn-ghost back-link', onClick: () => ctx.navigate('jobs') },
     icon('arrow-left', 15),
-    'Jobs'
+    '职位列表'
   );
 
   const header = el(
@@ -201,11 +201,11 @@ function renderJobDetail(ctx, jobId) {
     el(
       'div',
       {},
-      el('div', { class: 'title-row' }, el('h1', {}, job.title), jobStatusBadge(job.status), job.published ? badge('Published', 'accent') : null),
+      el('div', { class: 'title-row' }, el('h1', {}, job.title), jobStatusBadge(job.status), job.published ? badge('已发布', 'accent') : null),
       el(
         'p',
         { class: 'subtitle' },
-        [job.department, job.location, job.workMode, job.type].filter(Boolean).join(' · ') || 'No details yet'
+        [job.department, job.location, job.workMode, job.type].filter(Boolean).join(' · ') || '暂无详细信息'
       )
     ),
     el(
@@ -219,17 +219,17 @@ function renderJobDetail(ctx, jobId) {
           // by that name for the live posting, and both are on screen at
           // once on a published job. This one is the private in-app
           // route — only someone signed in to this account can open it.
-          title: 'Copy a link that opens this job inside the app',
+          title: '复制在应用内打开此职位的链接',
           onClick: () => {
             const url = new URL(location.href);
             url.hash = `#/jobs/${job.id}`;
-            copyText(url.href, 'Link to this job in the app copied');
+            copyText(url.href, '应用内职位链接已复制');
           },
         },
         icon('link', 15),
-        'Copy app link'
+        '复制内部链接'
       ),
-      el('button', { class: 'btn', onClick: () => openJobEditor(ctx, job) }, icon('pencil', 15), 'Edit'),
+      el('button', { class: 'btn', onClick: () => openJobEditor(ctx, job) }, icon('pencil', 15), '编辑'),
       el(
         'button',
         {
@@ -237,7 +237,7 @@ function renderJobDetail(ctx, jobId) {
           onClick: () => openCandidateEditor(ctx, null, { jobId: job.id }),
         },
         icon('user-plus', 15),
-        'Add candidate'
+        '添加候选人'
       )
     )
   );
@@ -246,9 +246,9 @@ function renderJobDetail(ctx, jobId) {
   const about = el(
     'div',
     { class: 'card card-pad' },
-    el('h2', { class: 'card-title' }, 'Job page'),
+    el('h2', { class: 'card-title' }, '职位详情'),
     salary
-      ? el('p', { class: 'job-detail-salary' }, icon('file-text', 15), el('span', { class: 'tnum' }, `${salary} per year`))
+      ? el('p', { class: 'job-detail-salary' }, icon('file-text', 15), el('span', { class: 'tnum' }, `${salary} / 年`))
       : null,
     // The deadline the public page states and the posting's validThrough
     // carries; past it, aggregators stop serving the role and the public
@@ -265,8 +265,8 @@ function renderJobDetail(ctx, jobId) {
             'span',
             {},
             closed
-              ? `Applications closed ${formatDate(job.closesOn)}${job.published ? ' — the public page says so and no longer takes any' : ''}`
-              : `Applications close ${formatDate(job.closesOn)}`
+              ? `申请已于 ${formatDate(job.closesOn)} 截止${job.published ? '（公开职位页已自动停止接收申请）' : ''}`
+              : `申请截止日期：${formatDate(job.closesOn)}`
           )
         )
       : null,
@@ -279,23 +279,23 @@ function renderJobDetail(ctx, jobId) {
     el(
       'div',
       { class: 'card-title-row' },
-      el('h2', { class: 'card-title' }, 'Candidates'),
-      el('span', { class: 'muted small' }, `${active.length} active of ${jobCandidates.length}`),
+      el('h2', { class: 'card-title' }, '候选人'),
+      el('span', { class: 'muted small' }, `流程中 ${active.length} / 共 ${jobCandidates.length} 位`),
       active.length >= 2
-        ? el('button', { class: 'btn btn-sm', onClick: () => openCompareDialog(ctx, job.id) }, icon('users', 14), 'Compare')
+        ? el('button', { class: 'btn btn-sm', onClick: () => openCompareDialog(ctx, job.id) }, icon('users', 14), '对比')
         : null
     ),
     jobCandidates.length === 0
       ? emptyState({
           iconName: 'users',
-          title: 'No candidates yet',
-          message: 'Add the first applicant to start this job’s pipeline.',
+          title: '暂无候选人',
+          message: '添加第一位候选人以启动该职位的招聘流程。',
           actions: [
             el(
               'button',
               { class: 'btn btn-primary', onClick: () => openCandidateEditor(ctx, null, { jobId: job.id }) },
               icon('user-plus', 15),
-              'Add candidate'
+              '添加候选人'
             ),
           ],
         })
@@ -317,9 +317,9 @@ function renderJobDetail(ctx, jobId) {
                 'div',
                 { class: 'item-main' },
                 el('div', { class: 'item-title' }, c.name),
-                el('div', { class: 'item-sub' }, isActive(c) ? `${plural(daysInStage(c), 'day')} in stage` : `Added ${relativeDays(c.createdAt)}`)
+                el('div', { class: 'item-sub' }, isActive(c) ? `在当前阶段停留 ${daysInStage(c)} 天` : `添加于 ${relativeDays(c.createdAt)}`)
               ),
-              isActive(c) ? stageBadge(c.stage, store.state.settings) : badge(c.status === 'rejected' ? 'Rejected' : 'Withdrawn', c.status === 'rejected' ? 'danger' : '')
+              isActive(c) ? stageBadge(c.stage, store.state.settings) : badge(c.status === 'rejected' ? '已拒绝' : '已撤回', c.status === 'rejected' ? 'danger' : '')
             )
           )
         )
@@ -329,20 +329,20 @@ function renderJobDetail(ctx, jobId) {
   const publishCard = el(
     'div',
     { class: 'card card-pad job-admin' },
-    el('h2', { class: 'card-title' }, 'Public page'),
+    el('h2', { class: 'card-title' }, '公开招聘页'),
     publicUrl
       ? el(
           'div',
           { class: 'publish-state' },
-          el('span', { class: 'publish-live' }, icon('globe', 14), 'Live'),
+          el('span', { class: 'publish-live' }, icon('globe', 14), '已上线'),
           el('a', { class: 'publish-url', href: publicUrl, target: '_blank', rel: 'noreferrer' }, publicUrl)
         )
       : el(
           'p',
           { class: 'muted small publish-note' },
           job.status === 'open'
-            ? 'Publish this posting as a public page on your own Puter site, with an apply-by-email button.'
-            : 'Only open jobs can be published. Open the job first.'
+            ? '将该职位发布为公开网页，求职者可直接通过邮件投递简历。'
+            : '仅「招聘中」状态的职位可以发布，请先重新开放该职位。'
         ),
     el(
       'div',
@@ -353,20 +353,20 @@ function renderJobDetail(ctx, jobId) {
           class: 'btn',
           onClick: () => {
             if (!previewJobPage(store, job)) {
-              toast('The browser blocked the preview tab. Allow pop-ups for this page, then try again.', 'error');
+              toast('浏览器拦截了预览弹窗，请允许本页弹出窗口后重试。', 'error');
             }
           },
         },
         icon('eye', 15),
-        'Preview'
+        '预览'
       ),
       publicUrl
         ? [
             el(
               'button',
-              { class: 'btn', title: 'Copy the public address anyone can open', onClick: () => copyText(publicUrl, 'Public link copied') },
+              { class: 'btn', title: '复制任何人均可访问的公开职位页链接', onClick: () => copyText(publicUrl, '公开链接已复制') },
               icon('link', 15),
-              'Copy public link'
+              '复制公开链接'
             ),
             el(
               'button',
@@ -375,18 +375,18 @@ function renderJobDetail(ctx, jobId) {
                 onClick: async () => {
                   try {
                     await unpublishJob(ctx, job.id);
-                    toast('Job page taken down');
+                    toast('公开职位页已下线');
                   } catch (err) {
                     toast(err.message, 'error');
                   }
                 },
               },
               icon('ban', 15),
-              'Unpublish'
+              '取消发布'
             ),
           ]
         : job.status === 'open'
-          ? el('button', { class: 'btn btn-primary', onClick: () => openPublishDialog(ctx, job) }, icon('globe', 15), 'Publish page')
+          ? el('button', { class: 'btn btn-primary', onClick: () => openPublishDialog(ctx, job) }, icon('globe', 15), '发布职位页')
           : null
     )
   );
@@ -394,7 +394,7 @@ function renderJobDetail(ctx, jobId) {
   const statusActions = el(
     'div',
     { class: 'card card-pad job-admin' },
-    el('h2', { class: 'card-title' }, 'Manage'),
+    el('h2', { class: 'card-title' }, '职位管理'),
     el(
       'div',
       { class: 'job-admin-actions' },
@@ -409,16 +409,16 @@ function renderJobDetail(ctx, jobId) {
               onClick: async () => {
                 try {
                   await store.updateJob(job.id, { status: 'open' });
-                  toast('Job reopened');
+                  toast('职位已重新开放');
                 } catch (err) {
                   toast(err.message, 'error');
                 }
               },
             },
             icon('check', 15),
-            'Open for candidates'
+            '开放招聘'
           )
-        : el('button', { class: 'btn', onClick: () => closeJob(ctx, job) }, icon('ban', 15), 'Close job'),
+        : el('button', { class: 'btn', onClick: () => closeJob(ctx, job) }, icon('ban', 15), '关闭职位'),
       el(
         'button',
         {
@@ -435,26 +435,26 @@ function renderJobDetail(ctx, jobId) {
             // directory goes with the candidate.
             const files = jobCandidates.reduce((n, c) => n + (c.attachments?.length ?? 0), 0);
             const ok = await confirmDialog({
-              title: 'Delete this job?',
+              title: '删除此职位？',
               message: [
-                `“${job.title}” and its ${plural(jobCandidates.length, 'candidate')} will be permanently removed, including their interviews, scorecards, offers, and onboarding checklists.`,
-                pooled > 0 ? `${plural(pooled, 'talent-pool member')} ${pooled === 1 ? 'is' : 'are'} among them.` : null,
-                files > 0 ? `${plural(files, 'uploaded file')} ${files === 1 ? 'is' : 'are'} deleted from local storage too.` : null,
+                `「${job.title}」及其下的 ${jobCandidates.length} 位候选人将被永久删除，包括所有面试、评分卡、Offer 和入职清单。`,
+                pooled > 0 ? `其中包含 ${pooled} 位人才库成员。` : null,
+                files > 0 ? `另外还有 ${files} 个本地上传附件也会一并删除。` : null,
               ]
                 .filter(Boolean)
                 .join(' '),
-              confirmLabel: 'Delete job',
+              confirmLabel: '删除职位',
               danger: true,
             });
             if (!ok) return;
             if (job.published) await unpublishJob(ctx, job.id).catch(() => {});
             await store.deleteJob(job.id);
             ctx.navigate('jobs');
-            toast('Job deleted');
+            toast('职位已删除');
           },
         },
         icon('trash', 15),
-        'Delete job'
+        '删除职位'
       )
     )
   );
@@ -472,7 +472,7 @@ async function closeJob(ctx, job) {
   const finish = async () => {
     await store.updateJob(job.id, { status: 'closed' });
     await syncPublishedJob(ctx, job.id);
-    toast('Job closed');
+    toast('职位已关闭');
   };
   const active = store.state.candidates.filter((c) => c.jobId === job.id && isActive(c) && c.stage !== 'hired');
   if (active.length === 0) {
@@ -492,21 +492,21 @@ async function closeJob(ctx, job) {
       return;
     }
     modal.close();
-    if (thenArchive) openBulkArchive(ctx, active.map((c) => c.id), { reason: `Role closed (${job.title})` });
+    if (thenArchive) openBulkArchive(ctx, active.map((c) => c.id), { reason: `职位已关闭（${job.title}）` });
   };
 
   const modal = openModal({
-    title: `Close “${job.title}”?`,
+    title: `关闭「${job.title}」？`,
     content: el(
       'p',
       { class: 'confirm-message' },
-      `${plural(active.length, 'candidate')} ${active.length === 1 ? 'is' : 'are'} still active on this job. Closing takes the public page down; the candidates stay on the board unless you archive them too.`
+      `该职位下仍有 ${active.length} 位流程中的候选人。关闭职位将同时下线公开职位页；除非您一并归档，否则这些候选人将继续保留在流程看板中。`
     ),
     footer: [
-      el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'),
+      el('button', { class: 'btn', onClick: () => modal.close() }, '取消'),
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn', onClick: () => run(false) }, 'Close job only'),
-      el('button', { class: 'btn btn-primary', onClick: () => run(true) }, `Close & archive ${active.length}…`),
+      el('button', { class: 'btn', onClick: () => run(false) }, '仅关闭职位'),
+      el('button', { class: 'btn btn-primary', onClick: () => run(true) }, `关闭并归档 ${active.length} 人…`),
     ],
   });
 }
@@ -518,11 +518,11 @@ function openPublishDialog(ctx, job) {
     class: 'input',
     type: 'email',
     value: store.state.settings.applyEmail ?? '',
-    placeholder: 'applications@yourcompany.com',
+    placeholder: '请输入接收简历的邮箱地址',
   });
   email.addEventListener('keydown', (e) => e.key === 'Enter' && publish.click());
 
-  const publish = el('button', { class: 'btn btn-primary' }, icon('globe', 15), 'Publish');
+  const publish = el('button', { class: 'btn btn-primary' }, icon('globe', 15), '发布');
   publish.addEventListener('click', async () => {
     publish.disabled = true;
     try {
@@ -532,11 +532,11 @@ function openPublishDialog(ctx, job) {
       // clipboard the browser refuses (an iframe without permission, a
       // non-secure context) toasts its own error, and without this the
       // only word about a page that just went public would be that error.
-      if (!(await copyText(url, 'Job page is live. Link copied.'))) {
+      if (!(await copyText(url, '公开职位页已上线，链接已复制。'))) {
         // Names the button as it now reads. There are two copy buttons on
         // a published job and the other one, "Copy app link", hands back
         // the private in-app route instead of the public address.
-        toast('Job page is live. Use “Copy public link” below for the address.');
+        toast('公开职位页已上线，请点击下方「复制公开链接」获取地址。');
       }
     } catch (err) {
       publish.disabled = false;
@@ -545,15 +545,15 @@ function openPublishDialog(ctx, job) {
   });
 
   const modal = openModal({
-    title: `Publish “${job.title}”`,
+    title: `发布「${job.title}」`,
     content: [
       el(
         'p',
         { class: 'confirm-message' },
-        'The posting becomes a public page on your own Puter site, with an apply-by-email button. Republishing happens automatically when you edit the job; closing it takes the page down.'
+        '该职位将发布为独立的公开招聘页面，并提供邮件投递按钮。后续编辑职位时页面会自动更新，关闭职位时会自动下线。'
       ),
-      field('Applications go to', email, 'pub-email'),
+      field('简历接收邮箱', email, 'pub-email'),
     ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), publish],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), publish],
   });
 }

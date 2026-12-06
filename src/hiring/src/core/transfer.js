@@ -15,7 +15,7 @@ const ARRAY_COLLECTIONS = ['jobs', 'candidates', 'interviews', 'scorecards', 'of
 const jobTitle = (state, id) => state.jobs.find((j) => j.id === id)?.title ?? '';
 
 export function candidatesCSV(state) {
-  const rows = [['Name', 'Email', 'Phone', 'Job', 'Stage', 'Status', 'Source', 'Link', 'Notes', 'Tags', 'Created', 'Last contacted']];
+  const rows = [['姓名', '邮箱', '电话', '职位', '阶段', '状态', '来源', '链接', '备注', '标签', '创建时间', '最近联系']];
   for (const c of state.candidates) {
     rows.push([
       c.name,
@@ -45,7 +45,7 @@ export function candidatesCSV(state) {
 export function interviewsCSV(state) {
   const candidateName = (id) => state.candidates.find((c) => c.id === id)?.name ?? '';
   const rows = [
-    ['Date', 'Start', 'End', 'Time zone', 'Status', 'Candidate', 'Job', 'Type', 'Interviewers', 'Location', 'Meeting link', 'Notes'],
+    ['日期', '开始时间', '结束时间', '时区', '状态', '候选人', '职位', '面试类型', '面试官', '地点', '会议链接', '备注'],
   ];
   for (const i of state.interviews) {
     rows.push([
@@ -70,7 +70,7 @@ export function interviewsCSV(state) {
 
 export function offersCSV(state) {
   const candidateName = (id) => state.candidates.find((c) => c.id === id)?.name ?? '';
-  const rows = [['Candidate', 'Job', 'Status', 'Salary', 'Currency', 'Bonus', 'Equity', 'Start date', 'Expires', 'Sent', 'Signed']];
+  const rows = [['候选人', '职位', '状态', '年薪', '币种', '奖金', '股权', '入职日期', '有效期', '发送时间', '签署时间']];
   for (const o of state.offers) {
     rows.push([
       candidateName(o.candidateId),
@@ -92,16 +92,16 @@ export function offersCSV(state) {
 /* ---- Candidate import mapping ----------------------------------------- */
 
 export const IMPORT_FIELDS = [
-  { key: 'name', label: 'Name', required: true, match: /name/i },
-  { key: 'email', label: 'Email', match: /mail/i },
-  { key: 'phone', label: 'Phone', match: /phone|tel|mobile/i },
-  { key: 'source', label: 'Source', match: /source|origin|channel/i },
-  { key: 'link', label: 'Link', match: /link|url|linkedin|portfolio|website/i },
-  { key: 'notes', label: 'Notes', match: /note|comment/i },
+  { key: 'name', label: '姓名', required: true, match: /name|姓名/i },
+  { key: 'email', label: '邮箱', match: /mail|邮箱/i },
+  { key: 'phone', label: '电话', match: /phone|tel|mobile|电话|手机/i },
+  { key: 'source', label: '来源', match: /source|origin|channel|来源|渠道/i },
+  { key: 'link', label: '链接', match: /link|url|linkedin|portfolio|website|链接|主页/i },
+  { key: 'notes', label: '备注', match: /note|comment|备注/i },
   // Exported by candidatesCSV, so it has to come back: a spreadsheet
   // round-trip that silently dropped everyone's labels was the one
   // column the app could write and not read.
-  { key: 'tags', label: 'Tags', match: /tag|label/i },
+  { key: 'tags', label: '标签', match: /tag|label|标签/i },
 ];
 
 /** Best-guess column index for a field from the header row, or -1. */
@@ -117,7 +117,7 @@ export function guessColumn(headers, field) {
  */
 export function looksLikeHeader(row) {
   return row.some((cell) =>
-    /^(full ?)?name$|^e-?mail( address)?$|^(tele)?phone( number)?$|^mobile$|^source$|^origin$|^channel$|^(profile |linkedin |portfolio )?(link|url)$|^linkedin$|^website$|^portfolio$|^notes?$|^comments?$|^tags?$|^labels?$/i.test(
+    /^(full ?)?name$|^e-?mail( address)?$|^(tele)?phone( number)?$|^mobile$|^source$|^origin$|^channel$|^(profile |linkedin |portfolio )?(link|url)$|^linkedin$|^website$|^portfolio$|^notes?$|^comments?$|^tags?$|^labels?$|^姓名$|^邮箱$|^电话$|^手机$|^来源$|^渠道$|^链接$|^备注$|^标签$/i.test(
       String(cell).trim()
     )
   );
@@ -133,7 +133,7 @@ export function looksLikeHeader(row) {
  */
 export function candidateExport(state, candidateId, now = new Date()) {
   const candidate = state.candidates.find((c) => c.id === candidateId);
-  if (!candidate) throw new Error('Candidate not found.');
+  if (!candidate) throw new Error('未找到该候选人。');
   const job = state.jobs.find((j) => j.id === candidate.jobId);
   return {
     app: 'hiring',
@@ -170,32 +170,32 @@ export function buildBackup(state, now = new Date()) {
 /** Structural validation; returns human-readable problems, empty when ok. */
 export function validateBackup(payload) {
   const errors = [];
-  if (!payload || typeof payload !== 'object') return ['This is not a backup file.'];
-  if (payload.app !== 'hiring') errors.push('This file was not exported by this app.');
+  if (!payload || typeof payload !== 'object') return ['这不是有效的备份文件。'];
+  if (payload.app !== 'hiring') errors.push('此文件并非由本应用导出。');
   if (!Number.isInteger(payload.version) || payload.version > BACKUP_VERSION) {
-    errors.push('This backup is from a newer version of the app.');
+    errors.push('此备份来自更高版本的应用，当前无法读取。');
   }
   const data = payload.data;
-  if (!data || typeof data !== 'object') return [...errors, 'The backup holds no data.'];
+  if (!data || typeof data !== 'object') return [...errors, '备份文件中不包含任何数据。'];
   for (const key of ARRAY_COLLECTIONS) {
-    if (!Array.isArray(data[key])) errors.push(`The backup is missing its ${key}.`);
+    if (!Array.isArray(data[key])) errors.push(`备份文件中缺少 ${key} 数据。`);
   }
   if (errors.length > 0) return errors;
 
   // Job and candidate ids become file paths in the user's cloud
   // ("hiring-public/<id>.html", attachment directories); an id that could
   // step outside those paths must never make it into the store.
-  if (data.jobs.some((j) => !isSafeId(j?.id) || !j?.title)) errors.push('A job record is malformed.');
-  if (data.candidates.some((c) => !isSafeId(c?.id) || !c?.name)) errors.push('A candidate record is malformed.');
+  if (data.jobs.some((j) => !isSafeId(j?.id) || !j?.title)) errors.push('存在格式异常的职位记录。');
+  if (data.candidates.some((c) => !isSafeId(c?.id) || !c?.name)) errors.push('存在格式异常的候选人记录。');
   // The cross-checks below dereference every record; once one is known to
   // be malformed, stop here — this function reports problems, never throws.
   if (errors.length > 0) return errors;
   const jobIds = new Set(data.jobs.map((j) => j.id));
   if (data.candidates.some((c) => !jobIds.has(c.jobId))) {
-    errors.push('A candidate references a job that is not in the backup.');
+    errors.push('存在候选人关联了备份中不存在的职位。');
   }
   if (data.onboarding !== undefined && (typeof data.onboarding !== 'object' || Array.isArray(data.onboarding))) {
-    errors.push('The onboarding data is malformed.');
+    errors.push('入职计划数据格式异常。');
   }
   return errors;
 }

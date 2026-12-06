@@ -25,25 +25,25 @@ export function renderOffers(ctx) {
     el(
       'div',
       {},
-      el('h1', {}, 'Offers'),
-      el('p', { class: 'subtitle' }, plural(offers.filter(isOpenOffer).length, 'open offer'))
+      el('h1', {}, '录用 Offer'),
+      el('p', { class: 'subtitle' }, `${offers.filter(isOpenOffer).length} 份进行中的 Offer`)
     ),
     el(
       'div',
       { class: 'view-actions' },
       segmented(
         [
-          { value: 'open', label: 'Open' },
-          { value: 'closed', label: 'Resolved' },
+          { value: 'open', label: '进行中' },
+          { value: 'closed', label: '已结束' },
         ],
         tab,
         (v) => {
           ui.offerTab = v;
           ctx.refresh();
         },
-        'Offer state'
+        'Offer 状态'
       ),
-      el('button', { class: 'btn btn-primary', onClick: () => openOfferEditor(ctx) }, icon('plus', 15), 'New offer')
+      el('button', { class: 'btn btn-primary', onClick: () => openOfferEditor(ctx) }, icon('plus', 15), '新建 Offer')
     )
   );
 
@@ -52,12 +52,12 @@ export function renderOffers(ctx) {
       header,
       emptyState({
         iconName: 'signature',
-        title: tab === 'open' ? 'No open offers' : 'No resolved offers',
+        title: tab === 'open' ? '暂无进行中的 Offer' : '暂无已结束的 Offer',
         message:
           tab === 'open'
-            ? 'Draft an offer, send it, and record the signature here. The letter is generated for you.'
-            : 'Signed, declined, and withdrawn offers are kept here as a record.',
-        actions: tab === 'open' ? [el('button', { class: 'btn btn-primary', onClick: () => openOfferEditor(ctx) }, icon('plus', 15), 'New offer')] : [],
+            ? '在此起草、发送 Offer 并记录电子签名，系统将自动为您生成录用函。'
+            : '已签署、已拒绝或已撤回的 Offer 将归档保存在此处。',
+        actions: tab === 'open' ? [el('button', { class: 'btn btn-primary', onClick: () => openOfferEditor(ctx) }, icon('plus', 15), '新建 Offer')] : [],
       }),
     ];
   }
@@ -89,25 +89,25 @@ export function renderOffers(ctx) {
               el(
                 'button',
                 { class: 'link-button item-title', onClick: () => ctx.navigate(`candidates/${offer.candidateId}`) },
-                candidate?.name ?? 'Unknown candidate'
+                candidate?.name ?? '未知候选人'
               ),
-              el('div', { class: 'item-sub' }, job?.title ?? 'Deleted job')
+              el('div', { class: 'item-sub' }, job?.title ?? '已删除的职位')
             ),
-            archived ? badge(candidate.status === 'rejected' ? 'Rejected' : 'Withdrawn', candidate.status === 'rejected' ? 'danger' : '') : null,
+            archived ? badge(candidate.status === 'rejected' ? '已拒绝' : '已撤回', candidate.status === 'rejected' ? 'danger' : '') : null,
             offerStatusBadge(offer.status)
           ),
           el(
             'div',
             { class: 'offer-card-terms' },
-            el('span', { class: 'offer-salary tnum' }, `${formatMoney(offer.salary, offer.currency)} / year`),
+            el('span', { class: 'offer-salary tnum' }, `${formatMoney(offer.salary, offer.currency)} / 年`),
             el(
               'span',
               { class: 'muted small' },
               [
-                offer.bonus ? `${formatMoney(offer.bonus, offer.currency)} bonus` : null,
+                offer.bonus ? `奖金 ${formatMoney(offer.bonus, offer.currency)}` : null,
                 offer.equity || null,
-                `starts ${formatDate(offer.startDate)}`,
-                offer.signedAt ? `signed ${formatTimestamp(offer.signedAt)}` : null,
+                `${formatDate(offer.startDate)} 入职`,
+                offer.signedAt ? `${formatTimestamp(offer.signedAt)} 签署` : null,
               ]
                 .filter(Boolean)
                 .join(' · ')
@@ -118,7 +118,7 @@ export function renderOffers(ctx) {
                 'div',
                 { class: `offer-expiry${expiresIn <= 3 ? ' is-urgent' : ''}` },
                 icon('hourglass', 13),
-                expiresIn < 0 ? 'Expired. Follow up or withdraw' : expiresIn === 0 ? 'Expires today' : `Expires in ${plural(expiresIn, 'day')}`
+                expiresIn < 0 ? '已过期，请跟进或撤回' : expiresIn === 0 ? '今日到期' : `${expiresIn} 天后过期`
               )
             : null,
           offerActions(ctx, offer)

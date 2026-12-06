@@ -84,7 +84,7 @@ async function ensureSite(store) {
     }
   }
   if (!subdomain) {
-    throw new Error(lastError?.message ?? 'Could not reserve a public site address. Try again.');
+    throw new Error(lastError?.message ?? '无法保留公开站点地址，请重试。');
   }
   const site = { subdomain };
   try {
@@ -103,10 +103,10 @@ async function ensureSite(store) {
 export async function publishJob(ctx, jobId, applyEmail) {
   const { store } = ctx;
   const job = store.state.jobs.find((j) => j.id === jobId);
-  if (!job) throw new Error('Job not found.');
-  if (job.status !== 'open') throw new Error('Only open jobs can be published.');
+  if (!job) throw new Error('未找到该职位。');
+  if (job.status !== 'open') throw new Error('仅“招聘中”的职位可以发布。');
   const email = String(applyEmail ?? store.state.settings.applyEmail ?? '').trim();
-  if (!email || !email.includes('@')) throw new Error('Add the email address that should receive applications.');
+  if (!email || !email.includes('@')) throw new Error('请填写用于接收简历申请的邮箱地址。');
   // One address serves the whole site, and the publish dialog is where it
   // is usually typed — so changing it there changes where applications for
   // every published role land. Each page bakes it into its own apply form,

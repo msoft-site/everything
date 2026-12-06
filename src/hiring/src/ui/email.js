@@ -20,12 +20,12 @@ export async function composeEmail(ctx, templateKey, candidate, vars) {
   // mailtoUrl return null, so the click reported a TypeError instead of
   // the plain reason it has right here.
   if (!String(candidate?.email ?? '').trim()) {
-    toast('This candidate has no email address.', 'error');
+    toast('该候选人未填写邮箱地址。', 'error');
     return null;
   }
   const template = emailTemplate(ctx.store.state.settings, templateKey);
   if (!template) return null;
-  const company = ctx.store.state.settings.companyName || 'our team';
+  const company = ctx.store.state.settings.companyName || '我们团队';
   const allVars = { name: candidate.name, company, ...vars };
   const subject = renderTemplate(template.subject, allVars);
   const body = renderTemplate(template.body, allVars);
@@ -37,7 +37,7 @@ export async function composeEmail(ctx, templateKey, candidate, vars) {
   }
   // The draft only opens with the body on the clipboard: a subject-only
   // draft after a failed copy is an invitation to send a blank offer.
-  const copied = await copyText(body, 'Message copied. Paste it into the email body.');
+  const copied = await copyText(body, '邮件正文已复制，请直接粘贴至邮件中。');
   if (!copied) return null;
   window.location.href = mailtoUrl(candidate.email, subject, '');
   return log(ctx, candidate, templateKey, subject);
@@ -57,7 +57,7 @@ async function log(ctx, candidate, templateKey, subject) {
     // silently unrecorded email is exactly what this feature exists to
     // prevent, so say so.
     console.error(err);
-    toast('The draft opened, but recording it on the timeline failed.', 'error');
+    toast('邮件草稿已打开，但记录至时间线失败。', 'error');
     return null;
   }
 }

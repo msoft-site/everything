@@ -18,13 +18,13 @@ function authScreen({ puterAvailable }) {
       onClick: async (e) => {
         const button = e.currentTarget;
         button.disabled = true;
-        button.textContent = 'Loading local workspace…';
+        button.textContent = '正在加载本地工作区…';
         try {
           await puter.auth.signIn();
         } catch {
           button.disabled = false;
-          button.textContent = 'Sign in';
-          toast('Sign-in was cancelled.', 'error');
+          button.textContent = '登录';
+          toast('已取消登录。', 'error');
           return;
         }
         try {
@@ -35,11 +35,11 @@ function authScreen({ puterAvailable }) {
           // screen so the user is never stranded without a button.
           console.error(err);
           authScreen({ puterAvailable: true });
-          toast(err.message ?? 'Couldn’t load your data. Try again.', 'error');
+          toast(err.message ?? '无法加载您的数据，请重试。', 'error');
         }
       },
     },
-    'Sign in'
+    '登录'
   );
 
   const feature = (iconName, text) =>
@@ -54,19 +54,19 @@ function authScreen({ puterAvailable }) {
         'div',
         { class: 'auth-card' },
         el('div', { class: 'auth-mark' }, brandMark(76)),
-        el('h1', {}, 'Hiring'),
+        el('h1', {}, '招聘管理'),
         el(
           'p',
           { class: 'tagline' },
-          'Job pages, candidate pipeline, interviews, scorecards, offers, and onboarding, all in one calm place.'
+          '职位发布页、候选人流程看板、面试安排、评分卡、录用 Offer 与入职管理，一站式轻松搞定。'
         ),
         el(
           'div',
           { class: 'feature-list' },
-          feature('kanban', 'A pipeline that shows every candidate, stage by stage, per job'),
-          feature('calendar-check', 'Interviews export as calendar invites and carry video-call links'),
-          feature('signature', 'Offer letters generated for you, with recorded e-signatures'),
-          feature('cloud', 'Your data lives in your own local storage, not on our servers')
+          feature('kanban', '按职位分阶段展示每位候选人的清晰招聘流程'),
+          feature('calendar-check', '面试支持导出日历邀请并附带视频会议链接'),
+          feature('signature', '自动生成录用 Offer 函并记录电子签名'),
+          feature('cloud', '所有数据保存在您自己的本地存储中，不上传至外部服务器')
         ),
         signInButton,
         !puterAvailable
@@ -74,15 +74,16 @@ function authScreen({ puterAvailable }) {
               'div',
               { class: 'form-error', style: { marginTop: '10px' } },
               icon('circle-alert', 15),
-              'Storage engine could not be loaded. Check your connection and reload the page.'
+              '存储引擎加载失败，请检查网络连接并刷新页面。'
             )
           : null
       ),
       el(
         'p',
         { class: 'auth-footer' },
-        'Free · No ads · Powered by ',
-        el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noreferrer' }, 'Puter')
+        '免费 · 无广告 · 由 ',
+        el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noreferrer' }, 'Puter'),
+        ' 提供支持'
       )
     )
   );
@@ -94,7 +95,7 @@ function authScreen({ puterAvailable }) {
 async function bootSignedIn() {
   // Show the splash only when loading is actually slow; rendering it
   // unconditionally makes fast loads flash it for a frame or two.
-  const splashTimer = setTimeout(() => splashScreen('Loading your pipeline…'), 250);
+  const splashTimer = setTimeout(() => splashScreen('正在加载您的招聘流程…'), 250);
   const backend = createPuterBackend();
   // Snapshots on: the app keeps its own copies of the whole dataset in the
   // user's drive, so a wipe, a mistaken restore, or a purge has something
@@ -149,7 +150,7 @@ function splashScreen(message) {
         'div',
         { class: 'auth-card' },
         el('div', { class: 'auth-mark' }, brandMark(76)),
-        el('h1', {}, 'Hiring'),
+        el('h1', {}, '招聘管理'),
         el('p', { class: 'tagline' }, message)
       )
     )
@@ -163,7 +164,7 @@ window.addEventListener('unhandledrejection', (event) => {
   console.error(event.reason);
   if (!document.body) return;
   event.preventDefault();
-  toast(event.reason?.message ?? 'Something went wrong. Check your connection.', 'error');
+  toast(event.reason?.message ?? '发生错误，请检查您的网络连接。', 'error');
 });
 
 async function boot() {
@@ -191,9 +192,9 @@ boot().catch((err) => {
       el(
         'div',
         { class: 'card auth-card' },
-        el('h1', {}, 'Something went wrong'),
-        el('p', { class: 'tagline' }, err.message ?? 'Unknown error'),
-        el('button', { class: 'btn btn-primary', onClick: () => location.reload() }, 'Reload')
+        el('h1', {}, '出了点问题'),
+        el('p', { class: 'tagline' }, err.message ?? '未知错误'),
+        el('button', { class: 'btn btn-primary', onClick: () => location.reload() }, '重新加载')
       )
     )
   );

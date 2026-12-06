@@ -24,16 +24,16 @@ export function openCandidateEditor(ctx, candidate = null, { jobId = null } = {}
     // of them, and hides the one-click fix.
     toast(
       jobs.length === 0
-        ? 'Create a job first, then add candidates to it.'
-        : 'Every job is closed. Reopen one, or create a new job, to add candidates to it.',
+        ? '请先创建一个职位，然后再添加候选人。'
+        : '所有职位均已关闭。请重新开放一个职位或新建职位后再添加候选人。',
       'error'
     );
     return;
   }
 
-  const name = el('input', { class: 'input', type: 'text', value: candidate?.name ?? '', placeholder: 'Full name' });
+  const name = el('input', { class: 'input', type: 'text', value: candidate?.name ?? '', placeholder: '姓名' });
   const email = el('input', { class: 'input', type: 'email', value: candidate?.email ?? '', placeholder: 'name@example.com' });
-  const phone = el('input', { class: 'input', type: 'tel', value: candidate?.phone ?? '', placeholder: '+1 555 000 0000' });
+  const phone = el('input', { class: 'input', type: 'tel', value: candidate?.phone ?? '', placeholder: '138 0000 0000' });
   const job = jobSelect(selectable, candidate?.jobId ?? jobId ?? selectable[0]?.id);
 
   /* Duplicate check: the same email usually means the same person. Offer
@@ -57,7 +57,7 @@ export function openCandidateEditor(ctx, candidate = null, { jobId = null } = {}
         el(
           'span',
           { class: 'grow' },
-          `${existing.name} already has this email${existingJob ? ` (${existingJob.title}${archived ? ', archived' : ''})` : ''}.`
+          `${existing.name} 已使用此邮箱${existingJob ? `（${existingJob.title}${archived ? '，已归档' : ''}）` : ''}。`
         ),
         el(
           'button',
@@ -68,14 +68,14 @@ export function openCandidateEditor(ctx, candidate = null, { jobId = null } = {}
               ctx.navigate(`candidates/${existing.id}`);
             },
           },
-          'Open profile'
+          '查看档案'
         ),
         archived
           ? el(
               'button',
               {
                 class: 'btn btn-sm',
-                title: 'Start a fresh candidacy on the selected job, keeping their history',
+                title: '保留历史记录，并在所选职位上重新发起应聘流程',
                 // Disabled before the await like every other one-shot
                 // action: a double click would re-enter after the status
                 // already flipped and throw "already in play" over the
@@ -87,14 +87,14 @@ export function openCandidateEditor(ctx, candidate = null, { jobId = null } = {}
                     await ctx.store.reengageCandidate(existing.id, job.value);
                     modal.close();
                     ctx.navigate(`candidates/${existing.id}`);
-                    toast(`${existing.name} re-engaged instead of duplicated`);
+                    toast(`已重新激活 ${existing.name}，未重复创建档案`);
                   } catch (err) {
                     button.disabled = false;
                     toast(err.message, 'error');
                   }
                 },
               },
-              'Re-engage'
+              '重新激活'
             )
           : null
       )
@@ -110,14 +110,14 @@ export function openCandidateEditor(ctx, candidate = null, { jobId = null } = {}
   // the select falls back to "Unknown" and Save silently erases it.
   const sourceOptions = ['', ...CANDIDATE_SOURCES];
   if (candidate?.source && !sourceOptions.includes(candidate.source)) sourceOptions.push(candidate.source);
-  const source = optionSelect(sourceOptions.map((s) => ({ value: s, label: s || 'Unknown' })), candidate?.source ?? '');
-  const link = el('input', { class: 'input', type: 'url', value: candidate?.link ?? '', placeholder: 'Portfolio, LinkedIn, or resume URL' });
+  const source = optionSelect(sourceOptions.map((s) => ({ value: s, label: s || '未知' })), candidate?.source ?? '');
+  const link = el('input', { class: 'input', type: 'url', value: candidate?.link ?? '', placeholder: '作品集、领英或在线简历链接' });
   // Optional: with it, every slot can be shown on their clock too.
-  const timeZone = timeZoneSelect(candidate?.timeZone ?? '', { emptyLabel: 'Not known' });
-  const notes = el('textarea', { class: 'textarea', rows: 3, placeholder: 'Anything worth remembering about this candidate.' });
+  const timeZone = timeZoneSelect(candidate?.timeZone ?? '', { emptyLabel: '未知' });
+  const notes = el('textarea', { class: 'textarea', rows: 3, placeholder: '记录关于该候选人的重要信息。' });
   notes.value = candidate?.notes ?? '';
 
-  const save = el('button', { class: 'btn btn-primary' }, isNew ? 'Add candidate' : 'Save changes');
+  const save = el('button', { class: 'btn btn-primary' }, isNew ? '添加候选人' : '保存更改');
   save.addEventListener('click', async () => {
     const ok = await runSave(save, errors, async () => {
       if (isNew) {
@@ -128,7 +128,7 @@ export function openCandidateEditor(ctx, candidate = null, { jobId = null } = {}
           jobId: job.value,
           stage: stage.value,
           source: source.value,
-          link: linkValue(link, 'The link'),
+          link: linkValue(link, '个人链接'),
           notes: notes.value,
           timeZone: timeZone.value,
         });
@@ -140,7 +140,7 @@ export function openCandidateEditor(ctx, candidate = null, { jobId = null } = {}
           phone: phone.value,
           jobId: job.value,
           source: source.value,
-          link: linkValue(link, 'The link'),
+          link: linkValue(link, '个人链接'),
           notes: notes.value,
           timeZone: timeZone.value,
         });
@@ -148,27 +148,27 @@ export function openCandidateEditor(ctx, candidate = null, { jobId = null } = {}
     });
     if (ok) {
       modal.close();
-      toast(isNew ? 'Candidate added' : 'Candidate updated');
+      toast(isNew ? '候选人已添加' : '候选人信息已更新');
     }
   });
 
   const modal = openModal({
-    title: isNew ? 'New candidate' : 'Edit candidate',
+    title: isNew ? '新增候选人' : '编辑候选人',
     content: el(
       'div',
       { class: 'form-grid' },
-      el('div', { class: 'span-2' }, field('Name', name, 'cnd-name')),
-      field('Email', email, 'cnd-email'),
-      field('Phone', phone, 'cnd-phone'),
+      el('div', { class: 'span-2' }, field('姓名', name, 'cnd-name')),
+      field('邮箱', email, 'cnd-email'),
+      field('电话', phone, 'cnd-phone'),
       el('div', { class: 'span-2' }, dupNotice),
-      el('div', { class: 'span-2' }, field('Job', job, 'cnd-job')),
-      isNew ? field('Starting stage', stage, 'cnd-stage') : null,
-      field('Source', source, 'cnd-source'),
-      el('div', { class: 'span-2' }, field('Link', link, 'cnd-link')),
-      el('div', { class: 'span-2' }, field('Their time zone', timeZone, 'cnd-zone')),
-      el('div', { class: 'span-2' }, field('Notes', notes, 'cnd-notes')),
+      el('div', { class: 'span-2' }, field('应聘职位', job, 'cnd-job')),
+      isNew ? field('初始阶段', stage, 'cnd-stage') : null,
+      field('渠道来源', source, 'cnd-source'),
+      el('div', { class: 'span-2' }, field('个人链接', link, 'cnd-link')),
+      el('div', { class: 'span-2' }, field('候选人所在时区', timeZone, 'cnd-zone')),
+      el('div', { class: 'span-2' }, field('备注', notes, 'cnd-notes')),
       el('div', { class: 'span-2' }, errors.node)
     ),
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), save],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), save],
   });
 }

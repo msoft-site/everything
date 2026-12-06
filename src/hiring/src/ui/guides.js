@@ -63,16 +63,16 @@ export function openGuidesEditor(ctx) {
 
   const body = el('div', { style: { display: 'contents' } });
 
-  const save = el('button', { class: 'btn btn-primary' }, 'Save guides');
+  const save = el('button', { class: 'btn btn-primary' }, '保存指南');
   save.addEventListener('click', async () => {
     const unnamed = draft.find((g) => !g.name.trim());
     if (unnamed) {
-      toast('Every guide needs a name.', 'error');
+      toast('每份面试指南都需要填写名称。', 'error');
       return;
     }
     const empty = draft.find((g) => g.questions.every((q) => !q.text.trim()));
     if (empty) {
-      toast(`“${empty.name}” has no questions yet. Add one, or remove the guide.`, 'error');
+      toast(`「${empty.name}」尚未添加任何问题，请添加问题或移除该指南。`, 'error');
       return;
     }
     save.disabled = true;
@@ -87,7 +87,7 @@ export function openGuidesEditor(ctx) {
         })),
       });
       modal.close();
-      toast('Interview guides saved');
+      toast('面试指南已保存');
     } catch (err) {
       save.disabled = false;
       toast(err.message, 'error');
@@ -95,15 +95,15 @@ export function openGuidesEditor(ctx) {
   });
 
   const modal = openModal({
-    title: 'Interview guides',
+    title: '面试指南',
     wide: true,
     content: body,
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), save],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), save],
   });
 
   function addGuide() {
     if (draft.length >= MAX_GUIDES) {
-      toast(`Keep it to ${MAX_GUIDES} guides.`, 'error');
+      toast(`最多可保存 ${MAX_GUIDES} 份面试指南。`, 'error');
       return;
     }
     const guide = { id: uid('gd'), name: '', questions: [{ id: uid('q'), text: '', field: '' }], types: [], stages: [] };
@@ -121,13 +121,13 @@ export function openGuidesEditor(ctx) {
       'select',
       {
         class: 'select',
-        'aria-label': 'Guide',
+        'aria-label': '面试指南',
         onChange: (e) => {
           current = e.target.value;
           render();
         },
       },
-      draft.map((g) => el('option', { value: g.id, selected: g.id === current }, g.name || 'Untitled guide'))
+      draft.map((g) => el('option', { value: g.id, selected: g.id === current }, g.name || '未命名指南'))
     );
     // Choosing which guide is on screen is navigation, not an edit — the
     // same reason the Settings template picker keeps out of the tracker.
@@ -136,8 +136,8 @@ export function openGuidesEditor(ctx) {
     const header = el(
       'div',
       { class: 'input-row wrap' },
-      draft.length > 0 ? picker : el('span', { class: 'muted small' }, 'No guides yet.'),
-      el('button', { class: 'btn btn-sm', onClick: addGuide }, icon('plus', 14), 'New guide')
+      draft.length > 0 ? picker : el('span', { class: 'muted small' }, '暂无面试指南。'),
+      el('button', { class: 'btn btn-sm', onClick: addGuide }, icon('plus', 14), '新建指南')
     );
 
     if (!guide) {
@@ -146,7 +146,7 @@ export function openGuidesEditor(ctx) {
         el(
           'p',
           { class: 'muted small' },
-          'A guide is the set of questions behind an interview: write one for your phone screen, attach it to that format, and every screen asks the same things — which is what makes the ratings comparable.'
+          '面试指南用于规范每轮面试的考察问题：为电话初筛或技术面编写一份指南并关联到对应形式，确保每位候选人都接受统一维度的评估。'
         )
       );
       return;
@@ -159,28 +159,28 @@ export function openGuidesEditor(ctx) {
       // Storage trims to this; without the cap here a longer name was
       // silently shortened on save, under a toast saying it had saved.
       maxlength: String(MAX_GUIDE_NAME),
-      placeholder: 'e.g. Phone screen',
+      placeholder: '例如：电话初筛',
       onInput: (e) => {
         guide.name = e.target.value;
         // Keep the picker honest as the name is typed; re-rendering the
         // whole body would take the focus out of this field.
         const option = [...picker.options].find((o) => o.value === guide.id);
-        if (option) option.textContent = guide.name || 'Untitled guide';
+        if (option) option.textContent = guide.name || '未命名指南';
       },
     });
 
     const rows = el('div', { class: 'guide-editor' });
-    const questionsLabel = el('label', {}, `Questions (${plural(guide.questions.length, 'question')})`);
+    const questionsLabel = el('label', {}, `考察问题（${guide.questions.length} 题）`);
     const appliesHint = el('p', { class: 'muted small' });
     const paintApplies = () => {
-      appliesHint.textContent = `Scheduling an interview picks the best match by itself; formats win over stages. Currently: ${guideAppliesText(
+      appliesHint.textContent = `安排面试时系统会自动匹配最合适的指南（面试形式优先于阶段）。当前适用：${guideAppliesText(
         { types: guide.types, stages: guide.stages },
         (key) => stages.find((s) => s.key === key)?.label ?? key
-      )}.`;
+      )}。`;
     };
     paintApplies();
     function renderRows() {
-      questionsLabel.textContent = `Questions (${plural(guide.questions.length, 'question')})`;
+      questionsLabel.textContent = `考察问题（${guide.questions.length} 题）`;
       rows.replaceChildren(
         ...guide.questions.map((q, i) => {
           const text = el('input', {
@@ -188,8 +188,8 @@ export function openGuidesEditor(ctx) {
             type: 'text',
             value: q.text,
             maxlength: String(MAX_QUESTION_TEXT),
-            placeholder: 'e.g. Walk me through a system you designed end to end',
-            'aria-label': `Question ${i + 1}`,
+            placeholder: '例如：请介绍一个你从零到一设计并落地的系统',
+            'aria-label': `第 ${i + 1} 题`,
             onInput: (e) => {
               q.text = e.target.value;
             },
@@ -198,12 +198,12 @@ export function openGuidesEditor(ctx) {
             'select',
             {
               class: 'select guide-dimension',
-              'aria-label': `Rating dimension for question ${i + 1}`,
+              'aria-label': `第 ${i + 1} 题关联的评分维度`,
               onChange: (e) => {
                 q.field = e.target.value;
               },
             },
-            el('option', { value: '', selected: !q.field }, 'No dimension'),
+            el('option', { value: '', selected: !q.field }, '不关联维度'),
             dimensions.map((d) => el('option', { value: d.value, selected: d.value === q.field }, d.label))
           );
           return el(
@@ -216,8 +216,8 @@ export function openGuidesEditor(ctx) {
               'button',
               {
                 class: 'btn btn-ghost btn-icon btn-sm btn-icon-danger',
-                'aria-label': `Remove question ${i + 1}`,
-                title: 'Remove question',
+                'aria-label': `移除第 ${i + 1} 题`,
+                title: '移除问题',
                 onClick: () => {
                   guide.questions.splice(i, 1);
                   renderRows();
@@ -239,7 +239,7 @@ export function openGuidesEditor(ctx) {
         class: 'btn btn-sm',
         onClick: () => {
           if (guide.questions.length >= MAX_GUIDE_QUESTIONS) {
-            toast(`A guide holds up to ${MAX_GUIDE_QUESTIONS} questions.`, 'error');
+            toast(`每份指南最多包含 ${MAX_GUIDE_QUESTIONS} 个问题。`, 'error');
             return;
           }
           guide.questions.push({ id: uid('q'), text: '', field: '' });
@@ -249,7 +249,7 @@ export function openGuidesEditor(ctx) {
         },
       },
       icon('plus', 14),
-      'Add question'
+      '添加问题'
     );
 
     const check = (id, label, checked, onChange) => {
@@ -267,9 +267,9 @@ export function openGuidesEditor(ctx) {
         class: 'btn btn-danger btn-sm',
         onClick: async () => {
           const ok = await confirmDialog({
-            title: `Remove “${guide.name || 'this guide'}”?`,
-            message: 'Feedback already written keeps the questions it was written against; only the guide itself goes.',
-            confirmLabel: 'Remove guide',
+            title: `移除「${guide.name || '此指南'}」？`,
+            message: '已填写的评分卡仍会保留原有问题记录，仅删除该指南模板本身。',
+            confirmLabel: '移除指南',
             danger: true,
           });
           if (!ok) return;
@@ -280,12 +280,12 @@ export function openGuidesEditor(ctx) {
         },
       },
       icon('trash', 14),
-      'Remove guide'
+      '移除指南'
     );
 
     body.replaceChildren(
       header,
-      field('Guide name', name, 'guide-name'),
+      field('指南名称', name, 'guide-name'),
       el(
         'div',
         { class: 'field' },
@@ -295,13 +295,13 @@ export function openGuidesEditor(ctx) {
         el(
           'p',
           { class: 'muted small' },
-          'Tie a question to a rating dimension and the scorecard puts them side by side, so the note and the rating are written from the same evidence.'
+          '将问题关联到评分维度后，评分卡中会将其并排展示，方便依据同一回答记录评语和打分。'
         )
       ),
       el(
         'div',
         { class: 'field' },
-        el('label', {}, 'Offer this guide for'),
+        el('label', {}, '默认适用的面试形式与阶段'),
         el('div', { class: 'day-checks' }, INTERVIEW_TYPES.map((t) => check(`guide-type-${t.value}`, t.label, guide.types.includes(t.value), (on) => {
           guide.types = on ? [...new Set([...guide.types, t.value])] : guide.types.filter((v) => v !== t.value);
         }))),
@@ -333,7 +333,7 @@ export function openGuideView(ctx, guide, { candidate = null, interview = null }
         ? el(
             'p',
             { class: 'muted small' },
-            [candidate.name, interview ? `${plural(guide.questions.length, 'question')}` : null].filter(Boolean).join(' · ')
+            [candidate.name, interview ? `${guide.questions.length} 道问题` : null].filter(Boolean).join(' · ')
           )
         : null,
       el(
@@ -352,9 +352,9 @@ export function openGuideView(ctx, guide, { candidate = null, interview = null }
       )
     ),
     footer: [
-      el('button', { class: 'btn', onClick: () => window.print() }, icon('printer', 15), 'Print'),
+      el('button', { class: 'btn', onClick: () => window.print() }, icon('printer', 15), '打印'),
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn btn-primary', onClick: () => modal.close() }, 'Done'),
+      el('button', { class: 'btn btn-primary', onClick: () => modal.close() }, '完成'),
     ],
   });
 }

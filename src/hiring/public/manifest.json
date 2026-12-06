@@ -1,7 +1,7 @@
 {
-  "name": "Hiring · Applicant Tracking",
-  "short_name": "Hiring",
-  "description": "Job pages, candidate pipeline, interview scheduling, scorecards, offers, and onboarding.",
+  "name": "招聘管理 · 候选人追踪系统",
+  "short_name": "招聘管理",
+  "description": "职位发布页、招聘流程看板、面试安排、评分卡、录用 Offer 与入职管理。",
   "id": "hiring-ats",
   "start_url": "./",
   "scope": "./",

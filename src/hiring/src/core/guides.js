@@ -113,5 +113,5 @@ export function guideAppliesText(guide, stageLabelFor = (key) => key) {
   const types = guide.types.map((t) => INTERVIEW_TYPES.find((i) => i.value === t)?.label ?? t);
   const stages = guide.stages.map((s) => stageLabelFor(s));
   const all = [...types, ...stages];
-  return all.length > 0 ? all.join(' · ') : 'Picked by hand';
+  return all.length > 0 ? all.join(' · ') : '手动选择';
 }

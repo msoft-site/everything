@@ -25,27 +25,27 @@ import { formatTimestamp } from '../lib/dates.js';
 export function openCalendarShare(ctx) {
   const { store } = ctx;
   const body = el('div', { style: { display: 'contents' } });
-  const modal = openModal({ title: 'Subscribe in your calendar', wide: true, content: body });
+  const modal = openModal({ title: '订阅面试日历', wide: true, content: body });
 
   const privacyNote = () =>
     el(
       'p',
       { class: 'muted small' },
-      'The link is public but unlisted: anyone who has it can read the calendar, because a calendar app cannot sign in to your local account. It carries only the date, time, format, and — unless you turn on full names below — each candidate’s first name and role. No notes, no panel, no meeting links. Stop sharing at any time; the link stops working immediately, and sharing again creates a different one.'
+      '该链接为公开但未列出的私密地址：由于日历客户端无法登录您的本地账号，任何持有链接的人都可以读取该日历。日历仅包含日期、时间、面试形式，以及候选人姓氏与职位（除非在下方开启“使用全名”）。不包含备注、面试官或会议链接。您随时可以停止共享，链接会立即失效；重新共享将生成全新地址。'
     );
 
   function renderOff() {
     const fullNames = el('input', { type: 'checkbox', class: 'task-check', id: 'feed-names' });
-    const create = el('button', { class: 'btn btn-primary' }, icon('calendar', 15), 'Create the link');
+    const create = el('button', { class: 'btn btn-primary' }, icon('calendar', 15), '生成订阅链接');
     create.addEventListener('click', async () => {
       create.disabled = true;
       try {
         await shareCalendarFeed(ctx, { fullNames: fullNames.checked });
         renderOn();
-        toast('Calendar link created');
+        toast('日历订阅链接已生成');
       } catch (err) {
         create.disabled = false;
-        toast(err.message ?? 'Couldn’t create the link.', 'error');
+        toast(err.message ?? '无法生成订阅链接。', 'error');
       }
     });
 
@@ -54,16 +54,16 @@ export function openCalendarShare(ctx) {
       el(
         'p',
         { class: 'confirm-message' },
-        `Your interviews, kept up to date in whatever calendar app you already use — ${plural(count, 'interview')} right now, counting the last ${FEED_PAST_DAYS} days. The per-interview download stays where it is if you would rather host nothing.`
+        `在您常用的日历应用中实时同步面试日程——当前包含最近 ${FEED_PAST_DAYS} 天以来的 ${count} 场面试。如果您不希望托管订阅链接，仍可使用单场面试的 .ics 下载功能。`
       ),
       el(
         'label',
         { class: 'task-label', for: 'feed-names' },
         fullNames,
-        el('span', {}, 'Use candidates’ full names in event titles')
+        el('span', {}, '在日历事件标题中显示候选人全名')
       ),
       privacyNote(),
-      el('div', { class: 'modal-footer no-pad' }, el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), create)
+      el('div', { class: 'modal-footer no-pad' }, el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), create)
     );
   }
 
@@ -76,7 +76,7 @@ export function openCalendarShare(ctx) {
       return;
     }
 
-    const link = el('input', { class: 'input', type: 'text', value: url, readonly: true, 'aria-label': 'Calendar subscription link' });
+    const link = el('input', { class: 'input', type: 'text', value: url, readonly: true, 'aria-label': '日历订阅链接' });
     link.addEventListener('focus', () => link.select());
 
     const fullNames = el('input', {
@@ -95,21 +95,21 @@ export function openCalendarShare(ctx) {
       fullNames.disabled = true;
       try {
         await setCalendarFeedNames(ctx, fullNames.checked);
-        toast(fullNames.checked ? 'Events now use full names' : 'Events now use first names only');
+        toast(fullNames.checked ? '日程标题已切换为候选人全名' : '日程标题已切换为仅显示姓氏');
       } catch (err) {
         fullNames.checked = !fullNames.checked;
-        toast(err.message ?? 'Couldn’t update the calendar.', 'error');
+        toast(err.message ?? '无法更新日历。', 'error');
       } finally {
         fullNames.disabled = false;
       }
     });
 
-    const stop = el('button', { class: 'btn btn-danger' }, icon('ban', 15), 'Stop sharing');
+    const stop = el('button', { class: 'btn btn-danger' }, icon('ban', 15), '停止共享');
     stop.addEventListener('click', async () => {
       const ok = await confirmDialog({
-        title: 'Stop sharing the calendar?',
-        message: 'The file is deleted, so the link stops working for everyone who has it — including your own calendar app, which will show the events until you remove the subscription. Sharing again creates a different link.',
-        confirmLabel: 'Stop sharing',
+        title: '停止共享面试日历？',
+        message: '日历文件将被删除，当前链接会立即失效（您自己的日历应用在取消订阅前仍会保留已缓存的事件）。重新开启共享将生成新的链接。',
+        confirmLabel: '停止共享',
         danger: true,
       });
       if (!ok) return;
@@ -117,10 +117,10 @@ export function openCalendarShare(ctx) {
       try {
         await stopCalendarFeed(ctx);
         renderOff();
-        toast('Calendar link revoked');
+        toast('日历订阅链接已撤销');
       } catch (err) {
         stop.disabled = false;
-        toast(err.message ?? 'Couldn’t remove the calendar.', 'error');
+        toast(err.message ?? '无法移除日历共享。', 'error');
       }
     });
 
@@ -128,27 +128,27 @@ export function openCalendarShare(ctx) {
       el(
         'p',
         { class: 'confirm-message' },
-        'Add this link in your calendar app — Apple Calendar: File ▸ New Calendar Subscription; Google Calendar: Other calendars ▸ From URL; Outlook: Add calendar ▸ Subscribe from web. It refreshes on your calendar’s own schedule, usually a few times a day.'
+        '将此链接添加到您的日历应用（Apple 日历：文件 ▸ 新建日历订阅；Google 日历：其他日历 ▸ 通过网址添加；Outlook：添加日历 ▸ 从 Web 订阅）。日历将按客户端自身的频率自动刷新。'
       ),
-      field('Subscription link', link, 'feed-url'),
+      field('订阅链接', link, 'feed-url'),
       el(
         'div',
         { class: 'input-row' },
-        el('button', { class: 'btn btn-sm', onClick: () => copyText(url, 'Subscription link copied') }, icon('copy', 14), 'Copy link'),
+        el('button', { class: 'btn btn-sm', onClick: () => copyText(url, '订阅链接已复制') }, icon('copy', 14), '复制链接'),
         // webcal:// hands the URL straight to the calendar app instead of
         // downloading a one-off file, which is the whole difference
         // between subscribing and importing.
-        el('a', { class: 'btn btn-sm', href: webcal }, icon('calendar-plus', 14), 'Open in calendar app'),
-        el('span', { class: 'muted small' }, `Shared ${formatTimestamp(settings.calendarFeed?.createdAt) || 'recently'}`)
+        el('a', { class: 'btn btn-sm', href: webcal }, icon('calendar-plus', 14), '在日历应用中打开'),
+        el('span', { class: 'muted small' }, `共享于 ${formatTimestamp(settings.calendarFeed?.createdAt) || '刚刚'}`)
       ),
       el(
         'label',
         { class: 'task-label', for: 'feed-names' },
         fullNames,
-        el('span', {}, 'Use candidates’ full names in event titles')
+        el('span', {}, '在日历事件标题中显示候选人全名')
       ),
       privacyNote(),
-      el('div', { class: 'modal-footer no-pad' }, stop, el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Done'))
+      el('div', { class: 'modal-footer no-pad' }, stop, el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '完成'))
     );
   }
 

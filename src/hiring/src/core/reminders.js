@@ -52,7 +52,7 @@ export function computeReminders(state, now = new Date()) {
   const today = todayISO(now);
   const reminders = [];
   const byId = indexCandidates(state.candidates);
-  const candidateName = (id) => byId.get(id)?.name ?? 'a candidate';
+  const candidateName = (id) => byId.get(id)?.name ?? '候选人';
 
   if (prefs.interviews) {
     // Wall-clock minutes are not comparable across zones: a 09:00 in Tokyo
@@ -82,10 +82,10 @@ export function computeReminders(state, now = new Date()) {
         // key was already consumed by the dedupe store, notifies again.
         key: `interview-${itv.id}-${itv.date}-${itv.start}`,
         kind: 'interview',
-        title: delta <= 0 ? `Interview starting: ${candidateName(itv.candidateId)}` : `Interview in ${delta} min: ${candidateName(itv.candidateId)}`,
+        title: delta <= 0 ? `面试即将开始：${candidateName(itv.candidateId)}` : `${delta} 分钟后有面试：${candidateName(itv.candidateId)}`,
         // Same safeHttpUrl gate as the profile's Join button: promising a
         // call link the renderer refuses to display sends the user hunting.
-        body: `${interviewTypeInfo(itv.type).label} at ${interviewTimeLabel(itv, itv.start, state.settings)}${safeHttpUrl(itv.meetingLink) ? ' with a call link on the profile' : ''}`,
+        body: `${interviewTypeInfo(itv.type).label} · ${interviewTimeLabel(itv, itv.start, state.settings)}${safeHttpUrl(itv.meetingLink) ? '（详情页含会议链接）' : ''}`,
         route: `candidates/${itv.candidateId}`,
       });
     }
@@ -104,8 +104,8 @@ export function computeReminders(state, now = new Date()) {
         // mention it again.
         key: `proposal-${itv.id}-${today}`,
         kind: 'proposal',
-        title: `No reply on times: ${candidate.name}`,
-        body: `${interviewTypeInfo(itv.type).label} times sent ${waiting} days ago. Nudge them, or pick a time yourself.`,
+        title: `尚未回复面试时间：${candidate.name}`,
+        body: `${interviewTypeInfo(itv.type).label}备选时间已发送 ${waiting} 天，请催促回复或直接指定时间。`,
         route: `candidates/${itv.candidateId}`,
       });
     }
@@ -126,8 +126,8 @@ export function computeReminders(state, now = new Date()) {
         // store must not swallow the second.
         key: `offer-${offer.id}-${offer.expires}-${expired ? 'expired' : 'soon'}`,
         kind: 'offer',
-        title: `${expired ? 'Offer expired' : 'Offer expiring'}: ${candidateName(offer.candidateId)}`,
-        body: expired ? `It lapsed on ${formatDate(offer.expires, now)}. Follow up or withdraw.` : `Open until ${formatDate(offer.expires, now)}.`,
+        title: `${expired ? 'Offer 已过期' : 'Offer 即将过期'}：${candidateName(offer.candidateId)}`,
+        body: expired ? `已于 ${formatDate(offer.expires, now)} 过期，请跟进或撤回。` : `有效期至 ${formatDate(offer.expires, now)}。`,
         route: `candidates/${offer.candidateId}`,
       });
     }
@@ -140,7 +140,7 @@ export function computeReminders(state, now = new Date()) {
         // follow-up notifies again.
         key: `followup-${followup.id}-${followup.dueDate}${followup.dueTime ? `-${followup.dueTime}` : ''}`,
         kind: 'followup',
-        title: `${overdue ? 'Overdue follow-up' : 'Follow up'}: ${candidate.name}`,
+        title: `${overdue ? '已逾期跟进' : '待跟进'}：${candidate.name}`,
         body: followup.text,
         route: `candidates/${candidate.id}`,
       });
@@ -158,8 +158,8 @@ export function computeReminders(state, now = new Date()) {
         // different nudge, and the old one is already spent.
         key: `onboarding-${task.id}-${dueDate}`,
         kind: 'onboarding',
-        title: `${overdue ? 'Onboarding overdue' : 'Onboarding due'}: ${candidate.name}`,
-        body: `${task.title} — ${overdue ? `was due ${formatDate(dueDate, now)}` : `due ${formatDate(dueDate, now)}`}.`,
+        title: `${overdue ? '入职任务已逾期' : '入职任务即将到期'}：${candidate.name}`,
+        body: `${task.title} — ${overdue ? `原定 ${formatDate(dueDate, now)} 到期` : `${formatDate(dueDate, now)} 到期`}。`,
         route: 'onboarding',
       });
     }
@@ -169,8 +169,8 @@ export function computeReminders(state, now = new Date()) {
     reminders.push(...missingScorecards(state, now).map((itv) => ({
       key: `scorecard-${itv.id}`,
       kind: 'scorecard',
-      title: `No feedback yet: ${candidateName(itv.candidateId)}`,
-      body: `The ${formatDate(itv.date, now)} interview has no scorecard.`,
+      title: `待填写面试评分卡：${candidateName(itv.candidateId)}`,
+      body: `${formatDate(itv.date, now)} 的面试尚未填写评分卡。`,
       route: `candidates/${itv.candidateId}`,
     })));
   }

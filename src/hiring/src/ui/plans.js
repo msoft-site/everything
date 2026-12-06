@@ -39,16 +39,16 @@ export function openTemplatesEditor(ctx) {
 
   const body = el('div', { style: { display: 'contents' } });
 
-  const save = el('button', { class: 'btn btn-primary' }, 'Save templates');
+  const save = el('button', { class: 'btn btn-primary' }, '保存模板');
   save.addEventListener('click', async () => {
     const unnamed = draft.find((t) => !t.name.trim());
     if (unnamed) {
-      toast('Every template needs a name.', 'error');
+      toast('每份入职模板都需要填写名称。', 'error');
       return;
     }
     const empty = draft.find((t) => t.tasks.every((task) => !task.title.trim()));
     if (empty) {
-      toast(`“${empty.name}” has no tasks yet. Add one, or remove the template.`, 'error');
+      toast(`「${empty.name}」尚未添加任何任务，请添加任务或移除该模板。`, 'error');
       return;
     }
     save.disabled = true;
@@ -63,13 +63,13 @@ export function openTemplatesEditor(ctx) {
             .filter((task) => task.title.trim())
             .map((task) => ({
               title: task.title.trim(),
-              category: task.category.trim() || 'Other',
+              category: task.category.trim() || '其他',
               ...(Number.isInteger(task.offsetDays) ? { offsetDays: task.offsetDays } : {}),
             })),
         })),
       });
       modal.close();
-      toast('Onboarding templates saved');
+      toast('入职模板已保存');
     } catch (err) {
       save.disabled = false;
       toast(err.message, 'error');
@@ -77,20 +77,20 @@ export function openTemplatesEditor(ctx) {
   });
 
   const modal = openModal({
-    title: 'Onboarding templates',
+    title: '入职清单模板',
     wide: true,
     content: body,
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), save],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), save],
   });
 
   function addTemplate(from = null) {
     if (draft.length >= MAX_TEMPLATES) {
-      toast(`Keep it to ${MAX_TEMPLATES} templates.`, 'error');
+      toast(`最多可保存 ${MAX_TEMPLATES} 份入职模板。`, 'error');
       return;
     }
     const template = {
       id: uid('tpl'),
-      name: from ? `${from.name} copy` : '',
+      name: from ? `${from.name} 副本` : '',
       // A new template starts from the shipped list rather than blank: the
       // usual edit is "the standard plan, plus our compliance step".
       tasks: (from?.tasks ?? DEFAULT_ONBOARDING_TASKS).map((t) => ({ ...t })),
@@ -111,13 +111,13 @@ export function openTemplatesEditor(ctx) {
       'select',
       {
         class: 'select',
-        'aria-label': 'Template',
+        'aria-label': '选择模板',
         onChange: (e) => {
           current = e.target.value;
           render();
         },
       },
-      draft.map((t) => el('option', { value: t.id, selected: t.id === current }, t.name || 'Untitled template'))
+      draft.map((t) => el('option', { value: t.id, selected: t.id === current }, t.name || '未命名模板'))
     );
     // Navigation, not an edit — keep it out of the dirty tracker.
     ignoreChanges(picker);
@@ -125,9 +125,9 @@ export function openTemplatesEditor(ctx) {
     const header = el(
       'div',
       { class: 'input-row wrap' },
-      draft.length > 0 ? picker : el('span', { class: 'muted small' }, 'No templates yet.'),
-      el('button', { class: 'btn btn-sm', onClick: () => addTemplate() }, icon('plus', 14), 'New template'),
-      template ? el('button', { class: 'btn btn-sm', onClick: () => addTemplate(template) }, icon('copy', 14), 'Duplicate') : null
+      draft.length > 0 ? picker : el('span', { class: 'muted small' }, '暂无模板。'),
+      el('button', { class: 'btn btn-sm', onClick: () => addTemplate() }, icon('plus', 14), '新建模板'),
+      template ? el('button', { class: 'btn btn-sm', onClick: () => addTemplate(template) }, icon('copy', 14), '复制模板') : null
     );
 
     if (!template) {
@@ -142,19 +142,19 @@ export function openTemplatesEditor(ctx) {
       // Same reason as the task title below: storage trims to this, so
       // cap it where the cut is still visible.
       maxlength: String(MAX_TEMPLATE_NAME),
-      placeholder: 'e.g. Engineering onboarding',
+      placeholder: '例如：研发团队入职清单',
       onInput: (e) => {
         template.name = e.target.value;
         const option = [...picker.options].find((o) => o.value === template.id);
-        if (option) option.textContent = template.name || 'Untitled template';
+        if (option) option.textContent = template.name || '未命名模板';
       },
     });
 
     const rows = el('div', { class: 'plan-editor' });
-    const tasksLabel = el('label', {}, `Tasks (${plural(template.tasks.length, 'task')})`);
+    const tasksLabel = el('label', {}, `入职任务（${template.tasks.length} 项）`);
 
     function renderRows() {
-      tasksLabel.textContent = `Tasks (${plural(template.tasks.length, 'task')})`;
+      tasksLabel.textContent = `入职任务（${template.tasks.length} 项）`;
       rows.replaceChildren(
         ...template.tasks.map((task, i) => {
           const title = el('input', {
@@ -162,8 +162,8 @@ export function openTemplatesEditor(ctx) {
             type: 'text',
             value: task.title,
             maxlength: '140',
-            placeholder: 'e.g. Order laptop and equipment',
-            'aria-label': `Task ${i + 1}`,
+            placeholder: '例如：采购并配置办公电脑',
+            'aria-label': `任务 ${i + 1}`,
             onInput: (e) => {
               task.title = e.target.value;
             },
@@ -173,8 +173,8 @@ export function openTemplatesEditor(ctx) {
             type: 'text',
             value: task.category ?? '',
             maxlength: '40',
-            placeholder: 'Category',
-            'aria-label': `Category for task ${i + 1}`,
+            placeholder: '分类',
+            'aria-label': `任务 ${i + 1} 分类`,
             list: 'plan-categories',
             onInput: (e) => {
               task.category = e.target.value;
@@ -184,14 +184,14 @@ export function openTemplatesEditor(ctx) {
             'select',
             {
               class: 'select plan-offset',
-              'aria-label': `When task ${i + 1} is due`,
+              'aria-label': `任务 ${i + 1} 截止时间`,
               onChange: (e) => {
                 const value = e.target.value;
                 if (value === '') delete task.offsetDays;
                 else task.offsetDays = Number(value);
               },
             },
-            el('option', { value: '', selected: !Number.isInteger(task.offsetDays) }, 'No date'),
+            el('option', { value: '', selected: !Number.isInteger(task.offsetDays) }, '不设日期'),
             // Short in the list, spelled out in its title: three controls
             // share this row, and "7 days before the start date" truncates
             // to "7 days before the".
@@ -214,8 +214,8 @@ export function openTemplatesEditor(ctx) {
               'button',
               {
                 class: 'btn btn-ghost btn-icon btn-sm btn-icon-danger',
-                'aria-label': `Remove task ${i + 1}`,
-                title: 'Remove task',
+                'aria-label': `移除任务 ${i + 1}`,
+                title: '移除任务',
                 onClick: () => {
                   template.tasks.splice(i, 1);
                   renderRows();
@@ -237,17 +237,17 @@ export function openTemplatesEditor(ctx) {
         class: 'btn btn-sm',
         onClick: () => {
           if (template.tasks.length >= MAX_TEMPLATE_TASKS) {
-            toast(`A template holds up to ${MAX_TEMPLATE_TASKS} tasks.`, 'error');
+            toast(`每份模板最多包含 ${MAX_TEMPLATE_TASKS} 项任务。`, 'error');
             return;
           }
-          template.tasks.push({ title: '', category: template.tasks.at(-1)?.category ?? 'Other' });
+          template.tasks.push({ title: '', category: template.tasks.at(-1)?.category ?? '其他' });
           renderRows();
           notifyChanged(rows);
           rows.querySelectorAll('.plan-editor-row .input').item((template.tasks.length - 1) * 2)?.focus();
         },
       },
       icon('plus', 14),
-      'Add task'
+      '添加任务'
     );
 
     const categories = el(
@@ -265,8 +265,8 @@ export function openTemplatesEditor(ctx) {
         ...template.departments,
       ];
       appliesHint.textContent = names.length
-        ? `Used for: ${names.join(', ')}. A job beats a department; a template attached to nothing is the fallback.`
-        : 'Attached to nothing, so this is the fallback for every hire whose job has no template of its own.';
+        ? `适用范围：${names.join('、')}。职位匹配优先于部门；未绑定任何职位或部门的模板将作为默认兜底模板。`
+        : '未绑定特定职位或部门，将作为所有未指定模板职位的默认入职清单。';
     };
 
     const check = (id, label, checked, onChange) => {
@@ -285,9 +285,9 @@ export function openTemplatesEditor(ctx) {
         class: 'btn btn-danger btn-sm',
         onClick: async () => {
           const ok = await confirmDialog({
-            title: `Remove “${template.name || 'this template'}”?`,
-            message: 'Checklists already stamped onto a hire keep every task they have; only the template goes.',
-            confirmLabel: 'Remove template',
+            title: `移除「${template.name || '此模板'}」？`,
+            message: '已为入职员工生成的清单不受影响，仅删除该模板本身。',
+            confirmLabel: '移除模板',
             danger: true,
           });
           if (!ok) return;
@@ -298,42 +298,44 @@ export function openTemplatesEditor(ctx) {
         },
       },
       icon('trash', 14),
-      'Remove template'
+      '移除模板'
     );
 
     body.replaceChildren(
-      header,
-      field('Template name', name, 'template-name'),
-      el(
-        'div',
-        { class: 'field' },
-        tasksLabel,
-        rows,
-        categories,
-        el('div', { class: 'input-row' }, addTask),
+      ...[
+        header,
+        field('模板名称', name, 'template-name'),
         el(
-          'p',
-          { class: 'muted small' },
-          'A task with a date comes due against the hire’s start date (from their signed offer) and surfaces under “Needs attention”. Tasks group by category, in the order they appear here.'
-        )
-      ),
-      el(
-        'div',
-        { class: 'field' },
-        el('label', {}, 'Use this template for'),
-        jobs.length > 0
-          ? el('div', { class: 'day-checks' }, jobs.map((job) => check(`tpl-job-${job.id}`, job.title, template.jobIds.includes(job.id), (on) => {
-              template.jobIds = on ? [...new Set([...template.jobIds, job.id])] : template.jobIds.filter((id) => id !== job.id);
-            })))
-          : null,
-        departments.length > 0
-          ? el('div', { class: 'day-checks' }, departments.map((dept) => check(`tpl-dept-${dept}`, dept, template.departments.includes(dept), (on) => {
-              template.departments = on ? [...new Set([...template.departments, dept])] : template.departments.filter((d) => d !== dept);
-            })))
-          : null,
-        appliesHint
-      ),
-      draft.length > 1 ? el('div', { class: 'input-row' }, remove) : null
+          'div',
+          { class: 'field' },
+          tasksLabel,
+          rows,
+          categories,
+          el('div', { class: 'input-row' }, addTask),
+          el(
+            'p',
+            { class: 'muted small' },
+            '设置了相对日期的任务将根据录用 Offer 中的入职日期自动计算截止时间，并在「总览」的待处理事项中提醒。任务按分类与此处顺序分组显示。'
+          )
+        ),
+        el(
+          'div',
+          { class: 'field' },
+          el('label', {}, '适用职位与部门'),
+          jobs.length > 0
+            ? el('div', { class: 'day-checks' }, jobs.map((job) => check(`tpl-job-${job.id}`, job.title, template.jobIds.includes(job.id), (on) => {
+                template.jobIds = on ? [...new Set([...template.jobIds, job.id])] : template.jobIds.filter((id) => id !== job.id);
+              })))
+            : null,
+          departments.length > 0
+            ? el('div', { class: 'day-checks' }, departments.map((dept) => check(`tpl-dept-${dept}`, dept, template.departments.includes(dept), (on) => {
+                template.departments = on ? [...new Set([...template.departments, dept])] : template.departments.filter((d) => d !== dept);
+              })))
+            : null,
+          appliesHint
+        ),
+        draft.length > 1 ? el('div', { class: 'input-row' }, remove) : null,
+      ].filter(Boolean)
     );
   }
 

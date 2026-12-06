@@ -28,8 +28,8 @@ export function renderOnboarding(ctx) {
     el(
       'div',
       {},
-      el('h1', {}, 'Onboarding'),
-      el('p', { class: 'subtitle' }, plural(hires.length, 'new hire'))
+      el('h1', {}, '入职管理'),
+      el('p', { class: 'subtitle' }, `${hires.length} 位新入职员工`)
     )
   );
 
@@ -38,9 +38,9 @@ export function renderOnboarding(ctx) {
       header,
       emptyState({
         iconName: 'rocket',
-        title: 'No hires yet',
-        message: 'When an offer is signed, the new hire lands here with a ready-made onboarding checklist.',
-        actions: [el('button', { class: 'btn btn-primary', onClick: () => ctx.navigate('pipeline') }, 'Go to pipeline')],
+        title: '暂无新入职员工',
+        message: '候选人签署 Offer 后将自动进入此处，并生成完整的入职待办清单。',
+        actions: [el('button', { class: 'btn btn-primary', onClick: () => ctx.navigate('pipeline') }, '前往招聘流程')],
       }),
     ];
   }
@@ -67,8 +67,8 @@ export function renderOnboarding(ctx) {
         const addInput = el('input', {
           class: 'input',
           type: 'text',
-          placeholder: 'Add a task…',
-          'aria-label': `New task for ${candidate.name}`,
+          placeholder: '添加入职任务…',
+          'aria-label': `为 ${candidate.name} 添加新任务`,
           dataset: { focusKey: `onboard-task-add-${candidate.id}` },
         });
         const addTask = () => addFromInput(addInput, (title) => store.addOnboardingTask(candidate.id, title));
@@ -100,12 +100,12 @@ export function renderOnboarding(ctx) {
               el(
                 'div',
                 { class: 'item-sub' },
-                [job?.title, startDate ? `starts ${formatDate(startDate)}` : null, plan.templateName || null]
+                [job?.title, startDate ? `${formatDate(startDate)} 入职` : null, plan.templateName || null]
                   .filter(Boolean)
                   .join(' · ')
               )
             ),
-            el('div', { class: 'onboard-progress' }, progressBar(pct, `${candidate.name} onboarding progress`), el('span', { class: 'muted small tnum' }, `${done}/${total}`)),
+            el('div', { class: 'onboard-progress' }, progressBar(pct, `${candidate.name} 的入职进度`), el('span', { class: 'muted small tnum' }, `${done}/${total}`)),
             icon(expanded ? 'chevron-down' : 'chevron-right', 16)
           ),
           expanded
@@ -142,7 +142,7 @@ export function renderOnboarding(ctx) {
                           taskDue(task, startDate, today),
                           iconButton({
                             name: 'x',
-                            label: `Remove task: ${task.title}`,
+                            label: `移除任务：${task.title}`,
                             size: 13,
                             onClick: () => store.removeOnboardingTask(candidate.id, task.id),
                           })
@@ -151,11 +151,11 @@ export function renderOnboarding(ctx) {
                     )
                   )
                 ),
-                el('div', { class: 'task-add' }, addInput, el('button', { class: 'btn btn-sm', onClick: addTask }, icon('plus', 14), 'Add')),
+                el('div', { class: 'task-add' }, addInput, el('button', { class: 'btn btn-sm', onClick: addTask }, icon('plus', 14), '添加')),
                 el(
                   'button',
                   { class: 'btn btn-ghost btn-sm onboard-profile-link', onClick: () => ctx.navigate(`candidates/${candidate.id}`) },
-                  'View profile',
+                  '查看档案',
                   icon('arrow-right', 13)
                 )
               )
@@ -183,7 +183,7 @@ export function startDateNote(tasks, startDate) {
   return el(
     'p',
     { class: 'muted small onboard-note' },
-    `${plural(dated, 'task')} here ${dated === 1 ? 'is' : 'are'} dated against the start date, which comes from a signed offer. Until this hire has one, they have no due date.`
+    `其中 ${dated} 项任务依赖已签署 Offer 中的入职日期来计算截止时间。在补充 Offer 签署记录前，这些任务暂无截止日期。`
   );
 }
 
@@ -204,6 +204,6 @@ export function taskDue(task, startDate, today = todayISO()) {
     'span',
     { class: `followup-due tnum${overdue ? ' is-overdue' : dueToday ? ' is-today' : ''}` },
     icon(overdue ? 'circle-alert' : 'calendar-check', 12),
-    overdue ? `was due ${formatDate(dueDate)}` : dueToday ? 'today' : formatDate(dueDate)
+    overdue ? `已逾期（${formatDate(dueDate)}）` : dueToday ? '今日截止' : formatDate(dueDate)
   );
 }

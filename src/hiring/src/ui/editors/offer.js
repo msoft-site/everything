@@ -29,10 +29,10 @@ export function openOfferEditor(ctx, offer = null, { candidateId = null } = {}) 
     // is what unblocks it.
     toast(
       store.state.candidates.some(isActive)
-        ? 'Every active candidate already has an open offer.'
+        ? '所有在招候选人均已有进行中的 Offer。'
         : store.state.candidates.length > 0
-          ? 'Every candidate is archived. Restore one, or re-engage a talent-pool member, to draft an offer.'
-          : 'Add a candidate first, then draft their offer.',
+          ? '所有候选人均已归档。请先恢复一名候选人或从人才库重新激活后再起草 Offer。'
+          : '请先添加候选人，再为其起草 Offer。',
       'error'
     );
     return;
@@ -52,25 +52,25 @@ export function openOfferEditor(ctx, offer = null, { candidateId = null } = {}) 
   );
 
   // Salary and currency share one visual label; name each control for AT.
-  const salary = el('input', { class: 'input', type: 'number', min: '0', step: '1000', value: offer?.salary ?? '', placeholder: 'Base salary per year', 'aria-label': 'Base salary per year' });
-  const currency = optionSelect(CURRENCIES, offer?.currency ?? 'USD');
-  currency.setAttribute('aria-label', 'Currency');
-  const bonus = el('input', { class: 'input', type: 'number', min: '0', step: '500', value: offer?.bonus ?? '', placeholder: 'Optional' });
-  const equity = el('input', { class: 'input', type: 'text', value: offer?.equity ?? '', placeholder: 'e.g. 0.05% over 4 years' });
+  const salary = el('input', { class: 'input', type: 'number', min: '0', step: '1000', value: offer?.salary ?? '', placeholder: '基本年薪', 'aria-label': '基本年薪' });
+  const currency = optionSelect(CURRENCIES, offer?.currency ?? 'CNY');
+  currency.setAttribute('aria-label', '币种');
+  const bonus = el('input', { class: 'input', type: 'number', min: '0', step: '500', value: offer?.bonus ?? '', placeholder: '选填' });
+  const equity = el('input', { class: 'input', type: 'text', value: offer?.equity ?? '', placeholder: '例如：0.05%（4 年归属）' });
   const startDate = el('input', { class: 'input', type: 'date', value: offer?.startDate ?? addDays(todayISO(), 30) });
   const expires = el('input', { class: 'input', type: 'date', value: offer?.expires ?? '' });
-  const notes = el('textarea', { class: 'textarea', rows: 3, placeholder: 'Extra terms that should appear in the letter: relocation, budget, visa support…' });
+  const notes = el('textarea', { class: 'textarea', rows: 3, placeholder: '需要写入录用函的补充条款：搬迁补贴、学习基金、签证支持等…' });
   notes.value = offer?.notes ?? '';
 
-  const save = el('button', { class: 'btn btn-primary' }, isNew ? 'Create draft' : 'Save changes');
+  const save = el('button', { class: 'btn btn-primary' }, isNew ? '创建草稿' : '保存更改');
   save.addEventListener('click', async () => {
     const ok = await runSave(save, errors, async () => {
       // Inside runSave so an unparseable optional field (a pasted
       // "$5,000" bonus, a half-picked expiry) lands in the error region
       // instead of silently saving as "no bonus" / "never expires" and
       // deleting its line from the offer letter.
-      const bonusValue = parsedValue(bonus, 'The signing bonus');
-      const expiresValue = parsedValue(expires, 'The expiry date') || null;
+      const bonusValue = parsedValue(bonus, '签约奖金');
+      const expiresValue = parsedValue(expires, '有效期') || null;
       // A deadline that has already gone by is a mistyped year or a
       // forgotten draft, never a term: the generated letter would tell
       // the candidate the offer "remains open until" a date in the past,
@@ -78,14 +78,14 @@ export function openOfferEditor(ctx, offer = null, { candidateId = null } = {}) 
       // or withdraw". Today itself is still open, as it is everywhere
       // else the expiry is read.
       if (expiresValue && expiresValue < todayISO()) {
-        throw new Error('That expiry date has already passed. Pick a later one, or clear the field.');
+        throw new Error('该有效期已过期，请选择未来的日期或清空该字段。');
       }
       const data = {
-        salary: parsedValue(salary, 'The base salary'),
+        salary: parsedValue(salary, '基本年薪'),
         currency: currency.value,
         bonus: bonusValue === '' ? null : Number(bonusValue),
         equity: equity.value,
-        startDate: parsedValue(startDate, 'The start date'),
+        startDate: parsedValue(startDate, '入职日期'),
         expires: expiresValue,
         notes: notes.value,
       };
@@ -94,29 +94,29 @@ export function openOfferEditor(ctx, offer = null, { candidateId = null } = {}) 
     });
     if (ok) {
       modal.close();
-      toast(isNew ? 'Draft offer created' : 'Offer updated');
+      toast(isNew ? 'Offer 草稿已创建' : 'Offer 已更新');
     }
   });
 
   const modal = openModal({
-    title: isNew ? 'New offer' : 'Edit offer',
+    title: isNew ? '新建 Offer' : '编辑 Offer',
     content: el(
       'div',
       { class: 'form-grid' },
-      el('div', { class: 'span-2' }, field('Candidate', candidateSelect, 'off-candidate')),
+      el('div', { class: 'span-2' }, field('候选人', candidateSelect, 'off-candidate')),
       el(
         'div',
         { class: 'span-2' },
-        field('Base salary (per year)', el('div', { class: 'input-row' }, salary, currency))
+        field('基本薪资（年薪）', el('div', { class: 'input-row' }, salary, currency))
       ),
-      field('Signing bonus', bonus, 'off-bonus'),
-      field('Equity', equity, 'off-equity'),
-      field('Start date', startDate, 'off-start'),
-      field('Offer expires', expires, 'off-expires'),
-      el('div', { class: 'span-2' }, field('Letter notes', notes, 'off-notes')),
+      field('签约奖金', bonus, 'off-bonus'),
+      field('股权激励', equity, 'off-equity'),
+      field('入职日期', startDate, 'off-start'),
+      field('Offer 有效期', expires, 'off-expires'),
+      el('div', { class: 'span-2' }, field('录用函备注', notes, 'off-notes')),
       el('div', { class: 'span-2' }, errors.node)
     ),
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), save],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), save],
   });
 }
 
@@ -126,24 +126,24 @@ export function openOfferLetter(ctx, offer) {
   const candidate = store.state.candidates.find((c) => c.id === offer.candidateId);
   const job = store.state.jobs.find((j) => j.id === offer.jobId);
   if (!candidate || !job) {
-    toast('The candidate or job for this offer no longer exists.', 'error');
+    toast('该 Offer 关联的候选人或职位已不存在。', 'error');
     return;
   }
   const text = offerLetterText(offer, candidate, job, {
-    companyName: store.state.settings.companyName || 'Our company',
+    companyName: store.state.settings.companyName || '我们公司',
     template: offerTemplate(store.state.settings),
   });
 
   const modal = openModal({
-    title: 'Offer letter',
+    title: '录用 Offer 函',
     wide: true,
     content: el('pre', { class: 'letter' }, text),
     footer: [
       el(
         'button',
-        { class: 'btn', onClick: () => copyText(text, 'Letter copied. Paste it into a doc or email') },
+        { class: 'btn', onClick: () => copyText(text, '录用函已复制，可直接粘贴到文档或邮件中') },
         icon('copy', 15),
-        'Copy'
+        '复制'
       ),
       el(
         'button',
@@ -152,10 +152,10 @@ export function openOfferLetter(ctx, offer) {
           onClick: () => downloadFile(`offer-${fileSlug(candidate.name)}.txt`, text),
         },
         icon('download', 15),
-        'Download'
+        '下载'
       ),
       el('span', { class: 'grow' }),
-      el('button', { class: 'btn btn-primary', onClick: () => modal.close() }, 'Done'),
+      el('button', { class: 'btn btn-primary', onClick: () => modal.close() }, '完成'),
     ],
   });
 }
@@ -164,29 +164,29 @@ export function openOfferLetter(ctx, offer) {
 export function openSignOffer(ctx, offer) {
   const candidate = ctx.store.state.candidates.find((c) => c.id === offer.candidateId);
   const errors = errorRegion();
-  const name = el('input', { class: 'input', type: 'text', placeholder: candidate?.name ?? 'Full name' });
+  const name = el('input', { class: 'input', type: 'text', placeholder: candidate?.name ?? '签署人全名' });
   name.addEventListener('keydown', (e) => e.key === 'Enter' && sign.click());
 
-  const sign = el('button', { class: 'btn btn-primary' }, icon('signature', 15), 'Record signature');
+  const sign = el('button', { class: 'btn btn-primary' }, icon('signature', 15), '记录签名');
   sign.addEventListener('click', async () => {
     const ok = await runSave(sign, errors, () => ctx.store.signOffer(offer.id, name.value));
     if (ok) {
       modal.close();
-      toast(`Offer signed. ${candidate?.name ?? 'The candidate'} is hired`);
+      toast(`Offer 已签署，${candidate?.name ?? '该候选人'} 已转为“已录用”`);
     }
   });
 
   const modal = openModal({
-    title: 'Record signature',
+    title: '记录电子签名',
     content: [
       el(
         'p',
         { class: 'confirm-message' },
-        'Type the signer’s full name as it should appear on the record. This marks the offer as signed, moves the candidate to Hired, and starts their onboarding plan.'
+        '请输入签署人全名，该名称将记录在 Offer 档案中。提交后将把 Offer 标记为已签署、将候选人移至“已录用”阶段，并自动开启入职计划。'
       ),
-      field('Signed by', name, 'sign-name'),
+      field('签署人', name, 'sign-name'),
       errors.node,
     ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), sign],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), sign],
   });
 }

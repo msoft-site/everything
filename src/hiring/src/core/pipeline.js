@@ -13,11 +13,11 @@ import { daysSince } from '../lib/dates.js';
 import { isSafeId } from '../lib/id.js';
 
 export const DEFAULT_STAGES = [
-  { key: 'applied', label: 'Applied', icon: 'inbox', color: 'var(--stage-applied)' },
-  { key: 'screen', label: 'Screening', icon: 'phone-call', color: 'var(--stage-screen)' },
-  { key: 'interview', label: 'Interview', icon: 'users', color: 'var(--stage-interview)' },
+  { key: 'applied', label: '已投递', icon: 'inbox', color: 'var(--stage-applied)' },
+  { key: 'screen', label: '初筛', icon: 'phone-call', color: 'var(--stage-screen)' },
+  { key: 'interview', label: '面试', icon: 'users', color: 'var(--stage-interview)' },
   { key: 'offer', label: 'Offer', icon: 'file-text', color: 'var(--stage-offer)' },
-  { key: 'hired', label: 'Hired', icon: 'badge-check', color: 'var(--stage-hired)' },
+  { key: 'hired', label: '已录用', icon: 'badge-check', color: 'var(--stage-hired)' },
 ];
 
 /** Legacy alias — new code should derive the list from settings via stagesFrom. */

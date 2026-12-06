@@ -11,35 +11,35 @@ export function openFollowupDialog(ctx, candidate) {
   const errors = errorRegion();
   // The store keeps 300 characters; capping the field keeps the cut
   // visible before saving instead of silently losing the tail after.
-  const text = el('input', { class: 'input', type: 'text', maxlength: '300', placeholder: 'e.g. Call about the take-home' });
+  const text = el('input', { class: 'input', type: 'text', maxlength: '300', placeholder: '例如：电话沟通笔试情况' });
   const dueDate = el('input', { class: 'input', type: 'date', value: addDays(todayISO(), 1) });
-  const dueTime = el('input', { class: 'input', type: 'time', 'aria-label': 'Due time (optional)' });
+  const dueTime = el('input', { class: 'input', type: 'time', 'aria-label': '截止时间（选填）' });
   text.addEventListener('keydown', (e) => e.key === 'Enter' && save.click());
 
-  const save = el('button', { class: 'btn btn-primary' }, icon('calendar-check', 15), 'Add follow-up');
+  const save = el('button', { class: 'btn btn-primary' }, icon('calendar-check', 15), '添加跟进');
   save.addEventListener('click', async () => {
     const ok = await runSave(save, errors, () =>
       ctx.store.addFollowup(candidate.id, { text: text.value, dueDate: dueDate.value, dueTime: dueTime.value })
     );
     if (ok) {
       modal.close();
-      toast('Follow-up added');
+      toast('跟进事项已添加');
     }
   });
 
   const modal = openModal({
-    title: `Follow up on ${candidate.name}`,
+    title: `跟进 ${candidate.name}`,
     content: [
-      field('What needs doing?', text, 'fu-text'),
+      field('需要做什么？', text, 'fu-text'),
       el(
         'div',
         { class: 'field' },
-        el('label', { for: 'fu-date' }, 'Due'),
+        el('label', { for: 'fu-date' }, '截止时间'),
         el('div', { class: 'input-row' }, dueDate, dueTime)
       ),
       errors.node,
     ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), save],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消'), save],
   });
   dueDate.id = 'fu-date';
 }

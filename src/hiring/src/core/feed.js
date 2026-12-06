@@ -44,7 +44,7 @@ export function feedInterviews(state, { now = new Date(), pastDays = FEED_PAST_D
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.start).localeCompare(String(b.start)));
 }
 
-const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || 'Candidate';
+const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || '候选人';
 
 /** The .ics text for the whole feed. */
 export function buildInterviewFeed(state, { now = new Date(), fullNames = false, pastDays = FEED_PAST_DAYS } = {}) {
@@ -53,10 +53,10 @@ export function buildInterviewFeed(state, { now = new Date(), fullNames = false,
   const company = String(state.settings?.companyName ?? '').trim();
   const events = feedInterviews(state, { now, pastDays }).map((itv) => {
     const candidate = candidates.get(itv.candidateId);
-    const who = fullNames ? String(candidate?.name ?? 'Candidate').trim() : firstName(candidate?.name);
+    const who = fullNames ? String(candidate?.name ?? '候选人').trim() : firstName(candidate?.name);
     const role = jobs.get(itv.jobId)?.title;
     return {
-      title: `Interview: ${who}${role ? ` · ${role}` : ''}`,
+      title: `面试：${who}${role ? ` · ${role}` : ''}`,
       // The format is genuinely useful in a calendar (a phone screen and
       // an onsite are different commitments) and gives nothing away.
       description: interviewTypeInfo(itv.type).label,
@@ -70,7 +70,7 @@ export function buildInterviewFeed(state, { now = new Date(), fullNames = false,
     };
   });
   return buildCalendar(events, {
-    name: company ? `Interviews · ${company}` : 'Interviews',
+    name: company ? `面试日程 · ${company}` : '面试日程',
     now,
     // The app rewrites this file the moment anything changes, so the only
     // thing standing between a change and the subscriber's calendar is

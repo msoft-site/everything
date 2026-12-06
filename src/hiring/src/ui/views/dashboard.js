@@ -46,30 +46,30 @@ export function renderDashboard(ctx) {
     'div',
     { class: 'stat-grid' },
     statCard({
-      label: 'Open jobs',
+      label: '在招职位',
       value: String(openJobs.length),
-      sub: jobs.length === 0 ? 'None yet' : jobs.length !== openJobs.length ? `${jobs.length} total` : 'All jobs are live',
+      sub: jobs.length === 0 ? '暂无职位' : jobs.length !== openJobs.length ? `共 ${jobs.length} 个职位` : '全部职位均在招',
       iconName: 'briefcase',
       onClick: () => ctx.navigate('jobs'),
     }),
     statCard({
-      label: 'Candidates in play',
+      label: '流程中候选人',
       value: String(active.length),
-      sub: 'Active, not yet hired',
+      sub: '进行中，尚未录用',
       iconName: 'users',
       onClick: () => ctx.navigate('pipeline'),
     }),
     statCard({
-      label: 'Interviews · 7 days',
+      label: '未来 7 天面试',
       value: String(interviewsThisWeek.length),
-      sub: interviewsThisWeek.some((i) => i.date === today) ? 'Some are today' : 'Nothing today',
+      sub: interviewsThisWeek.some((i) => i.date === today) ? '今日有面试' : '今日无面试',
       iconName: 'calendar',
       onClick: () => ctx.navigate('interviews'),
     }),
     statCard({
-      label: 'Offers out',
+      label: '待签 Offer',
       value: String(awaiting.length),
-      sub: 'Awaiting signature',
+      sub: '等待候选人签署',
       iconName: 'signature',
       onClick: () => ctx.navigate('offers'),
     })
@@ -84,8 +84,8 @@ export function renderDashboard(ctx) {
     el(
       'div',
       { class: 'card-title-row no-pad' },
-      el('h2', { class: 'card-title' }, 'Pipeline'),
-      el('button', { class: 'btn btn-ghost btn-sm', onClick: () => ctx.navigate('reports') }, icon('chart', 14), 'Reports')
+      el('h2', { class: 'card-title' }, '招聘漏斗'),
+      el('button', { class: 'btn btn-ghost btn-sm', onClick: () => ctx.navigate('reports') }, icon('chart', 14), '数据报表')
     ),
     el(
       'div',
@@ -121,12 +121,12 @@ export function renderDashboard(ctx) {
   const upcoming = el(
     'div',
     { class: 'card' },
-    el('h2', { class: 'card-title card-title-pad' }, 'Upcoming interviews'),
+    el('h2', { class: 'card-title card-title-pad' }, '即将开始的面试'),
     nextFive.length === 0
       ? emptyState({
           iconName: 'calendar',
-          title: 'Nothing scheduled',
-          message: 'Interviews you schedule show up here with their calendar links.',
+          title: '暂无已安排的面试',
+          message: '您安排的面试及其日历链接将显示在此处。',
         })
       : el(
           'div',
@@ -146,13 +146,13 @@ export function renderDashboard(ctx) {
               el(
                 'div',
                 { class: 'when' },
-                el('span', { class: 'when-day' }, itv.date === today ? 'Today' : formatDate(itv.date)),
+                el('span', { class: 'when-day' }, itv.date === today ? '今天' : formatDate(itv.date)),
                 el('span', { class: 'when-time tnum' }, formatTime(itv.start))
               ),
               el(
                 'div',
                 { class: 'item-main' },
-                el('div', { class: 'item-title' }, candidate?.name ?? 'Unknown candidate'),
+                el('div', { class: 'item-title' }, candidate?.name ?? '未知候选人'),
                 el('div', { class: 'item-sub' }, `${interviewTypeInfo(itv.type).label}${job ? ` · ${job.title}` : ''}`)
               ),
               icon('chevron-right', 15)
@@ -184,8 +184,8 @@ export function renderDashboard(ctx) {
   const dueByCandidate = new Set(dueTasks.map((d) => d.candidateId));
   const dueTaskRows = dueTasks.slice(0, ATTENTION_LIMIT).map(({ candidateId, task, dueDate, overdue }) => ({
     route: 'onboarding',
-    title: candidatesById.get(candidateId)?.name ?? 'Unknown',
-    sub: `${task.title} — ${overdue ? `was due ${formatDate(dueDate)}` : `due ${formatDate(dueDate)}`}`,
+    title: candidatesById.get(candidateId)?.name ?? '未知',
+    sub: `${task.title} — ${overdue ? `已逾期（${formatDate(dueDate)}）` : `截止 ${formatDate(dueDate)}`}`,
     iconName: 'rocket',
     onSelect: () => {
       ui.onboardingOpen = candidateId;
@@ -207,7 +207,7 @@ export function renderDashboard(ctx) {
       return {
         route: 'onboarding',
         title: candidate.name,
-        sub: `Onboarding: ${done} of ${plural(total, 'task')} done`,
+        sub: `入职进度：已完成 ${done} / ${total} 项任务`,
         iconName: 'rocket',
         // The row names one hire; landing on the view with somebody
         // else's checklist expanded (or everything collapsed) strands
@@ -221,8 +221,8 @@ export function renderDashboard(ctx) {
   const feedbackAll = missingScorecards(store.state);
   const feedbackRows = feedbackAll.slice(0, ATTENTION_LIMIT).map((itv) => ({
     route: `candidates/${itv.candidateId}`,
-    title: candidates.find((c) => c.id === itv.candidateId)?.name ?? 'Unknown',
-    sub: `No scorecard for the ${formatDate(itv.date)} interview`,
+    title: candidates.find((c) => c.id === itv.candidateId)?.name ?? '未知',
+    sub: `${formatDate(itv.date)} 的面试尚未填写评分卡`,
     iconName: 'clipboard',
   }));
   // Proposals nobody has answered: an open loop that looks, from the
@@ -233,8 +233,8 @@ export function renderDashboard(ctx) {
   );
   const waitingRows = waitingAll.slice(0, ATTENTION_LIMIT).map((itv) => ({
     route: `candidates/${itv.candidateId}`,
-    title: candidatesById.get(itv.candidateId)?.name ?? 'Unknown',
-    sub: `Interview times sent ${relativeDays(itv.proposedAt ?? itv.createdAt)} — no reply yet`,
+    title: candidatesById.get(itv.candidateId)?.name ?? '未知',
+    sub: `备选面试时间已发送（${relativeDays(itv.proposedAt ?? itv.createdAt)}），尚未回复`,
     iconName: 'calendar-clock',
   }));
   const followupsDue = dueFollowups(store.state);
@@ -244,8 +244,8 @@ export function renderDashboard(ctx) {
     // A follow-up that went past its time this morning is overdue today,
     // so name the time rather than a date the reader is living in.
     sub: overdue
-      ? `Follow-up was due ${followup.dueDate === today && followup.dueTime ? formatTime(followup.dueTime) : formatDate(followup.dueDate)}: ${followup.text}`
-      : `Follow-up due today: ${followup.text}`,
+      ? `跟进已逾期（${followup.dueDate === today && followup.dueTime ? formatTime(followup.dueTime) : formatDate(followup.dueDate)}）：${followup.text}`
+      : `今日待跟进：${followup.text}`,
     iconName: 'calendar-check',
   }));
   const attentionRows = [
@@ -257,10 +257,10 @@ export function renderDashboard(ctx) {
     ...expiring.map((offer) => {
       const candidate = candidates.find((c) => c.id === offer.candidateId);
       const left = daysBetween(today, offer.expires);
-      return { route: `candidates/${offer.candidateId}`, title: candidate?.name ?? 'Unknown', sub: left < 0 ? 'Offer expired' : left === 0 ? 'Offer expires today' : `Offer expires in ${plural(left, 'day')}`, iconName: 'hourglass' };
+      return { route: `candidates/${offer.candidateId}`, title: candidate?.name ?? '未知', sub: left < 0 ? 'Offer 已过期' : left === 0 ? 'Offer 今日到期' : `Offer 将在 ${left} 天后过期`, iconName: 'hourglass' };
     }),
     ...waitingRows,
-    ...stale.map((c) => ({ route: `candidates/${c.id}`, title: c.name, sub: `${plural(daysInStage(c), 'day')} in ${stageLabel(c.stage, settings)}`, iconName: 'clock', stage: c.stage })),
+    ...stale.map((c) => ({ route: `candidates/${c.id}`, title: c.name, sub: `已在「${stageLabel(c.stage, settings)}」停留 ${daysInStage(c)} 天`, iconName: 'clock', stage: c.stage })),
     ...feedbackRows,
     ...onboardingRows,
   ];
@@ -289,12 +289,12 @@ export function renderDashboard(ctx) {
       ? el(
           'div',
           { class: 'card-title-row' },
-          el('h2', { class: 'card-title' }, 'Needs attention'),
-          el('span', { class: 'muted small tnum' }, `${ATTENTION_LIMIT} of ${attentionTotal}`)
+          el('h2', { class: 'card-title' }, '待处理事项'),
+          el('span', { class: 'muted small tnum' }, `显示 ${ATTENTION_LIMIT} / 共 ${attentionTotal} 项`)
         )
-      : el('h2', { class: 'card-title card-title-pad' }, 'Needs attention'),
+      : el('h2', { class: 'card-title card-title-pad' }, '待处理事项'),
     attentionRows.length === 0
-      ? emptyState({ iconName: 'circle-check', title: 'All clear', message: 'No stuck candidates, expiring offers, or unfinished onboarding.' })
+      ? emptyState({ iconName: 'circle-check', title: '一切井然有序', message: '目前没有停滞的候选人、即将过期的 Offer 或未完成的入职事项。' })
       : el(
           'div',
           { class: 'row-list' },
@@ -333,9 +333,9 @@ export function renderDashboard(ctx) {
   const recentCard = el(
     'div',
     { class: 'card' },
-    el('h2', { class: 'card-title card-title-pad' }, 'Recently added'),
+    el('h2', { class: 'card-title card-title-pad' }, '最近新增'),
     recent.length === 0
-      ? emptyState({ iconName: 'user-plus', title: 'No candidates yet', message: 'New applicants land here as you add them.' })
+      ? emptyState({ iconName: 'user-plus', title: '暂无候选人', message: '您添加的新候选人将显示在此处。' })
       : el(
           'div',
           { class: 'row-list' },
@@ -355,7 +355,7 @@ export function renderDashboard(ctx) {
                 'div',
                 { class: 'item-main' },
                 el('div', { class: 'item-title' }, c.name),
-                el('div', { class: 'item-sub' }, `${job?.title ?? 'Unknown job'} · ${relativeDays(c.createdAt)}`)
+                el('div', { class: 'item-sub' }, `${job?.title ?? '未知职位'} · ${relativeDays(c.createdAt)}`)
               ),
               // The list is "recently added", not "recently added and still
               // in play": someone rejected the day they applied belongs
@@ -376,8 +376,8 @@ export function renderDashboard(ctx) {
       el(
         'div',
         {},
-        el('h1', {}, 'Overview'),
-        el('p', { class: 'subtitle' }, settings.companyName ? `Hiring at ${settings.companyName}` : 'Your hiring at a glance')
+        el('h1', {}, '总览'),
+        el('p', { class: 'subtitle' }, settings.companyName ? `${settings.companyName} 招聘概览` : '招聘进度一目了然')
       )
     ),
     stats,

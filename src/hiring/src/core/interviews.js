@@ -5,9 +5,9 @@ import { browserTimeZone, formatTimeInZone, isValidTimeZone, normalizeTimeZone, 
 import { onActiveCandidates } from './pipeline.js';
 
 export const INTERVIEW_TYPES = [
-  { value: 'phone', label: 'Phone screen', icon: 'phone-call' },
-  { value: 'video', label: 'Video call', icon: 'video' },
-  { value: 'onsite', label: 'Onsite', icon: 'building' },
+  { value: 'phone', label: '电话初筛', icon: 'phone-call' },
+  { value: 'video', label: '视频面试', icon: 'video' },
+  { value: 'onsite', label: '现场面试', icon: 'building' },
 ];
 
 export function interviewTypeInfo(value) {
@@ -120,9 +120,9 @@ export function validateSlots(slots) {
   const clean = normalizeSlots(slots);
   const given = Array.isArray(slots) ? slots.length : 0;
   const errors = [];
-  if (clean.length < given) errors.push('Every option needs a date and an end time after its start.');
+  if (clean.length < given) errors.push('每个备选时段都需要填写日期，且结束时间晚于开始时间。');
   if (clean.length < MIN_PROPOSAL_SLOTS) {
-    errors.push(`Offer at least ${MIN_PROPOSAL_SLOTS} different times — a single one is an invitation, not a choice.`);
+    errors.push(`请至少提供 ${MIN_PROPOSAL_SLOTS} 个不同的备选时间——只有一个时间属于直接邀请，而非多选。`);
   }
   return errors;
 }
@@ -197,7 +197,7 @@ export function slotOptionsText(interview, settings = null) {
       // The zone sits at the end, where it covers the whole range rather
       // than reading as a property of the start time alone.
       const at = { date: slot.date, start: slot.start, end: slot.end, timeZone: interview?.timeZone ?? '' };
-      return `${i + 1}. ${formatDateLong(slot.date)} — ${formatTime(slot.start)} to ${interviewTimeWithZone(at, slot.end, settings)}`;
+      return `${i + 1}. ${formatDateLong(slot.date)} ${formatTime(slot.start)} 至 ${interviewTimeWithZone(at, slot.end, settings)}`;
     })
     .join('\n');
 }
@@ -212,15 +212,15 @@ export function proposalsAwaitingReply(interviews, { now = new Date(), afterDays
 /** Returns a list of human-readable problems; empty when valid. */
 export function validateInterview({ date, start, end, type, timeZone }) {
   const errors = [];
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date ?? ''))) errors.push('Pick a date.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date ?? ''))) errors.push('请选择日期。');
   const startMin = toMinutes(start);
   const endMin = toMinutes(end);
-  if (startMin === null || endMin === null) errors.push('Set a start and end time.');
-  else if (endMin <= startMin) errors.push('The end time must be after the start time.');
-  if (type && !INTERVIEW_TYPES.some((t) => t.value === type)) errors.push('Unknown interview type.');
+  if (startMin === null || endMin === null) errors.push('请设置开始时间和结束时间。');
+  else if (endMin <= startMin) errors.push('结束时间必须晚于开始时间。');
+  if (type && !INTERVIEW_TYPES.some((t) => t.value === type)) errors.push('未知的面试类型。');
   // A zone this browser cannot resolve would render as no zone at all, so
   // the invitation and the .ics would quietly disagree with the record.
-  if (timeZone && !isValidTimeZone(timeZone)) errors.push('That time zone isn’t one this browser knows.');
+  if (timeZone && !isValidTimeZone(timeZone)) errors.push('浏览器无法识别该时区。');
   return errors;
 }
 

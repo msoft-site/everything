@@ -46,12 +46,12 @@ export function formatSalaryRange(min, max, currency = 'USD') {
   const format = moneyFormat(code, true);
   const short = (v) => (format ? format.format(v) : `${code} ${COMPACT.format(v)}`);
   if (lo !== null && hi !== null) return lo === hi ? short(lo) : `${short(lo)} – ${short(hi)}`;
-  if (lo !== null) return `From ${short(lo)}`;
-  if (hi !== null) return `Up to ${short(hi)}`;
+  if (lo !== null) return `${short(lo)} 起`;
+  if (hi !== null) return `最高 ${short(hi)}`;
   return '';
 }
 
-export function plural(n, singular, pluralForm = `${singular}s`) {
+export function plural(n, singular, pluralForm = singular) {
   return `${n} ${n === 1 ? singular : pluralForm}`;
 }
 

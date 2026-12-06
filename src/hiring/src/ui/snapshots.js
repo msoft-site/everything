@@ -17,7 +17,7 @@ import { reconcilePublishedPages } from './publish.js';
 export function openSnapshots(ctx) {
   const { store } = ctx;
   const body = el('div', { style: { display: 'contents' } });
-  const modal = openModal({ title: 'Snapshots', wide: true, content: body });
+  const modal = openModal({ title: '数据快照', wide: true, content: body });
 
   async function render() {
     let list = [];
@@ -28,30 +28,30 @@ export function openSnapshots(ctx) {
       failed = err;
     }
 
-    const takeNow = el('button', { class: 'btn btn-sm' }, icon('cloud', 14), 'Take one now');
+    const takeNow = el('button', { class: 'btn btn-sm' }, icon('cloud', 14), '立即创建快照');
     takeNow.addEventListener('click', async () => {
       takeNow.disabled = true;
       try {
         await store.snapshot('manual');
-        toast('Snapshot saved to your drive');
+        toast('快照已保存至您的网盘');
         await render();
       } catch (err) {
         takeNow.disabled = false;
-        toast(err.message ?? 'Couldn’t write the snapshot.', 'error');
+        toast(err.message ?? '无法写入快照文件。', 'error');
       }
     });
 
     const intro = el(
       'p',
       { class: 'confirm-message' },
-      `The app keeps copies of everything in local storage, under ${SNAPSHOT_DIR}/ — one a day, and one immediately before a wipe, a restore, or a purge. They are yours: nothing here is sent anywhere.`
+      `应用会在本地存储的 ${SNAPSHOT_DIR}/ 目录下自动保留所有数据的完整副本——每天最多一次，且在清空数据、恢复备份或清理记录前立即备份。所有数据归您所有，不会发送至任何外部服务器。`
     );
 
     if (failed) {
       body.replaceChildren(
         intro,
-        el('div', { class: 'form-error' }, icon('circle-alert', 15), 'Couldn’t read your drive just now. The app keeps working; try again in a moment.'),
-        el('div', { class: 'modal-footer no-pad' }, takeNow, el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary', onClick: () => modal.close() }, 'Done'))
+        el('div', { class: 'form-error' }, icon('circle-alert', 15), '暂时无法读取您的网盘，应用仍可正常使用，请稍后再试。'),
+        el('div', { class: 'modal-footer no-pad' }, takeNow, el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary', onClick: () => modal.close() }, '完成'))
       );
       return;
     }
@@ -59,14 +59,14 @@ export function openSnapshots(ctx) {
     body.replaceChildren(
       intro,
       list.length === 0
-        ? el('p', { class: 'card-empty' }, 'No snapshots yet. The first one is taken automatically the next time the app loads — or take one now.')
+        ? el('p', { class: 'card-empty' }, '暂无快照。下次加载应用时会自动创建首份快照，您也可以立即手动创建。')
         : el('div', { class: 'row-list snapshot-list' }, list.map((snapshot) => snapshotRow(snapshot))),
       el(
         'div',
         { class: 'modal-footer no-pad' },
         takeNow,
         el('span', { class: 'grow' }),
-        el('button', { class: 'btn btn-primary', onClick: () => modal.close() }, 'Done')
+        el('button', { class: 'btn btn-primary', onClick: () => modal.close() }, '完成')
       )
     );
 
@@ -75,9 +75,9 @@ export function openSnapshots(ctx) {
         try {
           const payload = await store.readSnapshot(snapshot.name);
           downloadFile(snapshot.name, JSON.stringify(payload, null, 2), 'application/json');
-          toast('Snapshot downloaded');
+          toast('快照已下载');
         } catch (err) {
-          toast(err.message ?? 'Couldn’t read that snapshot.', 'error');
+          toast(err.message ?? '无法读取该快照。', 'error');
         }
       };
 
@@ -89,7 +89,7 @@ export function openSnapshots(ctx) {
           payload = await store.readSnapshot(snapshot.name);
         } catch (err) {
           button.disabled = false;
-          toast(err.message ?? 'Couldn’t read that snapshot.', 'error');
+          toast(err.message ?? '无法读取该快照。', 'error');
           return;
         }
         // The same validation a hand-picked file goes through: a snapshot
@@ -101,11 +101,11 @@ export function openSnapshots(ctx) {
           return;
         }
         const ok = await confirmDialog({
-          title: 'Restore this snapshot?',
-          message: `Everything in the app is replaced by the copy from ${formatDateTime(snapshot.at)} (${countsText(
+          title: '恢复此快照？',
+          message: `应用中的全部数据将替换为 ${formatDateTime(snapshot.at)} 的副本（${countsText(
             snapshot.counts
-          )}). A snapshot of the current data is taken first, so this is reversible.`,
-          confirmLabel: 'Replace everything',
+          )}）。恢复前会自动为当前数据创建一份快照，可随时撤销。`,
+          confirmLabel: '全部替换',
           danger: true,
         });
         if (!ok) {
@@ -120,14 +120,14 @@ export function openSnapshots(ctx) {
           return;
         }
         modal.close();
-        toast('Snapshot restored');
+        toast('快照已恢复');
         // The hosted pages must match the restored data, exactly as after
         // restoring a downloaded backup.
         try {
           await reconcilePublishedPages(ctx);
         } catch (err) {
           console.error(err);
-          toast('Couldn’t sync the published job pages. Review them from the Jobs view.', 'error');
+          toast('未能同步公开职位页，请在“职位”视图中手动检查。', 'error');
         }
       };
 
@@ -143,7 +143,7 @@ export function openSnapshots(ctx) {
             'div',
             { class: 'item-sub' },
             [
-              SNAPSHOT_REASONS[snapshot.reason] ?? 'Automatic',
+              SNAPSHOT_REASONS[snapshot.reason] ?? '每日自动备份',
               snapshot.counts ? countsText(snapshot.counts) : null,
               snapshot.bytes ? formatBytes(snapshot.bytes) : null,
             ]
@@ -152,21 +152,21 @@ export function openSnapshots(ctx) {
           )
         ),
         el('div', { class: 'item-actions' },
-          el('button', { class: 'btn btn-sm', onClick: download }, icon('download', 14), 'Download'),
-          el('button', { class: 'btn btn-sm', onClick: restore }, icon('restore', 14), 'Restore'),
+          el('button', { class: 'btn btn-sm', onClick: download }, icon('download', 14), '下载'),
+          el('button', { class: 'btn btn-sm', onClick: restore }, icon('restore', 14), '恢复'),
           el(
             'button',
             {
               class: 'btn btn-ghost btn-icon btn-sm btn-icon-danger',
-              'aria-label': `Delete the snapshot from ${formatDateTime(snapshot.at)}`,
-              title: 'Delete this snapshot',
+              'aria-label': `删除 ${formatDateTime(snapshot.at)} 的快照`,
+              title: '删除此快照',
               onClick: async (e) => {
                 const button = e.currentTarget;
                 button.disabled = true;
                 const ok = await confirmDialog({
-                  title: 'Delete this snapshot?',
-                  message: 'The file is removed from your drive. The other snapshots are untouched.',
-                  confirmLabel: 'Delete',
+                  title: '删除此快照？',
+                  message: '该文件将从您的网盘中移除，其他快照不受影响。',
+                  confirmLabel: '删除',
                   danger: true,
                 });
                 if (!ok) {
@@ -175,11 +175,11 @@ export function openSnapshots(ctx) {
                 }
                 try {
                   await store.deleteSnapshot(snapshot.name);
-                  toast('Snapshot deleted');
+                  toast('快照已删除');
                   await render();
                 } catch (err) {
                   button.disabled = false;
-                  toast(err.message ?? 'Couldn’t delete that snapshot.', 'error');
+                  toast(err.message ?? '无法删除该快照。', 'error');
                 }
               },
             },
@@ -197,8 +197,8 @@ export function openSnapshots(ctx) {
 export async function snapshotSummary(store) {
   try {
     const list = await store.listSnapshots();
-    if (list.length === 0) return 'None yet';
-    return `${plural(list.length, 'snapshot')} · newest ${relativeDays(list[0].at)}`;
+    if (list.length === 0) return '暂无';
+    return `${list.length} 份快照 · 最新：${relativeDays(list[0].at)}`;
   } catch {
     return '';
   }

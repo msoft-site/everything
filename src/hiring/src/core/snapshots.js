@@ -31,11 +31,11 @@ export const SNAPSHOT_STALE_HOURS = 20;
  * makes those worth keeping past the usual cap.
  */
 export const SNAPSHOT_REASONS = {
-  daily: 'Automatic',
-  manual: 'Taken by hand',
-  restore: 'Before a restore',
-  wipe: 'Before wiping everything',
-  purge: 'Before deleting records',
+  daily: '每日自动备份',
+  manual: '手动创建',
+  restore: '恢复前自动备份',
+  wipe: '清空数据前自动备份',
+  purge: '清理记录前自动备份',
 };
 
 export const isDestructiveReason = (reason) => reason !== 'daily' && reason in SNAPSHOT_REASONS && reason !== 'manual';
@@ -106,14 +106,14 @@ export function snapshotCounts(payload) {
 export function countsText(counts) {
   if (!counts) return '';
   const parts = [
-    [counts.candidates, 'candidate'],
-    [counts.jobs, 'job'],
-    [counts.interviews, 'interview'],
-    [counts.offers, 'offer'],
+    [counts.candidates, '位候选人'],
+    [counts.jobs, '个职位'],
+    [counts.interviews, '场面试'],
+    [counts.offers, '份 Offer'],
   ]
     .filter(([n]) => n > 0)
-    .map(([n, word]) => `${n} ${word}${n === 1 ? '' : 's'}`);
-  return parts.length > 0 ? parts.join(' · ') : 'Empty';
+    .map(([n, word]) => `${n} ${word}`);
+  return parts.length > 0 ? parts.join(' · ') : '空';
 }
 
 /** Is the newest snapshot old enough that a new one is due? */

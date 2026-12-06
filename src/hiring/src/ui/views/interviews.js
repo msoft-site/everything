@@ -45,25 +45,25 @@ export function renderInterviews(ctx) {
     el(
       'div',
       {},
-      el('h1', {}, 'Interviews'),
-      el('p', { class: 'subtitle' }, `${plural(upcoming.length, 'upcoming interview')}`)
+      el('h1', {}, '面试安排'),
+      el('p', { class: 'subtitle' }, `${upcoming.length} 场待进行面试`)
     ),
     el(
       'div',
       { class: 'view-actions' },
       segmented(
         [
-          { value: 'upcoming', label: 'Upcoming' },
-          { value: 'past', label: 'Past' },
+          { value: 'upcoming', label: '待进行' },
+          { value: 'past', label: '已结束' },
         ],
         tab,
         (v) => {
           ui.interviewTab = v;
           ctx.refresh();
         },
-        'Time range'
+        '时间范围'
       ),
-      el('button', { class: 'btn btn-primary', onClick: () => openInterviewEditor(ctx) }, icon('calendar-plus', 15), 'Schedule')
+      el('button', { class: 'btn btn-primary', onClick: () => openInterviewEditor(ctx) }, icon('calendar-plus', 15), '安排面试')
     )
   );
 
@@ -72,14 +72,14 @@ export function renderInterviews(ctx) {
       header,
       emptyState({
         iconName: 'calendar',
-        title: tab === 'upcoming' ? 'Nothing scheduled' : 'No past interviews',
+        title: tab === 'upcoming' ? '暂无待进行面试' : '暂无已结束面试',
         message:
           tab === 'upcoming'
-            ? 'Schedule interviews here; every one exports as a calendar invite and can carry a video link.'
-            : 'Once interviews happen they move here, ready for scorecards.',
+            ? '在此安排面试，每场面试均支持导出日历邀请并附带视频会议链接。'
+            : '面试结束后将移至此处，方便填写评分卡。',
         actions:
           tab === 'upcoming'
-            ? [el('button', { class: 'btn btn-primary', onClick: () => openInterviewEditor(ctx) }, icon('calendar-plus', 15), 'Schedule interview')]
+            ? [el('button', { class: 'btn btn-primary', onClick: () => openInterviewEditor(ctx) }, icon('calendar-plus', 15), '安排面试')]
             : [],
       }),
     ];
@@ -112,7 +112,7 @@ export function renderInterviews(ctx) {
     return el(
       'section',
       {},
-      el('h2', { class: 'section-title' }, date === today ? `Today · ${formatDateLong(date)}` : formatDateLong(date)),
+      el('h2', { class: 'section-title' }, date === today ? `今天 · ${formatDateLong(date)}` : formatDateLong(date)),
       el(
         'div',
         { class: 'card row-list' },
@@ -184,7 +184,7 @@ function interviewRow(ctx, itv, { candidates, jobs, past, pool }) {
       el(
         'button',
         { class: 'link-button item-title', onClick: () => ctx.navigate(`candidates/${itv.candidateId}`) },
-        candidate?.name ?? 'Unknown candidate'
+        candidate?.name ?? '未知候选人'
       ),
       el(
         'div',
@@ -193,17 +193,17 @@ function interviewRow(ctx, itv, { candidates, jobs, past, pool }) {
           job?.title,
           // A proposal's row sits at its earliest option; say so, and say
           // how long the reply has been outstanding.
-          proposed ? `${plural(normalizeSlots(itv.slots).length, 'option')} sent ${relativeDays(itv.proposedAt ?? itv.createdAt)}, no reply` : null,
-          theirs ? `${theirs} for ${(candidate?.name ?? '').split(' ')[0] || 'the candidate'}` : null,
-          itv.interviewers.length ? `with ${itv.interviewers.join(', ')}` : null,
+          proposed ? `已发 ${normalizeSlots(itv.slots).length} 个备选时段（${relativeDays(itv.proposedAt ?? itv.createdAt)}），尚未回复` : null,
+          theirs ? `对方当地时间 ${theirs}` : null,
+          itv.interviewers.length ? `面试官：${itv.interviewers.join('、')}` : null,
           itv.location || null,
         ]
           .filter(Boolean)
           .join(' · ')
       )
     ),
-    archived ? badge(candidate.status === 'rejected' ? 'Rejected' : 'Withdrawn', candidate.status === 'rejected' ? 'danger' : '') : null,
-    proposed ? badge('Proposed', 'warning') : null,
+    archived ? badge(candidate.status === 'rejected' ? '已拒绝' : '已撤回', candidate.status === 'rejected' ? 'danger' : '') : null,
+    proposed ? badge('待确认时间', 'warning') : null,
     clashes.length > 0
       ? el(
           'span',
@@ -212,8 +212,8 @@ function interviewRow(ctx, itv, { candidates, jobs, past, pool }) {
             // The icon is aria-hidden and title is hover-only; the label
             // makes the double-booking audible to screen readers too.
             role: 'img',
-            'aria-label': `Overlaps ${plural(clashes.length, 'other interview')}`,
-            title: `Overlaps ${plural(clashes.length, 'other interview')}`,
+            'aria-label': `与另外 ${clashes.length} 场面试时间冲突`,
+            title: `与另外 ${clashes.length} 场面试时间冲突`,
           },
           icon('warning', 15)
         )
@@ -229,8 +229,8 @@ function interviewRow(ctx, itv, { candidates, jobs, past, pool }) {
               href: safeHttpUrl(itv.meetingLink),
               target: '_blank',
               rel: 'noreferrer',
-              'aria-label': 'Join video call',
-              title: 'Join video call',
+              'aria-label': '加入视频会议',
+              title: '加入视频会议',
             },
             icon('video', 15)
           )
@@ -241,7 +241,7 @@ function interviewRow(ctx, itv, { candidates, jobs, past, pool }) {
             'button',
             { class: 'btn btn-sm btn-primary', onClick: () => openSlotPicker(ctx, itv, candidate) },
             icon('check', 14),
-            'Confirm a time'
+            '确认时间'
           )
         : null,
       (past || ended) && candidate && !proposed
@@ -249,7 +249,7 @@ function interviewRow(ctx, itv, { candidates, jobs, past, pool }) {
             'button',
             { class: 'btn btn-sm', onClick: () => openScorecardEditor(ctx, { candidate, interviewId: itv.id }) },
             icon('clipboard', 14),
-            'Scorecard'
+            '填写评分卡'
           )
         : null,
       // No invitation email for an archived candidate: the interview is
@@ -258,7 +258,7 @@ function interviewRow(ctx, itv, { candidates, jobs, past, pool }) {
       !past && !ended && !archived && candidate?.email
         ? iconButton({
             name: 'mail',
-            label: proposed ? 'Email the options again' : 'Email the invitation',
+            label: proposed ? '重新发送备选时段邮件' : '发送面试邀请邮件',
             onClick: () =>
               proposed
                 ? composeEmail(ctx, 'slots', candidate, slotVars(itv, job, store.state.settings))
@@ -273,23 +273,23 @@ function interviewRow(ctx, itv, { candidates, jobs, past, pool }) {
       guide
         ? iconButton({
             name: 'list-checks',
-            label: `Open the ${guide.name} guide`,
+            label: `打开「${guide.name}」面试指南`,
             onClick: () => openGuideView(ctx, guide, { candidate, interview: itv }),
           })
         : null,
       candidate && !proposed
-        ? iconButton({ name: 'calendar-plus', label: 'Download calendar invite', onClick: () => downloadICS(itv, candidate, job) })
+        ? iconButton({ name: 'calendar-plus', label: '下载日历邀请 (.ics)', onClick: () => downloadICS(itv, candidate, job) })
         : null,
-      iconButton({ name: 'pencil', label: 'Edit interview', onClick: () => openInterviewEditor(ctx, itv) }),
+      iconButton({ name: 'pencil', label: '编辑面试', onClick: () => openInterviewEditor(ctx, itv) }),
       iconButton({
         name: 'trash',
-        label: 'Delete interview',
+        label: '删除面试',
         danger: true,
         onClick: async () => {
           const ok = await confirmDialog({
-            title: 'Delete this interview?',
-            message: 'Any scorecards written for it are kept.',
-            confirmLabel: 'Delete',
+            title: '删除此场面试？',
+            message: '已填写的评分卡仍会保留。',
+            confirmLabel: '删除',
             danger: true,
           });
           if (ok) await store.deleteInterview(itv.id);
@@ -326,9 +326,9 @@ function openSlotPicker(ctx, interview, candidate) {
             // Same reading as the profile's own option buttons: a time
             // that has gone by is still confirmable, but it is not on the
             // table any more and the dialog has to say so.
-            slotHasPassed(slot, interviewZone(interview, settings)) ? 'already passed' : null,
-            theirs ? `${theirs} their time` : null,
-            clashes.length > 0 ? `overlaps ${plural(clashes.length, 'other interview')}` : null,
+            slotHasPassed(slot, interviewZone(interview, settings)) ? '时间已过' : null,
+            theirs ? `对方当地时间 ${theirs}` : null,
+            clashes.length > 0 ? `与另外 ${clashes.length} 场面试时间冲突` : null,
           ]
             .filter(Boolean)
             .join(' · ')
@@ -337,7 +337,7 @@ function openSlotPicker(ctx, interview, candidate) {
       clashes.length > 0
         ? el(
             'span',
-            { class: 'conflict-flag', role: 'img', 'aria-label': `Overlaps ${plural(clashes.length, 'other interview')}` },
+            { class: 'conflict-flag', role: 'img', 'aria-label': `与另外 ${clashes.length} 场面试时间冲突` },
             icon('warning', 15)
           )
         : null,
@@ -351,17 +351,17 @@ function openSlotPicker(ctx, interview, candidate) {
           },
         },
         icon('check', 14),
-        'Confirm'
+        '确认'
       )
     );
   });
 
   const modal = openModal({
-    title: `Which time did ${(candidate?.name ?? 'they').split(' ')[0]} pick?`,
+    title: `${candidate?.name ?? '候选人'} 选择了哪个时间？`,
     content: [
-      el('p', { class: 'confirm-message' }, 'Confirming turns this proposal into a scheduled interview, with its calendar file and invitation.'),
+      el('p', { class: 'confirm-message' }, '确认后该备选方案将转为正式面试，可生成日历文件和邀请邮件。'),
       el('div', { class: 'row-list' }, rows),
     ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel')],
+    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '取消')],
   });
 }

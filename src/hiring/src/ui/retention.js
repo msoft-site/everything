@@ -15,7 +15,7 @@ import { fileSlug, plural } from '../lib/format.js';
 function exportCandidate(ctx, candidate) {
   const payload = candidateExport(ctx.store.state, candidate.id);
   downloadFile(`candidate-${fileSlug(candidate.name)}-${todayISO()}.json`, JSON.stringify(payload, null, 2), 'application/json');
-  toast(`${candidate.name}’s data exported`);
+  toast(`已导出 ${candidate.name} 的数据`);
 }
 
 /** Profile-level export button handler, shared with the review list. */
@@ -29,8 +29,8 @@ export function openRetentionReview(ctx) {
     const due = retentionDue(store.state);
     if (due.length === 0) {
       body.replaceChildren(
-        el('p', { class: 'confirm-message' }, 'All clear. Nothing is past the retention window.'),
-        el('div', { class: 'modal-footer no-pad' }, el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary', onClick: () => modal.close() }, 'Done'))
+        el('p', { class: 'confirm-message' }, '一切正常，暂无超过保留期限的归档候选人。'),
+        el('div', { class: 'modal-footer no-pad' }, el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary', onClick: () => modal.close() }, '完成'))
       );
       return;
     }
@@ -38,7 +38,7 @@ export function openRetentionReview(ctx) {
       el(
         'p',
         { class: 'confirm-message' },
-        `${plural(due.length, 'archived candidate')} passed the ${store.state.settings.retentionMonths}-month window. Export anyone you need a record of, then delete. Each deletion asks for confirmation and removes their interviews, feedback, offers, and files.`
+        `有 ${due.length} 位已归档候选人已超过 ${store.state.settings.retentionMonths} 个月的数据保留期限。请先导出需要留存的记录，再执行删除。每次删除均需确认，且会同步移除其面试、评分卡、Offer 与附件。`
       ),
       el(
         'div',
@@ -53,13 +53,13 @@ export function openRetentionReview(ctx) {
               'div',
               { class: 'item-main' },
               el('div', { class: 'item-title' }, candidate.name),
-              el('div', { class: 'item-sub' }, `${job?.title ?? 'Unknown job'} · archived ${relativeDays(archivedAt)}`)
+              el('div', { class: 'item-sub' }, `${job?.title ?? '未知职位'} · 归档于 ${relativeDays(archivedAt)}`)
             ),
             el(
               'button',
               { class: 'btn btn-sm', onClick: () => exportCandidate(ctx, candidate) },
               icon('download', 14),
-              'Export'
+              '导出'
             ),
             el(
               'button',
@@ -73,9 +73,9 @@ export function openRetentionReview(ctx) {
                   const button = e.currentTarget;
                   button.disabled = true;
                   const ok = await confirmDialog({
-                    title: `Delete ${candidate.name}?`,
-                    message: 'Their profile, history, interviews, scorecards, offers, and attachments are permanently removed. This cannot be undone.',
-                    confirmLabel: 'Delete permanently',
+                    title: `删除 ${candidate.name}？`,
+                    message: '其个人档案、历史记录、面试、评分卡、Offer 与附件将被永久移除，此操作无法撤销。',
+                    confirmLabel: '永久删除',
                     danger: true,
                   });
                   if (!ok) {
@@ -84,7 +84,7 @@ export function openRetentionReview(ctx) {
                   }
                   try {
                     await store.deleteCandidate(candidate.id);
-                    toast(`${candidate.name} deleted`);
+                    toast(`已删除 ${candidate.name}`);
                     render();
                   } catch (err) {
                     button.disabled = false;
@@ -93,15 +93,15 @@ export function openRetentionReview(ctx) {
                 },
               },
               icon('trash', 14),
-              'Delete'
+              '删除'
             )
           );
         })
       ),
-      el('div', { class: 'modal-footer no-pad' }, el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Close'))
+      el('div', { class: 'modal-footer no-pad' }, el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, '关闭'))
     );
   }
 
-  const modal = openModal({ title: 'Retention review', wide: true, content: body });
+  const modal = openModal({ title: '数据保留期清理审核', wide: true, content: body });
   render();
 }

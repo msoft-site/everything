@@ -24,10 +24,10 @@ export function openOnboarding(store, ctx = null) {
       store.updateSettings({ onboarded: true }).catch(() => {});
     }
   };
-  const modal = openModal({ title: 'Welcome', content: body, onClose: markDone });
+  const modal = openModal({ title: '欢迎使用', content: body, onClose: markDone });
 
   const skipButton = () =>
-    el('button', { class: 'btn btn-ghost btn-block', onClick: () => modal.close() }, 'Skip for now');
+    el('button', { class: 'btn btn-ghost btn-block', onClick: () => modal.close() }, '暂时跳过');
 
   /* Step 0: welcome */
   function renderWelcome() {
@@ -36,19 +36,19 @@ export function openOnboarding(store, ctx = null) {
         'div',
         { class: 'onboard-hero' },
         el('div', { class: 'onboard-hero-icon' }, brandMark(58)),
-        el('h3', {}, 'Hiring, in one place'),
+        el('h3', {}, '一站式招聘管理'),
         el(
           'p',
           {},
-          'Job pages, a candidate pipeline, interviews, scorecards, offers, and onboarding. Everything is stored locally, never sold or shared.'
+          '职位发布页、候选人流程看板、面试安排、评分卡、录用 Offer 与入职管理。所有数据均保存在本地，绝不出售或共享。'
         )
       ),
-      el('button', { class: 'btn btn-primary btn-block', onClick: renderSetup }, 'Set up my hiring'),
+      el('button', { class: 'btn btn-primary btn-block', onClick: renderSetup }, '开始配置我的招聘'),
       el(
         'button',
         { class: 'btn btn-block btn-dashed', onClick: useSampleData },
         icon('sparkles', 15),
-        'Explore with sample data'
+        '加载示例数据体验'
       ),
       skipButton()
     );
@@ -61,31 +61,31 @@ export function openOnboarding(store, ctx = null) {
       await store.loadSampleData(buildSeedData());
     } catch (err) {
       console.error(err);
-      toast('Couldn’t load the sample data. Check your connection.', 'error');
+      toast('无法加载示例数据，请检查网络连接。', 'error');
       button.disabled = false;
       return;
     }
     modal.close();
-    toast('Sample data loaded. Wipe it anytime from the banner.');
+    toast('示例数据已加载，您可随时从顶部横幅一键清除。');
   }
 
   /* Step 1: company + first job, then the app takes over */
   function renderSetup() {
-    const company = el('input', { class: 'input', type: 'text', placeholder: 'Shown on offer letters' });
-    const title = el('input', { class: 'input', type: 'text', placeholder: 'e.g. Senior Frontend Engineer' });
-    const department = el('input', { class: 'input', type: 'text', placeholder: 'e.g. Engineering (optional)' });
+    const company = el('input', { class: 'input', type: 'text', placeholder: '将显示在录用 Offer 函上' });
+    const title = el('input', { class: 'input', type: 'text', placeholder: '例如：高级前端工程师' });
+    const department = el('input', { class: 'input', type: 'text', placeholder: '例如：研发部（选填）' });
     const errorBox = el('div', { style: { display: 'contents' } });
 
     body.replaceChildren(
       el(
         'div',
         { class: 'onboard-hero' },
-        el('h3', {}, 'Create your first job'),
-        el('p', {}, 'A job posting is where candidates, interviews, and offers live. You can add more any time.')
+        el('h3', {}, '创建您的第一个职位'),
+        el('p', {}, '职位是管理候选人、面试与 Offer 的核心载体。您随时可以添加更多职位。')
       ),
-      field('Company name', company, 'ob-company'),
-      field('Job title', title, 'ob-title'),
-      field('Department', department, 'ob-department'),
+      field('公司名称', company, 'ob-company'),
+      field('职位名称', title, 'ob-title'),
+      field('所属部门', department, 'ob-department'),
       errorBox,
       el(
         'button',
@@ -101,7 +101,7 @@ export function openOnboarding(store, ctx = null) {
               }
               const job = await store.addJob({ title: title.value, department: department.value });
               modal.close();
-              toast(`“${job.title}” is open. Add your first candidate`);
+              toast(`“${job.title}”已开放招聘，快去添加第一位候选人吧`);
               ctx?.navigate(`jobs/${job.id}`);
             } catch (err) {
               button.disabled = false;
@@ -109,7 +109,7 @@ export function openOnboarding(store, ctx = null) {
             }
           },
         },
-        'Start hiring'
+        '开始招聘'
       ),
       skipButton()
     );

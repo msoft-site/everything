@@ -36,9 +36,9 @@ export function openModal({ title, content, footer, wide = false, onClose }) {
     if (confirmingClose) return false;
     confirmingClose = true;
     const ok = await confirmDialog({
-      title: 'Discard changes?',
-      message: 'What you entered here hasn’t been saved.',
-      confirmLabel: 'Discard',
+      title: '放弃更改？',
+      message: '您在此处输入的内容尚未保存。',
+      confirmLabel: '放弃',
       danger: true,
     });
     confirmingClose = false;
@@ -111,7 +111,7 @@ export function openModal({ title, content, footer, wide = false, onClose }) {
       'div',
       { class: 'modal-header' },
       el('h2', {}, title),
-      el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': 'Close', onClick: requestClose }, icon('x', 17))
+      el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': '关闭', onClick: requestClose }, icon('x', 17))
     ),
     body,
     footer ? el('div', { class: 'modal-footer' }, footer) : null
@@ -144,7 +144,7 @@ export function openModal({ title, content, footer, wide = false, onClose }) {
   // interview/offer editors opened from a profile pin (disable) their
   // candidate select — the very first control in the dialog.
   const firstInput = dialog.querySelector(
-    'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not([aria-label="Close"]):not(:disabled)'
+    'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not([aria-label="关闭"]):not(:disabled)'
   );
   if (firstInput) {
     firstInput.focus();
@@ -191,7 +191,7 @@ export function ignoreChanges(node) {
 }
 
 /** Promise-based confirm dialog. Resolves true when confirmed. */
-export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger = false }) {
+export function confirmDialog({ title, message, confirmLabel = '确认', danger = false }) {
   return new Promise((resolve) => {
     let settled = false;
     const settle = (value, close) => {
@@ -207,7 +207,7 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger
       content: el('p', { class: 'confirm-message' }, message),
       footer: [
         el('span', { class: 'grow' }),
-        el('button', { class: 'btn', onClick: () => settle(false, modal.close) }, 'Cancel'),
+        el('button', { class: 'btn', onClick: () => settle(false, modal.close) }, '取消'),
         el(
           'button',
           { class: `btn ${danger ? 'btn-danger' : 'btn-primary'}`, onClick: () => settle(true, modal.close) },
