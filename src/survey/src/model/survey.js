@@ -14,20 +14,20 @@ export const SCHEMA_VERSION = 1;
 
 /** Question types in the order the builder offers them. */
 export const QUESTION_TYPES = [
-  { type: 'single', label: 'Multiple choice', icon: 'single', hint: 'One answer from a list' },
-  { type: 'multi', label: 'Checkboxes', icon: 'multi', hint: 'Any number of answers' },
-  { type: 'dropdown', label: 'Dropdown', icon: 'dropdown', hint: 'One answer from a menu' },
-  { type: 'rating', label: 'Star rating', icon: 'rating', hint: 'Rate on a 2 to 10 point scale' },
-  { type: 'nps', label: 'Recommendation (0-10)', icon: 'nps', hint: 'How likely to recommend' },
-  { type: 'matrix', label: 'Rating grid', icon: 'matrix', hint: 'Rate several items on one scale' },
-  { type: 'slider', label: 'Slider', icon: 'slider', hint: 'Pick a number on a range' },
-  { type: 'ranking', label: 'Ranking', icon: 'ranking', hint: 'Put items in order' },
-  { type: 'text', label: 'Short answer', icon: 'text', hint: 'One line of text' },
-  { type: 'textarea', label: 'Long answer', icon: 'textarea', hint: 'Paragraph of text' },
-  { type: 'multitext', label: 'Multiple short answers', icon: 'multitext', hint: 'Several labeled boxes' },
-  { type: 'contact', label: 'Contact details', icon: 'contact', hint: 'Name, email, address' },
-  { type: 'datetime', label: 'Date and time', icon: 'datetime', hint: 'A date, a time, or both' },
-  { type: 'statement', label: 'Text block', icon: 'statement', hint: 'Instructions, no answer' },
+  { type: 'single', label: '单选题', icon: 'single', hint: '从列表中选择一项' },
+  { type: 'multi', label: '多选题', icon: 'multi', hint: '可选择任意多项' },
+  { type: 'dropdown', label: '下拉选择', icon: 'dropdown', hint: '从下拉菜单选择一项' },
+  { type: 'rating', label: '星级评分', icon: 'rating', hint: '2 至 10 分制评分' },
+  { type: 'nps', label: '推荐度 (0-10)', icon: 'nps', hint: '衡量推荐意愿 (NPS)' },
+  { type: 'matrix', label: '矩阵量表', icon: 'matrix', hint: '同一量表评价多个项目' },
+  { type: 'slider', label: '滑动条', icon: 'slider', hint: '在区间内拖动选择数值' },
+  { type: 'ranking', label: '排序题', icon: 'ranking', hint: '对选项进行偏好排序' },
+  { type: 'text', label: '单行文本', icon: 'text', hint: '简短的一行回答' },
+  { type: 'textarea', label: '多行文本', icon: 'textarea', hint: '段落形式的长文本回答' },
+  { type: 'multitext', label: '多项填空', icon: 'multitext', hint: '多个带标签的输入框' },
+  { type: 'contact', label: '联系信息', icon: 'contact', hint: '姓名、邮箱、电话与地址' },
+  { type: 'datetime', label: '日期与时间', icon: 'datetime', hint: '选择日期、时间或两者' },
+  { type: 'statement', label: '说明文字', icon: 'statement', hint: '展示引导说明，无需作答' },
 ];
 
 export const TYPE_BY_ID = Object.fromEntries(QUESTION_TYPES.map((t) => [t.type, t]));
@@ -43,46 +43,46 @@ export const LOGIC_TYPES = ['single', 'multi', 'dropdown'];
 export const CONDITION_TYPES = ['single', 'multi', 'dropdown', 'rating', 'nps'];
 
 export const THEME_PRESETS = [
-  { id: 'paper', name: 'Paper', accent: '#c2410c', background: '#f6f4f1', surface: '#ffffff', text: '#1f1d1a', font: 'system' },
-  { id: 'ocean', name: 'Ocean', accent: '#1d5fd1', background: '#eef3fb', surface: '#ffffff', text: '#15233b', font: 'system' },
-  { id: 'forest', name: 'Forest', accent: '#2f6b3f', background: '#eef3ec', surface: '#ffffff', text: '#1a2a1e', font: 'humanist' },
-  { id: 'plum', name: 'Plum', accent: '#7a3f98', background: '#f4eff7', surface: '#ffffff', text: '#2a1d33', font: 'system' },
-  { id: 'sand', name: 'Sand', accent: '#8a5a1f', background: '#f5efe4', surface: '#fffdf8', text: '#2e2416', font: 'serif' },
-  { id: 'slate', name: 'Slate', accent: '#334e68', background: '#e9edf1', surface: '#ffffff', text: '#1b2733', font: 'system' },
-  { id: 'rose', name: 'Rose', accent: '#b4234f', background: '#fbf0f3', surface: '#ffffff', text: '#2f1820', font: 'rounded' },
-  { id: 'teal', name: 'Lagoon', accent: '#0f6e74', background: '#e8f4f4', surface: '#ffffff', text: '#122a2b', font: 'system' },
-  { id: 'midnight', name: 'Midnight', accent: '#8fb3ff', background: '#10141c', surface: '#181e29', text: '#e8edf6', font: 'system' },
-  { id: 'graphite', name: 'Graphite', accent: '#ffb86b', background: '#151515', surface: '#1f1f1f', text: '#f1f1f1', font: 'humanist' },
-  { id: 'mono', name: 'Ink', accent: '#111111', background: '#ffffff', surface: '#ffffff', text: '#111111', font: 'mono' },
-  { id: 'meadow', name: 'Meadow', accent: '#4d7c0f', background: '#f3f7e9', surface: '#ffffff', text: '#1f2a10', font: 'rounded' },
+  { id: 'paper', name: '素纸', accent: '#c2410c', background: '#f6f4f1', surface: '#ffffff', text: '#1f1d1a', font: 'system' },
+  { id: 'ocean', name: '深海', accent: '#1d5fd1', background: '#eef3fb', surface: '#ffffff', text: '#15233b', font: 'system' },
+  { id: 'forest', name: '森绿', accent: '#2f6b3f', background: '#eef3ec', surface: '#ffffff', text: '#1a2a1e', font: 'humanist' },
+  { id: 'plum', name: '梅紫', accent: '#7a3f98', background: '#f4eff7', surface: '#ffffff', text: '#2a1d33', font: 'system' },
+  { id: 'sand', name: '暖沙', accent: '#8a5a1f', background: '#f5efe4', surface: '#fffdf8', text: '#2e2416', font: 'serif' },
+  { id: 'slate', name: '石青', accent: '#334e68', background: '#e9edf1', surface: '#ffffff', text: '#1b2733', font: 'system' },
+  { id: 'rose', name: '玫瑰', accent: '#b4234f', background: '#fbf0f3', surface: '#ffffff', text: '#2f1820', font: 'rounded' },
+  { id: 'teal', name: '碧湖', accent: '#0f6e74', background: '#e8f4f4', surface: '#ffffff', text: '#122a2b', font: 'system' },
+  { id: 'midnight', name: '午夜', accent: '#8fb3ff', background: '#10141c', surface: '#181e29', text: '#e8edf6', font: 'system' },
+  { id: 'graphite', name: '石墨', accent: '#ffb86b', background: '#151515', surface: '#1f1f1f', text: '#f1f1f1', font: 'humanist' },
+  { id: 'mono', name: '水墨', accent: '#111111', background: '#ffffff', surface: '#ffffff', text: '#111111', font: 'mono' },
+  { id: 'meadow', name: '青草', accent: '#4d7c0f', background: '#f3f7e9', surface: '#ffffff', text: '#1f2a10', font: 'rounded' },
 ];
 
 export const FONTS = [
-  { id: 'system', label: 'Sans serif' },
-  { id: 'humanist', label: 'Humanist' },
-  { id: 'rounded', label: 'Rounded' },
-  { id: 'serif', label: 'Serif' },
-  { id: 'mono', label: 'Monospace' },
+  { id: 'system', label: '默认无衬线' },
+  { id: 'humanist', label: '人文无衬线' },
+  { id: 'rounded', label: '圆体' },
+  { id: 'serif', label: '衬线体' },
+  { id: 'mono', label: '等宽字体' },
 ];
 
 /** Ready-made answer scales for choice and grid questions. Standard
  *  research scales, worded in plain language. */
 export const ANSWER_PRESETS = [
-  { id: 'agree5', name: 'Agree / Disagree', items: ['Strongly disagree', 'Disagree', 'Neither agree nor disagree', 'Agree', 'Strongly agree'] },
-  { id: 'satisfied5', name: 'Satisfied / Dissatisfied', items: ['Very dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very satisfied'] },
-  { id: 'likely5', name: 'Likely / Unlikely', items: ['Very unlikely', 'Unlikely', 'Neither likely nor unlikely', 'Likely', 'Very likely'] },
-  { id: 'important5', name: 'Importance', items: ['Not at all important', 'Slightly important', 'Moderately important', 'Very important', 'Extremely important'] },
-  { id: 'frequency5', name: 'Frequency', items: ['Never', 'Rarely', 'Sometimes', 'Often', 'Always'] },
-  { id: 'quality5', name: 'Quality', items: ['Very poor', 'Poor', 'Fair', 'Good', 'Excellent'] },
-  { id: 'easy5', name: 'Easy / Difficult', items: ['Very difficult', 'Difficult', 'Neither easy nor difficult', 'Easy', 'Very easy'] },
-  { id: 'expect3', name: 'Expectations', items: ['Below expectations', 'Met expectations', 'Exceeded expectations'] },
-  { id: 'familiar4', name: 'Familiarity', items: ['Not at all familiar', 'Slightly familiar', 'Moderately familiar', 'Very familiar'] },
-  { id: 'yesno', name: 'Yes / No', items: ['Yes', 'No'] },
-  { id: 'yesnomaybe', name: 'Yes / No / Not sure', items: ['Yes', 'No', 'Not sure'] },
-  { id: 'truefalse', name: 'True / False', items: ['True', 'False'] },
-  { id: 'age', name: 'Age ranges', items: ['Under 18', '18 to 24', '25 to 34', '35 to 44', '45 to 54', '55 to 64', '65 or older'] },
-  { id: 'weekdays', name: 'Days of the week', items: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] },
-  { id: 'months', name: 'Months', items: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] },
+  { id: 'agree5', name: '同意程度', items: ['非常不同意', '不同意', '一般', '同意', '非常同意'] },
+  { id: 'satisfied5', name: '满意度', items: ['非常不满意', '不满意', '一般', '满意', '非常满意'] },
+  { id: 'likely5', name: '可能性', items: ['非常不可能', '不太可能', '不确定', '有可能', '非常可能'] },
+  { id: 'important5', name: '重要程度', items: ['完全不重要', '略微重要', '比较重要', '非常重要', '极其重要'] },
+  { id: 'frequency5', name: '频率', items: ['从不', '很少', '有时', '经常', '总是'] },
+  { id: 'quality5', name: '质量评价', items: ['很差', '较差', '一般', '良好', '优秀'] },
+  { id: 'easy5', name: '难易程度', items: ['非常困难', '较困难', '一般', '较容易', '非常容易'] },
+  { id: 'expect3', name: '符合预期', items: ['低于预期', '符合预期', '超出预期'] },
+  { id: 'familiar4', name: '熟悉程度', items: ['完全不熟悉', '略有了解', '比较熟悉', '非常熟悉'] },
+  { id: 'yesno', name: '是 / 否', items: ['是', '否'] },
+  { id: 'yesnomaybe', name: '是 / 否 / 不确定', items: ['是', '否', '不确定'] },
+  { id: 'truefalse', name: '正确 / 错误', items: ['正确', '错误'] },
+  { id: 'age', name: '年龄段', items: ['18 岁以下', '18 - 24 岁', '25 - 34 岁', '35 - 44 岁', '45 - 54 岁', '55 - 64 岁', '65 岁及以上'] },
+  { id: 'weekdays', name: '星期', items: ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'] },
+  { id: 'months', name: '月份', items: ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'] },
 ];
 
 export function defaultTheme() {
@@ -109,10 +109,10 @@ export function defaultOptions() {
     requiredMark: true,
     pageTitles: true,
     allowBack: true,
-    buttons: { prev: 'Back', next: 'Next', done: 'Submit' },
-    thankYou: { title: 'Thank you', message: 'Your response has been recorded.', redirect: '' },
-    disqualify: { title: 'Thanks for your time', message: 'You do not qualify for this survey.' },
-    closedMessage: 'This survey is no longer accepting responses.',
+    buttons: { prev: '上一页', next: '下一页', done: '提交' },
+    thankYou: { title: '感谢您的参与', message: '您的答卷已成功提交。', redirect: '' },
+    disqualify: { title: '感谢您的时间', message: '您暂不符合本次问卷的调研条件。' },
+    closedMessage: '此问卷目前已停止收集答卷。',
   };
 }
 
@@ -132,8 +132,8 @@ export function makeQuestion(type = 'single', patch = {}) {
     case 'multi':
     case 'dropdown':
       q.choices = makeChoices(['', '', '']);
-      q.other = { enabled: false, label: 'Other (please specify)' };
-      if (type === 'multi') q.none = { enabled: false, label: 'None of the above' };
+      q.other = { enabled: false, label: '其他（请注明）' };
+      if (type === 'multi') q.none = { enabled: false, label: '以上皆非' };
       q.randomize = false;
       if (type !== 'dropdown') q.layout = 'vertical';
       break;
@@ -148,8 +148,8 @@ export function makeQuestion(type = 'single', patch = {}) {
       q.maxLabel = '';
       break;
     case 'nps':
-      q.minLabel = 'Not at all likely';
-      q.maxLabel = 'Extremely likely';
+      q.minLabel = '完全不可能';
+      q.maxLabel = '非常可能';
       break;
     case 'matrix':
       q.rows = makeChoices(['', '']);
@@ -204,7 +204,7 @@ export function makeSurvey(patch = {}) {
   return {
     v: SCHEMA_VERSION,
     id: surveyId(),
-    title: 'Untitled survey',
+    title: '未命名问卷',
     description: '',
     createdAt: now,
     updatedAt: now,
@@ -441,7 +441,7 @@ export function normalizeSurvey(raw) {
   return {
     v: SCHEMA_VERSION,
     id: typeof src.id === 'string' && /^[a-z0-9]{6,32}$/i.test(src.id) ? src.id : surveyId(),
-    title: str(src.title, 300) || 'Untitled survey',
+    title: str(src.title, 300) || '未命名问卷',
     description: str(src.description, 5000),
     createdAt: num(src.createdAt, now),
     updatedAt: num(src.updatedAt, now),
@@ -595,43 +595,43 @@ export function publicSnapshot(survey) {
 /** Problems that would confuse respondents, for the builder to flag. */
 export function lintQuestion(q, survey = null) {
   const issues = [];
-  if (isAnswerable(q) && !q.title.trim()) issues.push('Add question text.');
-  if (q.type === 'statement' && !q.title.trim() && !q.description.trim()) issues.push('Add some text.');
+  if (isAnswerable(q) && !q.title.trim()) issues.push('请填写题干内容。');
+  if (q.type === 'statement' && !q.title.trim() && !q.description.trim()) issues.push('请填写说明文字。');
   if (CHOICE_TYPES.includes(q.type)) {
     const n = (q.choices || []).filter((c) => c.label.trim()).length;
-    if (n < 2 && !(q.other && q.other.enabled)) issues.push('Add at least two answer choices.');
+    if (n < 2 && !(q.other && q.other.enabled)) issues.push('请至少添加两个选项。');
   }
   if (q.type === 'matrix') {
-    if (!(q.rows || []).some((r) => r.label.trim())) issues.push('Add at least one row.');
-    if ((q.columns || []).filter((c) => c.label.trim()).length < 2) issues.push('Add at least two columns.');
+    if (!(q.rows || []).some((r) => r.label.trim())) issues.push('请至少添加一行。');
+    if ((q.columns || []).filter((c) => c.label.trim()).length < 2) issues.push('请至少添加两列。');
   }
-  if (q.type === 'multitext' && !(q.fields || []).some((f) => f.label.trim())) issues.push('Add at least one box label.');
+  if (q.type === 'multitext' && !(q.fields || []).some((f) => f.label.trim())) issues.push('请至少添加一个输入框标签。');
   // Settings no answer can meet: respondents would be stuck.
   const set = (v) => v !== '' && v != null && Number.isFinite(Number(v));
   if (q.type === 'multi') {
     const n = (q.choices || []).filter((c) => c.label.trim()).length + (q.other && q.other.enabled ? 1 : 0);
     const min = Number(q.minSelect) || 0;
     const max = Number(q.maxSelect) || 0;
-    if (min && max && min > max) issues.push('The minimum number of choices is more than the maximum.');
-    else if (min > n) issues.push(`It asks for at least ${min} choices but has ${n}.`);
+    if (min && max && min > max) issues.push('最少可选数量不能大于最多可选数量。');
+    else if (min > n) issues.push(`要求至少选择 ${min} 项，但当前只有 ${n} 个选项。`);
   }
   if (q.type === 'text' || q.type === 'textarea') {
     const v = q.validation || {};
     if ((v.kind === 'number' || v.kind === 'integer' || v.kind === 'length') && set(v.min) && set(v.max) && Number(v.min) > Number(v.max)) {
-      issues.push(v.kind === 'length' ? 'The minimum length is more than the maximum.' : 'The minimum is more than the maximum.');
+      issues.push(v.kind === 'length' ? '最小字数不能大于最大字数。' : '最小值不能大于最大值。');
     }
     const cap = q.type === 'text' ? 1000 : 10000;
-    if (v.kind === 'length' && Number(v.min) > cap) issues.push(`The minimum length is more than an answer can hold (${cap} characters).`);
+    if (v.kind === 'length' && Number(v.min) > cap) issues.push(`最小字数超过了允许的上限（${cap} 个字符）。`);
   }
-  if (q.type === 'contact' && !fieldsOf(q).length) issues.push('Show at least one field.');
-  if (q.type === 'slider' && set(q.min) && set(q.max) && Number(q.min) >= Number(q.max)) issues.push('The slider’s lowest value must be below its highest.');
+  if (q.type === 'contact' && !fieldsOf(q).length) issues.push('请至少显示一个字段。');
+  if (q.type === 'slider' && set(q.min) && set(q.max) && Number(q.min) >= Number(q.max)) issues.push('滑动条的最小值必须小于最大值。');
   // Shown for an answer whose text was cleared: respondents never see that
   // answer, and publishing drops the condition, so the question always shows.
   const cond = q.display;
   if (survey && cond && (cond.op === 'is' || cond.op === 'isNot')) {
     const src = allQuestions(survey).find((x) => x.id === cond.qid);
     const choice = src && CHOICE_TYPES.includes(src.type) && (src.choices || []).find((c) => c.id === cond.value);
-    if (choice && !choice.label.trim()) issues.push('It is shown for an answer with no text, which respondents never see. Add that answer’s text, or this question always shows.');
+    if (choice && !choice.label.trim()) issues.push('显示条件指向了一个无文字的选项，填答者将看不到该选项。请补充选项文字，否则本题将始终显示。');
   }
   return issues;
 }

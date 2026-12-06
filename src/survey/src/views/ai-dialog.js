@@ -18,10 +18,10 @@ const TIMEOUT_MS = 90_000;
 function errorMessage(err) {
   if (err && err.name === 'AbortError') return '';
   const msg = String((err && (err.message || err.error || err.code)) || '');
-  if (/insufficient|funds|credit|quota|limit/i.test(msg)) return 'Your local account has run out of AI credits for now. Try again later.';
-  if (/network|fetch|connection|offline/i.test(msg)) return 'Could not reach the AI service. Check your connection and try again.';
-  if (/JSON|survey|usable|empty/i.test(msg)) return 'The AI reply could not be turned into a survey. Try again, or describe your goal in more detail.';
-  return 'Something went wrong while drafting. Please try again.';
+  if (/insufficient|funds|credit|quota|limit/i.test(msg)) return '当前账户的 AI 额度已用完，请稍后再试。';
+  if (/network|fetch|connection|offline/i.test(msg)) return '无法连接到 AI 服务，请检查网络连接后重试。';
+  if (/JSON|survey|usable|empty/i.test(msg)) return 'AI 返回的内容无法解析为问卷，请重试或补充更多细节。';
+  return '起草问卷时出现问题，请重试。';
 }
 
 export function openAiDialog(app, prompt = '') {
@@ -29,7 +29,7 @@ export function openAiDialog(app, prompt = '') {
   let controller = null;
 
   return openDialog({
-    title: 'Draft a survey with AI',
+    title: '用 AI 起草问卷',
     className: 'ai-dialog',
     build: (close) => {
       if (!ai) {
@@ -38,10 +38,10 @@ export function openAiDialog(app, prompt = '') {
             'div',
             { class: 'ai-unavailable' },
             h('div', { class: 'empty-icon' }, icon('sparkles', { size: 22 })),
-            h('p', null, 'AI drafting needs an account. Sign in to describe a survey and have AI write the first draft.'),
-            h('p', { class: 'muted' }, 'You can still start from a template or import questions you already have.'),
+            h('p', null, '使用 AI 起草问卷需要登录账号。登录后即可描述你的调研目标，由 AI 自动生成初稿。'),
+            h('p', { class: 'muted' }, '你也可以先从模板开始，或直接导入已有题目。'),
           ),
-          foot: h('button', { type: 'button', class: 'btn btn-primary', autofocus: true, onclick: () => close(null) }, 'Close'),
+          foot: h('button', { type: 'button', class: 'btn btn-primary', autofocus: true, onclick: () => close(null) }, '关闭'),
         };
       }
 
@@ -51,35 +51,40 @@ export function openAiDialog(app, prompt = '') {
         id: 'ai-goal',
         rows: '4',
         maxlength: '2000',
-        placeholder: 'For example: Find out how customers feel about our new delivery service and what would make them order more often.',
+        placeholder: '例如：了解客户对我们新推出的配送服务的满意度，以及哪些改进能促使他们更频繁下单。',
         required: true,
       });
       goal.value = prompt || '';
       const count = h(
         'select',
         { class: 'select', id: 'ai-count' },
-        h('option', { value: '0' }, 'Let AI decide'),
-        [5, 10, 15, 20].map((n) => h('option', { value: String(n) }, `About ${n}`)),
+        h('option', { value: '0' }, '由 AI 决定'),
+        [5, 10, 15, 20].map((n) => h('option', { value: String(n) }, `约 ${n} 题`)),
       );
-      const audience = h('input', { class: 'input', id: 'ai-audience', maxlength: '200', placeholder: 'Customers, employees, students…' });
+      const audience = h('input', { class: 'input', id: 'ai-audience', maxlength: '200', placeholder: '客户、员工、学生…' });
       const tone = h(
         'select',
         { class: 'select', id: 'ai-tone' },
-        ['Neutral', 'Friendly', 'Formal', 'Playful'].map((t) => h('option', { value: t.toLowerCase() }, t)),
+        [
+          ['neutral', '中性客观'],
+          ['friendly', '友好亲切'],
+          ['formal', '正式严谨'],
+          ['playful', '轻松活泼'],
+        ].map(([v, label]) => h('option', { value: v }, label)),
       );
       const formError = h('p', { class: 'ai-field-error', role: 'alert' });
       const form = h(
         'form',
         { class: 'ai-form', onsubmit: (e) => (e.preventDefault(), generate()) },
-        h('div', { class: 'field' }, h('label', { for: 'ai-goal' }, 'What do you want to learn?'), goal, formError),
+        h('div', { class: 'field' }, h('label', { for: 'ai-goal' }, '你想了解什么？'), goal, formError),
         h(
           'div',
           { class: 'ai-row' },
-          h('div', { class: 'field' }, h('label', { for: 'ai-count' }, 'Questions'), count),
-          h('div', { class: 'field' }, h('label', { for: 'ai-audience' }, 'Audience (optional)'), audience),
-          h('div', { class: 'field' }, h('label', { for: 'ai-tone' }, 'Tone'), tone),
+          h('div', { class: 'field' }, h('label', { for: 'ai-count' }, '题目数量'), count),
+          h('div', { class: 'field' }, h('label', { for: 'ai-audience' }, '受众对象（选填）'), audience),
+          h('div', { class: 'field' }, h('label', { for: 'ai-tone' }, '语气风格'), tone),
         ),
-        h('p', { class: 'field-hint' }, 'AI drafts can contain mistakes. You can edit every question before you share the survey.'),
+        h('p', { class: 'field-hint' }, 'AI 生成的初稿可能存在偏差。在发布分享前，你可以自由编辑每一道题目。'),
       );
       const body = h('div', { class: 'ai-body' });
       const foot = h('div', { class: 'ai-foot' });
@@ -89,16 +94,16 @@ export function openAiDialog(app, prompt = '') {
         replace(body, form);
         replace(
           foot,
-          h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, 'Cancel'),
-          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => form.requestSubmit() }, icon('sparkles', { size: 14 }), 'Generate'),
+          h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, '取消'),
+          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => form.requestSubmit() }, icon('sparkles', { size: 14 }), '生成'),
         );
         requestAnimationFrame(() => goal.focus());
       }
 
       async function generate() {
         const text = goal.value.trim();
-        if (text.length < 8) {
-          formError.textContent = 'Describe your goal in a few more words.';
+        if (text.length < 4) {
+          formError.textContent = '请更详细地描述你的调研目标。';
           goal.setAttribute('aria-invalid', 'true');
           goal.focus();
           return;
@@ -109,9 +114,9 @@ export function openAiDialog(app, prompt = '') {
         const timer = setTimeout(() => controller.abort(new DOMException('Timed out', 'TimeoutError')), TIMEOUT_MS);
         replace(
           body,
-          h('div', { class: 'ai-loading', role: 'status' }, h('div', { class: 'spinner' }), h('p', null, 'Drafting your survey…'), h('p', { class: 'muted' }, 'This usually takes 10 to 30 seconds.')),
+          h('div', { class: 'ai-loading', role: 'status' }, h('div', { class: 'spinner' }), h('p', null, '正在为你起草问卷…'), h('p', { class: 'muted' }, '通常需要 10 至 30 秒。')),
         );
-        const stop = h('button', { type: 'button', class: 'btn', onclick: () => controller && controller.abort() }, 'Stop');
+        const stop = h('button', { type: 'button', class: 'btn', onclick: () => controller && controller.abort() }, '停止');
         replace(foot, stop);
         // Generate is gone with the old footer: keep focus in the dialog.
         stop.focus();
@@ -130,10 +135,10 @@ export function openAiDialog(app, prompt = '') {
           const timedOut = signal.aborted && signal.reason && signal.reason.name === 'TimeoutError';
           if (signal.aborted && !timedOut) {
             showForm();
-            announce('Generation stopped');
+            announce('已停止生成');
             return;
           }
-          showError(timedOut ? 'The AI took too long to answer. Please try again.' : errorMessage(err));
+          showError(timedOut ? 'AI 响应超时，请重试。' : errorMessage(err));
         } finally {
           clearTimeout(timer);
           controller = null;
@@ -146,8 +151,8 @@ export function openAiDialog(app, prompt = '') {
           h('div', { class: 'banner banner-error', role: 'alert' }, icon('alert'), h('span', { class: 'grow' }, message)),
           form,
         );
-        const retry = h('button', { type: 'button', class: 'btn btn-primary', onclick: () => form.requestSubmit() }, icon('refresh', { size: 14 }), 'Try again');
-        replace(foot, h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, 'Cancel'), retry);
+        const retry = h('button', { type: 'button', class: 'btn btn-primary', onclick: () => form.requestSubmit() }, icon('refresh', { size: 14 }), '重试');
+        replace(foot, h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, '取消'), retry);
         retry.focus();
       }
 
@@ -158,19 +163,19 @@ export function openAiDialog(app, prompt = '') {
           h(
             'div',
             { class: 'ai-result' },
-            h('div', { class: 'ai-result-head' }, h('h3', { tabindex: '-1' }, result.title), h('p', { class: 'muted' }, `${plural(n, 'question')} · ${plural(result.pages.length, 'page')}`)),
+            h('div', { class: 'ai-result-head' }, h('h3', { tabindex: '-1' }, result.title), h('p', { class: 'muted' }, `${plural(n, '道题')} · ${plural(result.pages.length, '页')}`)),
             result.description ? h('p', { class: 'tpl-intro' }, result.description) : null,
             h('div', { class: 'ai-outline scroll' }, surveyOutline(result)),
           ),
         );
         replace(
           foot,
-          h('button', { type: 'button', class: 'btn', onclick: showForm }, 'Edit request'),
-          h('button', { type: 'button', class: 'btn', onclick: () => generate() }, icon('refresh', { size: 14 }), 'Try again'),
-          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => close(result) }, 'Create survey'),
+          h('button', { type: 'button', class: 'btn', onclick: showForm }, '修改需求'),
+          h('button', { type: 'button', class: 'btn', onclick: () => generate() }, icon('refresh', { size: 14 }), '重新生成'),
+          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => close(result) }, '创建问卷'),
         );
         body.querySelector('h3').focus();
-        announce(`Draft ready with ${plural(n, 'question')}`);
+        announce(`初稿已就绪，共 ${plural(n, '道题')}`);
       }
 
       showForm();

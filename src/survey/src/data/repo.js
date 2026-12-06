@@ -71,7 +71,7 @@ export function createRepo({ kv, fs }) {
     // patched fields: write the whole item the first time.
     const known = !!(prev && Object.keys(prev).length);
     const stored = await kv.update(INDEX_KEY, known ? paths : { [sid]: next });
-    if (known && (await dropRecreated(sid, stored, Object.keys(patch)))) throw Object.assign(new Error('This survey was deleted'), { code: 'deleted' });
+    if (known && (await dropRecreated(sid, stored, Object.keys(patch)))) throw Object.assign(new Error('此问卷已被删除'), { code: 'deleted' });
     return next;
   }
 
@@ -132,7 +132,7 @@ export function createRepo({ kv, fs }) {
       // the list too, it was deleted (in another tab): saving would bring
       // back half of it.
       if (!index || !index[survey.id]) await loadIndex();
-      if (!index[survey.id]) throw Object.assign(new Error('This survey was deleted'), { code: 'deleted' });
+      if (!index[survey.id]) throw Object.assign(new Error('此问卷已被删除'), { code: 'deleted' });
       await fs.write(surveyPath(survey.id), JSON.stringify(survey), { createMissingParents: true });
       const prev = index[survey.id] || {};
       const meta = metaFor(survey, prev);
@@ -179,7 +179,7 @@ export function createRepo({ kv, fs }) {
 
     async duplicateSurvey(sid) {
       const src = await this.loadSurvey(sid);
-      const copy = { ...structuredClone(src), id: newSurveyId(), title: `Copy of ${src.title}`.slice(0, 300) };
+      const copy = { ...structuredClone(src), id: newSurveyId(), title: `${src.title}（副本）`.slice(0, 300) };
       return this.createSurvey(copy, { folder: (index && index[sid] && index[sid].folder) || '' });
     },
 

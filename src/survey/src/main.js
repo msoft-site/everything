@@ -22,9 +22,9 @@ async function boot() {
         h(
           'div',
           { class: 'signin-card' },
-          h('h1', null, 'Could not start'),
-          h('p', { class: 'muted' }, 'Local storage engine did not load. Please reload.'),
-          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => location.reload() }, 'Reload'),
+          h('h1', null, '无法启动'),
+          h('p', { class: 'muted' }, '本地存储引擎未能加载，请刷新页面重试。'),
+          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => location.reload() }, '重新加载'),
         ),
       ),
     );

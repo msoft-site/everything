@@ -137,7 +137,7 @@ export function createCollectorClient({
       delay = Math.min(8000, delay + 2000);
     }
     verifyBlockedUntil = Date.now() + 120_000;
-    throw new WorkerError('The response collector did not come online. Try again in a minute.', { code: 'verify' });
+    throw new WorkerError('答卷收集服务尚未上线，请一分钟后重试。', { code: 'verify' });
   }
 
   /** Our version, or a newer one deployed by a newer copy of the app. */
@@ -155,9 +155,9 @@ export function createCollectorClient({
       return cfg;
     }
     if (Date.now() < verifyBlockedUntil) {
-      throw new WorkerError('The response collector is still starting. Try again shortly.', { code: 'cooldown' });
+      throw new WorkerError('答卷收集服务正在启动中，请稍后重试。', { code: 'cooldown' });
     }
-    if (!workers || !fs) throw new WorkerError('Publishing needs an account.', { code: 'unavailable' });
+    if (!workers || !fs) throw new WorkerError('发布问卷需要登录账号。', { code: 'unavailable' });
 
     if (cfg && cfg.name) {
       // Upgrade in place: same name and URL, so shared links keep working.
@@ -204,7 +204,7 @@ export function createCollectorClient({
           lastErr = err;
           if (/verif/i.test(String(err && (err.message || err.code || err)))) {
             await discard();
-            throw new WorkerError('Verify the email address on your local account to start collecting responses.', {
+            throw new WorkerError('请先验证本地账号的邮箱地址，再开始收集答卷。', {
               code: 'email_unverified',
             });
           }
@@ -232,7 +232,7 @@ export function createCollectorClient({
       return cfg;
     }
     await discard();
-    throw new WorkerError('Could not set up the response collector.', { code: 'deploy' });
+    throw new WorkerError('无法配置答卷收集服务。', { code: 'deploy' });
   }
 
   function ensureWorker() {
@@ -251,7 +251,7 @@ export function createCollectorClient({
         signal: deadline(adminTimeoutMs),
       });
     } catch (err) {
-      throw new WorkerError('Could not reach the response collector. Check your connection.', { code: 'network' });
+      throw new WorkerError('无法连接到答卷收集服务，请检查您的网络连接。', { code: 'network' });
     }
     let data = null;
     try {
@@ -260,7 +260,7 @@ export function createCollectorClient({
       /* non-JSON error body */
     }
     if (!res.ok) {
-      throw new WorkerError((data && data.error) || `Request failed (${res.status})`, {
+      throw new WorkerError((data && data.error) || `请求失败（${res.status}）`, {
         status: res.status,
         code: (data && data.error) || '',
       });

@@ -39,7 +39,7 @@ export function createLocalKv({ storage = null, namespace = 'sv-local-kv:' } = {
     } catch (err) {
       if (had) map.set(key, prev);
       else map.delete(key);
-      throw Object.assign(new Error('Browser storage is full'), { code: 'storage_full', cause: err });
+      throw Object.assign(new Error('浏览器存储空间已满'), { code: 'storage_full', cause: err });
     }
   };
   // Change `key` with `fn`, then write it through.

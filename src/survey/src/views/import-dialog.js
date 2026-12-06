@@ -16,32 +16,32 @@ import { surveyOutline } from './templates-dialog.js';
 
 const MAX_FILE = 5 * 1024 * 1024;
 
-const EXAMPLE = `How did you hear about us?
-- Search engine
-- A friend
-- Social media
-- Other (please specify)
+const EXAMPLE = `你是如何了解到我们的？
+- 搜索引擎
+- 朋友推荐
+- 社交媒体
+- 其他（请注明）
 
-* How satisfied are you with our service?
-a) Very satisfied
-b) Satisfied
-c) Neutral
-d) Dissatisfied
+* 你对我们的服务有多满意？
+a) 非常满意
+b) 满意
+c) 一般
+d) 不满意
 
-Which features do you use? Select all that apply.
-[ ] Reports
-[ ] Sharing
-[ ] Reminders
+你使用过哪些功能？（可多选）
+[ ] 统计报表
+[ ] 链接分享
+[ ] 填答提醒
 
-Any other comments?`;
+还有其他意见或建议吗？`;
 
 /** A survey from an exported file's JSON, or an error message. */
 export function surveyFromFile(data) {
-  if (!data || typeof data !== 'object') return { error: 'This file does not contain a survey.' };
+  if (!data || typeof data !== 'object') return { error: '该文件不包含有效的问卷数据。' };
   const raw = data.format === 'puter-survey' ? data.survey : data;
-  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.pages)) return { error: 'This file does not contain a survey.' };
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.pages)) return { error: '该文件不包含有效的问卷数据。' };
   const survey = normalizeSurvey({ ...raw, id: surveyId() });
-  if (!questionCount(survey) && !survey.pages.some((p) => p.questions.length)) return { error: 'This survey file has no questions.' };
+  if (!questionCount(survey) && !survey.pages.some((p) => p.questions.length)) return { error: '该问卷文件中没有题目。' };
   return { survey };
 }
 
@@ -50,16 +50,16 @@ export function openImportDialog() {
   let fileSurvey = null;
 
   return openDialog({
-    title: 'Import questions',
+    title: '导入题目',
     wide: true,
     className: 'import-dialog',
     build: (close) => {
-      const tabs = h('div', { class: 'seg import-tabs', role: 'tablist', 'aria-label': 'Import from' });
+      const tabs = h('div', { class: 'seg import-tabs', role: 'tablist', 'aria-label': '导入方式' });
       const panel = h('div', { class: 'import-panel', role: 'tabpanel' });
-      const importBtn = h('button', { type: 'button', class: 'btn btn-primary', disabled: true }, 'Import');
+      const importBtn = h('button', { type: 'button', class: 'btn btn-primary', disabled: true }, '导入');
 
       /* ---- Paste ---- */
-      const title = h('input', { class: 'input', id: 'imp-title', maxlength: '300', value: 'Imported survey' });
+      const title = h('input', { class: 'input', id: 'imp-title', maxlength: '300', value: '导入的问卷' });
       const text = h('textarea', {
         class: 'textarea import-text',
         id: 'imp-text',
@@ -78,11 +78,11 @@ export function openImportDialog() {
 
       function renderPastePreview() {
         if (!parsed.count) {
-          replace(preview, h('div', { class: 'import-empty' }, icon('clipboard', { size: 20 }), h('p', null, 'Detected questions appear here as you paste.')));
+          replace(preview, h('div', { class: 'import-empty' }, icon('clipboard', { size: 20 }), h('p', null, '粘贴内容后，识别到的题目将显示在这里。')));
         } else {
           replace(
             preview,
-            h('p', { class: 'import-count' }, `${plural(parsed.count, 'question')} detected`, parsed.pages.length > 1 ? ` on ${plural(parsed.pages.length, 'page')}` : ''),
+            h('p', { class: 'import-count' }, `已识别 ${plural(parsed.count, '道题')}`, parsed.pages.length > 1 ? `，共 ${plural(parsed.pages.length, '页')}` : ''),
             surveyOutline({ pages: parsed.pages }),
           );
         }
@@ -95,20 +95,20 @@ export function openImportDialog() {
         h(
           'div',
           { class: 'import-input' },
-          h('div', { class: 'field' }, h('label', { for: 'imp-title' }, 'Survey title'), title),
+          h('div', { class: 'field' }, h('label', { for: 'imp-title' }, '问卷标题'), title),
           h(
             'div',
             { class: 'field import-text-field' },
-            h('label', { for: 'imp-text' }, 'Questions'),
+            h('label', { for: 'imp-text' }, '题目内容'),
             text,
             h(
               'p',
               { class: 'field-hint', id: 'imp-help' },
-              'Put each question on its own line with its answer choices below it. Leave a blank line between questions. Start a line with * to make a question required, and use --- to start a new page.',
+              '每道题目单独占一行，下方紧跟其选项；不同题目之间留一个空行。行首加 * 表示必答题，使用 --- 可分页。',
             ),
           ),
         ),
-        h('div', { class: 'import-side' }, h('div', { class: 'field-label' }, 'Preview'), preview),
+        h('div', { class: 'import-side' }, h('div', { class: 'field-label' }, '预览'), preview),
       );
 
       /* ---- File ---- */
@@ -118,20 +118,20 @@ export function openImportDialog() {
         'label',
         { class: 'dropzone', for: 'imp-file' },
         icon('upload', { size: 22 }),
-        h('strong', null, 'Choose a survey file'),
-        h('span', { class: 'muted' }, 'or drop it here. Survey files are exported from the surveys list (.json).'),
+        h('strong', null, '选择问卷文件'),
+        h('span', { class: 'muted' }, '或拖放到此处。支持从问卷列表导出的问卷文件（.json）。'),
       );
 
       async function readFile(file) {
         fileSurvey = null;
         importBtn.disabled = true;
         if (!file) return;
-        if (file.size > MAX_FILE) return showFileError('This file is too large to be a survey file.');
+        if (file.size > MAX_FILE) return showFileError('该文件体积过大，不是有效的问卷文件。');
         let data;
         try {
           data = JSON.parse(await file.text());
         } catch {
-          return showFileError('This file is not a valid survey file.');
+          return showFileError('该文件不是有效的问卷文件。');
         }
         const r = surveyFromFile(data);
         if (r.error) return showFileError(r.error);
@@ -142,7 +142,7 @@ export function openImportDialog() {
             'div',
             { class: 'import-file-ok' },
             icon('ok', { size: 18 }),
-            h('div', null, h('strong', null, fileSurvey.title), h('p', { class: 'muted' }, `${plural(questionCount(fileSurvey), 'question')} · ${plural(fileSurvey.pages.length, 'page')} · from ${file.name}`)),
+            h('div', null, h('strong', null, fileSurvey.title), h('p', { class: 'muted' }, `${plural(questionCount(fileSurvey), '道题')} · ${plural(fileSurvey.pages.length, '页')} · 来自 ${file.name}`)),
           ),
         );
         if (tab === 'file') importBtn.disabled = false;
@@ -167,8 +167,8 @@ export function openImportDialog() {
 
       /* ---- Tabs ---- */
       const TABS = [
-        ['paste', 'Paste questions'],
-        ['file', 'Survey file'],
+        ['paste', '粘贴题目'],
+        ['file', '问卷文件'],
       ];
       function renderTabs() {
         replace(
@@ -212,7 +212,7 @@ export function openImportDialog() {
         }
         parsed = parseQuestions(text.value);
         if (!parsed.count) return;
-        const survey = normalizeSurvey(makeSurvey({ title: title.value.trim() || 'Imported survey', pages: toSurveyPages(parsed) }));
+        const survey = normalizeSurvey(makeSurvey({ title: title.value.trim() || '导入的问卷', pages: toSurveyPages(parsed) }));
         close(survey);
       });
 
@@ -222,7 +222,7 @@ export function openImportDialog() {
 
       return {
         body: h('div', { class: 'import' }, tabs, panel),
-        foot: [h('span', { class: 'spacer' }), h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, 'Cancel'), importBtn],
+        foot: [h('span', { class: 'spacer' }), h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, '取消'), importBtn],
       };
     },
   }).then((v) => v || null);

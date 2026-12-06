@@ -42,9 +42,9 @@ export async function mount(container, ctx) {
   /* ---- Layout ---- */
 
   const count = h('p', { class: 'an-count', role: 'status' });
-  const filterBtn = h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openFilters() }, icon('filter', { size: 14 }), 'Filter');
-  const tabs = h('div', { class: 'tabs an-tabs', role: 'tablist', 'aria-label': 'Result views' });
-  const chips = h('div', { class: 'an-chips', 'aria-label': 'Active filters' });
+  const filterBtn = h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openFilters() }, icon('filter', { size: 14 }), '筛选');
+  const tabs = h('div', { class: 'tabs an-tabs', role: 'tablist', 'aria-label': '结果视图' });
+  const chips = h('div', { class: 'an-chips', 'aria-label': '已启用的筛选条件' });
   // Shown only on paper, where the app bar with the title is not printed.
   const printTitle = h('h2', null);
   const printCount = h('p', null);
@@ -69,15 +69,15 @@ export async function mount(container, ctx) {
       h('a', { class: 'tab', role: 'tab', id: `an-tab-${id}`, href, 'aria-selected': String(tab === id), 'aria-controls': 'an-panel' }, label);
     // Built once and then updated in place: redrawing them would take focus
     // from the tab just used.
-    if (!tabs.firstChild) replace(tabs, t('summary', 'Question summaries', `#/s/${sid}/analyze`), t('responses', 'Individual responses', `#/s/${sid}/analyze/responses`));
+    if (!tabs.firstChild) replace(tabs, t('summary', '题目汇总', `#/s/${sid}/analyze`), t('responses', '单份答卷', `#/s/${sid}/analyze/responses`));
     for (const el of tabs.children) el.setAttribute('aria-selected', String(el.id === `an-tab-${tab}`));
     panel.setAttribute('aria-labelledby', `an-tab-${tab}`);
   }
 
   /* ---- Actions in the app bar ---- */
 
-  const refreshBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': 'Refresh results', title: 'Refresh results', onclick: () => sync({ manual: true }) }, icon('refresh'));
-  const exportBtn = h('button', { type: 'button', class: 'btn btn-sm', 'aria-haspopup': 'menu', 'aria-label': 'Export', title: 'Export', onclick: () => exportMenu() }, icon('download', { size: 14 }), h('span', { class: 'hide-narrow' }, 'Export'));
+  const refreshBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': '刷新结果', title: '刷新结果', onclick: () => sync({ manual: true }) }, icon('refresh'));
+  const exportBtn = h('button', { type: 'button', class: 'btn btn-sm', 'aria-haspopup': 'menu', 'aria-label': '导出', title: '导出', onclick: () => exportMenu() }, icon('download', { size: 14 }), h('span', { class: 'hide-narrow' }, '导出'));
   ctx.frame.setActions([refreshBtn, exportBtn]);
 
   function filtered() {
@@ -88,17 +88,17 @@ export async function mount(container, ctx) {
   function exportMenu() {
     const rows = filtered();
     const base = slugify(session.survey.title);
-    const scope = isFiltered(filters) ? ' (filtered)' : '';
+    const scope = isFiltered(filters) ? '（已筛选）' : '';
     showMenu(
       exportBtn,
       [
-        { heading: `${plural(rows.length, 'response')}${scope}` },
-        { label: 'Spreadsheet (CSV)', icon: 'table', disabled: !rows.length, run: () => downloadText(`${base}-responses.csv`, toCsv(session.survey, rows, collectors), 'text/csv;charset=utf-8') },
-        { label: 'Data file (JSON)', icon: 'code', disabled: !rows.length, run: () => downloadText(`${base}-responses.json`, toJson(session.survey, rows, collectors), 'application/json') },
+        { heading: `${plural(rows.length, '份答卷')}${scope}` },
+        { label: '电子表格（CSV）', icon: 'table', disabled: !rows.length, run: () => downloadText(`${base}-responses.csv`, toCsv(session.survey, rows, collectors), 'text/csv;charset=utf-8') },
+        { label: '数据文件（JSON）', icon: 'code', disabled: !rows.length, run: () => downloadText(`${base}-responses.json`, toJson(session.survey, rows, collectors), 'application/json') },
         'sep',
-        { label: 'Print or save summary as PDF', icon: 'print', disabled: !rows.length, run: () => printSummary() },
+        { label: '打印或另存汇总为 PDF', icon: 'print', disabled: !rows.length, run: () => printSummary() },
       ],
-      { align: 'end', label: 'Export' },
+      { align: 'end', label: '导出' },
     );
   }
 
@@ -142,7 +142,7 @@ export async function mount(container, ctx) {
     } catch {
       /* private mode: filters still apply for this visit */
     }
-    render().then(() => announce(`Showing ${fmtNum(filtered().length)} of ${plural(all.length, 'response')}`));
+    render().then(() => announce(`当前显示 ${fmtNum(filtered().length)} / ${plural(all.length, '份答卷')}`));
   }
 
   async function openFilters() {
@@ -155,20 +155,20 @@ export async function mount(container, ctx) {
   function drawChips() {
     const list = describeFilters(filters, session.survey, collectors);
     filterBtn.classList.toggle('btn-primary', list.length > 0);
-    filterBtn.lastChild.textContent = list.length ? `Filter (${list.length})` : 'Filter';
+    filterBtn.lastChild.textContent = list.length ? `筛选（${list.length}）` : '筛选';
     replace(
       chips,
       list.length
         ? [
             list.map((c, i) =>
-              h('span', { class: 'an-chip', title: c.label }, h('span', { class: 'an-chip-label' }, c.label), h('button', { type: 'button', class: 'an-chip-x', 'aria-label': `Remove filter: ${c.label}`, onclick: () => {
+              h('span', { class: 'an-chip', title: c.label }, h('span', { class: 'an-chip-label' }, c.label), h('button', { type: 'button', class: 'an-chip-x', 'aria-label': `移除筛选：${c.label}`, onclick: () => {
                 setFilters(removeFilter(filters, c.key));
                 // The chips were redrawn: on to the next one, or to Filter.
                 const xs = chips.querySelectorAll('.an-chip-x');
                 (xs[Math.min(i, xs.length - 1)] || filterBtn).focus();
               } }, icon('x', { size: 12 }))),
             ),
-            h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => (setFilters(emptyFilters()), filterBtn.focus()) }, 'Clear all'),
+            h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => (setFilters(emptyFilters()), filterBtn.focus()) }, '清除全部'),
           ]
         : null,
     );
@@ -179,10 +179,10 @@ export async function mount(container, ctx) {
 
   function drawBanner() {
     if (syncError && all.length) {
-      replace(banner, h('div', { class: 'banner banner-warn an-banner' }, icon('alert'), h('span', { class: 'grow' }, `Showing saved results${lastSync ? ` from ${fmtRelative(lastSync)}` : ''}. ${syncError}`),
-        h('button', { type: 'button', class: 'btn btn-sm', onclick: () => sync({ manual: true }) }, 'Retry')));
+      replace(banner, h('div', { class: 'banner banner-warn an-banner' }, icon('alert'), h('span', { class: 'grow' }, `正在显示已缓存的结果${lastSync ? `（更新于 ${fmtRelative(lastSync)}）` : ''}。${syncError}`),
+        h('button', { type: 'button', class: 'btn btn-sm', onclick: () => sync({ manual: true }) }, '重试')));
     } else if (session.meta.publishedAt && (session.survey.updatedAt || 0) > (session.meta.publishedVersion || 0)) {
-      replace(banner, h('div', { class: 'banner an-banner' }, icon('info'), h('span', { class: 'grow' }, 'The survey has changed since it was published. Results show the current questions; answers to removed questions or choices are labeled as removed.')));
+      replace(banner, h('div', { class: 'banner an-banner' }, icon('info'), h('span', { class: 'grow' }, '问卷在发布后有修改。结果将按当前题目展示，已删除题目或选项的回答会标注为已删除。')));
     } else replace(banner);
   }
 
@@ -192,7 +192,7 @@ export async function mount(container, ctx) {
     // summary branch below dims it again.
     panel.classList.remove('an-busy');
     const rows = filtered();
-    count.textContent = `Respondents: ${fmtNum(rows.length)} of ${fmtNum(all.length)}`;
+    count.textContent = `答卷数：${fmtNum(rows.length)} / ${fmtNum(all.length)}`;
     printTitle.textContent = session.survey.title;
     printCount.textContent = `${count.textContent} · ${fmtDate(Date.now())}`;
     drawChips();
@@ -205,9 +205,9 @@ export async function mount(container, ctx) {
       if (responsesView) responsesView = (responsesView.unmount(), null);
       replace(
         panel,
-        h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, icon('inbox', { size: 22 })), h('h2', null, syncing ? 'Checking for responses…' : 'No responses yet'),
-          syncing ? h('div', { class: 'spinner' }) : h('p', null, 'Share your survey to start collecting answers. Results appear here as people respond.'),
-          syncing ? null : h('a', { class: 'btn btn-primary', href: `#/s/${sid}/collect` }, icon('link', { size: 14 }), 'Share survey')),
+        h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, icon('inbox', { size: 22 })), h('h2', null, syncing ? '正在检查新答卷…' : '暂无答卷'),
+          syncing ? h('div', { class: 'spinner' }) : h('p', null, '分享你的问卷以开始收集答卷，收到答卷后结果将实时显示在这里。'),
+          syncing ? null : h('a', { class: 'btn btn-primary', href: `#/s/${sid}/collect` }, icon('link', { size: 14 }), '分享问卷')),
       );
       return;
     }
@@ -288,13 +288,13 @@ export async function mount(container, ctx) {
       syncError = null;
       lastSync = Date.now();
       await recordCount(all.length);
-      if (manual) toast(all.length > before ? `${plural(all.length - before, 'new response')}` : 'Results are up to date');
-      else if (all.length > before && before) announce(`${plural(all.length - before, 'new response')}`);
+      if (manual) toast(all.length > before ? `新增 ${plural(all.length - before, '份答卷')}` : '已是最新结果');
+      else if (all.length > before && before) announce(`新增 ${plural(all.length - before, '份答卷')}`);
     } catch (err) {
       if (!alive) return;
       console.error(err);
-      syncError = 'Could not reach the response collector.';
-      if (manual) toastError('Could not refresh results. Check your connection and try again.');
+      syncError = '无法连接到答卷收集服务。';
+      if (manual) toastError('无法刷新结果，请检查网络连接后重试。');
     } finally {
       syncing = false;
       refreshBtn.disabled = false;
@@ -303,8 +303,8 @@ export async function mount(container, ctx) {
     if (syncError && !all.length) {
       replace(
         panel,
-        h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, icon('alert', { size: 22 })), h('h2', null, 'Could not load results'), h('p', null, 'Check your connection and try again.'),
-          h('button', { type: 'button', class: 'btn', onclick: () => sync({ manual: true }) }, 'Try again')),
+        h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, icon('alert', { size: 22 })), h('h2', null, '无法加载统计结果'), h('p', null, '请检查网络连接后重试。'),
+          h('button', { type: 'button', class: 'btn', onclick: () => sync({ manual: true }) }, '重试')),
       );
       return;
     }
@@ -342,9 +342,9 @@ export async function mount(container, ctx) {
     refreshBtn.disabled = true;
     replace(
       panel,
-      h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, icon('chartBar', { size: 22 })), h('h2', null, 'No results yet'),
-        h('p', null, 'Publish your survey and share its link. Responses and charts show up here as soon as people answer.'),
-        h('a', { class: 'btn btn-primary', href: `#/s/${sid}/collect` }, icon('link', { size: 14 }), 'Share survey')),
+      h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, icon('chartBar', { size: 22 })), h('h2', null, '暂无统计结果'),
+        h('p', null, '发布问卷并分享链接后，收到答卷时统计数据和图表会立即显示在这里。'),
+        h('a', { class: 'btn btn-primary', href: `#/s/${sid}/collect` }, icon('link', { size: 14 }), '分享问卷')),
     );
     return {
       update(r) {

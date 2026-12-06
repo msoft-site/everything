@@ -47,7 +47,7 @@ function localBackend(storage = globalThis.localStorage) {
     async readText(path) {
       const raw = storage.getItem(fsKey(path));
       if (raw == null) {
-        const err = new Error('File not found');
+        const err = new Error('文件未找到');
         err.code = 'subject_does_not_exist';
         throw err;
       }

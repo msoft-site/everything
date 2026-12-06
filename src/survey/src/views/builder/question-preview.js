@@ -10,10 +10,10 @@ const named = (list) => (list || []).filter((c) => (c.label || '').trim());
 
 function choices(q, type) {
   const list = named(q.choices);
-  const rows = list.length ? list : [{ id: 'x', label: 'Answer choices appear here' }];
+  const rows = list.length ? list : [{ id: 'x', label: '选项将显示在这里' }];
   const extras = [];
-  if (q.other && q.other.enabled) extras.push({ id: OTHER_ID, label: q.other.label || 'Other' });
-  if (q.none && q.none.enabled) extras.push({ id: 'n', label: q.none.label || 'None of the above' });
+  if (q.other && q.other.enabled) extras.push({ id: OTHER_ID, label: q.other.label || '其他' });
+  if (q.none && q.none.enabled) extras.push({ id: 'n', label: q.none.label || '以上都不是' });
   return h(
     'div',
     { class: `sv-choices sv-layout-${q.layout || 'vertical'}` },
@@ -50,13 +50,13 @@ const PREVIEWS = {
   single: (q) => choices(q, 'radio'),
   multi: (q) => choices(q, 'checkbox'),
   dropdown: (q) =>
-    h('div', { class: 'sv-dropdown' }, h('div', { class: 'sv-select-wrap' }, h('select', { class: 'sv-input sv-select', disabled: true }, h('option', null, `Select an answer (${named(q.choices).length} choices)`)))),
+    h('div', { class: 'sv-dropdown' }, h('div', { class: 'sv-select-wrap' }, h('select', { class: 'sv-input sv-select', disabled: true }, h('option', null, `请选择答案（共 ${named(q.choices).length} 个选项）`)))),
   ranking: (q) => {
     const list = named(q.choices);
     return h(
       'ol',
       { class: 'sv-rank sv-set' },
-      (list.length ? list : [{ label: 'Items to rank appear here' }]).map((c, i) =>
+      (list.length ? list : [{ label: '待排序项将显示在这里' }]).map((c, i) =>
         h('li', { class: 'sv-rank-item' }, h('span', { class: 'sv-rank-pos' }, String(i + 1)), h('span', { class: 'sv-rank-handle' }, '☰'), h('span', { class: 'sv-rank-label' }, c.label)),
       ),
     );
@@ -75,7 +75,7 @@ const PREVIEWS = {
         'table',
         { class: 'sv-matrix' },
         h('thead', null, h('tr', null, h('td'), cols.map((c) => h('th', null, c.label)))),
-        h('tbody', null, (rows.length ? rows : [{ label: 'Rows appear here' }]).map((r) =>
+        h('tbody', null, (rows.length ? rows : [{ label: '矩阵行将显示在这里' }]).map((r) =>
           h('tr', null, h('th', null, r.label), cols.map(() => h('td', null, h('span', { class: 'sv-cell' }, h('input', { type: q.multi ? 'checkbox' : 'radio', disabled: true, tabindex: '-1' }))))))),
       ),
     );
@@ -99,7 +99,7 @@ function fieldsPreview(q) {
   return h(
     'div',
     { class: 'sv-fields' },
-    (fields.length ? fields : [{ id: 'x', label: 'Box labels appear here' }]).map((f) =>
+    (fields.length ? fields : [{ id: 'x', label: '输入框标签将显示在这里' }]).map((f) =>
       h('div', { class: 'sv-field' }, h('label', null, f.label, f.required ? h('span', { class: 'sv-req' }, ' *') : null), h('input', { class: 'sv-input', disabled: true, tabindex: '-1' })),
     ),
   );

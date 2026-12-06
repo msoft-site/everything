@@ -52,16 +52,16 @@ export const LIMITS = {
 };
 
 export const CONTACT_FIELDS = [
-  ['name', 'Name'],
-  ['company', 'Company'],
-  ['address', 'Address'],
-  ['address2', 'Address 2'],
-  ['city', 'City/Town'],
-  ['state', 'State/Province'],
-  ['zip', 'ZIP/Postal code'],
-  ['country', 'Country'],
-  ['email', 'Email address'],
-  ['phone', 'Phone number'],
+  ['name', '姓名'],
+  ['company', '公司/机构'],
+  ['address', '地址'],
+  ['address2', '详细地址（补充）'],
+  ['city', '城市'],
+  ['state', '省/直辖市'],
+  ['zip', '邮政编码'],
+  ['country', '国家/地区'],
+  ['email', '电子邮箱'],
+  ['phone', '联系电话'],
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -235,7 +235,7 @@ export function sanitizeAnswer(q, raw) {
   }
 }
 
-function countLabel(n, one, many) {
+function countLabel(n, one, many = one) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
@@ -243,7 +243,7 @@ function countLabel(n, one, many) {
  *  their own message. */
 export function defaultRequiredMessage(q) {
   // A ranking starts out in an order, so say how to answer it.
-  return q && q.type === 'ranking' ? 'Put the items in order, or choose “Keep this order”.' : 'This question requires an answer.';
+  return q && q.type === 'ranking' ? '请对选项进行排序，或选择“保持当前顺序”。' : '此题为必答题，请作答。';
 }
 
 /**
@@ -258,40 +258,40 @@ export function validateAnswer(q, value) {
     // Contact fields marked required (shown with *) are required even when
     // the question as a whole is not.
     const field = q.type === 'contact' && fieldsOf(q).find((f) => f.required);
-    return field ? `${field.label} is required.` : '';
+    return field ? `请填写${field.label}。` : '';
   }
 
   switch (q.type) {
     case 'single':
     case 'dropdown':
       if (value.c === OTHER_ID && q.other && q.other.required !== false && !value.t) {
-        return 'Please specify your answer.';
+        return '请补充说明您的答案。';
       }
       return '';
     case 'multi': {
       const real = value.c.filter((c) => c !== NONE_ID);
       if (value.c.includes(OTHER_ID) && q.other && q.other.required !== false && !value.t) {
-        return 'Please specify your answer.';
+        return '请补充说明您的答案。';
       }
       if (value.c.includes(NONE_ID)) return '';
       const min = Number(q.minSelect) || 0;
       const max = Number(q.maxSelect) || 0;
       if (min && max && min === max && real.length !== min) {
-        return `Select exactly ${countLabel(min, 'option', 'options')}.`;
+        return `请恰好选择 ${min} 个选项。`;
       }
-      if (min && real.length < min) return `Select at least ${countLabel(min, 'option', 'options')}.`;
-      if (max && real.length > max) return `Select no more than ${countLabel(max, 'option', 'options')}.`;
+      if (min && real.length < min) return `请至少选择 ${min} 个选项。`;
+      if (max && real.length > max) return `最多只能选择 ${max} 个选项。`;
       return '';
     }
     case 'matrix':
       if (q.required && (q.rows || []).some((r) => !own(value, r.id))) {
-        return (q.requiredMessage || '').trim() || 'Please answer every row.';
+        return (q.requiredMessage || '').trim() || '请对每一行都进行作答。';
       }
       return '';
     case 'text': {
       const v = q.validation || {};
       const t = value.trim();
-      if (v.kind === 'email' && !EMAIL_RE.test(t)) return v.message || 'Enter a valid email address.';
+      if (v.kind === 'email' && !EMAIL_RE.test(t)) return v.message || '请输入有效的电子邮箱地址。';
       if (v.kind === 'number' || v.kind === 'integer') {
         // Plain decimal digits only: Number() would also take hex, binary,
         // exponents and Infinity, which are stored as typed.
@@ -308,13 +308,13 @@ export function validateAnswer(q, value) {
           (v.max !== '' && v.max != null && n > Number(v.max));
         if (bad) {
           if (v.message) return v.message;
-          const kind = v.kind === 'integer' ? 'a whole number' : 'a number';
+          const kind = v.kind === 'integer' ? '整数' : '数字';
           const hasMin = v.min !== '' && v.min != null;
           const hasMax = v.max !== '' && v.max != null;
-          if (hasMin && hasMax) return `Enter ${kind} between ${v.min} and ${v.max}.`;
-          if (hasMin) return `Enter ${kind} of at least ${v.min}.`;
-          if (hasMax) return `Enter ${kind} of at most ${v.max}.`;
-          return `Enter ${kind}.`;
+          if (hasMin && hasMax) return `请输入 ${v.min} 到 ${v.max} 之间的${kind}。`;
+          if (hasMin) return `请输入不小于 ${v.min} 的${kind}。`;
+          if (hasMax) return `请输入不大于 ${v.max} 的${kind}。`;
+          return `请输入有效的${kind}。`;
         }
       }
       if (v.kind === 'length') {
@@ -322,9 +322,9 @@ export function validateAnswer(q, value) {
         const max = Number(v.max) || 0;
         if ((min && t.length < min) || (max && t.length > max)) {
           if (v.message) return v.message;
-          if (min && max) return `Enter between ${min} and ${max} characters.`;
-          if (min) return `Enter at least ${countLabel(min, 'character', 'characters')}.`;
-          return `Enter no more than ${countLabel(max, 'character', 'characters')}.`;
+          if (min && max) return `请输入 ${min} 到 ${max} 个字符。`;
+          if (min) return `请至少输入 ${min} 个字符。`;
+          return `最多只能输入 ${max} 个字符。`;
         }
       }
       return '';
@@ -335,8 +335,8 @@ export function validateAnswer(q, value) {
         const t = value.trim();
         const min = Number(v.min) || 0;
         const max = Number(v.max) || 0;
-        if (min && t.length < min) return v.message || `Enter at least ${countLabel(min, 'character', 'characters')}.`;
-        if (max && t.length > max) return v.message || `Enter no more than ${countLabel(max, 'character', 'characters')}.`;
+        if (min && t.length < min) return v.message || `请至少输入 ${min} 个字符。`;
+        if (max && t.length > max) return v.message || `最多只能输入 ${max} 个字符。`;
       }
       return '';
     }
@@ -358,10 +358,10 @@ export function fieldIssue(q, value) {
   for (const f of fieldsOf(q)) {
     const t = value[f.id];
     if (q.type === 'contact') {
-      if (f.required && !t) return { id: f.id, message: `${f.label} is required.` };
-      if (t && f.kind === 'email' && !EMAIL_RE.test(t)) return { id: f.id, message: 'Enter a valid email address.' };
-      if (t && f.kind === 'phone' && !PHONE_RE.test(t)) return { id: f.id, message: 'Enter a valid phone number.' };
-    } else if (q.required && !t) return { id: f.id, message: 'Please fill in every box.' };
+      if (f.required && !t) return { id: f.id, message: `请填写${f.label}。` };
+      if (t && f.kind === 'email' && !EMAIL_RE.test(t)) return { id: f.id, message: '请输入有效的电子邮箱地址。' };
+      if (t && f.kind === 'phone' && !PHONE_RE.test(t)) return { id: f.id, message: '请输入有效的联系电话。' };
+    } else if (q.required && !t) return { id: f.id, message: '请填写所有输入框。' };
   }
   return null;
 }

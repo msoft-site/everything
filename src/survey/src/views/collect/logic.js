@@ -29,8 +29,8 @@ export function newCollector(sid, name, now = Date.now()) {
 export function nextLinkName(collectors) {
   const taken = new Set(Object.values(collectors || {}).map((c) => c.name));
   let n = Object.keys(collectors || {}).length + 1;
-  while (taken.has(`Web link ${n}`)) n++;
-  return `Web link ${n}`;
+  while (taken.has(`网页链接 ${n}`)) n++;
+  return `网页链接 ${n}`;
 }
 
 /**
@@ -68,10 +68,10 @@ export function linkState(c, count = 0, now = Date.now()) {
 }
 
 export const LINK_STATE = {
-  open: { label: 'Open', chip: 'chip-open' },
-  closed: { label: 'Closed', chip: 'chip-closed' },
-  ended: { label: 'Ended', chip: 'chip-closed' },
-  full: { label: 'Full', chip: 'chip-warn' },
+  open: { label: '开放中', chip: 'chip-open' },
+  closed: { label: '已关闭', chip: 'chip-closed' },
+  ended: { label: '已截止', chip: 'chip-closed' },
+  full: { label: '已满额', chip: 'chip-warn' },
 };
 
 /** <input type="datetime-local"> value for a timestamp, in local time. */
@@ -96,38 +96,38 @@ export function fromLocalInput(value) {
 export function validateSettings(collector, form) {
   const errors = {};
   const name = String(form.name || '').trim();
-  if (!name) errors.name = 'Give the link a name.';
-  else if (name.length > 100) errors.name = 'Use 100 characters or fewer.';
+  if (!name) errors.name = '请为链接输入名称。';
+  else if (name.length > 100) errors.name = '名称不能超过 100 个字符。';
 
   let closeAt = null;
   if (form.closeOn) {
     closeAt = fromLocalInput(form.closeAt);
-    if (!closeAt) errors.closeAt = 'Pick a date and time.';
+    if (!closeAt) errors.closeAt = '请选择截止日期和时间。';
     // A time already past would end the link the moment it is saved (a
     // slip with the date picker). One saved before, on a link that has
     // since ended, may stay while other settings change.
     else if (closeAt <= Date.now() && closeAt !== collector.closeAt) {
-      errors.closeAt = 'Pick a time in the future. To stop responses now, use Close link.';
+      errors.closeAt = '请选择未来的时间。如需立即停止收集，请使用“关闭链接”。';
     }
   }
 
   let maxResponses = 0;
   if (form.limitOn) {
     const n = Number(form.maxResponses);
-    if (!Number.isInteger(n) || n < 1) errors.maxResponses = 'Enter a whole number of 1 or more.';
-    else if (n > MAX_RESPONSE_LIMIT) errors.maxResponses = `Enter ${MAX_RESPONSE_LIMIT.toLocaleString()} or less.`;
+    if (!Number.isInteger(n) || n < 1) errors.maxResponses = '请输入大于等于 1 的整数。';
+    else if (n > MAX_RESPONSE_LIMIT) errors.maxResponses = `请输入不超过 ${MAX_RESPONSE_LIMIT.toLocaleString('zh-CN')} 的数字。`;
     else maxResponses = n;
   }
 
   let password = '';
   if (form.passwordOn) {
     password = String(form.password || '');
-    if (!password) errors.password = 'Enter a password, or turn protection off.';
+    if (!password) errors.password = '请输入访问密码，或关闭密码保护。';
     // Guesses are limited to 20 per 10 minutes, which works through every
     // 4-digit code in days; 6 characters take years. A shorter password
     // set before may stay while other settings change.
-    else if (password.length < 6 && password !== collector.password) errors.password = 'Use at least 6 characters.';
-    else if (password.length > 100) errors.password = 'Use 100 characters or fewer.';
+    else if (password.length < 6 && password !== collector.password) errors.password = '密码至少需要 6 个字符。';
+    else if (password.length > 100) errors.password = '密码不能超过 100 个字符。';
   }
 
   let thankYou = null;
@@ -146,9 +146,9 @@ export function validateSettings(collector, form) {
       } catch {
         ok = false;
       }
-      if (!ok) errors.tyRedirect = 'Use a full web address starting with https://';
+      if (!ok) errors.tyRedirect = '请输入以 https:// 开头的完整网址';
     }
-    if (!title && !message && !redirect) errors.tyTitle = 'Add a title, a message, or a web address.';
+    if (!title && !message && !redirect) errors.tyTitle = '请填写标题、提示语或跳转网址中的至少一项。';
     thankYou = { title, message, redirect: errors.tyRedirect ? '' : redirect };
   }
 
@@ -175,11 +175,11 @@ const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').
  * height with postMessage; only messages from the survey's own origin and
  * from that very frame are believed).
  */
-export function embedSnippet(url, title = 'Survey') {
+export function embedSnippet(url, title = '问卷调查') {
   const origin = new URL(url).origin;
   const originJs = JSON.stringify(origin).replace(/</g, '\\u003c');
   return [
-    `<iframe src="${escAttr(url)}" title="${escAttr(title || 'Survey')}" loading="lazy" style="width:100%;max-width:760px;height:640px;border:0"></iframe>`,
+    `<iframe src="${escAttr(url)}" title="${escAttr(title || '问卷调查')}" loading="lazy" style="width:100%;max-width:760px;height:640px;border:0"></iframe>`,
     '<script>',
     'window.addEventListener("message", function (e) {',
     `  if (e.origin !== ${originJs} || !e.data || e.data.type !== "survey:height") return;`,
@@ -193,8 +193,8 @@ export function embedSnippet(url, title = 'Survey') {
 }
 
 export function mailtoLink({ title, url }) {
-  const subject = `Please take this survey: ${title || 'Survey'}`;
-  const body = `Hi,\n\nI'd appreciate a few minutes of your time for this survey:\n\n${url}\n\nThank you!`;
+  const subject = `邀请您填写问卷：${title || '问卷调查'}`;
+  const body = `您好，\n\n诚邀您抽出几分钟时间填写以下问卷：\n\n${url}\n\n非常感谢您的参与！`;
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
@@ -204,13 +204,13 @@ export function mailtoLink({ title, url }) {
  */
 export function lintSurvey(survey) {
   const out = [];
-  if (!questionCount(survey)) out.push({ qid: null, label: 'Survey', issues: ['Add at least one question.'] });
+  if (!questionCount(survey)) out.push({ qid: null, label: '问卷', issues: ['请至少添加一道题目。'] });
   let n = 0;
   for (const q of allQuestions(survey)) {
     if (isAnswerable(q)) n++;
     const issues = lintQuestion(q, survey);
     if (issues.length) {
-      const label = isAnswerable(q) ? `Q${n}` : 'Text block';
+      const label = isAnswerable(q) ? `Q${n}` : '说明文本';
       out.push({ qid: q.id, label, title: q.title, issues });
     }
   }
@@ -221,17 +221,17 @@ export function lintSurvey(survey) {
 export function errorMessage(err) {
   switch (err && err.code) {
     case 'email_unverified':
-      return 'Verify the email address on your local account, then try again. Sharing needs a verified account.';
+      return '请先验证当前账号的电子邮箱，然后重试。分享问卷需要已验证的账号。';
     case 'verify':
     case 'cooldown':
-      return 'Your response collector is still starting up. Wait a minute and try again.';
+      return '答卷收集服务正在启动中，请稍候片刻再试。';
     case 'network':
-      return 'Could not reach your response collector. Check your connection and try again.';
+      return '无法连接到答卷收集服务，请检查网络连接后重试。';
     case 'unavailable':
-      return 'Sharing needs an account.';
+      return '分享问卷需要登录账号。';
     case 'too_large':
-      return 'This survey is too large to publish. Try a smaller logo or fewer questions.';
+      return '该问卷体积过大，无法发布。请尝试使用更小的徽标图片或减少题目数量。';
     default:
-      return 'Something went wrong. Please try again.';
+      return '操作失败，请重试。';
   }
 }

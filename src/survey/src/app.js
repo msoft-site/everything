@@ -95,7 +95,7 @@ export function createApp({ backend, root }) {
         // Deleted in another tab: leave it rather than edit what is gone.
         app.sessions.delete(sid);
         if (parseRoute(location.hash).sid === sid) {
-          toast('This survey was deleted in another tab.');
+          toast('此问卷已在另一个标签页中被删除。');
           go('/');
         }
         return;
@@ -186,7 +186,7 @@ export function createApp({ backend, root }) {
   const main = h('main', { class: 'app-main', id: 'main', tabindex: '-1' });
   // The skip link moves focus itself: following #main would be a route
   // change in this hash-routed app.
-  const skipLink = h('a', { class: 'skip-link', href: '#main' }, 'Skip to content');
+  const skipLink = h('a', { class: 'skip-link', href: '#main' }, '跳转到主内容');
   skipLink.addEventListener('click', (e) => {
     e.preventDefault();
     main.focus({ preventScroll: true });
@@ -205,20 +205,20 @@ export function createApp({ backend, root }) {
       h('div', { class: 'appbar-left' }, left || homeBrand()),
       h('div', { class: 'appbar-center' }, center),
       h('div', { class: 'appbar-right' }, right,
-        backend.mode === 'local' ? h('span', { class: 'chip chip-plain local-pill', title: 'Everything stays in this browser' }, 'Local demo') : null,
+        backend.mode === 'local' ? h('span', { class: 'chip chip-plain local-pill', title: '所有数据均保存在当前浏览器中' }, '本地演示') : null,
         sourceLink(), profileButton()),
     );
   };
 
   function homeBrand() {
-    return h('a', { class: 'brand', href: '#/', 'aria-label': 'Surveys home' }, brandMark(26), h('span', { class: 'brand-name' }, 'Surveys'));
+    return h('a', { class: 'brand', href: '#/', 'aria-label': '问卷调研首页' }, brandMark(26), h('span', { class: 'brand-name' }, '问卷调研'));
   }
   app.homeBrand = homeBrand;
 
   function sourceLink() {
     return h(
       'a',
-      { class: 'btn btn-ghost btn-icon source-link', href: REPO_URL, target: '_blank', rel: 'noopener', title: 'Source code on GitHub', 'aria-label': 'Source code on GitHub (opens in a new tab)' },
+      { class: 'btn btn-ghost btn-icon source-link', href: REPO_URL, target: '_blank', rel: 'noopener', title: 'GitHub 源代码', 'aria-label': 'GitHub 源代码（在新标签页中打开）' },
       githubMark(18),
     );
   }
@@ -235,7 +235,7 @@ export function createApp({ backend, root }) {
   function profileButton() {
     const btn = h(
       'button',
-      { type: 'button', class: 'btn btn-ghost btn-icon avatar-btn', 'aria-label': 'Account and settings', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
+      { type: 'button', class: 'btn btn-ghost btn-icon avatar-btn', 'aria-label': '账户与设置', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
       avatar(),
     );
     btn.addEventListener('click', () => {
@@ -247,22 +247,22 @@ export function createApp({ backend, root }) {
       showMenu(
         btn,
         [
-          { heading: app.user ? `Signed in as ${app.user.username}` : 'Account' },
-          { heading: 'Appearance' },
-          { label: 'System', icon: 'monitor', checked: theme === 'system', run: () => setTheme('system') },
-          { label: 'Light', icon: 'sun', checked: theme === 'light', run: () => setTheme('light') },
-          { label: 'Dark', icon: 'moon', checked: theme === 'dark', run: () => setTheme('dark') },
+          { heading: app.user ? `已登录：${app.user.username}` : '账户' },
+          { heading: '外观' },
+          { label: '跟随系统', icon: 'monitor', checked: theme === 'system', run: () => setTheme('system') },
+          { label: '浅色', icon: 'sun', checked: theme === 'light', run: () => setTheme('light') },
+          { label: '深色', icon: 'moon', checked: theme === 'dark', run: () => setTheme('dark') },
           'sep',
-          { label: 'Keyboard shortcuts', icon: 'keyboard', hint: singleKeysOn() ? '?' : undefined, run: () => openShortcuts() },
-          { label: 'About Surveys', icon: 'info', run: () => aboutDialog() },
+          { label: '键盘快捷键', icon: 'keyboard', hint: singleKeysOn() ? '?' : undefined, run: () => openShortcuts() },
+          { label: '关于问卷调研', icon: 'info', run: () => aboutDialog() },
           // Inside the Puter desktop the app lives in the user's session:
           // signing out is the desktop's job, not ours.
           backend.env !== 'app' && backend.mode === 'puter' ? 'sep' : null,
           backend.env !== 'app' && backend.mode === 'puter'
-            ? { label: 'Sign out', icon: 'logout', run: () => signOut() }
+            ? { label: '退出登录', icon: 'logout', run: () => signOut() }
             : null,
         ],
-        { align: 'end', label: 'Account' },
+        { align: 'end', label: '账户' },
       );
     });
     return btn;
@@ -282,16 +282,16 @@ export function createApp({ backend, root }) {
 
   function aboutDialog() {
     openDialog({
-      title: 'About Surveys',
+      title: '关于问卷调研',
       build: (close) => ({
         body: h(
           'div',
           { class: 'about' },
-          h('p', null, 'Build surveys, share them with a link, and analyze the results. Your surveys and responses are stored locally.'),
-          h('p', { class: 'muted' }, 'Surveys is open source and in early development (alpha).'),
+          h('p', null, '创建问卷、通过链接分享并实时分析结果。您的问卷和答卷数据均保存在本地。'),
+          h('p', { class: 'muted' }, '问卷调研为开源项目，目前处于早期体验阶段。'),
           h('p', null, h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, '')),
         ),
-        foot: h('button', { type: 'button', class: 'btn btn-primary', onclick: () => close() }, 'Close'),
+        foot: h('button', { type: 'button', class: 'btn btn-primary', onclick: () => close() }, '关闭'),
       }),
     });
   }
@@ -329,7 +329,7 @@ export function createApp({ backend, root }) {
     }
     if (leaveGuard && location.hash !== shownHash && leaveGuard.dirty()) {
       const guard = leaveGuard;
-      const ok = await confirmDialog({ title: guard.title || 'Discard changes?', message: guard.message || 'You have unsaved changes.', confirm: 'Discard', danger: true });
+      const ok = await confirmDialog({ title: guard.title || '放弃更改？', message: guard.message || '您有尚未保存的更改。', confirm: '放弃', danger: true });
       if (!ok) {
         const at = history.state && Number.isInteger(history.state.svEntry) ? history.state.svEntry : null;
         restoring = true;
@@ -357,7 +357,7 @@ export function createApp({ backend, root }) {
     current = null;
     currentKey = key;
     clear(main);
-    main.append(h('div', { class: 'view-loading', role: 'status' }, h('div', { class: 'spinner' }), h('span', { class: 'sr-only' }, 'Loading')));
+    main.append(h('div', { class: 'view-loading', role: 'status' }, h('div', { class: 'spinner' }), h('span', { class: 'sr-only' }, '正在加载')));
     try {
       const mod = await views[r.name]();
       if (seq !== routeSeq) return;
@@ -382,9 +382,9 @@ export function createApp({ backend, root }) {
           'div',
           { class: 'empty' },
           h('div', { class: 'empty-icon' }, icon('alert', { size: 22 })),
-          h('h2', null, r.name === 'survey' ? 'This survey could not be opened' : 'Something went wrong'),
-          h('p', null, r.name === 'survey' ? 'It may have been deleted, or your connection dropped.' : 'Please reload the page.'),
-          h('a', { class: 'btn', href: '#/' }, 'Back to surveys'),
+          h('h2', null, r.name === 'survey' ? '无法打开此问卷' : '出错了'),
+          h('p', null, r.name === 'survey' ? '该问卷可能已被删除，或网络连接已中断。' : '请刷新页面重试。'),
+          h('a', { class: 'btn', href: '#/' }, '返回问卷列表'),
         ),
       );
     }
@@ -475,13 +475,13 @@ export function showAlphaNotice(app) {
   const card = h(
     'section',
     { class: 'notice-card', 'aria-labelledby': 'alpha-title', 'aria-live': 'polite' },
-    h('h2', { id: 'alpha-title' }, icon('info', { size: 16 }), 'Early preview'),
+    h('h2', { id: 'alpha-title' }, icon('info', { size: 16 }), '早期体验提示'),
     h(
       'p',
       null,
-      'Surveys is in alpha. Features may change and things may break, and data you create now might not carry over to later versions. Please don’t rely on it for important surveys or sensitive information yet.',
+      '问卷调研目前处于早期体验阶段，功能可能会调整，当前创建的数据可能无法无缝迁移到后续版本。请暂勿将其用于重要调研或敏感信息收集。',
     ),
-    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: dismiss }, 'Got it')),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: dismiss }, '知道了')),
   );
   document.body.append(card);
   return card;
@@ -490,7 +490,7 @@ export function showAlphaNotice(app) {
 /* ---- Sign-in screen (website mode, signed out) ---- */
 
 export function renderSignIn(root, { onSignIn }) {
-  const btn = h('button', { type: 'button', class: 'btn btn-primary btn-lg' }, 'Sign in');
+  const btn = h('button', { type: 'button', class: 'btn btn-primary btn-lg' }, '登录');
   const err = h('p', { class: 'signin-error', role: 'alert' });
   btn.addEventListener('click', async () => {
     btn.disabled = true;
@@ -498,7 +498,7 @@ export function renderSignIn(root, { onSignIn }) {
     try {
       await onSignIn();
     } catch {
-      err.textContent = 'Sign in did not complete. Please try again.';
+      err.textContent = '登录未完成，请重试。';
       btn.disabled = false;
     }
   });
@@ -513,11 +513,11 @@ export function renderSignIn(root, { onSignIn }) {
         'div',
         { class: 'signin-card' },
         brandMark(48),
-        h('h1', null, 'Surveys'),
-        h('p', { class: 'muted' }, 'Create surveys, share them with a link, and see the results as they come in. Everything is stored locally.'),
+        h('h1', null, '问卷调研'),
+        h('p', { class: 'muted' }, '创建问卷、通过链接分享并实时查看回收结果。所有数据均保存在本地。'),
         btn,
         err,
-        h('a', { class: 'signin-alt', href: localUrl.href.replace('local=', 'local') }, 'Try it without an account (stays in this browser)'),
+        h('a', { class: 'signin-alt', href: localUrl.href.replace('local=', 'local') }, '无需账号立即试用（仅保存在当前浏览器）'),
       ),
       h('p', { class: 'signin-foot' }, h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, '')),
     ),

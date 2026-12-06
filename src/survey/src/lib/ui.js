@@ -29,7 +29,7 @@ export function toast(message, { action = null, error = false, duration = 4000 }
       h('button', { class: 'btn btn-sm', type: 'button', onclick: () => (close(), action.run()) }, action.label),
     );
   }
-  el.append(h('button', { class: 'btn btn-sm btn-icon', type: 'button', 'aria-label': 'Dismiss', onclick: close }, icon('x', { size: 14 })));
+  el.append(h('button', { class: 'btn btn-sm btn-icon', type: 'button', 'aria-label': '关闭提示', onclick: close }, icon('x', { size: 14 })));
   // A live region that just moved is read out reliably only from the next
   // change on: add the message a moment later.
   if (moved) setTimeout(() => toastHost.append(el), 30);
@@ -270,7 +270,7 @@ export function openDialog({ title, build, wide = false, full = false, className
         'div',
         { class: 'dialog-head' },
         h('h2', { id: titleId }, title),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': 'Close', onclick: () => close() }, icon('x')),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': '关闭', onclick: () => close() }, icon('x')),
       ),
       h('div', { class: 'dialog-body' }, body),
       foot ? h('div', { class: 'dialog-foot' }, foot) : null,
@@ -317,7 +317,7 @@ export function openDialog({ title, build, wide = false, full = false, className
   });
 }
 
-export function confirmDialog({ title, message, confirm = 'Confirm', danger = false, cancel = 'Cancel' }) {
+export function confirmDialog({ title, message, confirm = '确认', danger = false, cancel = '取消' }) {
   return openDialog({
     title,
     build: (close) => ({
@@ -334,7 +334,7 @@ export function confirmDialog({ title, message, confirm = 'Confirm', danger = fa
   }).then((v) => v === true);
 }
 
-export function promptDialog({ title, label, value = '', confirm = 'Save', placeholder = '', maxLength = 200 }) {
+export function promptDialog({ title, label, value = '', confirm = '保存', placeholder = '', maxLength = 200 }) {
   return openDialog({
     title,
     build: (close) => {
@@ -357,7 +357,7 @@ export function promptDialog({ title, label, value = '', confirm = 'Save', place
       return {
         body: form,
         foot: [
-          h('button', { type: 'button', class: 'btn', onclick: () => close() }, 'Cancel'),
+          h('button', { type: 'button', class: 'btn', onclick: () => close() }, '取消'),
           h('button', { type: 'button', class: 'btn btn-primary', onclick: () => form.requestSubmit() }, confirm),
         ],
       };

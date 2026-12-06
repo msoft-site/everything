@@ -6,24 +6,24 @@
  */
 import { OTHER_ID, NONE_ID, CONTACT_FIELDS, fieldsOf, ratingMax } from '../shared/runtime.js';
 
-export const REMOVED_CHOICE = '(removed choice)';
-export const REMOVED_ROW = '(removed row)';
+export const REMOVED_CHOICE = '（已删除选项）';
+export const REMOVED_ROW = '（已删除行）';
 
 const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 /** Label for a choice id of `q`, including Other / None of the above. */
 export function choiceLabel(q, id) {
-  if (id === OTHER_ID) return (q.other && q.other.label) || 'Other';
-  if (id === NONE_ID) return (q.none && q.none.label) || 'None of the above';
+  if (id === OTHER_ID) return (q.other && q.other.label) || '其他';
+  if (id === NONE_ID) return (q.none && q.none.label) || '以上都不是';
   const c = (q.choices || []).find((x) => x.id === id);
-  return c ? c.label || '(blank choice)' : REMOVED_CHOICE;
+  return c ? c.label || '（空白选项）' : REMOVED_CHOICE;
 }
 
 /** Label of a row, column or field by id: `fallback` once it is removed. */
 export function listLabel(list, id, fallback) {
   const c = (list || []).find((x) => x.id === id);
-  return c ? c.label || '(blank)' : fallback;
+  return c ? c.label || '（空白）' : fallback;
 }
 
 /**
@@ -32,7 +32,7 @@ export function listLabel(list, id, fallback) {
  */
 export function hiddenFieldLabel(q, id) {
   const known = q.type === 'contact' && CONTACT_FIELDS.find(([fid]) => fid === id);
-  if (!known) return '(removed field)';
+  if (!known) return '（已删除字段）';
   return (q.fields && q.fields[id] && q.fields[id].label) || known[1];
 }
 
@@ -110,8 +110,8 @@ function fmtDateValue(v) {
   if (m) {
     const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0));
     return m[4]
-      ? d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-      : d.toLocaleDateString(undefined, { dateStyle: 'medium' });
+      ? d.toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
+      : d.toLocaleDateString('zh-CN', { dateStyle: 'medium' });
   }
   return v;
 }
@@ -132,7 +132,7 @@ export function answerLines(q, value) {
       return ids.map((id) => (id === OTHER_ID && value.t ? `${choiceLabel(q, id)}: ${value.t}` : choiceLabel(q, id)));
     }
     case 'rating':
-      return [`${value} of ${ratingMax(q)}`];
+      return [`${value} / ${ratingMax(q)} 分`];
     case 'nps':
     case 'slider':
       return [String(value)];

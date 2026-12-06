@@ -43,12 +43,12 @@ export function overviewCard(responses, total) {
   const times = responses.map((r) => r.at - r.st).filter((d) => d > 0).sort((a, b) => a - b);
   const medianTime = median(times) || 0;
   const { unit, buckets } = responsesOverTime(responses);
-  const unitLabel = { day: 'day', week: 'week', month: 'month', year: 'year' }[unit];
+  const unitLabel = { day: '日', week: '周', month: '月', year: '年' }[unit];
   const fmtBucket = (t) =>
     unit === 'year'
-      ? String(new Date(t).getFullYear())
+      ? `${new Date(t).getFullYear()} 年`
       : unit === 'month'
-        ? new Date(t).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
+        ? new Date(t).toLocaleDateString('zh-CN', { month: 'short', year: 'numeric' })
         : fmtDate(t);
   const peak = buckets.reduce((m, b) => (b.count > m.count ? b : m), { count: 0 });
   let chart = null;
@@ -57,11 +57,11 @@ export function overviewCard(responses, total) {
     chart = h(
       'figure',
       { class: 'an-timeline' },
-      h('figcaption', null, `Responses per ${unitLabel}`),
+      h('figcaption', null, `每${unitLabel}答卷数`),
       columnChart(
-        buckets.map((b) => ({ label: fmtBucket(b.start), value: b.count, tip: `${unit === 'week' ? 'Week of ' : ''}${fmtBucket(b.start)}: ${plural(b.count, 'response')}` })),
+        buckets.map((b) => ({ label: fmtBucket(b.start), value: b.count, tip: `${unit === 'week' ? '周起始 ' : ''}${fmtBucket(b.start)}：${plural(b.count, '份答卷')}` })),
         {
-          label: `Responses per ${unitLabel} from ${fmtBucket(buckets[0].start)} to ${fmtBucket(buckets[buckets.length - 1].start)}. Busiest: ${fmtBucket(peak.start)} with ${plural(peak.count, 'response')}.`,
+          label: `从 ${fmtBucket(buckets[0].start)} 到 ${fmtBucket(buckets[buckets.length - 1].start)} 的每${unitLabel}答卷趋势。最高峰：${fmtBucket(peak.start)}，共 ${plural(peak.count, '份答卷')}。`,
           capLimit: 0,
           height: 72,
           axisLabels: [fmtBucket(buckets[0].start), buckets.length > 4 ? fmtBucket(mid.start) : '', fmtBucket(buckets[buckets.length - 1].start)],
@@ -71,13 +71,13 @@ export function overviewCard(responses, total) {
   }
   return h(
     'section',
-    { class: 'an-card an-overview', 'aria-label': 'Overview' },
+    { class: 'an-card an-overview', 'aria-label': '概览' },
     statTiles([
-      ['Responses', fmtNum(responses.length), responses.length !== total ? `of ${fmtNum(total)} in total` : null],
-      ['Completed', fmtNum(complete), responses.length ? `${fmtPctShort((complete / responses.length) * 100)} of responses` : null],
-      ['Typical time', medianTime ? fmtDuration(medianTime) : '-', medianTime ? 'median' : null],
+      ['答卷总数', fmtNum(responses.length), responses.length !== total ? `共 ${fmtNum(total)} 份` : null],
+      ['已完成', fmtNum(complete), responses.length ? `占全部答卷的 ${fmtPctShort((complete / responses.length) * 100)}` : null],
+      ['典型用时', medianTime ? fmtDuration(medianTime) : '-', medianTime ? '中位数' : null],
       // A loop, not Math.max(...): spreading 100k+ values exceeds the engine's argument limit.
-      ['Latest', responses.length ? fmtDate(responses.reduce((m, r) => Math.max(m, r.at || 0), 0)) : '-', null],
+      ['最新提交', responses.length ? fmtDate(responses.reduce((m, r) => Math.max(m, r.at || 0), 0)) : '-', null],
     ]),
     chart,
   );
@@ -88,7 +88,7 @@ export function overviewCard(responses, total) {
 function choiceBody(q, s, view, onView) {
   const rows = s.rows;
   const answered = s.answered;
-  const label = `${TYPE_BY_ID[q.type].label} results for ${q.title || 'this question'}: ${rows.map((r) => `${r.label} ${fmtPctShort(r.pct)}`).join(', ')}.`;
+  const label = `“${q.title || '此题'}”的${TYPE_BY_ID[q.type].label}结果：${rows.map((r) => `${r.label} ${fmtPctShort(r.pct)}`).join('，')}。`;
   // A donut shows parts of one whole: only for single answers, and only
   // while there are few enough slices to tell apart.
   const donutOk = !s.multi && rows.length <= 6 && rows.length > 1;
@@ -98,26 +98,26 @@ function choiceBody(q, s, view, onView) {
   let chart;
   if (!answered) chart = noAnswers();
   else if (kind === 'column') chart = columnChart(rows.map((r) => ({ label: r.label, value: r.pct, tip: `${r.label}: ${fmtPctShort(r.pct)} (${fmtNum(r.count)})` })), { label, fmt: fmtPctShort });
-  else if (kind === 'donut') chart = donutChart(rows, { label, centerTop: fmtNum(answered), centerBottom: 'answered' });
+  else if (kind === 'donut') chart = donutChart(rows, { label, centerTop: fmtNum(answered), centerBottom: '人作答' });
   else chart = hbarChart(rows, { label });
 
-  const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Chart type' });
-  for (const [id, text, ic] of [['bar', 'Bars', 'chartBar'], ['column', 'Columns', 'chartColumn'], ['donut', 'Donut', 'chartPie']]) {
+  const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': '图表类型' });
+  for (const [id, text, ic] of [['bar', '条形图', 'chartBar'], ['column', '柱状图', 'chartColumn'], ['donut', '环形图', 'chartPie']]) {
     if ((id === 'donut' && !donutOk) || (id === 'column' && !columnOk)) continue;
     seg.append(h('button', { type: 'button', role: 'radio', 'aria-checked': String(kind === id), 'aria-label': text, title: text, onclick: () => onView(id) }, icon(ic, { size: 14 })));
   }
 
   const otherBtn = s.otherTexts.length
-    ? h('button', { type: 'button', class: 'btn btn-sm', onclick: () => textListDialog(`${q.title || 'Question'}: ${(q.other && q.other.label) || 'Other'}`, s.otherTexts) }, icon('comment', { size: 14 }), `View ${plural(s.otherTexts.length, 'typed answer')}`)
+    ? h('button', { type: 'button', class: 'btn btn-sm', onclick: () => textListDialog(`${q.title || '题目'}：${(q.other && q.other.label) || '其他'}`, s.otherTexts) }, icon('comment', { size: 14 }), `查看 ${plural(s.otherTexts.length, '条手填内容')}`)
     : null;
   return {
     tools: answered ? seg : null,
     body: [
       chart,
       answered
-        ? table(['Answer choice', 'Responses', 'Count'], rows.map((r) => [r.label, fmtPctShort(r.pct), fmtNum(r.count)]), { caption: q.title })
+        ? table(['选项', '占比', '人数'], rows.map((r) => [r.label, fmtPctShort(r.pct), fmtNum(r.count)]), { caption: q.title })
         : null,
-      s.multi && answered ? h('p', { class: 'an-note' }, 'People could pick more than one answer, so the percentages add up to more than 100%.') : null,
+      s.multi && answered ? h('p', { class: 'an-note' }, '由于本题支持多选，各选项百分比之和可能超过 100%。') : null,
       otherBtn,
     ],
   };
@@ -126,18 +126,18 @@ function choiceBody(q, s, view, onView) {
 /** How many answers a summary left out for being outside the scale. */
 function outOfScaleNote(s, scale) {
   if (!s.outOfScale) return null;
-  return h('p', { class: 'an-note' }, `${plural(s.outOfScale, 'answer')} outside the current scale (${scale}), given before the question changed, ${s.outOfScale === 1 ? 'is' : 'are'} not included.`);
+  return h('p', { class: 'an-note' }, `有 ${plural(s.outOfScale, '条回答')}超出当前量表范围（${scale}，提交于题目修改前），未计入统计。`);
 }
 
 function ratingBody(q, s) {
   if (!s.answered) return { body: noAnswers() };
-  const rows = s.rows.slice().reverse().map((r) => ({ ...r, label: `${r.label} of ${s.max}` }));
+  const rows = s.rows.slice().reverse().map((r) => ({ ...r, label: `${r.label} / ${s.max} 分` }));
   return {
     body: [
-      statTiles([['Average rating', `${fmtStat(s.avg)} of ${s.max}`, null]]),
-      hbarChart(rows, { label: `Rating distribution. Average ${fmtStat(s.avg)} of ${s.max}.` }),
-      table(['Rating', 'Responses', 'Count'], rows.map((r) => [r.label, fmtPctShort(r.pct), fmtNum(r.count)]), { caption: q.title }),
-      outOfScaleNote(s, `1 to ${s.max}`),
+      statTiles([['平均分', `${fmtStat(s.avg)} / ${s.max}`, null]]),
+      hbarChart(rows, { label: `评分分布。平均分 ${fmtStat(s.avg)} / ${s.max}。` }),
+      table(['评分', '占比', '人数'], rows.map((r) => [r.label, fmtPctShort(r.pct), fmtNum(r.count)]), { caption: q.title }),
+      outOfScaleNote(s, `1 至 ${s.max}`),
     ],
   };
 }
@@ -145,9 +145,9 @@ function ratingBody(q, s) {
 function npsBody(q, s) {
   if (!s.answered) return { body: noAnswers() };
   const parts = [
-    { label: 'Detractors (0 to 6)', count: s.detractors, color: 'var(--danger)' },
-    { label: 'Passives (7 to 8)', count: s.passives, color: 'var(--text-3)' },
-    { label: 'Promoters (9 to 10)', count: s.promoters, color: 'var(--success)' },
+    { label: '贬损者（0–6 分）', count: s.detractors, color: 'var(--danger)' },
+    { label: '中立者（7–8 分）', count: s.passives, color: 'var(--text-3)' },
+    { label: '推荐者（9–10 分）', count: s.promoters, color: 'var(--success)' },
   ];
   // No score when no answer is on the 0 to 10 scale (all given before the
   // question changed).
@@ -155,16 +155,16 @@ function npsBody(q, s) {
   return {
     body: [
       statTiles([
-        ['Recommendation score', score, 'from -100 to +100'],
-        ['Promoters', fmtNum(s.promoters), null],
-        ['Passives', fmtNum(s.passives), null],
-        ['Detractors', fmtNum(s.detractors), null],
+        ['净推荐值 (NPS)', score, '范围 -100 至 +100'],
+        ['推荐者', fmtNum(s.promoters), null],
+        ['中立者', fmtNum(s.passives), null],
+        ['贬损者', fmtNum(s.detractors), null],
       ]),
-      segmentBar(parts, { label: `${s.score == null ? 'No recommendation score: no answers on the 0 to 10 scale' : `Recommendation score ${score}`}. ${parts.map((p) => `${p.label}: ${p.count}`).join(', ')}.` }),
-      columnChart(s.rows.map((r) => ({ label: r.label, value: r.count, tip: `${r.label}: ${fmtNum(r.count)} (${fmtPctShort(r.pct)})` })), { label: 'Answers from 0 to 10.', height: 110 }),
-      table(['Score', 'Responses', 'Count'], s.rows.map((r) => [r.label, fmtPctShort(r.pct), fmtNum(r.count)]), { caption: q.title }),
-      h('p', { class: 'an-note' }, 'The score is the share of promoters minus the share of detractors.'),
-      outOfScaleNote(s, '0 to 10'),
+      segmentBar(parts, { label: `${s.score == null ? '暂无净推荐值：无 0 至 10 分有效回答' : `净推荐值 ${score}`}。${parts.map((p) => `${p.label}：${p.count}`).join('，')}。` }),
+      columnChart(s.rows.map((r) => ({ label: r.label, value: r.count, tip: `${r.label} 分：${fmtNum(r.count)} (${fmtPctShort(r.pct)})` })), { label: '0 至 10 分分布。', height: 110 }),
+      table(['分值', '占比', '人数'], s.rows.map((r) => [r.label, fmtPctShort(r.pct), fmtNum(r.count)]), { caption: q.title }),
+      h('p', { class: 'an-note' }, '净推荐值 = 推荐者占比 − 贬损者占比。'),
+      outOfScaleNote(s, '0 至 10'),
     ],
   };
 }
@@ -178,37 +178,37 @@ function sliderBody(q, s) {
   // value a range can hold when it falls on the slider's steps.
   const range = (b, i) => {
     if (b.from === b.to) return fmtEdge(b.from);
-    if (i === s.bins.length - 1) return `${fmtEdge(b.from)} to ${fmtEdge(b.to)}`;
+    if (i === s.bins.length - 1) return `${fmtEdge(b.from)} 至 ${fmtEdge(b.to)}`;
     const onSteps = Number.isInteger(Number(((b.to - b.from) / step).toFixed(9))) && Number.isInteger(Number(((b.from - sliderBounds(q).min) / step).toFixed(9)));
-    if (!onSteps) return `${fmtEdge(b.from)} to under ${fmtEdge(b.to)}`;
+    if (!onSteps) return `${fmtEdge(b.from)} 至 <${fmtEdge(b.to)}`;
     const last = b.to - step;
-    return fmtEdge(last) === fmtEdge(b.from) ? fmtEdge(b.from) : `${fmtEdge(b.from)} to ${fmtEdge(last)}`;
+    return fmtEdge(last) === fmtEdge(b.from) ? fmtEdge(b.from) : `${fmtEdge(b.from)} 至 ${fmtEdge(last)}`;
   };
   return {
     body: [
       statTiles([
-        ['Average', fmtStat(s.mean), null],
-        ['Median', fmtStat(s.median), null],
-        ['Lowest', fmtStat(s.min), null],
-        ['Highest', fmtStat(s.max), null],
+        ['平均值', fmtStat(s.mean), null],
+        ['中位数', fmtStat(s.median), null],
+        ['最小值', fmtStat(s.min), null],
+        ['最大值', fmtStat(s.max), null],
       ]),
       columnChart(s.bins.map((b, i) => ({ label: range(b, i), value: b.count })), {
-        label: `Distribution of answers. Average ${fmtStat(s.mean)}.`,
+        label: `数值分布。平均值 ${fmtStat(s.mean)}。`,
         height: 110,
         capLimit: 10,
       }),
-      table([s.bins.every((b) => b.from === b.to) ? 'Answer' : 'Range', 'Count'], s.bins.map((b, i) => [range(b, i), fmtNum(b.count)]), { caption: q.title }),
-      outOfScaleNote(s, `${fmtEdge(sliderBounds(q).min)} to ${fmtEdge(sliderBounds(q).max)}`),
+      table([s.bins.every((b) => b.from === b.to) ? '数值' : '区间', '人数'], s.bins.map((b, i) => [range(b, i), fmtNum(b.count)]), { caption: q.title }),
+      outOfScaleNote(s, `${fmtEdge(sliderBounds(q).min)} 至 ${fmtEdge(sliderBounds(q).max)}`),
     ],
   };
 }
 
 function matrixBody(q, s) {
   if (!s.answered) return { body: noAnswers() };
-  const head = ['', ...s.columns.map((c) => c.label), 'Answered', 'Weighted average'];
+  const head = ['', ...s.columns.map((c) => c.label), '作答数', '加权平均'];
   return {
     body: [
-      stackedRows(s.rows, s.columns, { label: `Grid results for ${q.title || 'this question'}, one bar per row.` }),
+      stackedRows(s.rows, s.columns, { label: `“${q.title || '此题'}”的矩阵分布，每行一条堆叠条形图。` }),
       table(
         head,
         s.rows.map((r) => [
@@ -219,7 +219,7 @@ function matrixBody(q, s) {
         ]),
         { caption: q.title },
       ),
-      h('p', { class: 'an-note' }, `Weighted average uses column weights ${s.columns.filter((c) => c.weight != null).map((c) => c.weight).join(', ')} (left to right)${s.columns.some((c) => c.weight == null) ? '; answers in removed columns are counted but not weighted' : ''}.`),
+      h('p', { class: 'an-note' }, `加权平均采用各列权重 ${s.columns.filter((c) => c.weight != null).map((c) => c.weight).join('、')}（从左到右）${s.columns.some((c) => c.weight == null) ? '；已删除列的回答计入人数但不参与加权' : ''}。`),
     ],
   };
 }
@@ -231,19 +231,19 @@ function rankingBody(q, s) {
     body: [
       h(
         'div',
-        { class: 'an-hbars', role: 'img', 'aria-label': `Ranking results, best first: ${s.items.map((i) => i.label).join(', ')}.` },
+        { class: 'an-hbars', role: 'img', 'aria-label': `排序结果（按综合排名从高到低）：${s.items.map((i) => i.label).join('、')}。` },
         s.items.map((i, k) =>
           h(
             'div',
-            { class: 'an-hbar', 'data-tip': `${i.label}: score ${fmtStat(i.score)}` },
+            { class: 'an-hbar', 'data-tip': `${i.label}：综合得分 ${fmtStat(i.score)}` },
             h('span', { class: `an-hbar-label${i.removed ? ' faint' : ''}`, 'aria-hidden': 'true' }, `${k + 1}. ${i.label}`),
             h('span', { class: 'an-hbar-track', 'aria-hidden': 'true' }, h('span', { class: 'an-hbar-fill', style: { width: `${((i.score || 0) / maxScore) * 100}%` } })),
             h('span', { class: 'an-hbar-value', 'aria-hidden': 'true' }, fmtStat(i.score)),
           ),
         ),
       ),
-      table(['Item', 'Average position', 'Score'], s.items.map((i) => [i.label, i.avgRank == null ? '-' : i.avgRank.toFixed(2), i.score == null ? '-' : i.score.toFixed(2)]), { caption: q.title }),
-      h('p', { class: 'an-note' }, 'Score: first place earns the most points and last place earns one, averaged over everyone who ranked. Higher is better.'),
+      table(['选项', '平均排名', '综合得分'], s.items.map((i) => [i.label, i.avgRank == null ? '-' : i.avgRank.toFixed(2), i.score == null ? '-' : i.score.toFixed(2)]), { caption: q.title }),
+      h('p', { class: 'an-note' }, '综合得分说明：排在第一名得分最高，最后一名得 1 分，取所有排序者的平均值，得分越高表示越靠前。'),
     ],
   };
 }
@@ -262,7 +262,7 @@ function textList(entries, { render, search, words = [], key = '' }) {
   let query = saved.query || '';
   let page = saved.page || 0;
   // data-an-key lets the results screen give focus back after a redraw.
-  const input = h('input', { class: 'input input-sm', type: 'search', placeholder: 'Search answers', 'aria-label': 'Search answers', value: saved.typed ?? query, 'data-an-key': key && `search:${key}` });
+  const input = h('input', { class: 'input input-sm', type: 'search', placeholder: '搜索回答', 'aria-label': '搜索回答', value: saved.typed ?? query, 'data-an-key': key && `search:${key}` });
   const list = h('div');
   const status = h('p', { class: 'faint an-note', 'aria-live': 'polite' });
   const pager = h('div', { class: 'an-pager' });
@@ -277,15 +277,15 @@ function textList(entries, { render, search, words = [], key = '' }) {
     const pages = Math.max(1, Math.ceil(items.length / PAGE));
     page = Math.min(page, pages - 1);
     const slice = items.slice(page * PAGE, page * PAGE + PAGE);
-    replace(list, slice.length ? h('ul', { class: 'an-text-list' }, slice.map((e) => h('li', null, render(e), h('span', { class: 'faint an-text-date' }, fmtDateTime(e.at))))) : h('p', { class: 'faint an-none' }, 'No matching answers.'));
-    status.textContent = items.length ? `Showing ${page * PAGE + 1} to ${page * PAGE + slice.length} of ${fmtNum(items.length)}` : '';
+    replace(list, slice.length ? h('ul', { class: 'an-text-list' }, slice.map((e) => h('li', null, render(e), h('span', { class: 'faint an-text-date' }, fmtDateTime(e.at))))) : h('p', { class: 'faint an-none' }, '没有匹配的回答。'));
+    status.textContent = items.length ? `显示第 ${page * PAGE + 1}–${page * PAGE + slice.length} 条，共 ${fmtNum(items.length)} 条` : '';
     replace(
       pager,
       pages > 1
         ? [
-            h('button', { type: 'button', class: 'btn btn-sm', disabled: page === 0, 'data-pg': 'newer', 'data-an-key': key && `newer:${key}`, onclick: () => turn(-1, 'newer') }, icon('chevLeft', { size: 14 }), 'Newer'),
-            h('span', { class: 'faint' }, `Page ${page + 1} of ${pages}`),
-            h('button', { type: 'button', class: 'btn btn-sm', disabled: page >= pages - 1, 'data-pg': 'older', 'data-an-key': key && `older:${key}`, onclick: () => turn(1, 'older') }, 'Older', icon('chevRight', { size: 14 })),
+            h('button', { type: 'button', class: 'btn btn-sm', disabled: page === 0, 'data-pg': 'newer', 'data-an-key': key && `newer:${key}`, onclick: () => turn(-1, 'newer') }, icon('chevLeft', { size: 14 }), '较新'),
+            h('span', { class: 'faint' }, `第 ${page + 1} / ${pages} 页`),
+            h('button', { type: 'button', class: 'btn btn-sm', disabled: page >= pages - 1, 'data-pg': 'older', 'data-an-key': key && `older:${key}`, onclick: () => turn(1, 'older') }, '较早', icon('chevRight', { size: 14 })),
           ]
         : null,
     );
@@ -304,8 +304,8 @@ function textList(entries, { render, search, words = [], key = '' }) {
   // Not host.append, which would write each skipped part as "null".
   append(host, [
     words.length
-      ? h('div', { class: 'an-words' }, h('span', { class: 'faint' }, 'Frequent words:'),
-          words.map((w) => h('button', { type: 'button', class: 'an-word', onclick: () => ((input.value = w.word), (query = w.word), (wholeWord = true), (page = 0), draw()), 'aria-label': `Search for ${w.word}, used in ${w.count} answers` }, w.word, h('span', { class: 'faint' }, String(w.count)))))
+      ? h('div', { class: 'an-words' }, h('span', { class: 'faint' }, '高频词：'),
+          words.map((w) => h('button', { type: 'button', class: 'an-word', onclick: () => ((input.value = w.word), (query = w.word), (wholeWord = true), (page = 0), draw()), 'aria-label': `搜索“${w.word}”，出现于 ${w.count} 条回答` }, w.word, h('span', { class: 'faint' }, String(w.count)))))
       : null,
     // Shown whenever word buttons are, since they fill it in: it is also
     // how to clear what they picked.
@@ -358,11 +358,11 @@ const BODIES = { choice: choiceBody, rating: ratingBody, nps: npsBody, numeric: 
  */
 // What a card says when no response answered it: with filters on, that is
 // about the filters, not the survey. Set for each render.
-let noneText = 'No answers yet.';
+let noneText = '暂无回答。';
 const noAnswers = () => h('p', { class: 'faint an-none' }, noneText);
 
 export function renderSummaries(host, { survey, summary, views, filtered = false }) {
-  noneText = filtered ? 'No answers match the filters.' : 'No answers yet.';
+  noneText = filtered ? '没有符合筛选条件的回答。' : '暂无回答。';
   const nums = questionNumbers(survey);
   const cards = [];
   for (const q of allQuestions(survey)) {
@@ -383,8 +383,8 @@ export function renderSummaries(host, { survey, summary, views, filtered = false
           'header',
           { class: 'an-q-head' },
           h('div', null,
-            h('h2', { id: `aq-${q.id}` }, h('span', { class: 'an-qnum' }, `Q${nums[q.id]}`), q.title || 'Untitled question'),
-            h('p', { class: 'faint' }, `Answered ${fmtNum(s.answered)}, skipped ${fmtNum(s.skipped)}`)),
+            h('h2', { id: `aq-${q.id}` }, h('span', { class: 'an-qnum' }, `Q${nums[q.id]}`), q.title || '未命名问题'),
+            h('p', { class: 'faint' }, `已答 ${fmtNum(s.answered)} 人，跳过 ${fmtNum(s.skipped)} 人`)),
           tools,
         ),
         body,
@@ -393,5 +393,5 @@ export function renderSummaries(host, { survey, summary, views, filtered = false
     draw();
     cards.push(card);
   }
-  replace(host, cards.length ? cards : h('div', { class: 'empty' }, h('h2', null, 'No questions to summarize'), h('p', null, 'Add questions to the survey to see their results here.')));
+  replace(host, cards.length ? cards : h('div', { class: 'empty' }, h('h2', null, '暂无可汇总的题目'), h('p', null, '向问卷中添加题目后，其统计结果将显示在这里。')));
 }

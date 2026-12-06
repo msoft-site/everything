@@ -29,7 +29,7 @@ export function surveyOutline(survey) {
       h(
         'li',
         { class: 'outline-page' },
-        survey.pages.length > 1 || p.title ? h('div', { class: 'outline-page-title' }, p.title || `Page ${i + 1}`) : null,
+        survey.pages.length > 1 || p.title ? h('div', { class: 'outline-page-title' }, p.title || `第 ${i + 1} 页`) : null,
         h(
           'ol',
           { class: 'outline-questions' },
@@ -43,8 +43,8 @@ export function surveyOutline(survey) {
               h(
                 'span',
                 { class: 'outline-q-text' },
-                h('span', { class: 'outline-q-title' }, q.title || q.description, q.required ? [h('span', { class: 'outline-req', 'aria-hidden': 'true' }, ' *'), h('span', { class: 'sr-only' }, ' (required)')] : null),
-                h('span', { class: 'outline-q-meta' }, t.label, count ? ` · ${plural(count, q.rows ? 'row' : 'choice')}` : '', q.display ? ' · shown conditionally' : ''),
+                h('span', { class: 'outline-q-title' }, q.title || q.description, q.required ? [h('span', { class: 'outline-req', 'aria-hidden': 'true' }, ' *'), h('span', { class: 'sr-only' }, '（必答）')] : null),
+                h('span', { class: 'outline-q-meta' }, t.label, count ? ` · ${plural(count, q.rows ? '行' : '个选项')}` : '', q.display ? ' · 条件显示' : ''),
               ),
             );
           }),
@@ -57,7 +57,7 @@ export function surveyOutline(survey) {
 export function openTemplates() {
   const state = { category: '', query: '', selected: TEMPLATES[0].id, mode: 'outline', showPreview: false };
   return openDialog({
-    title: 'Start from a template',
+    title: '从模板开始',
     className: 'tpl-dialog',
     build: (close) => {
       // Only a template the search still shows can be used.
@@ -65,24 +65,24 @@ export function openTemplates() {
         const def = visible.find((t) => t.id === state.selected);
         if (def) close(buildTemplate(def));
       };
-      const useBtn = h('button', { type: 'button', class: 'btn btn-primary', onclick: useTemplate }, 'Use this template');
+      const useBtn = h('button', { type: 'button', class: 'btn btn-primary', onclick: useTemplate }, '使用此模板');
 
       /* ---- Sidebar ---- */
       const search = h('input', {
         class: 'input',
         type: 'search',
-        placeholder: 'Search templates',
-        'aria-label': 'Search templates',
+        placeholder: '搜索模板',
+        'aria-label': '搜索模板',
         oninput: debounce(() => {
           state.query = search.value;
           renderGrid(true);
         }, 120),
       });
-      const cats = h('div', { class: 'tpl-cats', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Categories' });
+      const cats = h('div', { class: 'tpl-cats', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': '模板分类' });
       const catSelect = h(
         'select',
-        { class: 'select tpl-cat-select', 'aria-label': 'Category', onchange: () => pickCategory(catSelect.value) },
-        h('option', { value: '' }, 'All templates'),
+        { class: 'select tpl-cat-select', 'aria-label': '模板分类', onchange: () => pickCategory(catSelect.value) },
+        h('option', { value: '' }, '全部模板'),
         CATEGORIES.map((c) => h('option', { value: c.id }, c.label)),
       );
       function pickCategory(id) {
@@ -92,7 +92,7 @@ export function openTemplates() {
         renderGrid(true);
       }
       function renderCats() {
-        const entries = [{ id: '', label: 'All templates' }, ...CATEGORIES];
+        const entries = [{ id: '', label: '全部模板' }, ...CATEGORIES];
         replace(
           cats,
           entries.map((c) => {
@@ -123,7 +123,7 @@ export function openTemplates() {
       }
 
       /* ---- Grid ---- */
-      const grid = h('div', { class: 'tpl-grid', role: 'listbox', 'aria-label': 'Templates', tabindex: '0' });
+      const grid = h('div', { class: 'tpl-grid', role: 'listbox', 'aria-label': '模板列表', tabindex: '0' });
       const status = h('p', { class: 'sr-only', role: 'status' });
       let visible = [];
 
@@ -166,8 +166,8 @@ export function openTemplates() {
         visible = searchTemplates(state.query, state.category);
         if (resetSelection && visible.length && !visible.some((t) => t.id === state.selected)) state.selected = visible[0].id;
         if (!visible.length) {
-          replace(grid, h('div', { class: 'tpl-empty' }, h('p', null, 'No templates match your search.')));
-          status.textContent = 'No templates found';
+          replace(grid, h('div', { class: 'tpl-empty' }, h('p', null, '没有找到匹配的模板。')));
+          status.textContent = '未找到模板';
           renderPreview();
           return;
         }
@@ -192,30 +192,30 @@ export function openTemplates() {
               h('span', { class: 'tpl-card-cat' }, CATEGORY_LABEL[t.category]),
               h('span', { class: 'tpl-card-title' }, t.name),
               h('span', { class: 'tpl-card-sum' }, t.summary),
-              h('span', { class: 'tpl-card-meta' }, plural(info.questions, 'question'), ` · about ${info.minutes} min`),
+              h('span', { class: 'tpl-card-meta' }, plural(info.questions, '道题'), ` · 约 ${info.minutes} 分钟`),
             );
             return card;
           }),
         );
         grid.setAttribute('aria-activedescendant', `tpl-${state.selected}`);
-        status.textContent = `${plural(visible.length, 'template')} found`;
+        status.textContent = `找到 ${plural(visible.length, '个模板')}`;
         renderPreview();
       }
 
       /* ---- Preview ---- */
-      const preview = h('section', { class: 'tpl-preview', 'aria-label': 'Template preview' });
+      const preview = h('section', { class: 'tpl-preview', 'aria-label': '模板预览' });
 
       function renderPreview() {
         const def = visible.find((t) => t.id === state.selected);
         useBtn.disabled = !def;
         layout.classList.toggle('show-preview', state.showPreview && !!def);
         if (!def) {
-          replace(preview, h('div', { class: 'tpl-empty' }, h('p', null, 'Select a template to preview it.')));
+          replace(preview, h('div', { class: 'tpl-empty' }, h('p', null, '请选择一个模板以预览。')));
           return;
         }
         const sample = sampleOf(def);
         const info = templateInfo(def);
-        const body = h('div', { class: 'tpl-preview-body scroll', tabindex: '0', 'aria-label': 'Template preview' });
+        const body = h('div', { class: 'tpl-preview-body scroll', tabindex: '0', 'aria-label': '模板预览' });
         if (state.mode === 'live') {
           const host = h('div', { class: 'tpl-live' });
           body.append(host);
@@ -231,11 +231,11 @@ export function openTemplates() {
             'div',
             { class: 'tpl-preview-head' },
             h('button', { type: 'button', class: 'btn btn-ghost btn-sm tpl-back', onclick: () => ((state.showPreview = false), renderPreview(), grid.focus()) },
-              icon('chevLeft', { size: 14 }), 'All templates'),
+              icon('chevLeft', { size: 14 }), '全部模板'),
             h('h3', null, def.name),
             h('p', { class: 'muted' }, def.summary),
-            h('p', { class: 'tpl-preview-meta' }, `${plural(info.questions, 'question')} · ${plural(info.pages, 'page')} · about ${info.minutes} min`),
-            h('div', { class: 'seg', role: 'group', 'aria-label': 'Preview style' }, modeBtn('outline', 'Outline'), modeBtn('live', 'As respondents see it')),
+            h('p', { class: 'tpl-preview-meta' }, `${plural(info.questions, '道题')} · ${plural(info.pages, '页')} · 约 ${info.minutes} 分钟`),
+            h('div', { class: 'seg', role: 'group', 'aria-label': '预览方式' }, modeBtn('outline', '题目大纲'), modeBtn('live', '填答效果')),
           ),
           body,
         );
@@ -251,13 +251,13 @@ export function openTemplates() {
       renderCats();
       renderGrid();
       requestAnimationFrame(() => search.focus());
-      announce(`${TEMPLATES.length} templates available`);
+      announce(`共有 ${TEMPLATES.length} 个模板可用`);
 
       return {
         body: layout,
         foot: [
           h('span', { class: 'spacer' }),
-          h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, 'Cancel'),
+          h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, '取消'),
           useBtn,
         ],
       };

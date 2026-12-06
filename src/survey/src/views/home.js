@@ -11,12 +11,12 @@ import { surveyStatus } from '../data/publish.js';
 import { chooseTemplate, generateWithAI, importSurvey } from './create.js';
 import { singleKeysOn } from './shortcuts.js';
 
-const STATUS_LABEL = { draft: 'Draft', open: 'Open', closed: 'Closed' };
+const STATUS_LABEL = { draft: '草稿', open: '收集中', closed: '已关闭' };
 const SORTS = {
-  updated: { label: 'Last updated', fn: (a, b) => (b.meta.updatedAt || 0) - (a.meta.updatedAt || 0) },
-  created: { label: 'Date created', fn: (a, b) => (b.meta.createdAt || 0) - (a.meta.createdAt || 0) },
-  title: { label: 'Title', fn: (a, b) => (a.meta.title || '').localeCompare(b.meta.title || '') },
-  responses: { label: 'Most responses', fn: (a, b) => (b.meta.responses || 0) - (a.meta.responses || 0) },
+  updated: { label: '最近更新', fn: (a, b) => (b.meta.updatedAt || 0) - (a.meta.updatedAt || 0) },
+  created: { label: '创建时间', fn: (a, b) => (b.meta.createdAt || 0) - (a.meta.createdAt || 0) },
+  title: { label: '标题', fn: (a, b) => (a.meta.title || '').localeCompare(b.meta.title || '') },
+  responses: { label: '答卷数最多', fn: (a, b) => (b.meta.responses || 0) - (a.meta.responses || 0) },
 };
 
 export async function mount(container, route, app) {
@@ -31,7 +31,7 @@ export async function mount(container, route, app) {
   let index = {};
   let folders = {};
 
-  const side = h('nav', { class: 'side scroll', 'aria-label': 'Folders' });
+  const side = h('nav', { class: 'side scroll', 'aria-label': '文件夹' });
   const mainCol = h('div', { class: 'home-main' });
   const scrim = h('div', { class: 'side-scrim', hidden: true, onclick: () => toggleSide(false) });
   const layout = h('div', { class: 'home' }, side, scrim, mainCol);
@@ -46,7 +46,7 @@ export async function mount(container, route, app) {
 
   const sideBtn = h(
     'button',
-    { type: 'button', class: 'btn btn-ghost btn-icon side-toggle', 'aria-label': 'Show folders', 'aria-expanded': 'false', onclick: () => toggleSide(!layout.classList.contains('side-open')) },
+    { type: 'button', class: 'btn btn-ghost btn-icon side-toggle', 'aria-label': '显示文件夹', 'aria-expanded': 'false', onclick: () => toggleSide(!layout.classList.contains('side-open')) },
     icon('menu'),
   );
   app.setAppbar({ left: [sideBtn, app.homeBrand()] });
@@ -106,7 +106,7 @@ export async function mount(container, route, app) {
       app.go(`/s/${doc.id}/design`);
     } catch (err) {
       console.error(err);
-      toastError('Could not create the survey. Check your connection and try again.');
+      toastError('无法创建问卷，请检查网络连接后重试。');
     } finally {
       creating = false;
     }
@@ -116,18 +116,18 @@ export async function mount(container, route, app) {
     showMenu(
       anchor,
       [
-        { label: 'Start from scratch', icon: 'file', run: () => createFrom(makeSurvey()) },
-        { label: 'Use a template', icon: 'template', run: async () => createFrom(await chooseTemplate(app)) },
-        app.backend.ai ? { label: 'Generate with AI', icon: 'sparkles', run: async () => createFrom(await generateWithAI(app, '')) } : null,
-        { label: 'Import questions', icon: 'upload', run: async () => createFrom(await importSurvey(app)) },
+        { label: '从空白开始', icon: 'file', run: () => createFrom(makeSurvey()) },
+        { label: '使用模板', icon: 'template', run: async () => createFrom(await chooseTemplate(app)) },
+        app.backend.ai ? { label: 'AI 智能生成', icon: 'sparkles', run: async () => createFrom(await generateWithAI(app, '')) } : null,
+        { label: '导入题目', icon: 'upload', run: async () => createFrom(await importSurvey(app)) },
       ],
-      { align: 'end', label: 'Create survey' },
+      { align: 'end', label: '创建问卷' },
     );
   }
 
   async function rename(sid) {
     const meta = index[sid];
-    const title = await promptDialog({ title: 'Rename survey', label: 'Survey title', value: meta.title, maxLength: 300 });
+    const title = await promptDialog({ title: '重命名问卷', label: '问卷标题', value: meta.title, maxLength: 300 });
     if (!title || title === meta.title) return;
     try {
       const s = await app.session(sid, { refresh: true });
@@ -136,7 +136,7 @@ export async function mount(container, route, app) {
       index = repo.index;
       render();
     } catch {
-      toastError('Could not rename the survey.');
+      toastError('无法重命名问卷。');
     }
   }
 
@@ -145,9 +145,9 @@ export async function mount(container, route, app) {
       const copy = await repo.duplicateSurvey(sid);
       index = repo.index;
       render();
-      toast(`Created “${copy.title}”`);
+      toast(`已创建“${copy.title}”`);
     } catch {
-      toastError('Could not copy the survey.');
+      toastError('无法复制问卷。');
     }
   }
 
@@ -156,9 +156,9 @@ export async function mount(container, route, app) {
     const one = list.length === 1;
     const withResponses = list.filter((sid) => (index[sid] && index[sid].responses) > 0).length;
     const ok = await confirmDialog({
-      title: one ? 'Delete survey?' : `Delete ${list.length} surveys?`,
-      message: `${one ? `“${index[list[0]].title}”` : 'These surveys'} and ${withResponses ? 'all of their responses' : 'their share links'} will be deleted permanently. This can’t be undone.`,
-      confirm: 'Delete',
+      title: one ? '删除问卷？' : `删除 ${list.length} 份问卷？`,
+      message: `${one ? `“${index[list[0]].title}”` : '这些问卷'}及其${withResponses ? '所有答卷数据' : '分享链接'}将被永久删除，此操作无法撤销。`,
+      confirm: '删除',
       danger: true,
     });
     if (!ok) return;
@@ -182,8 +182,8 @@ export async function mount(container, route, app) {
     }
     index = repo.index;
     render();
-    if (failed) toastError(`${failed} ${failed === 1 ? 'survey' : 'surveys'} could not be deleted.`);
-    else announce(one ? 'Survey deleted' : `${list.length} surveys deleted`);
+    if (failed) toastError(`有 ${failed} 份问卷删除失败。`);
+    else announce(one ? '已删除问卷' : `已删除 ${list.length} 份问卷`);
   }
 
   async function moveTo(sids, folder) {
@@ -197,8 +197,8 @@ export async function mount(container, route, app) {
     index = repo.index;
     state.selected.clear();
     render();
-    if (failed) toastError('Could not move the surveys. Check your connection and try again.');
-    else toast(folder ? `Moved to ${folders[folder] ? folders[folder].name : 'folder'}` : 'Removed from folder');
+    if (failed) toastError('无法移动问卷，请检查网络连接后重试。');
+    else toast(folder ? `已移至${folders[folder] ? `“${folders[folder].name}”` : '文件夹'}` : '已移出文件夹');
   }
 
   function folderPicker(anchor, sids) {
@@ -208,20 +208,20 @@ export async function mount(container, route, app) {
     showMenu(
       anchor,
       [
-        ...(items.length ? items : [{ heading: 'No folders yet' }]),
+        ...(items.length ? items : [{ heading: '暂无文件夹' }]),
         'sep',
-        { label: 'New folder…', icon: 'folderPlus', run: async () => {
+        { label: '新建文件夹…', icon: 'folderPlus', run: async () => {
           const id = await newFolder();
           if (id) moveTo(sids, id);
         } },
-        sids.some((sid) => index[sid] && index[sid].folder) ? { label: 'Remove from folder', icon: 'x', run: () => moveTo(sids, '') } : null,
+        sids.some((sid) => index[sid] && index[sid].folder) ? { label: '移出文件夹', icon: 'x', run: () => moveTo(sids, '') } : null,
       ],
-      { label: 'Move to folder' },
+      { label: '移动到文件夹' },
     );
   }
 
   async function newFolder() {
-    const name = await promptDialog({ title: 'New folder', label: 'Folder name', confirm: 'Create', maxLength: 100 });
+    const name = await promptDialog({ title: '新建文件夹', label: '文件夹名称', confirm: '创建', maxLength: 100 });
     if (!name) return null;
     try {
       const id = await repo.createFolder(name);
@@ -229,7 +229,7 @@ export async function mount(container, route, app) {
       render();
       return id;
     } catch {
-      toastError('Could not create the folder.');
+      toastError('无法创建文件夹。');
       return null;
     }
   }
@@ -239,7 +239,7 @@ export async function mount(container, route, app) {
       const doc = await repo.loadSurvey(sid);
       downloadText(`${slugify(doc.title)}.survey.json`, JSON.stringify({ format: 'puter-survey', version: 1, survey: doc }, null, 2), 'application/json');
     } catch {
-      toastError('Could not export the survey.');
+      toastError('无法导出问卷。');
     }
   }
 
@@ -248,18 +248,18 @@ export async function mount(container, route, app) {
     showMenu(
       anchor,
       [
-        { label: 'Edit', icon: 'edit', run: () => app.go(`/s/${sid}/design`) },
-        { label: 'Share and collect', icon: 'link', run: () => app.go(`/s/${sid}/collect`) },
-        { label: 'Analyze results', icon: 'chartBar', run: () => app.go(`/s/${sid}/analyze`) },
+        { label: '编辑', icon: 'edit', run: () => app.go(`/s/${sid}/design`) },
+        { label: '分享与收集', icon: 'link', run: () => app.go(`/s/${sid}/collect`) },
+        { label: '统计分析', icon: 'chartBar', run: () => app.go(`/s/${sid}/analyze`) },
         'sep',
-        { label: 'Rename', icon: 'edit', run: () => rename(sid) },
-        { label: 'Make a copy', icon: 'duplicate', run: () => duplicate(sid) },
-        { label: 'Move to folder', icon: 'folder', run: () => folderPicker(anchor, [sid]) },
-        { label: 'Export survey file', icon: 'download', run: () => exportSurvey(sid) },
+        { label: '重命名', icon: 'edit', run: () => rename(sid) },
+        { label: '创建副本', icon: 'duplicate', run: () => duplicate(sid) },
+        { label: '移动到文件夹', icon: 'folder', run: () => folderPicker(anchor, [sid]) },
+        { label: '导出问卷文件', icon: 'download', run: () => exportSurvey(sid) },
         'sep',
-        { label: 'Delete', icon: 'trash', danger: true, run: () => remove([sid]) },
+        { label: '删除', icon: 'trash', danger: true, run: () => remove([sid]) },
       ],
-      { align: 'end', label: `Actions for ${meta.title}` },
+      { align: 'end', label: `${meta.title} 的操作` },
     );
   }
 
@@ -288,34 +288,34 @@ export async function mount(container, route, app) {
     const folderRows = Object.entries(folders)
       .sort((a, b) => a[1].name.localeCompare(b[1].name))
       .map(([fid, f]) => {
-        const menuBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm row-menu', 'aria-label': `Folder actions for ${f.name}`, 'aria-haspopup': 'menu' }, icon('more'));
+        const menuBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm row-menu', 'aria-label': `文件夹“${f.name}”的操作`, 'aria-haspopup': 'menu' }, icon('more'));
         menuBtn.addEventListener('click', () =>
           showMenu(menuBtn, [
-            { label: 'Rename', icon: 'edit', run: async () => {
-              const name = await promptDialog({ title: 'Rename folder', label: 'Folder name', value: f.name, maxLength: 100 });
+            { label: '重命名', icon: 'edit', run: async () => {
+              const name = await promptDialog({ title: '重命名文件夹', label: '文件夹名称', value: f.name, maxLength: 100 });
               if (!name) return;
               try {
                 await repo.renameFolder(fid, name);
                 folders = await repo.loadFolders();
                 render();
               } catch {
-                toastError('Could not rename the folder.');
+                toastError('无法重命名文件夹。');
               }
             } },
-            { label: 'Delete folder', icon: 'trash', danger: true, run: async () => {
-              const ok = await confirmDialog({ title: 'Delete folder?', message: `The surveys in “${f.name}” are kept and move back to All surveys.`, confirm: 'Delete folder', danger: true });
+            { label: '删除文件夹', icon: 'trash', danger: true, run: async () => {
+              const ok = await confirmDialog({ title: '删除文件夹？', message: `“${f.name}”中的问卷将被保留，并移回“全部问卷”。`, confirm: '删除文件夹', danger: true });
               if (!ok) return;
               try {
                 await repo.deleteFolder(fid);
                 [index, folders] = [repo.index, await repo.loadFolders()];
               } catch {
-                toastError('Could not delete the folder.');
+                toastError('无法删除文件夹。');
                 return;
               }
               if (state.folder === fid) app.go('/');
               else render();
             } },
-          ], { label: 'Folder actions' }),
+          ], { label: '文件夹操作' }),
         );
         const row = h('div', { class: 'side-row' }, item(f.name, state.folder === fid ? 'folderOpen' : 'folder', `#/?folder=${fid}`, state.folder === fid, counts[fid] || 0), menuBtn);
         // Drop surveys on a folder to file them.
@@ -338,12 +338,12 @@ export async function mount(container, route, app) {
       });
     replace(
       side,
-      item('All surveys', 'clipboard', '#/', !state.folder, all.length),
-      h('div', { class: 'side-head' }, h('span', { id: 'folders-head' }, 'Folders'),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'New folder', onclick: () => newFolder() }, icon('plus'))),
-      folderRows.length ? folderRows : h('p', { class: 'side-hint' }, 'Group related surveys into folders.'),
+      item('全部问卷', 'clipboard', '#/', !state.folder, all.length),
+      h('div', { class: 'side-head' }, h('span', { id: 'folders-head' }, '文件夹'),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': '新建文件夹', onclick: () => newFolder() }, icon('plus'))),
+      folderRows.length ? folderRows : h('p', { class: 'side-hint' }, '将相关问卷归类到文件夹中。'),
       h('div', { class: 'side-foot' },
-        h('a', { href: REPO_URL, target: '_blank', rel: 'noopener' }, githubMark(13), 'Open source on GitHub'),
+        h('a', { href: REPO_URL, target: '_blank', rel: 'noopener' }, githubMark(13), 'GitHub 开源项目'),
         h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, '')),
     );
   }
@@ -351,8 +351,8 @@ export async function mount(container, route, app) {
   const searchInput = h('input', {
     class: 'input',
     type: 'search',
-    placeholder: 'Search surveys',
-    'aria-label': 'Search surveys',
+    placeholder: '搜索问卷',
+    'aria-label': '搜索问卷',
     oninput: debounce(() => {
       state.query = searchInput.value;
       renderList();
@@ -360,30 +360,30 @@ export async function mount(container, route, app) {
   });
   const statusSelect = h(
     'select',
-    { class: 'select', 'aria-label': 'Filter by status', onchange: () => ((state.status = statusSelect.value), renderList()) },
-    h('option', { value: 'all' }, 'All statuses'),
-    h('option', { value: 'draft' }, 'Drafts'),
-    h('option', { value: 'open' }, 'Open'),
-    h('option', { value: 'closed' }, 'Closed'),
+    { class: 'select', 'aria-label': '按状态筛选', onchange: () => ((state.status = statusSelect.value), renderList()) },
+    h('option', { value: 'all' }, '全部状态'),
+    h('option', { value: 'draft' }, '草稿'),
+    h('option', { value: 'open' }, '收集中'),
+    h('option', { value: 'closed' }, '已关闭'),
   );
   const sortSelect = h(
     'select',
     {
       class: 'select',
-      'aria-label': 'Sort by',
+      'aria-label': '排序方式',
       onchange: () => {
         state.sort = sortSelect.value;
         app.setSetting({ sort: state.sort });
         renderList();
       },
     },
-    Object.entries(SORTS).map(([k, s]) => h('option', { value: k, selected: k === state.sort }, `Sort: ${s.label}`)),
+    Object.entries(SORTS).map(([k, s]) => h('option', { value: k, selected: k === state.sort }, `排序：${s.label}`)),
   );
   const listBody = h('div');
   const listHost = h(
     'section',
     { class: 'list-panel', 'aria-labelledby': 'list-title' },
-    h('h2', { class: 'sr-only', id: 'list-title' }, 'Your surveys'),
+    h('h2', { class: 'sr-only', id: 'list-title' }, '我的问卷'),
     h('div', { class: 'list-tools' }, h('div', { class: 'search' }, icon('search'), searchInput), statusSelect, sortSelect),
     listBody,
   );
@@ -428,11 +428,11 @@ export async function mount(container, route, app) {
     const bulk = sel.size
       ? h(
           'div',
-          { class: 'bulk-bar', role: 'region', 'aria-label': 'Selected surveys' },
-          h('span', { class: 'grow' }, `${sel.size} selected`),
-          h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'bulk-move', onclick: (e) => folderPicker(e.currentTarget, [...sel]) }, icon('folder'), 'Move'),
-          h('button', { type: 'button', class: 'btn btn-sm btn-danger', 'data-fk': 'bulk-delete', onclick: () => remove(sel) }, icon('trash'), 'Delete'),
-          h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'data-fk': 'bulk-clear', onclick: () => (sel.clear(), renderList()) }, 'Clear'),
+          { class: 'bulk-bar', role: 'region', 'aria-label': '已选问卷' },
+          h('span', { class: 'grow' }, `已选 ${sel.size} 项`),
+          h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'bulk-move', onclick: (e) => folderPicker(e.currentTarget, [...sel]) }, icon('folder'), '移动'),
+          h('button', { type: 'button', class: 'btn btn-sm btn-danger', 'data-fk': 'bulk-delete', onclick: () => remove(sel) }, icon('trash'), '删除'),
+          h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'data-fk': 'bulk-clear', onclick: () => (sel.clear(), renderList()) }, '清除选择'),
         )
       : null;
 
@@ -442,22 +442,22 @@ export async function mount(container, route, app) {
         'div',
         { class: 'empty' },
         h('div', { class: 'empty-icon' }, icon('clipboard', { size: 22 })),
-        h('h3', null, state.folder ? 'This folder is empty' : 'No surveys yet'),
-        h('p', null, state.folder ? 'Move surveys here from their menu, or drag them onto the folder.' : 'Start from scratch, pick a template, or describe what you want to learn.'),
-        h('button', { type: 'button', class: 'btn btn-primary', onclick: () => createFrom(makeSurvey()) }, icon('plus'), 'Create a survey'),
+        h('h3', null, state.folder ? '此文件夹为空' : '还没有问卷'),
+        h('p', null, state.folder ? '可通过问卷菜单将其移至此文件夹，或直接拖拽到文件夹上。' : '从空白创建、挑选模板，或描述你想了解的内容由 AI 生成。'),
+        h('button', { type: 'button', class: 'btn btn-primary', onclick: () => createFrom(makeSurvey()) }, icon('plus'), '创建问卷'),
       );
     } else if (!rows.length) {
-      body = h('div', { class: 'empty' }, h('h3', null, 'No matching surveys'), h('p', null, 'Try a different search or filter.'));
+      body = h('div', { class: 'empty' }, h('h3', null, '没有匹配的问卷'), h('p', null, '请尝试更换搜索关键词或筛选条件。'));
     } else {
       body = h(
         'ul',
-        { class: 'survey-list', 'aria-label': 'Surveys' },
+        { class: 'survey-list', 'aria-label': '问卷列表' },
         rows.map(({ sid, meta }) => {
           const status = surveyStatus(meta);
           const box = h('input', {
             type: 'checkbox',
             checked: sel.has(sid),
-            'aria-label': `Select ${meta.title}`,
+            'aria-label': `选择 ${meta.title}`,
             'data-fk': 'select',
             onchange: () => {
               if (box.checked) sel.add(sid);
@@ -465,7 +465,7 @@ export async function mount(container, route, app) {
               renderList();
             },
           });
-          const more = h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': `More actions for ${meta.title}`, 'aria-haspopup': 'menu', 'data-fk': 'more' }, icon('more'));
+          const more = h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': `${meta.title} 的更多操作`, 'aria-haspopup': 'menu', 'data-fk': 'more' }, icon('more'));
           more.addEventListener('click', () => rowMenu(more, sid));
           const primaryHref = status === 'draft' ? `#/s/${sid}/design` : `#/s/${sid}/analyze`;
           const li = h(
@@ -477,17 +477,17 @@ export async function mount(container, route, app) {
             h(
               'div',
               { class: 'survey-info' },
-              h('a', { class: 'survey-title', href: `#/s/${sid}/design`, 'data-fk': 'title' }, meta.title || 'Untitled survey'),
+              h('a', { class: 'survey-title', href: `#/s/${sid}/design`, 'data-fk': 'title' }, meta.title || '未命名问卷'),
               h(
                 'div',
                 { class: 'survey-sub' },
-                h('span', { title: fmtDate(meta.updatedAt) }, icon('clock', { size: 12 }), `Edited ${fmtRelative(meta.updatedAt)}`),
-                h('span', null, plural(meta.questions || 0, 'question')),
+                h('span', { title: fmtDate(meta.updatedAt) }, icon('clock', { size: 12 }), `编辑于 ${fmtRelative(meta.updatedAt)}`),
+                h('span', null, plural(meta.questions || 0, '道题')),
                 meta.folder && folders[meta.folder] && !state.folder ? h('span', null, icon('folder', { size: 12 }), folders[meta.folder].name) : null,
               ),
             ),
-            h('div', { class: 'survey-count' }, h('strong', null, fmtNum(meta.responses || 0)), h('span', null, meta.responses === 1 ? 'response' : 'responses')),
-            h('a', { class: 'btn btn-sm action-cell', href: primaryHref, 'data-fk': 'open' }, status === 'draft' ? 'Edit survey' : 'View results'),
+            h('div', { class: 'survey-count' }, h('strong', null, fmtNum(meta.responses || 0)), h('span', null, '份答卷')),
+            h('a', { class: 'btn btn-sm action-cell', href: primaryHref, 'data-fk': 'open' }, status === 'draft' ? '编辑问卷' : '查看结果'),
             more,
           );
           li.addEventListener('dragstart', (e) => {
@@ -505,14 +505,14 @@ export async function mount(container, route, app) {
       listBody,
       bulk,
       body,
-      rows.length ? h('div', { class: 'list-foot', role: 'status' }, rows.length === total ? plural(total, 'survey') : `Showing ${fmtNum(rows.length)} of ${plural(total, 'survey')}`) : null,
+      rows.length ? h('div', { class: 'list-foot', role: 'status' }, rows.length === total ? `共 ${plural(total, '份问卷')}` : `显示 ${fmtNum(rows.length)} / ${plural(total, '份问卷')}`) : null,
     );
     restoreFocus(spot);
   }
 
   // Built once, so redraws (a new folder, a rename, a background count
   // refresh) keep what is being typed.
-  const aiInput = h('input', { type: 'text', placeholder: 'Describe what you want to learn, and AI drafts the questions', 'aria-label': 'Describe your survey for AI', maxlength: '2000' });
+  const aiInput = h('input', { type: 'text', placeholder: '描述你想了解的内容，AI 将为你起草问卷题目', 'aria-label': '向 AI 描述你的问卷需求', maxlength: '2000' });
   const aiForm = app.backend.ai
     ? h(
         'form',
@@ -525,7 +525,7 @@ export async function mount(container, route, app) {
         },
         icon('sparkles'),
         aiInput,
-        h('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, 'Generate'),
+        h('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, '生成'),
       )
     : null;
 
@@ -549,17 +549,17 @@ export async function mount(container, route, app) {
       : h(
           'div',
           { class: 'starters' },
-          starter('file', 'Start from scratch', 'A blank survey', () => createFrom(makeSurvey())),
-          starter('template', 'Use a template', 'Ready-made, fully editable', async () => createFrom(await chooseTemplate(app))),
-          starter('upload', 'Import questions', 'Paste a list or open a file', async () => createFrom(await importSurvey(app))),
+          starter('file', '从空白开始', '创建一份全新空白问卷', () => createFrom(makeSurvey())),
+          starter('template', '使用模板', '精选现成模板，支持自由编辑', async () => createFrom(await chooseTemplate(app))),
+          starter('upload', '导入题目', '粘贴题目列表或打开问卷文件', async () => createFrom(await importSurvey(app))),
         );
     replace(
       mainCol,
       h(
         'div',
         { class: 'home-inner' },
-        h('div', { class: 'home-head' }, h('h1', null, folderName || 'Surveys'),
-          h('button', { type: 'button', class: 'btn btn-primary', 'aria-haspopup': 'menu', onclick: (e) => createMenu(e.currentTarget) }, icon('plus'), 'Create survey')),
+        h('div', { class: 'home-head' }, h('h1', null, folderName || '问卷调查'),
+          h('button', { type: 'button', class: 'btn btn-primary', 'aria-haspopup': 'menu', onclick: (e) => createMenu(e.currentTarget) }, icon('plus'), '创建问卷')),
         starters,
         folderName ? null : aiForm,
         listHost,
@@ -594,10 +594,10 @@ export async function mount(container, route, app) {
   replace(mainCol, h('div', { class: 'view-loading' }, h('div', { class: 'spinner' })));
   await load().catch((err) => {
     console.error(err);
-    replace(mainCol, h('div', { class: 'empty' }, h('h3', null, 'Could not load your surveys'), h('p', null, 'Check your connection and reload.'),
-      h('button', { type: 'button', class: 'btn', onclick: () => location.reload() }, 'Reload')));
+    replace(mainCol, h('div', { class: 'empty' }, h('h3', null, '无法加载你的问卷'), h('p', null, '请检查网络连接并重新加载。'),
+      h('button', { type: 'button', class: 'btn', onclick: () => location.reload() }, '重新加载')));
   });
-  document.title = 'Surveys';
+  document.title = '问卷调查';
 
   return {
     update(r) {

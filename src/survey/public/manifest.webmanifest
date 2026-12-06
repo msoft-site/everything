@@ -1,7 +1,7 @@
 {
-  "name": "Surveys",
-  "short_name": "Surveys",
-  "description": "Create surveys, share them with a link, and analyze the results.",
+  "name": "问卷调研",
+  "short_name": "问卷调研",
+  "description": "创建问卷、生成链接分享并实时分析结果。",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f6f5f3",

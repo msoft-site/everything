@@ -106,7 +106,7 @@ function showStatus(title, message, info = {}) {
   mountMessage(root, { title, message, theme: info.theme, surveyTitle: info.title || '' });
 }
 
-const TOO_MANY = 'Too many wrong passwords were tried on this link. Please wait 10 minutes, then try again.';
+const TOO_MANY = '此链接输入错误密码次数过多，请等待 10 分钟后再试。';
 
 // "Already answered" marks are keyed by the link's own address (worker and
 // link id, as checked by parseLink), never by an id a worker reports: a
@@ -132,16 +132,16 @@ function markAnswered(link) {
 
 function statusFor(code, info) {
   if (code === 'full') {
-    return ['This survey is full', 'It has received all the responses it needs. Thank you for your interest.'];
+    return ['问卷已满额', '本问卷已收集满所需答卷数量，感谢您的关注。'];
   }
-  return ['This survey is closed', (info && info.closedMessage) || 'It is no longer accepting responses.'];
+  return ['问卷已关闭', (info && info.closedMessage) || '本问卷已停止接受新答卷。'];
 }
 
 function start({ survey, collector }, ctx) {
   done();
-  document.title = survey.title || 'Survey';
+  document.title = survey.title || '问卷调查';
   if (collector && collector.allowMultiple === false && alreadyAnswered(ctx)) {
-    showStatus('You already responded', 'Thanks, your answers to this survey were recorded earlier.', survey);
+    showStatus('您已提交过答卷', '感谢参与，您此前已提交过本问卷的回答。', survey);
     return;
   }
   mountSurvey(root, {
@@ -157,9 +157,9 @@ function start({ survey, collector }, ctx) {
         const [title, message] = statusFor(data && data.error, data);
         return { ok: false, closed: { title, message } };
       }
-      if (res.status === 413) return { ok: false, message: 'Your answers are too long to send. Please shorten your longest answers and try again.' };
-      if (res.status === 429) return { ok: false, message: `Your response could not be sent. ${TOO_MANY}` };
-      return { ok: false, message: 'Your response could not be sent. Please try again in a moment.' };
+      if (res.status === 413) return { ok: false, message: '您的回答内容过长，无法提交，请适当精简较长的回答后重试。' };
+      if (res.status === 429) return { ok: false, message: `无法提交答卷。${TOO_MANY}` };
+      return { ok: false, message: '无法提交答卷，请稍后重试。' };
     },
     onFinish: () => {
       if (collector) markAnswered(ctx);
@@ -169,7 +169,7 @@ function start({ survey, collector }, ctx) {
 
 function showLock(info, ctx) {
   done();
-  document.title = info.title || 'Survey';
+  document.title = info.title || '问卷调查';
   root.classList.add('sv-root');
   applySurveyTheme(root, info.theme || {});
   trackWidth(root);
@@ -183,14 +183,14 @@ function showLock(info, ctx) {
   const error = Object.assign(document.createElement('p'), { className: 'sv-error', id: 'sv-pass-error', hidden: true });
   error.setAttribute('role', 'alert');
   const form = document.createElement('form');
-  const label = Object.assign(document.createElement('label'), { htmlFor: 'sv-pass', textContent: 'Password' });
-  const button = Object.assign(document.createElement('button'), { type: 'submit', className: 'sv-btn sv-btn-primary', textContent: 'Continue' });
+  const label = Object.assign(document.createElement('label'), { htmlFor: 'sv-pass', textContent: '访问密码' });
+  const button = Object.assign(document.createElement('button'), { type: 'submit', className: 'sv-btn sv-btn-primary', textContent: '继续' });
   form.append(label, input, error, button);
   const box = document.createElement('div');
   box.className = 'sv-lock';
   // The page's only heading.
-  const h = Object.assign(document.createElement('h1'), { textContent: info.title || 'Survey' });
-  const p = Object.assign(document.createElement('p'), { className: 'sv-hint', textContent: 'This survey is password protected.' });
+  const h = Object.assign(document.createElement('h1'), { textContent: info.title || '问卷调查' });
+  const p = Object.assign(document.createElement('p'), { className: 'sv-hint', textContent: '此问卷受密码保护，请输入密码后继续。' });
   box.append(h, p, form);
   const shell = document.createElement('div');
   shell.className = 'sv-shell';
@@ -215,9 +215,9 @@ function showLock(info, ctx) {
         return;
       }
       error.textContent =
-        res.status === 403 ? 'That password is not right.' : res.status === 429 ? TOO_MANY : 'Something went wrong. Please try again.';
+        res.status === 403 ? '密码不正确。' : res.status === 429 ? TOO_MANY : '操作失败，请重试。';
     } catch {
-      error.textContent = 'Could not reach the survey. Check your connection.';
+      error.textContent = '无法连接到问卷服务，请检查网络连接。';
     }
     error.hidden = false;
     // Tied to the field, so it is read with it when focus returns there.
@@ -231,7 +231,7 @@ function showLock(info, ctx) {
 async function boot() {
   const link = parseLink(location.hash);
   if (!link) {
-    showStatus('Survey not found', 'This link is incomplete or mistyped. Check it with the person who sent it to you.');
+    showStatus('未找到问卷', '该链接不完整或有误，请联系发送链接的人员确认。');
     return;
   }
   if (link.label !== 'local') lockDown();
@@ -243,18 +243,18 @@ async function boot() {
     res = await fetchFn(`${base}/api/c/${link.cid}`, { signal: timeout(20_000) });
     data = await readJson(res);
   } catch {
-    showStatus('Could not load the survey', 'Check your internet connection and reload the page.');
+    showStatus('无法加载问卷', '请检查网络连接并刷新页面。');
     return;
   }
   if (res.status === 404) {
-    showStatus('Survey not found', 'This survey may have been removed, or the link is mistyped.');
+    showStatus('未找到问卷', '此问卷可能已被删除，或链接地址有误。');
     return;
   }
   if (res.status === 410) {
     // Someone who already answered from this browser hears that, not that
     // the survey (perhaps filled by their own answer) is closed or full.
     if (alreadyAnswered(link)) {
-      showStatus('You already responded', 'Thanks, your answers to this survey were recorded earlier.', data || {});
+      showStatus('您已提交过答卷', '感谢参与，您此前已提交过本问卷的回答。', data || {});
       return;
     }
     const [title, message] = statusFor(data && data.error, data);
@@ -262,7 +262,7 @@ async function boot() {
     return;
   }
   if (!res.ok || !data) {
-    showStatus('Could not load the survey', 'Something went wrong on our side. Please try again later.');
+    showStatus('无法加载问卷', '服务端出现异常，请稍后再试。');
     return;
   }
   if (data.locked) {

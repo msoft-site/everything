@@ -48,29 +48,29 @@ function autosize(ta) {
 function logicBadges(q, survey, numbers) {
   const out = [];
   if (q.logic && Object.keys(q.logic).length) {
-    out.push(h('span', { class: 'q-badge' }, icon('logic', { size: 12 }), `Skip logic on ${Object.keys(q.logic).length} ${Object.keys(q.logic).length === 1 ? 'answer' : 'answers'}`));
+    out.push(h('span', { class: 'q-badge' }, icon('logic', { size: 12 }), `${Object.keys(q.logic).length} 个选项设置了跳转逻辑`));
   }
   if (q.display) {
     const src = findQuestion(survey, q.display.qid);
     let what = '';
     if (src) {
       const sq = src.question;
-      const n = numbers[sq.id] ? `Q${numbers[sq.id]}` : 'an earlier question';
-      if (q.display.op === 'answered') what = `${n} is answered`;
-      else if (q.display.op === 'notAnswered') what = `${n} is not answered`;
+      const n = numbers[sq.id] ? `Q${numbers[sq.id]}` : '前文题目';
+      if (q.display.op === 'answered') what = `${n} 已作答`;
+      else if (q.display.op === 'notAnswered') what = `${n} 未作答`;
       else {
         let label = q.display.value;
-        if (q.display.value === OTHER_ID) label = (sq.other && sq.other.label) || 'Other';
-        else if (q.display.value === NONE_ID) label = (sq.none && sq.none.label) || 'None';
+        if (q.display.value === OTHER_ID) label = (sq.other && sq.other.label) || '其他';
+        else if (q.display.value === NONE_ID) label = (sq.none && sq.none.label) || '以上都不是';
         else {
           const c = (sq.choices || []).find((x) => x.id === q.display.value);
           if (c) label = c.label;
         }
-        const [yes, no] = sq.type === 'multi' ? ['includes', 'does not include'] : ['is', 'is not'];
-        what = `${n} ${q.display.op === 'is' ? yes : no} ${String(label).trim() ? `“${label}”` : 'an answer with no text'}`;
+        const [yes, no] = sq.type === 'multi' ? ['包含', '不包含'] : ['为', '不为'];
+        what = `${n} ${q.display.op === 'is' ? yes : no} ${String(label).trim() ? `“${label}”` : '（空白选项）'}`;
       }
     }
-    out.push(h('span', { class: 'q-badge' }, icon('eye', { size: 12 }), `Shown only if ${what}`));
+    out.push(h('span', { class: 'q-badge' }, icon('eye', { size: 12 }), `仅当 ${what} 时显示`));
   }
   return out;
 }
@@ -99,13 +99,13 @@ export function createCanvas({ session, state, actions }) {
       class: 'paper-title',
       rows: 1,
       maxlength: '300',
-      'aria-label': 'Survey title',
-      placeholder: 'Survey title',
+      'aria-label': '问卷标题',
+      placeholder: '问卷标题',
       'data-fk': 'survey-title',
       oninput: (e) => {
         const v = e.target.value.replace(/\n/g, ' ');
         // A blank title (spaces only) would leave nothing to show anywhere.
-        session.apply((s) => ({ ...s, title: v.trim() ? v : 'Untitled survey' }), { coalesce: 'title', origin: 'input' });
+        session.apply((s) => ({ ...s, title: v.trim() ? v : '未命名问卷' }), { coalesce: 'title', origin: 'input' });
       },
       onkeydown: (e) => e.key === 'Enter' && (e.preventDefault(), desc.focus()),
     }));
@@ -114,8 +114,8 @@ export function createCanvas({ session, state, actions }) {
       class: 'paper-desc',
       rows: 1,
       maxlength: '5000',
-      'aria-label': 'Welcome message',
-      placeholder: 'Add a welcome message or instructions (optional)',
+      'aria-label': '欢迎语',
+      placeholder: '添加欢迎语或填答说明（选填）',
       'data-fk': 'survey-desc',
       oninput: (e) => session.apply((s) => ({ ...s, description: e.target.value }), { coalesce: 'desc', origin: 'input' }),
     }));
@@ -123,8 +123,8 @@ export function createCanvas({ session, state, actions }) {
     replace(
       header,
       survey.theme.logo
-        ? h('div', { class: `sv-logo sv-logo-${survey.theme.logoAlign || 'left'}` }, h('img', { src: survey.theme.logo, alt: 'Survey logo' }))
-        : h('button', { type: 'button', class: 'logo-slot', onclick: () => actions.openPanel('style', 'logo') }, icon('plus', { size: 14 }), 'Add logo'),
+        ? h('div', { class: `sv-logo sv-logo-${survey.theme.logoAlign || 'left'}` }, h('img', { src: survey.theme.logo, alt: '问卷徽标' }))
+        : h('button', { type: 'button', class: 'logo-slot', onclick: () => actions.openPanel('style', 'logo') }, icon('plus', { size: 14 }), '添加徽标'),
       title,
       desc,
     );
@@ -136,7 +136,7 @@ export function createCanvas({ session, state, actions }) {
     showMenu(
       anchor,
       QUESTION_TYPES.map((t) => ({ label: t.label, icon: t.icon, run: () => actions.addQuestion(t.type, pageId, index) })),
-      { label: 'Add question' },
+      { label: '添加题目' },
     );
   }
 
@@ -147,7 +147,7 @@ export function createCanvas({ session, state, actions }) {
   function slot(pageId, qid) {
     const key = `${pageId}:${qid}`;
     if (slots.has(key)) return slots.get(key);
-    const b = h('button', { type: 'button', class: 'insert-btn', 'aria-label': 'Insert a question here', 'aria-haspopup': 'menu', title: 'Insert a question here' }, icon('plus', { size: 14 }));
+    const b = h('button', { type: 'button', class: 'insert-btn', 'aria-label': '在此插入题目', 'aria-haspopup': 'menu', title: '在此插入题目' }, icon('plus', { size: 14 }));
     b.addEventListener('click', () => {
       const page = session.survey.pages.find((p) => p.id === pageId);
       const index = page ? page.questions.findIndex((q) => q.id === qid) : -1;
@@ -161,22 +161,22 @@ export function createCanvas({ session, state, actions }) {
   function viewCard(q, num, survey, numbers) {
     const issues = lintQuestion(q, survey);
     const answerable = isAnswerable(q);
-    const titleText = q.title.trim() || (q.type === 'statement' ? '' : 'Untitled question');
+    const titleText = q.title.trim() || (q.type === 'statement' ? '' : '未命名问题');
     const tools = h('div', { class: 'q-tools' },
-      h('span', { class: 'q-grip', title: 'Drag to move', 'aria-hidden': 'true' }, icon('grip', { size: 16 })),
-      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', tabindex: '-1', onclick: (e) => (e.stopPropagation(), actions.edit(q.id, 'edit')) }, icon('edit', { size: 14 }), 'Edit'),
-      answerable ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', tabindex: '-1', onclick: (e) => (e.stopPropagation(), actions.edit(q.id, 'options')) }, 'Options') : null,
-      LOGIC_TYPES.includes(q.type) ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', tabindex: '-1', onclick: (e) => (e.stopPropagation(), actions.edit(q.id, 'logic')) }, 'Logic') : null,
-      h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', tabindex: '-1', 'aria-label': 'Duplicate', title: 'Duplicate', onclick: (e) => (e.stopPropagation(), actions.duplicate(q.id)) }, icon('duplicate', { size: 14 })),
-      h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', tabindex: '-1', 'aria-label': 'More actions', 'aria-haspopup': 'menu', onclick: (e) => {
+      h('span', { class: 'q-grip', title: '拖拽排序', 'aria-hidden': 'true' }, icon('grip', { size: 16 })),
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', tabindex: '-1', onclick: (e) => (e.stopPropagation(), actions.edit(q.id, 'edit')) }, icon('edit', { size: 14 }), '编辑'),
+      answerable ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', tabindex: '-1', onclick: (e) => (e.stopPropagation(), actions.edit(q.id, 'options')) }, '选项') : null,
+      LOGIC_TYPES.includes(q.type) ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', tabindex: '-1', onclick: (e) => (e.stopPropagation(), actions.edit(q.id, 'logic')) }, '逻辑') : null,
+      h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', tabindex: '-1', 'aria-label': '复制', title: '复制', onclick: (e) => (e.stopPropagation(), actions.duplicate(q.id)) }, icon('duplicate', { size: 14 })),
+      h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', tabindex: '-1', 'aria-label': '更多操作', 'aria-haspopup': 'menu', onclick: (e) => {
         e.stopPropagation();
         showMenu(e.currentTarget, [
-          { label: 'Move up', icon: 'up', hint: 'Alt+↑', run: () => actions.nudge(q.id, -1) },
-          { label: 'Move down', icon: 'down', hint: 'Alt+↓', run: () => actions.nudge(q.id, 1) },
-          { label: 'Start a new page after this', icon: 'split', run: () => actions.splitAfter(q.id) },
+          { label: '上移', icon: 'up', hint: 'Alt+↑', run: () => actions.nudge(q.id, -1) },
+          { label: '下移', icon: 'down', hint: 'Alt+↓', run: () => actions.nudge(q.id, 1) },
+          { label: '在此题后分页', icon: 'split', run: () => actions.splitAfter(q.id) },
           'sep',
-          { label: 'Delete question', icon: 'trash', danger: true, hint: 'Del', run: () => actions.remove(q.id) },
-        ], { align: 'end', label: 'Question actions' });
+          { label: '删除题目', icon: 'trash', danger: true, hint: 'Del', run: () => actions.remove(q.id) },
+        ], { align: 'end', label: '题目操作' });
       } }, icon('more', { size: 14 })),
     );
     const card = h(
@@ -186,13 +186,13 @@ export function createCanvas({ session, state, actions }) {
         tabindex: '0',
         'data-qid': q.id,
         role: 'group',
-        'aria-label': `${answerable ? `Question ${num}` : 'Text block'}: ${titleText || 'empty'}. ${TYPE_BY_ID[q.type].label}${q.required ? ', required' : ''}. Press Enter to edit.`,
+        'aria-label': `${answerable ? `第 ${num} 题` : '说明文本'}：${titleText || '空'}。${TYPE_BY_ID[q.type].label}${q.required ? '，必答' : ''}。按 Enter 编辑。`,
       },
       tools,
       h('div', { class: 'sv-q-like' },
         q.type === 'statement'
           ? [titleText ? h('div', { class: 'sv-statement-title' }, titleText) : null, q.description ? h('div', { class: 'sv-desc' }, q.description) : null,
-            !titleText && !q.description ? h('div', { class: 'faint' }, 'Empty text block') : null]
+            !titleText && !q.description ? h('div', { class: 'faint' }, '空白说明文本') : null]
           : [
               h('div', { class: 'sv-qtitle' },
                 session.survey.options.numbering !== false ? h('span', { class: 'sv-num' }, `${num}.`) : null,
@@ -287,13 +287,13 @@ export function createCanvas({ session, state, actions }) {
   const QUICK = ['single', 'multi', 'rating', 'nps', 'text', 'textarea'];
   function emptyPage(pageId, survey) {
     const first = survey.pages.every((p) => !p.questions.length);
-    const more = h('button', { type: 'button', class: 'quick-type more', 'aria-haspopup': 'menu' }, icon('more', { size: 16 }), 'More types');
+    const more = h('button', { type: 'button', class: 'quick-type more', 'aria-haspopup': 'menu' }, icon('more', { size: 16 }), '更多题型');
     more.addEventListener('click', () => addMenu(more, pageId, null));
     return h(
       'div',
       { class: 'page-empty' },
-      h('p', { class: 'page-empty-title' }, first ? 'Add your first question' : 'This page is empty'),
-      h('p', { class: 'page-empty-hint' }, 'Pick a type, or drag one here from the Build panel.'),
+      h('p', { class: 'page-empty-title' }, first ? '添加你的第一道题目' : '此页为空'),
+      h('p', { class: 'page-empty-hint' }, '点击下方题型添加，或从左侧“构建”面板拖拽题型到此处。'),
       h('div', { class: 'quick-types' },
         QUICK.map((t) => h('button', { type: 'button', class: 'quick-type', onclick: () => actions.addQuestion(t, pageId, null) },
           icon(TYPE_BY_ID[t].icon, { size: 16 }), TYPE_BY_ID[t].label)),
@@ -308,8 +308,8 @@ export function createCanvas({ session, state, actions }) {
       class: 'page-title-input',
       value: page.title,
       maxlength: '1000',
-      placeholder: count > 1 ? `Page ${index + 1} title (optional)` : 'Page title (optional)',
-      'aria-label': `Page ${index + 1} title`,
+      placeholder: count > 1 ? `第 ${index + 1} 页标题（选填）` : '页面标题（选填）',
+      'aria-label': `第 ${index + 1} 页标题`,
       'data-fk': `page-title:${page.id}`,
       oninput: (e) => session.apply((s) => edit.updatePage(s, page.id, { title: e.target.value }), { coalesce: `pt:${page.id}`, origin: 'input' }),
     });
@@ -317,41 +317,41 @@ export function createCanvas({ session, state, actions }) {
       class: 'page-desc-input',
       rows: 1,
       maxlength: '5000',
-      placeholder: 'Page description (optional)',
-      'aria-label': `Page ${index + 1} description`,
+      placeholder: '页面说明（选填）',
+      'aria-label': `第 ${index + 1} 页说明`,
       'data-fk': `page-desc:${page.id}`,
       oninput: (e) => session.apply((s) => edit.updatePage(s, page.id, { description: e.target.value }), { coalesce: `pd:${page.id}`, origin: 'input' }),
     }));
     desc.value = page.description;
     // data-fk: the page head is redrawn after most of these actions, and
     // render() gives focus back to the redrawn button by this key.
-    const menuBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': `Page ${index + 1} actions`, 'aria-haspopup': 'menu', 'data-fk': `page-menu:${page.id}` }, icon('more', { size: 16 }));
+    const menuBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': `第 ${index + 1} 页操作`, 'aria-haspopup': 'menu', 'data-fk': `page-menu:${page.id}` }, icon('more', { size: 16 }));
     menuBtn.addEventListener('click', () =>
       showMenu(menuBtn, [
-        { label: 'Duplicate page', icon: 'duplicate', run: () => actions.duplicatePage(page.id) },
-        index > 0 ? { label: 'Move page up', icon: 'up', run: () => actions.movePage(page.id, index - 1) } : null,
-        index < count - 1 ? { label: 'Move page down', icon: 'down', run: () => actions.movePage(page.id, index + 1) } : null,
-        index > 0 ? { label: 'Merge with previous page', icon: 'merge', run: () => {
+        { label: '复制页面', icon: 'duplicate', run: () => actions.duplicatePage(page.id) },
+        index > 0 ? { label: '上移页面', icon: 'up', run: () => actions.movePage(page.id, index - 1) } : null,
+        index < count - 1 ? { label: '下移页面', icon: 'down', run: () => actions.movePage(page.id, index + 1) } : null,
+        index > 0 ? { label: '与上一页合并', icon: 'merge', run: () => {
           const prevId = session.survey.pages[index - 1].id;
           session.apply((s) => edit.mergeWithPrevious(s, page.id));
           // This page is gone: on to the one it merged into.
           root.querySelector(`[data-fk="page-menu:${prevId}"]`)?.focus({ preventScroll: true });
         } } : null,
-        { label: page.randomize ? 'Keep question order' : 'Shuffle question order', icon: 'shuffle', run: () => session.apply((s) => edit.updatePage(s, page.id, { randomize: !page.randomize })) },
-        { label: 'Page logic', icon: 'logic', run: () => actions.openPanel('logic') },
+        { label: page.randomize ? '保持题目顺序' : '随机排列题目顺序', icon: 'shuffle', run: () => session.apply((s) => edit.updatePage(s, page.id, { randomize: !page.randomize })) },
+        { label: '页面逻辑', icon: 'logic', run: () => actions.openPanel('logic') },
         'sep',
-        { label: count > 1 ? 'Delete page' : 'Clear page', icon: 'trash', danger: true, run: () => actions.removePage(page.id) },
-      ], { align: 'end', label: 'Page actions' }),
+        { label: count > 1 ? '删除页面' : '清空页面', icon: 'trash', danger: true, run: () => actions.removePage(page.id) },
+      ], { align: 'end', label: '页面操作' }),
     );
     const flags = [];
-    if (page.randomize) flags.push(h('span', { class: 'q-badge' }, icon('shuffle', { size: 12 }), 'Questions shuffled'));
+    if (page.randomize) flags.push(h('span', { class: 'q-badge' }, icon('shuffle', { size: 12 }), '题目随机排序'));
     if (page.logic) {
       const t = page.logic;
-      const target = t.type === 'end' ? 'the end' : t.type === 'disqualify' ? 'disqualification' : `page ${session.survey.pages.findIndex((p) => p.id === t.pageId) + 1}`;
-      flags.push(h('span', { class: 'q-badge' }, icon('logic', { size: 12 }), `Then goes to ${target}`));
+      const target = t.type === 'end' ? '问卷结束' : t.type === 'disqualify' ? '终止（不符合条件）' : `第 ${session.survey.pages.findIndex((p) => p.id === t.pageId) + 1} 页`;
+      flags.push(h('span', { class: 'q-badge' }, icon('logic', { size: 12 }), `之后跳转至${target}`));
     }
     return h('div', { class: 'page-head' },
-      h('div', { class: 'page-label' }, h('span', { class: 'page-chip' }, count > 1 ? `Page ${index + 1} of ${count}` : 'Page 1'), flags, h('span', { class: 'grow' }), menuBtn),
+      h('div', { class: 'page-label' }, h('span', { class: 'page-chip' }, count > 1 ? `第 ${index + 1} / ${count} 页` : '第 1 页'), flags, h('span', { class: 'grow' }), menuBtn),
       title,
       desc);
   }
@@ -362,7 +362,7 @@ export function createCanvas({ session, state, actions }) {
       const list = h('div', { class: 'q-list', 'data-page': page.id });
       const head = h('div');
       const foot = h('div', { class: 'page-foot' });
-      const node = h('section', { class: 'page-block', 'aria-label': `Page ${index + 1}` }, head, list, foot);
+      const node = h('section', { class: 'page-block', 'aria-label': `第 ${index + 1} 页` }, head, list, foot);
       entry = { page: null, index: -1, count: -1, node, head, list, foot, headKey: '' };
       pages.set(page.id, entry);
       wireDrop(list, page.id);
@@ -374,14 +374,14 @@ export function createCanvas({ session, state, actions }) {
     if (entry.headKey !== headKey) {
       replace(entry.head, pageHead(page, index, count));
       entry.headKey = headKey;
-      entry.node.setAttribute('aria-label', `Page ${index + 1}`);
+      entry.node.setAttribute('aria-label', `第 ${index + 1} 页`);
     }
     if (entry.index !== index || entry.count !== count) {
-      const addBtn = h('button', { type: 'button', class: 'btn add-q-btn', 'aria-haspopup': 'menu' }, icon('plus', { size: 16 }), 'Add question');
+      const addBtn = h('button', { type: 'button', class: 'btn add-q-btn', 'aria-haspopup': 'menu' }, icon('plus', { size: 16 }), '添加题目');
       addBtn.addEventListener('click', () => addMenu(addBtn, page.id, null));
       replace(entry.foot,
         addBtn,
-        h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => actions.addPage(index + 1) }, icon('file', { size: 16 }), 'New page'));
+        h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => actions.addPage(index + 1) }, icon('file', { size: 16 }), '添加新页'));
     }
     entry.page = page;
     entry.index = index;

@@ -86,6 +86,6 @@ export function qrPngBlob(text, size = 512, { margin = 4 } = {}) {
     }),
   );
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not draw the QR code'))), 'image/png'),
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('无法绘制二维码'))), 'image/png'),
   );
 }

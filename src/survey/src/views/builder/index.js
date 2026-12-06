@@ -36,13 +36,13 @@ export async function mount(container, { app, session, sid, frame }) {
   const panelTitle = h('h2', { class: 'panel-title', id: 'panel-title' });
   const panel = h('aside', { class: 'panel', 'aria-labelledby': 'panel-title', id: 'builder-panel' },
     h('div', { class: 'panel-head' }, panelTitle,
-      h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Close panel', onclick: () => openPanel(null) }, icon('x', { size: 16 }))),
+      h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': '关闭面板', onclick: () => openPanel(null) }, icon('x', { size: 16 }))),
     panelHost.node);
   const scrim = h('div', { class: 'panel-scrim', hidden: true, onclick: () => openPanel(null) });
 
-  const undoBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': 'Undo', title: `Undo (${modKey()}+Z)`, onclick: () => undo() }, icon('undo'));
-  const redoBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': 'Redo', title: `Redo (${modKey()}+Shift+Z)`, onclick: () => redo() }, icon('redo'));
-  const tabs = h('div', { class: 'builder-tabs', role: 'toolbar', 'aria-label': 'Builder panels' },
+  const undoBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': '撤销', title: `撤销 (${modKey()}+Z)`, onclick: () => undo() }, icon('undo'));
+  const redoBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': '重做', title: `重做 (${modKey()}+Shift+Z)`, onclick: () => redo() }, icon('redo'));
+  const tabs = h('div', { class: 'builder-tabs', role: 'toolbar', 'aria-label': '编辑器面板' },
     PANELS.map((p) => h('button', {
       type: 'button',
       class: 'btn btn-ghost panel-tab',
@@ -152,7 +152,7 @@ export async function mount(container, { app, session, sid, frame }) {
   function insertQuestion(q, pageId, index) {
     const at = pageId ? { pageId, index: index == null ? Infinity : index } : insertionPoint();
     session.apply((s) => edit.addQuestion(s, at.pageId, at.index === Infinity ? null : at.index, q));
-    announce('Question added');
+    announce('已添加题目');
     if (narrow()) openPanel(null);
     openEditor(q.id);
   }
@@ -175,7 +175,7 @@ export async function mount(container, { app, session, sid, frame }) {
         return r.survey;
       });
       if (copy) {
-        announce('Question duplicated');
+        announce('已复制题目');
         if (state.editingId) openEditor(copy.id);
         else focusCard(copy.id);
       }
@@ -189,23 +189,23 @@ export async function mount(container, { app, session, sid, frame }) {
       const next = flat[i + 1] || flat[i - 1];
       if (state.editingId === qid) state.editingId = null;
       session.apply((s) => edit.removeQuestion(s, qid));
-      toast('Question deleted', { action: undoAction() });
+      toast('已删除题目', { action: undoAction() });
       if (next) focusCard(next);
     },
     nudge(qid, dir) {
-      if (!applyMove((s) => edit.nudgeQuestion(s, qid, dir), dir < 0 ? 'Moved up' : 'Moved down')) return;
+      if (!applyMove((s) => edit.nudgeQuestion(s, qid, dir), dir < 0 ? '已上移' : '已下移')) return;
       if (state.editingId !== qid) focusCard(qid);
       else canvas.cardNode(qid)?.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
     },
     moveQuestion(qid, pageId, index) {
-      applyMove((s) => edit.moveQuestion(s, qid, pageId, index), 'Moved');
+      applyMove((s) => edit.moveQuestion(s, qid, pageId, index), '已移动');
     },
     movePage(pid, index) {
-      applyMove((s) => edit.movePage(s, pid, index), `Moved to page ${index + 1}`);
+      applyMove((s) => edit.movePage(s, pid, index), `已移至第 ${index + 1} 页`);
     },
     splitAfter(qid) {
       session.apply((s) => edit.splitPageAfter(s, qid));
-      announce('New page started');
+      announce('已拆分至新页面');
     },
     addPage(index) {
       let page = null;
@@ -214,21 +214,21 @@ export async function mount(container, { app, session, sid, frame }) {
         page = r.page;
         return r.survey;
       });
-      announce(`Page ${index + 1} added`);
+      announce(`已添加第 ${index + 1} 页`);
       requestAnimationFrame(() => canvas.node.querySelector(`[data-fk="page-title:${page.id}"]`)?.focus());
     },
     duplicatePage(pid) {
       session.apply((s) => edit.duplicatePage(s, pid).survey);
-      announce('Page duplicated');
+      announce('已复制页面');
     },
     async removePage(pid) {
       const page = session.survey.pages.find((p) => p.id === pid);
       if (!page) return;
       if (page.questions.length) {
         const ok = await confirmDialog({
-          title: session.survey.pages.length > 1 ? 'Delete this page?' : 'Clear this page?',
-          message: `Its ${page.questions.length} ${page.questions.length === 1 ? 'question' : 'questions'} will be removed too. You can undo this.`,
-          confirm: session.survey.pages.length > 1 ? 'Delete page' : 'Clear page',
+          title: session.survey.pages.length > 1 ? '删除此页？' : '清空此页？',
+          message: `该页包含的 ${page.questions.length} 道题目也将一并移除，此操作可撤销。`,
+          confirm: session.survey.pages.length > 1 ? '删除页面' : '清空页面',
           danger: true,
         });
         if (!ok) return;
@@ -240,7 +240,7 @@ export async function mount(container, { app, session, sid, frame }) {
       const pages = session.survey.pages;
       const near = pages[Math.min(at, pages.length - 1)];
       if (near) canvas.node.querySelector(`[data-fk="page-menu:${near.id}"]`)?.focus({ preventScroll: true });
-      toast(session.survey.pages.length ? 'Page deleted' : 'Page cleared', { action: undoAction() });
+      toast(session.survey.pages.length ? '已删除页面' : '已清空页面', { action: undoAction() });
     },
     openPanel,
     async pasteQuestions() {
@@ -255,12 +255,12 @@ export async function mount(container, { app, session, sid, frame }) {
         openPanel(null);
         focusCard(questions[0].id);
       }
-      toast(`Added ${questions.length} ${questions.length === 1 ? 'question' : 'questions'}`, { action: undoAction() });
+      toast(`已添加 ${questions.length} 道题目`, { action: undoAction() });
     },
   });
 
   function undo() {
-    stepHistory(() => session.undo(), 'Undone');
+    stepHistory(() => session.undo(), '已撤销');
   }
 
   /**
@@ -302,7 +302,7 @@ export async function mount(container, { app, session, sid, frame }) {
     session.apply(fn);
     if (session.survey === before) return false;
     const lost = ruleCount(before) - ruleCount(session.survey);
-    if (lost > 0) toast(`Moved. ${lost} logic ${lost === 1 ? 'rule' : 'rules'} that no longer fit ${lost === 1 ? 'was' : 'were'} removed.`, { action: undoAction() });
+    if (lost > 0) toast(`已移动，同时移除了 ${lost} 条不再适用的逻辑规则。`, { action: undoAction() });
     else announce(done);
     return true;
   }
@@ -312,16 +312,16 @@ export async function mount(container, { app, session, sid, frame }) {
   function undoAction() {
     const after = session.survey;
     return {
-      label: 'Undo',
+      label: '撤销',
       run: () => {
         if (!alive) return;
         if (session.survey === after) undo();
-        else toast('That change can no longer be undone from here. Use Undo in the toolbar.');
+        else toast('此处已无法直接撤销该更改，请使用工具栏中的“撤销”按钮。');
       },
     };
   }
   function redo() {
-    stepHistory(() => session.redo(), 'Redone');
+    stepHistory(() => session.redo(), '已重做');
   }
 
   /* ---- Keyboard ---- */
@@ -329,7 +329,7 @@ export async function mount(container, { app, session, sid, frame }) {
   function addMenuAtSelection() {
     const anchor = (selectedId() && canvas.cardNode(selectedId())) || canvas.node.querySelector('.add-q-btn');
     const at = insertionPoint();
-    showMenu(anchor, QUESTION_TYPES.map((t) => ({ label: t.label, icon: t.icon, run: () => actions.addQuestion(t.type, at.pageId, at.index) })), { label: 'Add question' });
+    showMenu(anchor, QUESTION_TYPES.map((t) => ({ label: t.label, icon: t.icon, run: () => actions.addQuestion(t.type, at.pageId, at.index) })), { label: '添加题目' });
   }
 
   function onKey(e) {
@@ -410,9 +410,9 @@ export async function mount(container, { app, session, sid, frame }) {
   }
 
   frame.setActions([
-    h('button', { type: 'button', class: 'btn hide-narrow', title: `Preview (${modKey()}+Shift+P)`, onclick: preview }, icon('eye'), 'Preview'),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-icon show-narrow', 'aria-label': 'Preview', onclick: preview }, icon('eye')),
-    h('a', { class: 'btn btn-primary hide-narrow', href: `#/s/${sid}/collect` }, 'Collect responses', icon('chevRight', { size: 14 })),
+    h('button', { type: 'button', class: 'btn hide-narrow', title: `预览 (${modKey()}+Shift+P)`, onclick: preview }, icon('eye'), '预览'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-icon show-narrow', 'aria-label': '预览', onclick: preview }, icon('eye')),
+    h('a', { class: 'btn btn-primary hide-narrow', href: `#/s/${sid}/collect` }, '收集答卷', icon('chevRight', { size: 14 })),
   ]);
 
   /* ---- Session ---- */
@@ -450,7 +450,7 @@ export async function mount(container, { app, session, sid, frame }) {
   openPanel(panelKind);
   syncUndo();
   const s0 = session.survey;
-  if (s0.title === 'Untitled survey' && s0.pages.every((p) => !p.questions.length)) {
+  if ((s0.title === '未命名问卷' || s0.title === 'Untitled survey') && s0.pages.every((p) => !p.questions.length)) {
     requestAnimationFrame(() => {
       const t = canvas.node.querySelector('[data-fk="survey-title"]');
       if (t) {

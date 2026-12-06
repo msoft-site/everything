@@ -3,48 +3,48 @@ import { openDialog } from '../lib/ui.js';
 
 export const SHORTCUTS = [
   {
-    group: 'Everywhere',
+    group: '全局',
     items: [
-      [['?'], 'Show keyboard shortcuts'],
-      [['Esc'], 'Close a menu or dialog'],
+      [['?'], '显示键盘快捷键'],
+      [['Esc'], '关闭菜单或对话框'],
     ],
   },
   {
-    group: 'Surveys list',
+    group: '问卷列表',
     items: [
-      [['/'], 'Search surveys'],
-      [['N'], 'Create a survey'],
+      [['/'], '搜索问卷'],
+      [['N'], '创建问卷'],
     ],
   },
   {
-    group: 'Survey builder',
+    group: '问卷编辑器',
     items: [
-      [[modKey(), 'Z'], 'Undo'],
-      [[modKey(), 'Shift', 'Z'], 'Redo'],
-      [['A'], 'Add a question'],
-      [[modKey(), 'D'], 'Duplicate the selected question'],
-      [['Alt', '↑'], 'Move the selected question up'],
-      [['Alt', '↓'], 'Move the selected question down'],
-      [['Delete'], 'Delete the selected question'],
-      [['Shift', 'F10'], 'More actions for the selected question'],
-      [['↑', '↓'], 'Select the previous or next question'],
-      [['Enter'], 'Edit the selected question'],
-      [['Esc'], 'Finish editing'],
-      [[modKey(), 'Shift', 'P'], 'Preview the survey'],
+      [[modKey(), 'Z'], '撤销'],
+      [[modKey(), 'Shift', 'Z'], '重做'],
+      [['A'], '添加题目'],
+      [[modKey(), 'D'], '复制所选题目'],
+      [['Alt', '↑'], '上移所选题目'],
+      [['Alt', '↓'], '下移所选题目'],
+      [['Delete'], '删除所选题目'],
+      [['Shift', 'F10'], '所选题目的更多操作'],
+      [['↑', '↓'], '选择上一题或下一题'],
+      [['Enter'], '编辑所选题目'],
+      [['Esc'], '完成编辑'],
+      [[modKey(), 'Shift', 'P'], '预览问卷'],
     ],
   },
   {
-    group: 'Choice lists',
+    group: '选项列表',
     items: [
-      [['Enter'], 'Add a choice below'],
-      [['Backspace'], 'Remove an empty choice'],
+      [['Enter'], '在下方添加选项'],
+      [['Backspace'], '删除空白选项'],
     ],
   },
   {
-    group: 'Results',
+    group: '统计结果',
     items: [
-      [['J'], 'Next response'],
-      [['K'], 'Previous response'],
+      [['J'], '下一份答卷'],
+      [['K'], '上一份答卷'],
     ],
   },
 ];
@@ -68,7 +68,7 @@ export function shortcutsDialog({ onSingleKeys = null } = {}) {
     h(
       'label',
       { class: 'switch', for: id },
-      h('span', null, 'Single-key shortcuts'),
+      h('span', null, '单键快捷键'),
       h('input', {
         type: 'checkbox',
         role: 'switch',
@@ -81,10 +81,10 @@ export function shortcutsDialog({ onSingleKeys = null } = {}) {
         },
       }),
     ),
-    h('p', { class: 'field-hint', id: `${id}-hint` }, 'Shortcuts of one key, such as / or N. Turn them off if they get in the way, for example with speech input.'),
+    h('p', { class: 'field-hint', id: `${id}-hint` }, '单个按键触发的快捷键（如 / 或 N）。如果容易误触（例如使用语音输入时），可以将其关闭。'),
   );
   openDialog({
-    title: 'Keyboard shortcuts',
+    title: '键盘快捷键',
     className: 'shortcuts-dialog',
     build: () =>
       h(

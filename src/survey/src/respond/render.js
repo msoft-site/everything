@@ -232,7 +232,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
   const progress = el('div', {
     class: 'sv-progress',
     role: 'progressbar',
-    'aria-label': 'Survey progress',
+    'aria-label': '填写进度',
     'aria-valuemin': '0',
     'aria-valuemax': '100',
   }, el('div', { class: 'sv-progress-fill' }));
@@ -245,7 +245,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
   );
 
   if (preview) {
-    shell.append(el('div', { class: 'sv-preview-note', role: 'note' }, 'Preview: answers are not recorded'));
+    shell.append(el('div', { class: 'sv-preview-note', role: 'note' }, '预览模式：不会记录任何作答内容'));
   }
   if (opts.progressBar === 'top') head.prepend(progress);
   shell.append(head, main);
@@ -366,7 +366,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     const btn = main.querySelector('.sv-nav .sv-btn-primary');
     if (!btn || submitting) return;
     const buttons = opts.buttons || {};
-    btn.textContent = isLastStep() ? label(buttons.done, 'Submit') : label(buttons.next, 'Next');
+    btn.textContent = isLastStep() ? label(buttons.done, '提交') : label(buttons.next, '下一步');
   }
 
   // Checks of what is typed but cannot become an answer yet (half a date and
@@ -414,8 +414,8 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
       class: 'sv-input sv-other-input',
       type: 'text',
       maxlength: '1000',
-      'aria-label': q.other.label || 'Other',
-      placeholder: 'Please specify',
+      'aria-label': q.other.label || '其他',
+      placeholder: '请注明',
       value: value || '',
       oninput: onInput,
     });
@@ -434,7 +434,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     };
     for (const c of orderedChoices(q)) list.append(choiceInput(q, 'radio', c, cur.c === c.id, name, commit));
     if (q.other && q.other.enabled) {
-      const oc = { id: OTHER_ID, label: q.other.label || 'Other' };
+      const oc = { id: OTHER_ID, label: q.other.label || '其他' };
       const row = el('div', { class: 'sv-other' }, choiceInput(q, 'radio', oc, cur.c === OTHER_ID, name, commit));
       const input = otherInput(q, cur.t, () => {
         const radio = row.querySelector('input[type=radio]');
@@ -467,7 +467,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     const name = `q-${q.id}`;
     for (const c of orderedChoices(q)) list.append(choiceInput(q, 'checkbox', c, cur.c.includes(c.id), name, commit));
     if (q.other && q.other.enabled) {
-      const oc = { id: OTHER_ID, label: q.other.label || 'Other' };
+      const oc = { id: OTHER_ID, label: q.other.label || '其他' };
       const row = el('div', { class: 'sv-other' }, choiceInput(q, 'checkbox', oc, cur.c.includes(OTHER_ID), name, commit));
       const input = otherInput(q, cur.t, () => {
         const box = row.querySelector('input[type=checkbox]');
@@ -480,7 +480,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
       fixAt.set(q.id, () => otherMissing(q) && input);
     }
     if (q.none && q.none.enabled) {
-      list.append(choiceInput(q, 'checkbox', { id: NONE_ID, label: q.none.label || 'None of the above' }, cur.c.includes(NONE_ID), name, commit));
+      list.append(choiceInput(q, 'checkbox', { id: NONE_ID, label: q.none.label || '以上都不是' }, cur.c.includes(NONE_ID), name, commit));
     }
     return list;
   }
@@ -488,7 +488,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
   function renderDropdown(q) {
     const cur = answers[q.id] || {};
     const select = el('select', { class: 'sv-input sv-select', 'data-control': '', id: `in-${q.id}`, 'aria-labelledby': `t-${q.id}` });
-    select.append(el('option', { value: '' }, 'Select an answer'));
+    select.append(el('option', { value: '' }, '请选择答案'));
     for (const c of orderedChoices(q)) {
       const o = el('option', { value: c.id }, c.label);
       if (cur.c === c.id) o.selected = true;
@@ -496,7 +496,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     }
     let other = null;
     if (q.other && q.other.enabled) {
-      const o = el('option', { value: OTHER_ID }, q.other.label || 'Other');
+      const o = el('option', { value: OTHER_ID }, q.other.label || '其他');
       if (cur.c === OTHER_ID) o.selected = true;
       select.append(o);
       other = otherInput(q, cur.t, () => setAnswer(q, { c: select.value, t: other.value }));
@@ -526,7 +526,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     for (let i = 1; i <= max; i++) {
       const id = `${q.id}-r${i}`;
       const label =
-        i === 1 && q.minLabel ? `${i}, ${q.minLabel}` : i === max && q.maxLabel ? `${i}, ${q.maxLabel}` : `${i} of ${max}`;
+        i === 1 && q.minLabel ? `${i} 分，${q.minLabel}` : i === max && q.maxLabel ? `${i} 分，${q.maxLabel}` : `${i} / ${max} 分`;
       const input = el('input', {
         type: 'radio',
         id,
@@ -629,7 +629,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
   function renderSlider(q) {
     const { min, max, step } = sliderBounds(q);
     const cur = answers[q.id];
-    const output = el('output', { class: 'sv-slider-value', 'aria-hidden': 'true' }, cur == null ? 'Not answered' : String(cur));
+    const output = el('output', { class: 'sv-slider-value', 'aria-hidden': 'true' }, cur == null ? '未作答' : String(cur));
     const pick = () => {
       setAnswer(q, Number(input.value));
       output.textContent = input.value;
@@ -649,14 +649,14 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
       // Until moved, the thumb sits mid-way: say it is not answered (some
       // browsers ignore valuetext on a native slider, so the description
       // says it too).
-      'aria-valuetext': cur == null ? 'Not answered' : undefined,
+      'aria-valuetext': cur == null ? '未作答' : undefined,
       'data-describe': `nv-${q.id}`,
       oninput: pick,
       // A click on the untouched thumb picks the value it shows, though
       // the value did not change.
       onclick: () => wrap.classList.contains('sv-set') || pick(),
     });
-    const unset = el('span', { class: 'sv-visually-hidden', id: `nv-${q.id}` }, cur == null ? 'Not answered' : '');
+    const unset = el('span', { class: 'sv-visually-hidden', id: `nv-${q.id}` }, cur == null ? '未作答' : '');
     const wrap = el('div', { class: `sv-slider${cur == null ? '' : ' sv-set'}` }, el('div', { class: 'sv-slider-row' }, input, output, unset), scaleLabels(q) ||
       el('div', { class: 'sv-scale-labels', 'aria-hidden': 'true' }, el('span', null, String(min)), el('span', null, String(max))));
     return wrap;
@@ -667,9 +667,9 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     let order = Array.isArray(answers[q.id]) ? answers[q.id].slice() : items.map((c) => c.id);
     const byId = new Map(items.map((c) => [c.id, c]));
     const list = el('ol', { class: 'sv-rank', 'data-control': '', 'aria-describedby': `rh-${q.id}`, tabindex: '-1' });
-    const hint = el('p', { class: 'sv-hint', id: `rh-${q.id}` }, 'Use the arrow buttons or drag to order, most preferred first.');
+    const hint = el('p', { class: 'sv-hint', id: `rh-${q.id}` }, '请使用上下箭头按钮或拖拽调整顺序，最偏好的排在最前。');
     const status = el('div', { class: 'sv-visually-hidden', 'aria-live': 'polite' });
-    const keep = el('button', { type: 'button', class: 'sv-link-btn' }, 'Keep this order');
+    const keep = el('button', { type: 'button', class: 'sv-link-btn' }, '保持当前顺序');
     keep.addEventListener('click', () => {
       commit();
       // The button hides itself: keep focus in the question.
@@ -687,7 +687,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
       [order[i], order[j]] = [order[j], order[i]];
       commit();
       draw();
-      status.textContent = `${byId.get(id).label} moved to position ${j + 1} of ${order.length}`;
+      status.textContent = `已将“${byId.get(id).label}”移至第 ${j + 1} 位（共 ${order.length} 项）`;
       // The same direction, or the other once at the top or bottom (a
       // disabled button cannot take focus).
       const btn = list.querySelector(`[data-id="${id}"] [data-dir="${focusDir}"]:not(:disabled)`) || list.querySelector(`[data-id="${id}"] button:not(:disabled)`);
@@ -699,8 +699,8 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
       order.forEach((id, i) => {
         const c = byId.get(id);
         if (!c) return;
-        const up = el('button', { type: 'button', class: 'sv-rank-btn', 'data-dir': 'up', 'aria-label': `Move ${c.label} up`, disabled: i === 0 }, '↑');
-        const down = el('button', { type: 'button', class: 'sv-rank-btn', 'data-dir': 'down', 'aria-label': `Move ${c.label} down`, disabled: i === order.length - 1 }, '↓');
+        const up = el('button', { type: 'button', class: 'sv-rank-btn', 'data-dir': 'up', 'aria-label': `上移 ${c.label}`, disabled: i === 0 }, '↑');
+        const down = el('button', { type: 'button', class: 'sv-rank-btn', 'data-dir': 'down', 'aria-label': `下移 ${c.label}`, disabled: i === order.length - 1 }, '↓');
         up.addEventListener('click', () => move(id, -1, 'up'));
         down.addEventListener('click', () => move(id, 1, 'down'));
         const handle = el('span', { class: 'sv-rank-handle', 'aria-hidden': 'true' }, '☰');
@@ -837,8 +837,8 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     const wantDate = q.date !== false;
     const wantTime = !!q.time;
     const [d0, t0] = wantDate && wantTime ? cur.split('T') : wantTime ? ['', cur] : [cur, ''];
-    const date = wantDate ? el('input', { class: 'sv-input sv-date', type: 'date', value: d0 || '', 'aria-label': 'Date' }) : null;
-    const time = wantTime ? el('input', { class: 'sv-input sv-time', type: 'time', value: t0 || '', 'aria-label': 'Time' }) : null;
+    const date = wantDate ? el('input', { class: 'sv-input sv-date', type: 'date', value: d0 || '', 'aria-label': '日期' }) : null;
+    const time = wantTime ? el('input', { class: 'sv-input sv-time', type: 'time', value: t0 || '', 'aria-label': '时间' }) : null;
     const raw = () => {
       const d = date ? date.value : '';
       const t = time ? time.value : '';
@@ -850,9 +850,9 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
       const d = date ? date.value : '';
       const t = time ? time.value : '';
       // A half-typed date reads as empty, with badInput set.
-      if (bad(date) || (d && raw() && sanitizeAnswer(q, raw()) === undefined)) return ['Enter a valid date.', date];
-      if (bad(time)) return ['Enter a valid time.', time];
-      if (wantDate && wantTime && !!d !== !!t) return ['Enter both a date and a time.', d ? time : date];
+      if (bad(date) || (d && raw() && sanitizeAnswer(q, raw()) === undefined)) return ['请输入有效的日期。', date];
+      if (bad(time)) return ['请输入有效的时间。', time];
+      if (wantDate && wantTime && !!d !== !!t) return ['请同时填写日期和时间。', d ? time : date];
       return ['', null];
     };
     partial.set(q.id, () => issue()[0]);
@@ -890,9 +890,9 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     const grouped = GROUPED.has(q.type);
     const num = opts.numbering !== false && numbers[q.id] ? el('span', { class: 'sv-num' }, `${numbers[q.id]}.`) : null;
     const req = q.required
-      ? [opts.requiredMark !== false ? el('span', { class: 'sv-req', 'aria-hidden': 'true' }, '*') : null, el('span', { class: 'sv-visually-hidden' }, ' (required)')]
+      ? [opts.requiredMark !== false ? el('span', { class: 'sv-req', 'aria-hidden': 'true' }, '*') : null, el('span', { class: 'sv-visually-hidden' }, '（必答）')]
       : null;
-    const titleInner = [num, el('span', { class: 'sv-qtext' }, q.title || 'Untitled question'), req];
+    const titleInner = [num, el('span', { class: 'sv-qtext' }, q.title || '未命名问题'), req];
     const errBox = el('div', { class: 'sv-error', 'data-err': q.id, id: `e-${q.id}`, role: 'alert', hidden: true, dir: 'auto' });
     const desc = q.description && q.description.trim() ? el('div', { class: 'sv-desc', id: `d-${q.id}` }, q.description) : null;
     const control = RENDERERS[q.type](q);
@@ -946,7 +946,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
 
   function updateProgress(pct) {
     progress.setAttribute('aria-valuenow', String(pct));
-    progress.setAttribute('aria-valuetext', `${pct}% complete`);
+    progress.setAttribute('aria-valuetext', `已完成 ${pct}%`);
     progress.firstChild.style.width = `${pct}%`;
   }
 
@@ -979,13 +979,13 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     const nav = el('div', { class: 'sv-nav' });
     const canBack = opts.allowBack !== false && history.length > 0;
     if (canBack) {
-      nav.append(el('button', { type: 'button', class: 'sv-btn sv-btn-secondary', onclick: back }, label(buttons.prev, 'Back')));
+      nav.append(el('button', { type: 'button', class: 'sv-btn sv-btn-secondary', onclick: back }, label(buttons.prev, '上一步')));
     }
     const last = isLastStep();
     const next = el(
       'button',
       { type: 'submit', class: 'sv-btn sv-btn-primary', 'aria-busy': submitting ? 'true' : undefined, disabled: submitting },
-      last ? label(buttons.done, 'Submit') : label(buttons.next, 'Next'),
+      last ? label(buttons.done, '提交') : label(buttons.next, '下一步'),
     );
     nav.append(next);
     return nav;
@@ -995,7 +995,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     const page = survey.pages[pageIndex];
     if (!page) return;
     const qs = visibleQuestions(page);
-    const form = el('form', { class: 'sv-page', novalidate: true, 'aria-label': page.title || `Page ${pageIndex + 1}` });
+    const form = el('form', { class: 'sv-page', novalidate: true, 'aria-label': page.title || `第 ${pageIndex + 1} 页` });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       advance();
@@ -1011,7 +1011,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     for (const q of shown) form.append(renderQuestion(q));
     // Honeypot: hidden from people and assistive tech; bots fill it in.
     form.append(
-      el('div', { class: 'sv-hp', 'aria-hidden': 'true' }, el('label', null, 'Leave this empty', el('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off' }))),
+      el('div', { class: 'sv-hp', 'aria-hidden': 'true' }, el('label', null, '请留空', el('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off' }))),
     );
     form.append(renderNav());
     main.replaceChildren(form);
@@ -1142,7 +1142,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     try {
       result = await onSubmit(payload);
     } catch {
-      result = { ok: false, message: 'Your response could not be sent. Check your connection and try again.' };
+      result = { ok: false, message: '无法提交答卷，请检查网络连接后重试。' };
     }
     submitting = false;
     if (result && result.ok) {
@@ -1180,11 +1180,11 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
       // An error for a question this copy of the survey does not show: the
       // survey was republished while the respondent was answering.
       if (shown) focusQuestion(shown);
-      else showBanner('This survey was updated while you were answering. Please reload the page to see the latest version.');
+      else showBanner('在您填写期间，该问卷已更新。请刷新页面查看最新版本。');
       return;
     }
     renderPage(false);
-    showBanner((result && result.message) || 'Your response could not be sent. Please try again.');
+    showBanner((result && result.message) || '无法提交答卷，请重试。');
   }
 
   function renderNavState() {
@@ -1192,7 +1192,7 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     if (btn) {
       btn.disabled = submitting;
       btn.setAttribute('aria-busy', submitting ? 'true' : 'false');
-      if (submitting) btn.textContent = 'Sending…';
+      if (submitting) btn.textContent = '正在提交…';
     }
   }
 
@@ -1206,9 +1206,9 @@ export function mountSurvey(root, { survey, collector = null, preview = false, o
     const redirect = outcome === 'disqualified' ? '' : safeHttpUrl(collector && collector.thankYou ? ty.redirect : base.redirect);
     updateProgress(100);
     progress.hidden = true;
-    renderEnd(main, { title: title || 'Thank you', message, redirect: preview ? '' : redirect, done: true, embedded });
+    renderEnd(main, { title: title || '感谢您的参与', message, redirect: preview ? '' : redirect, done: true, embedded });
     if (preview && redirect) {
-      main.querySelector('.sv-end').append(el('p', { class: 'sv-hint' }, `Respondents will be sent to ${redirect}`));
+      main.querySelector('.sv-end').append(el('p', { class: 'sv-hint' }, `填答者提交后将跳转至 ${redirect}`));
     }
     onFinish && onFinish(outcome);
     // In a frame, going on automatically would load the page inside the
@@ -1243,8 +1243,8 @@ export function renderEnd(container, { title, message, redirect = '', done = fal
     message ? el('p', { class: 'sv-end-msg', dir: 'auto' }, message) : null,
     safeHttpUrl(redirect)
       ? embedded
-        ? el('p', null, el('a', { class: 'sv-btn sv-btn-primary', href: safeHttpUrl(redirect), target: '_top', rel: 'noopener noreferrer' }, 'Continue'))
-        : el('p', { class: 'sv-hint' }, 'Taking you onward… ', el('a', { href: safeHttpUrl(redirect), rel: 'noopener noreferrer' }, 'Continue'))
+        ? el('p', null, el('a', { class: 'sv-btn sv-btn-primary', href: safeHttpUrl(redirect), target: '_top', rel: 'noopener noreferrer' }, '继续'))
+        : el('p', { class: 'sv-hint' }, '正在为您跳转… ', el('a', { href: safeHttpUrl(redirect), rel: 'noopener noreferrer' }, '立即前往'))
       : null,
   );
   container.replaceChildren(node);

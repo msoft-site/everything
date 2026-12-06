@@ -46,17 +46,17 @@ function iso(t) {
 export function csvColumns(survey, collectors = {}, responses = []) {
   const nums = questionNumbers(survey);
   const cols = [
-    { header: 'Response ID', get: (r) => r.id || r.key },
-    { header: 'Collector', get: (r) => (collectors[r.cid] && collectors[r.cid].name) || r.cid || '' },
-    { header: 'Started', get: (r) => iso(r.st) },
-    { header: 'Submitted', get: (r) => iso(r.at) },
-    { header: 'Time taken (s)', get: (r) => (r.st && r.at >= r.st ? Math.round((r.at - r.st) / 1000) : '') },
-    { header: 'Device', get: (r) => DEVICE_LABELS[(r.meta && r.meta.device) || 'unknown'] || '' },
-    { header: 'Outcome', get: (r) => OUTCOME_LABELS[r.outcome || 'complete'] || r.outcome },
+    { header: '答卷 ID', get: (r) => r.id || r.key },
+    { header: '收集器', get: (r) => (collectors[r.cid] && collectors[r.cid].name) || r.cid || '' },
+    { header: '开始时间', get: (r) => iso(r.st) },
+    { header: '提交时间', get: (r) => iso(r.at) },
+    { header: '用时（秒）', get: (r) => (r.st && r.at >= r.st ? Math.round((r.at - r.st) / 1000) : '') },
+    { header: '设备', get: (r) => DEVICE_LABELS[(r.meta && r.meta.device) || 'unknown'] || '' },
+    { header: '结果状态', get: (r) => OUTCOME_LABELS[r.outcome || 'complete'] || r.outcome },
   ];
   for (const q of allQuestions(survey)) {
     if (!isAnswerable(q)) continue;
-    const title = `Q${nums[q.id]}. ${(q.title || 'Untitled question').replace(/\s+/g, ' ').trim()}`;
+    const title = `Q${nums[q.id]}. ${(q.title || '未命名问题').replace(/\s+/g, ' ').trim()}`;
     const val = (r) => (r.answers ? r.answers[q.id] : undefined);
     // An answer from before the question's type changed, as plain text, in
     // the question's first column.
@@ -79,7 +79,7 @@ export function csvColumns(survey, collectors = {}, responses = []) {
       case 'multi': {
         cols.push({ header: title, get: (r) => loose(r) ?? pickedIds(val(r)).map((id) => choiceLabel(q, id)).join('; ') });
         if ((q.other && q.other.enabled) || responses.some((r) => pickedIds(val(r)).includes(OTHER_ID) && val(r).t)) {
-          cols.push({ header: `${title} (Other)`, get: (r) => (pickedIds(val(r)).includes(OTHER_ID) && val(r).t) || '' });
+          cols.push({ header: `${title}（其他）`, get: (r) => (pickedIds(val(r)).includes(OTHER_ID) && val(r).t) || '' });
         }
         break;
       }
@@ -134,7 +134,7 @@ export function csvColumns(survey, collectors = {}, responses = []) {
         for (const id of answeredKeys()) {
           if (listed.has(id)) continue;
           const known = q.type === 'contact' && CONTACT_FIELDS.find(([fid]) => fid === id);
-          fields.push({ id, label: known ? (conf[id] && conf[id].label) || known[1] : '(removed field)' });
+          fields.push({ id, label: known ? (conf[id] && conf[id].label) || known[1] : '（已删除字段）' });
         }
         for (const f of fields) {
           cols.push({ header: `${title}: ${f.label}`, get: (r) => (isObj(val(r)) && val(r)[f.id]) || '' });

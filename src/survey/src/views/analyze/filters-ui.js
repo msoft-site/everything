@@ -28,22 +28,22 @@ export function editFilters({ filters, survey, collectors, devicesSeen }) {
   let answers = filters.answers.filter((a) => fq.some((x) => x.q.id === a.qid)).map((a) => ({ ...a }));
 
   return openDialog({
-    title: 'Filter responses',
+    title: '筛选答卷',
     wide: true,
     build: (close) => {
       const form = h('form', { class: 'an-filter-form' });
       const colOpts = Object.values(collectors)
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
-        .map((c) => [c.id, c.name || 'Untitled link']);
-      for (const cid of filters.collectors) if (!collectors[cid]) colOpts.push([cid, 'Removed link']);
+        .map((c) => [c.id, c.name || '未命名链接']);
+      for (const cid of filters.collectors) if (!collectors[cid]) colOpts.push([cid, '已删除链接']);
       const devices = [...new Set(['desktop', 'tablet', 'mobile', ...devicesSeen])];
 
-      const from = h('input', { class: 'input', type: 'date', name: 'from', value: filters.from, 'aria-label': 'From date' });
-      const to = h('input', { class: 'input', type: 'date', name: 'to', value: filters.to, 'aria-label': 'To date' });
+      const from = h('input', { class: 'input', type: 'date', name: 'from', value: filters.from, 'aria-label': '起始日期' });
+      const to = h('input', { class: 'input', type: 'date', name: 'to', value: filters.to, 'aria-label': '截止日期' });
       const outcome = h(
         'select',
-        { class: 'select', name: 'outcome', 'aria-label': 'Completion' },
-        h('option', { value: 'all', selected: filters.outcome === 'all' }, 'All responses'),
+        { class: 'select', name: 'outcome', 'aria-label': '完成状态' },
+        h('option', { value: 'all', selected: filters.outcome === 'all' }, '全部答卷'),
         Object.entries(OUTCOME_LABELS).map(([v, l]) => h('option', { value: v, selected: filters.outcome === v }, l)),
       );
 
@@ -58,7 +58,7 @@ export function editFilters({ filters, survey, collectors, devicesSeen }) {
               'select',
               {
                 class: 'select',
-                'aria-label': `Rule ${i + 1} question`,
+                'aria-label': `规则 ${i + 1} 题目`,
                 // Only the answer list changes, in place: redrawing the rule
                 // would take focus from this list (arrow keys change it on
                 // every press on some systems).
@@ -70,11 +70,11 @@ export function editFilters({ filters, survey, collectors, devicesSeen }) {
                   verb.textContent = ruleVerb(next.q);
                 },
               },
-              fq.map((x) => h('option', { value: x.q.id, selected: x.q.id === a.qid }, `Q${x.number}. ${(x.q.title || 'Untitled').slice(0, 80)}`)),
+              fq.map((x) => h('option', { value: x.q.id, selected: x.q.id === a.qid }, `Q${x.number}. ${(x.q.title || '未命名').slice(0, 80)}`)),
             );
             const vSel = h(
               'select',
-              { class: 'select', 'aria-label': `Rule ${i + 1} answer`, onchange: () => (answers[i].value = vSel.value) },
+              { class: 'select', 'aria-label': `规则 ${i + 1} 答案`, onchange: () => (answers[i].value = vSel.value) },
               info.values.map((v) => h('option', { value: v.value, selected: v.value === a.value }, v.label)),
             );
             return h(
@@ -83,7 +83,7 @@ export function editFilters({ filters, survey, collectors, devicesSeen }) {
               qSel,
               verb,
               vSel,
-              h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': `Remove rule ${i + 1}`, onclick: () => {
+              h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': `移除规则 ${i + 1}`, onclick: () => {
                 answers.splice(i, 1);
                 drawAnswers();
                 // On to the rule that took its place, or to adding one.
@@ -105,19 +105,19 @@ export function editFilters({ filters, survey, collectors, devicesSeen }) {
                   },
                 },
                 icon('plus', { size: 14 }),
-                'Add answer rule',
+                '添加答案条件',
               )
-            : h('p', { class: 'faint' }, 'Answer rules work with choice, star rating and 0 to 10 questions.'),
+            : h('p', { class: 'faint' }, '答案筛选支持选择题、评分题和 0-10 分推荐度题。'),
         );
       };
       drawAnswers();
 
       form.append(
-        group('Links', colOpts.length ? checkList('collectors', colOpts, filters.collectors) : h('p', { class: 'faint' }, 'No share links yet.')),
-        group('Completion', outcome),
-        group('Submitted between', h('div', { class: 'an-range' }, from, h('span', { class: 'faint' }, 'and'), to)),
-        group('Device', checkList('devices', devices.map((d) => [d, DEVICE_LABELS[d] || d]), filters.devices)),
-        group('Answers', h('p', { class: 'faint an-note' }, 'Only include responses where every rule matches.'), answerHost),
+        group('分享链接', colOpts.length ? checkList('collectors', colOpts, filters.collectors) : h('p', { class: 'faint' }, '暂无分享链接。')),
+        group('完成状态', outcome),
+        group('提交时间范围', h('div', { class: 'an-range' }, from, h('span', { class: 'faint' }, '至'), to)),
+        group('设备类型', checkList('devices', devices.map((d) => [d, DEVICE_LABELS[d] || d]), filters.devices)),
+        group('题目答案', h('p', { class: 'faint an-note' }, '仅包含同时满足以下所有条件的答卷。'), answerHost),
       );
 
       const read = () => {
@@ -141,10 +141,10 @@ export function editFilters({ filters, survey, collectors, devicesSeen }) {
       return {
         body: form,
         foot: [
-          h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => close(emptyFilters()) }, 'Clear all'),
+          h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => close(emptyFilters()) }, '清除全部'),
           h('span', { class: 'spacer' }),
-          h('button', { type: 'button', class: 'btn', onclick: () => close() }, 'Cancel'),
-          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => form.requestSubmit() }, 'Apply'),
+          h('button', { type: 'button', class: 'btn', onclick: () => close() }, '取消'),
+          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => form.requestSubmit() }, '应用'),
         ],
       };
     },

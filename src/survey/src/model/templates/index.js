@@ -14,13 +14,13 @@ import { buildTemplate, estimateMinutes } from './dsl.js';
 import { questionCount } from '../survey.js';
 
 export const CATEGORIES = [
-  { id: 'customer', label: 'Customer feedback' },
-  { id: 'employees', label: 'Employees' },
-  { id: 'events', label: 'Events' },
-  { id: 'education', label: 'Education' },
-  { id: 'research', label: 'Market research' },
-  { id: 'community', label: 'Health and community' },
-  { id: 'everyday', label: 'Everyday' },
+  { id: 'customer', label: '客户反馈' },
+  { id: 'employees', label: '员工调研' },
+  { id: 'events', label: '活动会议' },
+  { id: 'education', label: '教育培训' },
+  { id: 'research', label: '市场研究' },
+  { id: 'community', label: '健康与社区' },
+  { id: 'everyday', label: '日常实用' },
 ];
 
 export const TEMPLATES = [...customer, ...employees, ...events, ...education, ...research, ...community, ...everyday];

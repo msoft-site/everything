@@ -156,8 +156,8 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
             type: 'number',
             step: 'any',
             value: item.weight != null ? item.weight : i + 1,
-            'aria-label': `Score for ${item.label || `column ${i + 1}`}`,
-            title: 'Score used for averages',
+            'aria-label': `${item.label || `第 ${i + 1} 列`} 的分值`,
+            title: '用于计算平均分的分值',
             'data-fk': `${key}:w:${item.id}`,
             oninput: (e) => {
               const v = Number(e.target.value);
@@ -165,7 +165,7 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
             },
           })
         : null;
-      const handle = h('span', { class: 'drag-handle', title: 'Drag to reorder', 'aria-hidden': 'true' }, icon('grip', { size: 14 }));
+      const handle = h('span', { class: 'drag-handle', title: '拖拽排序', 'aria-hidden': 'true' }, icon('grip', { size: 14 }));
       const row = h(
         'li',
         { class: 'list-row', 'data-id': item.id },
@@ -175,7 +175,7 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
         h('button', {
           type: 'button',
           class: 'btn btn-ghost btn-icon btn-sm',
-          'aria-label': `Remove ${item.label || `${label.toLowerCase()} ${i + 1}`}`,
+          'aria-label': `移除 ${item.label || `${label} ${i + 1}`}`,
           disabled: items.length <= 1,
           onclick: () => {
             const list2 = current();
@@ -247,7 +247,7 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
       }, icon('plus', { size: 14 }), addLabel),
     );
     if (presets) {
-      const btn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', 'aria-haspopup': 'menu' }, icon('sparkles', { size: 14 }), 'Answer scales');
+      const btn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', 'aria-haspopup': 'menu' }, icon('sparkles', { size: 14 }), '常用量表');
       btn.addEventListener('click', () =>
         showMenu(btn, ANSWER_PRESETS.map((p) => ({
           label: p.name,
@@ -256,7 +256,7 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
             const made = p.items.map((l, k) => (withWeight ? { ...makeChoice(l), weight: k + 1 } : makeChoice(l)));
             setItems(made);
           },
-        })), { label: 'Answer scales' }),
+        })), { label: '常用量表' }),
       );
       tools.append(btn);
     }
@@ -282,22 +282,22 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
           });
           setItems(next.length ? next : [makeChoice('')]);
         },
-      }, icon('edit', { size: 14 }), 'Edit as text'));
+      }, icon('edit', { size: 14 }), '文本批量编辑'));
     }
     return h('div', { class: 'list-block' }, h('div', { class: 'field-label' }, label), list, tools);
   }
 
   function bulkDialog(label, value) {
     return openDialog({
-      title: `Edit ${label.toLowerCase()} as text`,
+      title: `以文本批量编辑${label}`,
       build: (close) => {
-        const ta = h('textarea', { class: 'textarea', rows: 10, value, autofocus: true, 'aria-label': `${label}, one per line` });
+        const ta = h('textarea', { class: 'textarea', rows: 10, value, autofocus: true, 'aria-label': `${label}，每行一项` });
         ta.value = value;
         return {
-          body: h('div', { class: 'field' }, h('p', { class: 'field-hint' }, 'One per line. Lines you leave unchanged keep their results and logic.'), ta),
+          body: h('div', { class: 'field' }, h('p', { class: 'field-hint' }, '每行一项。未改动的行将保留其已有统计结果和逻辑关联。'), ta),
           foot: [
-            h('button', { type: 'button', class: 'btn', onclick: () => close() }, 'Cancel'),
-            h('button', { type: 'button', class: 'btn btn-primary', onclick: () => close(ta.value) }, 'Apply'),
+            h('button', { type: 'button', class: 'btn', onclick: () => close() }, '取消'),
+            h('button', { type: 'button', class: 'btn btn-primary', onclick: () => close(ta.value) }, '应用'),
           ],
         };
       },
@@ -309,24 +309,24 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
   function otherControls() {
     const out = [];
     if (q.other) {
-      out.push(switchRow('Add an "Other" answer with a text box', q.other.enabled, (v) => patch({ other: { ...getQ().other, enabled: v } }), { fk: 'other' }));
+      out.push(switchRow('添加“其他”选项（附带输入框）', q.other.enabled, (v) => patch({ other: { ...getQ().other, enabled: v } }), { fk: 'other' }));
       if (q.other.enabled) {
         out.push(h('div', { class: 'indent' }, h('input', {
           class: 'input input-sm',
           value: q.other.label,
-          'aria-label': 'Label for the Other answer',
+          'aria-label': '“其他”选项的文案',
           'data-fk': 'other-label',
           oninput: (e) => patch({ other: { ...getQ().other, label: e.target.value } }, { input: 'other-label' }),
         })));
       }
     }
     if (q.none) {
-      out.push(switchRow('Add a "None of the above" answer', q.none.enabled, (v) => patch({ none: { ...getQ().none, enabled: v } }), { fk: 'none' }));
+      out.push(switchRow('添加“以上都不是”选项', q.none.enabled, (v) => patch({ none: { ...getQ().none, enabled: v } }), { fk: 'none' }));
       if (q.none.enabled) {
         out.push(h('div', { class: 'indent' }, h('input', {
           class: 'input input-sm',
           value: q.none.label,
-          'aria-label': 'Label for the None answer',
+          'aria-label': '“以上都不是”选项的文案',
           'data-fk': 'none-label',
           oninput: (e) => patch({ none: { ...getQ().none, label: e.target.value } }, { input: 'none-label' }),
         })));
@@ -353,8 +353,8 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
 
   function labelsRow() {
     return h('div', { class: 'grid2' },
-      field('Low end label', textInput(q.minLabel || '', 'Low end label', 'minLabel', (v) => patch({ minLabel: v }, { input: 'minLabel' }), { placeholder: 'Optional' })),
-      field('High end label', textInput(q.maxLabel || '', 'High end label', 'maxLabel', (v) => patch({ maxLabel: v }, { input: 'maxLabel' }), { placeholder: 'Optional' })),
+      field('低分端标签', textInput(q.minLabel || '', '低分端标签', 'minLabel', (v) => patch({ minLabel: v }, { input: 'minLabel' }), { placeholder: '选填' })),
+      field('高分端标签', textInput(q.maxLabel || '', '高分端标签', 'maxLabel', (v) => patch({ maxLabel: v }, { input: 'maxLabel' }), { placeholder: '选填' })),
     );
   }
 
@@ -363,56 +363,56 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
       case 'single':
       case 'multi':
       case 'dropdown':
-        return [listEditor({ key: 'choices', items: q.choices, label: 'Answer choices', addLabel: 'Add choice', placeholder: (i) => `Choice ${i + 1}`, presets: true }), ...otherControls()];
+        return [listEditor({ key: 'choices', items: q.choices, label: '选项列表', addLabel: '添加选项', placeholder: (i) => `选项 ${i + 1}`, presets: true }), ...otherControls()];
       case 'ranking':
-        return listEditor({ key: 'choices', items: q.choices, label: 'Items to rank', addLabel: 'Add item', placeholder: (i) => `Item ${i + 1}` });
+        return listEditor({ key: 'choices', items: q.choices, label: '待排序项', addLabel: '添加项目', placeholder: (i) => `项目 ${i + 1}` });
       case 'matrix':
         return [
-          listEditor({ key: 'rows', items: q.rows, label: 'Rows', addLabel: 'Add row', placeholder: (i) => `Row ${i + 1}` }),
-          listEditor({ key: 'columns', items: q.columns, label: 'Columns', addLabel: 'Add column', placeholder: (i) => `Column ${i + 1}`, withWeight: true, presets: true }),
-          switchRow('Allow more than one answer per row', q.multi, (v) => patch({ multi: v }), { fk: 'multi' }),
+          listEditor({ key: 'rows', items: q.rows, label: '行标题', addLabel: '添加行', placeholder: (i) => `行 ${i + 1}` }),
+          listEditor({ key: 'columns', items: q.columns, label: '列标题', addLabel: '添加列', placeholder: (i) => `列 ${i + 1}`, withWeight: true, presets: true }),
+          switchRow('允许每行多选', q.multi, (v) => patch({ multi: v }), { fk: 'multi' }),
         ];
       case 'rating': {
         const sel = h('select', { class: 'select select-sm', 'data-fk': 'scale', onchange: (e) => patch({ scale: Number(e.target.value) }) },
-          Array.from({ length: 9 }, (_, i) => i + 2).map((n) => h('option', { value: n, selected: n === ratingMax(q) }, `${n} points`)));
-        const shapes = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Symbol' },
-          [['star', 'Stars', 'rating'], ['heart', 'Hearts', 'heart'], ['thumb', 'Thumbs', 'thumb'], ['circle', 'Circles', 'circle']].map(([v, l, ic]) =>
+          Array.from({ length: 9 }, (_, i) => i + 2).map((n) => h('option', { value: n, selected: n === ratingMax(q) }, `${n} 分制`)));
+        const shapes = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': '图标样式' },
+          [['star', '星形', 'rating'], ['heart', '爱心', 'heart'], ['thumb', '点赞', 'thumb'], ['circle', '圆点', 'circle']].map(([v, l, ic]) =>
             h('button', { type: 'button', role: 'radio', 'aria-checked': String((q.shape || 'star') === v), 'data-fk': `shape:${v}`, onclick: () => patch({ shape: v }) }, icon(ic, { size: 14 }), l)));
-        return [h('div', { class: 'grid2' }, field('Scale', sel), h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Symbol'), shapes)), labelsRow()];
+        return [h('div', { class: 'grid2' }, field('量表分值', sel), h('div', { class: 'field' }, h('span', { class: 'field-label' }, '图标样式'), shapes)), labelsRow()];
       }
       case 'nps':
-        return [h('p', { class: 'field-hint' }, 'Respondents pick a number from 0 to 10. Results show the share of promoters (9 and 10) minus detractors (0 to 6).'), labelsRow()];
+        return [h('p', { class: 'field-hint' }, '填答者从 0 到 10 中选择分值。统计结果将展示推荐者（9–10 分）占比减去贬损者（0–6 分）占比的净推荐值。'), labelsRow()];
       case 'slider':
         return [
           h('div', { class: 'grid3' },
-            field('Minimum', numInput(q.min, 'Minimum', 'min', (v) => v !== '' && patch({ min: Number(v) }, { input: 'min' }))),
-            field('Maximum', numInput(q.max, 'Maximum', 'max', (v) => v !== '' && patch({ max: Number(v) }, { input: 'max' }))),
-            field('Step', numInput(q.step, 'Step', 'step', (v) => Number(v) > 0 && patch({ step: Number(v) }, { input: 'step' }), { min: '0', step: 'any' })),
+            field('最小值', numInput(q.min, '最小值', 'min', (v) => v !== '' && patch({ min: Number(v) }, { input: 'min' }))),
+            field('最大值', numInput(q.max, '最大值', 'max', (v) => v !== '' && patch({ max: Number(v) }, { input: 'max' }))),
+            field('步长', numInput(q.step, '步长', 'step', (v) => Number(v) > 0 && patch({ step: Number(v) }, { input: 'step' }), { min: '0', step: 'any' })),
           ),
           labelsRow(),
         ];
       case 'text':
       case 'textarea':
-        return [field('Placeholder', textInput(q.placeholder || '', 'Placeholder', 'placeholder', (v) => patch({ placeholder: v }, { input: 'placeholder' }), { placeholder: 'Shown in the empty box (optional)' }))];
+        return [field('占位提示', textInput(q.placeholder || '', '占位提示', 'placeholder', (v) => patch({ placeholder: v }, { input: 'placeholder' }), { placeholder: '显示在空白输入框中的提示语（选填）' }))];
       case 'multitext':
-        return listEditor({ key: 'fields', items: q.fields, label: 'Boxes', addLabel: 'Add box', placeholder: (i) => `Box ${i + 1} label` });
+        return listEditor({ key: 'fields', items: q.fields, label: '输入框', addLabel: '添加输入框', placeholder: (i) => `输入框 ${i + 1} 标签` });
       case 'contact':
         return h('table', { class: 'contact-table' },
-          h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Field'), h('th', { scope: 'col' }, 'Show'), h('th', { scope: 'col' }, 'Required'))),
+          h('thead', null, h('tr', null, h('th', { scope: 'col' }, '字段'), h('th', { scope: 'col' }, '显示'), h('th', { scope: 'col' }, '必填'))),
           h('tbody', null, CONTACT_FIELDS.map(([id, def]) => {
             const f = q.fields[id] || { enabled: false, required: false, label: def };
             const set = (p, opts) => apply((x) => ({ ...x, fields: { ...x.fields, [id]: { ...x.fields[id], ...p } } }), opts);
             return h('tr', null,
-              h('td', null, h('input', { class: 'input input-sm', value: f.label, 'aria-label': `Label for ${def}`, 'data-fk': `cf:${id}`, oninput: (e) => set({ label: e.target.value }, { input: `cf:${id}` }) })),
-              h('td', null, h('input', { type: 'checkbox', checked: f.enabled, 'aria-label': `Show ${def}`, 'data-fk': `cfe:${id}`, onchange: (e) => set({ enabled: e.target.checked, required: e.target.checked ? f.required : false }) })),
-              h('td', null, h('input', { type: 'checkbox', checked: f.required, disabled: !f.enabled, 'aria-label': `${def} is required`, 'data-fk': `cfr:${id}`, onchange: (e) => set({ required: e.target.checked }) })));
+              h('td', null, h('input', { class: 'input input-sm', value: f.label, 'aria-label': `${def} 标签`, 'data-fk': `cf:${id}`, oninput: (e) => set({ label: e.target.value }, { input: `cf:${id}` }) })),
+              h('td', null, h('input', { type: 'checkbox', checked: f.enabled, 'aria-label': `显示 ${def}`, 'data-fk': `cfe:${id}`, onchange: (e) => set({ enabled: e.target.checked, required: e.target.checked ? f.required : false }) })),
+              h('td', null, h('input', { type: 'checkbox', checked: f.required, disabled: !f.enabled, 'aria-label': `${def} 必填`, 'data-fk': `cfr:${id}`, onchange: (e) => set({ required: e.target.checked }) })));
           })));
       case 'datetime':
         // One of the two is always asked: turning off the only one turns
         // the other on.
         return h('div', { class: 'opt-stack' },
-          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: q.date !== false, 'data-fk': 'date', onchange: (e) => patch({ date: e.target.checked, time: e.target.checked ? !!q.time : true }) }), 'Ask for a date'),
-          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!q.time, 'data-fk': 'time', onchange: (e) => patch({ time: e.target.checked, date: e.target.checked ? q.date !== false : true }) }), 'Ask for a time'));
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: q.date !== false, 'data-fk': 'date', onchange: (e) => patch({ date: e.target.checked, time: e.target.checked ? !!q.time : true }) }), '收集日期'),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!q.time, 'data-fk': 'time', onchange: (e) => patch({ time: e.target.checked, date: e.target.checked ? q.date !== false : true }) }), '收集时间'));
       default:
         return null;
     }
@@ -424,8 +424,8 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
     const title = autosize(h('textarea', {
       class: 'textarea q-title-input',
       rows: 1,
-      placeholder: q.type === 'statement' ? 'Heading (optional)' : 'Type your question',
-      'aria-label': q.type === 'statement' ? 'Heading' : 'Question text',
+      placeholder: q.type === 'statement' ? '标题（选填）' : '输入题目内容',
+      'aria-label': q.type === 'statement' ? '标题' : '题目内容',
       maxlength: '5000',
       'data-fk': 'title',
       oninput: (e) => patch({ title: e.target.value }, { input: 'title' }),
@@ -438,7 +438,7 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
       },
     }));
     title.value = q.title;
-    const typeBtn = h('button', { type: 'button', class: 'btn type-btn', 'aria-haspopup': 'menu', 'data-fk': 'type', 'aria-label': `Question type: ${TYPE_BY_ID[q.type].label}. Change` },
+    const typeBtn = h('button', { type: 'button', class: 'btn type-btn', 'aria-haspopup': 'menu', 'data-fk': 'type', 'aria-label': `题型：${TYPE_BY_ID[q.type].label}。点击更改` },
       icon(TYPE_BY_ID[q.type].icon), h('span', null, TYPE_BY_ID[q.type].label), icon('chevDown', { size: 14 }));
     typeBtn.addEventListener('click', () =>
       showMenu(typeBtn, QUESTION_TYPES.map((t) => ({
@@ -449,15 +449,15 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
           st.pendingFocus = 'type';
           apply((x) => convertQuestion(x, t.type));
         },
-      })), { label: 'Question type' }),
+      })), { label: '切换题型' }),
     );
     const showDesc = st.showDesc || !!q.description;
     const desc = showDesc
       ? autosize(h('textarea', {
           class: 'textarea q-desc-input',
           rows: 1,
-          placeholder: q.type === 'statement' ? 'Text shown to respondents' : 'Add instructions or context (optional)',
-          'aria-label': 'Description',
+          placeholder: q.type === 'statement' ? '向填答者展示的说明正文' : '添加填答说明或背景提示（选填）',
+          'aria-label': '题目说明',
           maxlength: '5000',
           'data-fk': 'desc',
           oninput: (e) => patch({ description: e.target.value }, { input: 'desc' }),
@@ -469,7 +469,7 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
           st.showDesc = true;
           st.pendingFocus = 'desc';
           rebuild();
-        } }, icon('plus', { size: 14 }), q.type === 'statement' ? 'Add text' : 'Add description')
+        } }, icon('plus', { size: 14 }), q.type === 'statement' ? '添加正文' : '添加说明')
       : null;
     return h('div', { class: 'q-edit-body' },
       h('div', { class: 'q-title-row' }, title, typeBtn),
@@ -487,7 +487,7 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
       if (isAnswerable(x)) before.push(x);
     }
     const cond = q.display || null;
-    const mode = h('select', { class: 'select select-sm', 'data-fk': 'cond-mode', 'aria-label': 'When to show this question', onchange: (e) => {
+    const mode = h('select', { class: 'select select-sm', 'data-fk': 'cond-mode', 'aria-label': '何时显示此题', onchange: (e) => {
       if (e.target.value === 'always') apply((x) => {
         const n = { ...x };
         delete n.display;
@@ -498,19 +498,19 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
         if (src) patch({ display: { qid: src.id, op: 'answered', value: '' } });
       }
     } },
-    h('option', { value: 'always', selected: !cond }, 'Always'),
-    h('option', { value: 'if', selected: !!cond, disabled: !before.length }, 'Only if an earlier answer matches'));
-    const out = [field('Show this question', mode, before.length ? null : 'Conditions can only look at questions earlier in the survey.')];
+    h('option', { value: 'always', selected: !cond }, '始终显示'),
+    h('option', { value: 'if', selected: !!cond, disabled: !before.length }, '仅当满足前文题目条件时显示'));
+    const out = [field('显示此题的条件', mode, before.length ? null : '显示条件仅可引用排在当前题目之前的题目。')];
     const src = cond && (before.find((x) => x.id === cond.qid) || before[before.length - 1]);
     if (src) {
       const numbers = new Map(allQuestions(survey).filter(isAnswerable).map((x, i) => [x.id, i + 1]));
-      const qSel = h('select', { class: 'select select-sm', 'aria-label': 'Earlier question', 'data-fk': 'cond-q', onchange: (e) => patch({ display: { qid: e.target.value, op: 'answered', value: '' } }) },
-        before.map((x) => h('option', { value: x.id, selected: x.id === src.id }, `Q${numbers.get(x.id)}. ${(x.title || 'Untitled').slice(0, 60)}`)));
+      const qSel = h('select', { class: 'select select-sm', 'aria-label': '前文题目', 'data-fk': 'cond-q', onchange: (e) => patch({ display: { qid: e.target.value, op: 'answered', value: '' } }) },
+        before.map((x) => h('option', { value: x.id, selected: x.id === src.id }, `Q${numbers.get(x.id)}. ${(x.title || '未命名').slice(0, 60)}`)));
       const canCompare = CONDITION_TYPES.includes(src.type);
-      const ops = [['answered', 'is answered'], ['notAnswered', 'is not answered']];
+      const ops = [['answered', '已作答'], ['notAnswered', '未作答']];
       // A checkbox answer can hold several choices: it includes one.
-      if (canCompare) ops.unshift(...(src.type === 'multi' ? [['is', 'includes'], ['isNot', 'does not include']] : [['is', 'is'], ['isNot', 'is not']]));
-      const opSel = h('select', { class: 'select select-sm', 'aria-label': 'Condition', 'data-fk': 'cond-op', onchange: (e) => {
+      if (canCompare) ops.unshift(...(src.type === 'multi' ? [['is', '包含'], ['isNot', '不包含']] : [['is', '为'], ['isNot', '不为']]));
+      const opSel = h('select', { class: 'select select-sm', 'aria-label': '条件判断', 'data-fk': 'cond-op', onchange: (e) => {
         const op = e.target.value;
         const values = valueOptions(src);
         patch({ display: { qid: src.id, op, value: op === 'is' || op === 'isNot' ? cond.value || (values[0] && values[0][0]) || '' : '' } });
@@ -518,7 +518,7 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
       const parts = [qSel, opSel];
       if (cond.op === 'is' || cond.op === 'isNot') {
         const values = valueOptions(src);
-        parts.push(h('select', { class: 'select select-sm', 'aria-label': 'Answer', 'data-fk': 'cond-v', onchange: (e) => patch({ display: { ...cond, qid: src.id, value: e.target.value } }) },
+        parts.push(h('select', { class: 'select select-sm', 'aria-label': '目标答案', 'data-fk': 'cond-v', onchange: (e) => patch({ display: { ...cond, qid: src.id, value: e.target.value } }) },
           values.map(([v, l]) => h('option', { value: v, selected: String(v) === String(cond.value) }, l))));
       }
       out.push(h('div', { class: 'cond-row' }, parts));
@@ -532,51 +532,51 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
     // A chosen answer whose text was cleared stays listed, so the list
     // shows what is set rather than seeming to pick the first answer.
     const chosen = q.display && q.display.qid === src.id ? q.display.value : null;
-    const list = (src.choices || []).filter((c) => c.label.trim() || c.id === chosen).map((c) => [c.id, c.label.trim() ? c.label : '(answer with no text)']);
-    if (src.other && src.other.enabled) list.push([OTHER_ID, src.other.label || 'Other']);
-    if (src.none && src.none.enabled) list.push([NONE_ID, src.none.label || 'None of the above']);
+    const list = (src.choices || []).filter((c) => c.label.trim() || c.id === chosen).map((c) => [c.id, c.label.trim() ? c.label : '（空白选项）']);
+    if (src.other && src.other.enabled) list.push([OTHER_ID, src.other.label || '其他']);
+    if (src.none && src.none.enabled) list.push([NONE_ID, src.none.label || '以上都不是']);
     return list;
   }
 
   function optionsTab() {
     const out = [];
     if (isAnswerable(q)) {
-      out.push(switchRow('Require an answer', q.required, (v) => patch({ required: v }), { fk: 'required' }));
+      out.push(switchRow('设为必答题', q.required, (v) => patch({ required: v }), { fk: 'required' }));
       if (q.required) {
-        out.push(h('div', { class: 'indent' }, field('Message when unanswered',
-          textInput(q.requiredMessage || '', 'Message when unanswered', 'reqmsg', (v) => patch({ requiredMessage: v }, { input: 'reqmsg' }), { placeholder: defaultRequiredMessage(q), maxlength: '300' }))));
+        out.push(h('div', { class: 'indent' }, field('未作答时的提示语',
+          textInput(q.requiredMessage || '', '未作答时的提示语', 'reqmsg', (v) => patch({ requiredMessage: v }, { input: 'reqmsg' }), { placeholder: defaultRequiredMessage(q), maxlength: '300' }))));
       }
     }
     if (CHOICE_TYPES.includes(q.type) || q.type === 'matrix') {
-      out.push(switchRow(q.type === 'matrix' ? 'Show rows in random order' : 'Show choices in random order', !!q.randomize, (v) => patch({ randomize: v }), { fk: 'randomize', hint: 'Reduces order bias. Each respondent gets their own order.' }));
+      out.push(switchRow(q.type === 'matrix' ? '随机排列行顺序' : '随机排列选项顺序', !!q.randomize, (v) => patch({ randomize: v }), { fk: 'randomize', hint: '有助于减少顺序偏差，每位填答者看到的顺序都不同。' }));
     }
     if (q.type === 'single' || q.type === 'multi') {
-      out.push(h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Layout'),
-        h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Choice layout' },
-          [['vertical', 'List'], ['horizontal', 'In a row'], ['columns', 'Columns']].map(([v, l]) =>
+      out.push(h('div', { class: 'field' }, h('span', { class: 'field-label' }, '排列方式'),
+        h('div', { class: 'seg', role: 'radiogroup', 'aria-label': '选项排列方式' },
+          [['vertical', '纵向列表'], ['horizontal', '横向排列'], ['columns', '多列排列']].map(([v, l]) =>
             h('button', { type: 'button', role: 'radio', 'aria-checked': String((q.layout || 'vertical') === v), 'data-fk': `layout:${v}`, onclick: () => patch({ layout: v }) }, l)))));
     }
     if (q.type === 'multi') {
       out.push(h('div', { class: 'grid2' },
-        field('Minimum choices', numInput(q.minSelect || '', 'Minimum choices', 'minSelect', (v) => patch({ minSelect: Math.max(0, Math.round(Number(v) || 0)) }, { input: 'minSelect' }), { min: '0', placeholder: 'Any' })),
-        field('Maximum choices', numInput(q.maxSelect || '', 'Maximum choices', 'maxSelect', (v) => patch({ maxSelect: Math.max(0, Math.round(Number(v) || 0)) }, { input: 'maxSelect' }), { min: '0', placeholder: 'Any' }))));
+        field('最少选择数', numInput(q.minSelect || '', '最少选择数', 'minSelect', (v) => patch({ minSelect: Math.max(0, Math.round(Number(v) || 0)) }, { input: 'minSelect' }), { min: '0', placeholder: '不限' })),
+        field('最多选择数', numInput(q.maxSelect || '', '最多选择数', 'maxSelect', (v) => patch({ maxSelect: Math.max(0, Math.round(Number(v) || 0)) }, { input: 'maxSelect' }), { min: '0', placeholder: '不限' }))));
     }
     if (q.type === 'text' || q.type === 'textarea') {
       const v = q.validation || { kind: 'none' };
       const kinds = q.type === 'text'
-        ? [['none', 'Any text'], ['email', 'Email address'], ['number', 'Number'], ['integer', 'Whole number'], ['length', 'Text length']]
-        : [['none', 'Any text'], ['length', 'Text length']];
+        ? [['none', '任意文本'], ['email', '电子邮箱'], ['number', '数字'], ['integer', '整数'], ['length', '字数限制']]
+        : [['none', '任意文本'], ['length', '字数限制']];
       const setV = (p, opts) => apply((x) => ({ ...x, validation: { ...x.validation, ...p } }), opts);
-      out.push(field('Accept', h('select', { class: 'select select-sm', 'data-fk': 'vkind', onchange: (e) => setV({ kind: e.target.value }) },
+      out.push(field('输入校验', h('select', { class: 'select select-sm', 'data-fk': 'vkind', onchange: (e) => setV({ kind: e.target.value }) },
         kinds.map(([k, l]) => h('option', { value: k, selected: k === v.kind }, l)))));
       if (v.kind === 'number' || v.kind === 'integer' || v.kind === 'length') {
-        const unit = v.kind === 'length' ? ' (characters)' : '';
+        const unit = v.kind === 'length' ? '（字符数）' : '';
         out.push(h('div', { class: 'grid2' },
-          field(`Minimum${unit}`, numInput(v.min, 'Minimum', 'vmin', (x) => setV({ min: x === '' ? '' : Number(x) }, { input: 'vmin' }), { placeholder: 'None' })),
-          field(`Maximum${unit}`, numInput(v.max, 'Maximum', 'vmax', (x) => setV({ max: x === '' ? '' : Number(x) }, { input: 'vmax' }), { placeholder: 'None' }))));
+          field(`最小值${unit}`, numInput(v.min, '最小值', 'vmin', (x) => setV({ min: x === '' ? '' : Number(x) }, { input: 'vmin' }), { placeholder: '不限' })),
+          field(`最大值${unit}`, numInput(v.max, '最大值', 'vmax', (x) => setV({ max: x === '' ? '' : Number(x) }, { input: 'vmax' }), { placeholder: '不限' }))));
       }
       if (v.kind !== 'none') {
-        out.push(field('Message when the answer does not fit', textInput(v.message || '', 'Validation message', 'vmsg', (x) => setV({ message: x }, { input: 'vmsg' }), { placeholder: 'Default message', maxlength: '300' })));
+        out.push(field('格式不符时的提示语', textInput(v.message || '', '校验错误提示', 'vmsg', (x) => setV({ message: x }, { input: 'vmsg' }), { placeholder: '默认提示语', maxlength: '300' })));
       }
     }
     out.push(h('div', { class: 'divider' }));
@@ -586,14 +586,14 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
 
   function logicTab() {
     if (!LOGIC_TYPES.includes(q.type)) {
-      return h('div', { class: 'opt-stack' }, h('p', { class: 'muted' }, 'Skip logic works on multiple choice, checkbox and dropdown questions. To show or hide this question based on an earlier answer, use the condition in Options.'));
+      return h('div', { class: 'opt-stack' }, h('p', { class: 'muted' }, '跳转逻辑仅适用于单选题、多选题和下拉题。如需根据前文回答显示或隐藏此题，请使用“选项”页签中的显示条件。'));
     }
     const survey = session.survey;
     const pi = survey.pages.findIndex((p) => p.questions.some((x) => x.id === qid));
     const later = survey.pages.map((p, i) => ({ p, i })).filter(({ i }) => i > pi);
     const items = (q.choices || []).filter((c) => c.label.trim()).map((c) => [c.id, c.label]);
-    if (q.other && q.other.enabled) items.push([OTHER_ID, q.other.label || 'Other']);
-    if (q.none && q.none.enabled) items.push([NONE_ID, q.none.label || 'None of the above']);
+    if (q.other && q.other.enabled) items.push([OTHER_ID, q.other.label || '其他']);
+    if (q.none && q.none.enabled) items.push([NONE_ID, q.none.label || '以上都不是']);
     const valueOf = (t) => (!t ? '' : t.type === 'page' ? `page:${t.pageId}` : t.type);
     const setTarget = (cid, v) => apply((x) => {
       const logic = { ...(x.logic || {}) };
@@ -606,19 +606,19 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
     });
     return h('div', { class: 'opt-stack' },
       h('p', { class: 'field-hint' }, q.type === 'multi'
-        ? 'Send respondents somewhere else depending on their answer. With several answers picked, the first one in the list with a rule wins.'
-        : 'Send respondents somewhere else depending on their answer. The jump happens when they leave this page.'),
+        ? '根据填答者的选择跳转至指定位置。若多选了多个有规则的选项，以列表中靠前的规则为准。'
+        : '根据填答者的选择跳转至指定位置，在离开当前页时生效。'),
       items.length
         ? h('table', { class: 'logic-table' },
-            h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'If the answer is'), h('th', { scope: 'col' }, 'Then go to'))),
+            h('thead', null, h('tr', null, h('th', { scope: 'col' }, '若选择'), h('th', { scope: 'col' }, '则跳转至'))),
             h('tbody', null, items.map(([cid, label]) => h('tr', null, h('td', null, label),
-              h('td', null, h('select', { class: 'select select-sm', 'aria-label': `Destination for ${label}`, 'data-fk': `logic:${cid}`, onchange: (e) => setTarget(cid, e.target.value) },
-                h('option', { value: '' }, 'Next page (default)'),
-                later.map(({ p, i }) => h('option', { value: `page:${p.id}`, selected: valueOf(q.logic && q.logic[cid]) === `page:${p.id}` }, `Page ${i + 1}${p.title ? `: ${p.title.slice(0, 40)}` : ''}`)),
-                h('option', { value: 'end', selected: valueOf(q.logic && q.logic[cid]) === 'end' }, 'End of survey (submit)'),
-                h('option', { value: 'disqualify', selected: valueOf(q.logic && q.logic[cid]) === 'disqualify' }, 'Disqualify (end without counting as complete)')))))))
-        : h('p', { class: 'muted' }, 'Add answer choices first.'),
-      later.length ? null : h('p', { class: 'field-hint' }, 'Tip: add pages after this one to jump ahead to them.'),
+              h('td', null, h('select', { class: 'select select-sm', 'aria-label': `选择“${label}”后的跳转目标`, 'data-fk': `logic:${cid}`, onchange: (e) => setTarget(cid, e.target.value) },
+                h('option', { value: '' }, '下一页（默认）'),
+                later.map(({ p, i }) => h('option', { value: `page:${p.id}`, selected: valueOf(q.logic && q.logic[cid]) === `page:${p.id}` }, `第 ${i + 1} 页${p.title ? `：${p.title.slice(0, 40)}` : ''}`)),
+                h('option', { value: 'end', selected: valueOf(q.logic && q.logic[cid]) === 'end' }, '结束问卷（提交）'),
+                h('option', { value: 'disqualify', selected: valueOf(q.logic && q.logic[cid]) === 'disqualify' }, '不符合条件（终止且不计为完成）')))))))
+        : h('p', { class: 'muted' }, '请先添加选项。'),
+      later.length ? null : h('p', { class: 'field-hint' }, '提示：在当前页之后添加新页面，即可设置跳转到后续页面。'),
     );
   }
 
@@ -636,12 +636,12 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
     }
     st.pendingFocus = null;
 
-    const tabs = [['edit', 'Edit'], ['options', 'Options']];
-    if (LOGIC_TYPES.includes(q.type)) tabs.push(['logic', 'Logic']);
+    const tabs = [['edit', '编辑'], ['options', '选项']];
+    if (LOGIC_TYPES.includes(q.type)) tabs.push(['logic', '逻辑']);
     if (!tabs.some(([t]) => t === st.tab)) st.tab = 'edit';
     const tabIds = Object.fromEntries(tabs.map(([t]) => [t, domId('tab')]));
     const panelId = domId('panel');
-    const tablist = h('div', { class: 'tabs q-tabs', role: 'tablist', 'aria-label': 'Question settings' },
+    const tablist = h('div', { class: 'tabs q-tabs', role: 'tablist', 'aria-label': '题目设置' },
       tabs.map(([t, l]) => h('button', {
         type: 'button',
         class: 'tab',
@@ -664,23 +664,23 @@ export function createEditor({ session, qid, onDone, onDelete, onDuplicate, onMo
           st.pendingFocus = `tab:${n}`;
           rebuild();
         },
-      }, l, t === 'logic' && q.logic ? h('span', { class: 'dot', 'aria-label': '(has rules)' }) : null, t === 'options' && q.display ? h('span', { class: 'dot', 'aria-label': '(has a condition)' }) : null)));
+      }, l, t === 'logic' && q.logic ? h('span', { class: 'dot', 'aria-label': '（已设规则）' }) : null, t === 'options' && q.display ? h('span', { class: 'dot', 'aria-label': '（已设条件）' }) : null)));
     const body = st.tab === 'options' ? optionsTab() : st.tab === 'logic' ? logicTab() : editTab();
     replace(
       node,
-      h('div', { class: 'q-editor-head' }, h('span', { class: 'q-num' }, isAnswerable(q) ? `Q${questionNumbers(session.survey)[qid]}` : 'Text'), tablist),
+      h('div', { class: 'q-editor-head' }, h('span', { class: 'q-num' }, isAnswerable(q) ? `Q${questionNumbers(session.survey)[qid]}` : '文本'), tablist),
       h('div', { class: 'q-editor-panel', role: 'tabpanel', id: panelId, 'aria-labelledby': tabIds[st.tab] }, body),
       h('div', { class: 'q-editor-foot' },
-        h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Move question up', title: 'Move up (Alt+Up)', onclick: () => onMove(-1) }, icon('up', { size: 16 })),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Move question down', title: 'Move down (Alt+Down)', onclick: () => onMove(1) }, icon('down', { size: 16 })),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Duplicate question', title: 'Duplicate', onclick: onDuplicate }, icon('duplicate', { size: 16 })),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm btn-danger', 'aria-label': 'Delete question', title: 'Delete', onclick: onDelete }, icon('trash', { size: 16 })),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': '上移题目', title: '上移 (Alt+↑)', onclick: () => onMove(-1) }, icon('up', { size: 16 })),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': '下移题目', title: '下移 (Alt+↓)', onclick: () => onMove(1) }, icon('down', { size: 16 })),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': '复制题目', title: '复制', onclick: onDuplicate }, icon('duplicate', { size: 16 })),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm btn-danger', 'aria-label': '删除题目', title: '删除', onclick: onDelete }, icon('trash', { size: 16 })),
         h('span', { class: 'grow' }),
         isAnswerable(q)
-          ? h('label', { class: 'switch foot-switch' }, h('span', null, 'Required'),
+          ? h('label', { class: 'switch foot-switch' }, h('span', null, '必答'),
               h('input', { type: 'checkbox', role: 'switch', checked: q.required, 'data-fk': 'foot-required', onchange: (e) => patch({ required: e.target.checked }) }))
           : null,
-        h('button', { type: 'button', class: 'btn btn-primary btn-sm', 'data-fk': 'done', onclick: onDone }, 'Done'),
+        h('button', { type: 'button', class: 'btn btn-primary btn-sm', 'data-fk': 'done', onclick: onDone }, '完成'),
       ),
     );
     if (focusKey) {

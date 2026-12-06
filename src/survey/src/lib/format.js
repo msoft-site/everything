@@ -1,6 +1,6 @@
-const dateFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-const dateTimeFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-const numFmt = new Intl.NumberFormat();
+const dateFmt = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', year: 'numeric' });
+const dateTimeFmt = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const numFmt = new Intl.NumberFormat('zh-CN');
 
 export const fmtDate = (t) => (t ? dateFmt.format(new Date(t)) : '');
 export const fmtDateTime = (t) => (t ? dateTimeFmt.format(new Date(t)) : '');
@@ -12,29 +12,29 @@ export function fmtPct(part, total, digits = 1) {
   return `${v.toFixed(v === 100 || v === 0 ? 0 : digits)}%`;
 }
 
-export function plural(n, one, many = `${one}s`) {
+export function plural(n, one, many = one) {
   return `${fmtNum(n)} ${n === 1 ? one : many}`;
 }
 
-/** "3 min", "1 h 5 min", "42 s". */
+/** "3 分钟", "1 小时 5 分钟", "42 秒". */
 export function fmtDuration(ms) {
   if (!(ms > 0)) return '';
   const s = Math.round(ms / 1000);
-  if (s < 60) return `${s} s`;
+  if (s < 60) return `${s} 秒`;
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} min`;
+  if (m < 60) return `${m} 分钟`;
   const h = Math.floor(m / 60);
-  return `${h} h ${m % 60} min`;
+  return `${h} 小时 ${m % 60} 分钟`;
 }
 
-/** "just now", "5 minutes ago", or a date. */
+/** "刚刚", "5 分钟前", 或日期. */
 export function fmtRelative(t, now = Date.now()) {
   if (!t) return '';
   const d = now - t;
-  if (d < 45_000) return 'just now';
-  if (d < 3_600_000) return `${Math.round(d / 60_000)} min ago`;
-  if (d < 86_400_000) return `${Math.round(d / 3_600_000)} h ago`;
-  if (d < 7 * 86_400_000) return `${Math.round(d / 86_400_000)} d ago`;
+  if (d < 45_000) return '刚刚';
+  if (d < 3_600_000) return `${Math.round(d / 60_000)} 分钟前`;
+  if (d < 86_400_000) return `${Math.round(d / 3_600_000)} 小时前`;
+  if (d < 7 * 86_400_000) return `${Math.round(d / 86_400_000)} 天前`;
   return fmtDate(t);
 }
 

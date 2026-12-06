@@ -12,9 +12,9 @@ import { publicSnapshot } from '../model/survey.js';
 import { mountSurvey } from '../respond/render.js';
 
 const DEVICES = [
-  { id: 'desktop', label: 'Desktop', icon: 'laptop', width: '100%' },
-  { id: 'tablet', label: 'Tablet', icon: 'tablet', width: '820px' },
-  { id: 'phone', label: 'Phone', icon: 'phone', width: '390px' },
+  { id: 'desktop', label: '电脑端', icon: 'laptop', width: '100%' },
+  { id: 'tablet', label: '平板', icon: 'tablet', width: '820px' },
+  { id: 'phone', label: '手机端', icon: 'phone', width: '390px' },
 ];
 
 export function openPreview(survey, { startPage = 0 } = {}) {
@@ -28,14 +28,14 @@ export function openPreview(survey, { startPage = 0 } = {}) {
   })();
   let page = startPage;
   return openDialog({
-    title: 'Preview',
+    title: '预览问卷',
     full: true,
     className: 'preview-dialog',
     build: () => {
       const stage = h('div', { class: 'preview-stage' });
       const screen = h('div', { class: 'preview-screen scroll' });
       stage.append(screen);
-      const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Screen size' });
+      const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': '屏幕尺寸' });
       const restart = () => {
         const host = h('div');
         replace(screen, host);
@@ -80,13 +80,13 @@ export function openPreview(survey, { startPage = 0 } = {}) {
             'select',
             {
               class: 'select select-sm',
-              'aria-label': 'Start at page',
+              'aria-label': '起始页',
               onchange: (e) => {
                 page = Number(e.target.value);
                 restart();
               },
             },
-            snap.pages.map((p, i) => h('option', { value: i, selected: i === page }, `Page ${i + 1}${p.title ? `: ${p.title}` : ''}`)),
+            snap.pages.map((p, i) => h('option', { value: i, selected: i === page }, `第 ${i + 1} 页${p.title ? `：${p.title}` : ''}`)),
           )
         : null;
       drawSeg();
@@ -97,7 +97,7 @@ export function openPreview(survey, { startPage = 0 } = {}) {
           'div',
           { class: 'preview' },
           h('div', { class: 'preview-bar' }, seg, h('span', { class: 'grow' }), pageSelect,
-            h('button', { type: 'button', class: 'btn btn-sm', onclick: restart }, icon('refresh', { size: 14 }), 'Restart')),
+            h('button', { type: 'button', class: 'btn btn-sm', onclick: restart }, icon('refresh', { size: 14 }), '重新开始')),
           stage,
         ),
       };

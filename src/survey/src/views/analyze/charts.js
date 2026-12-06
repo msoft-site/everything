@@ -198,7 +198,7 @@ export function stackedRows(rows, columns, { label }) {
                     })
                   : null,
               )
-            : h('span', { class: 'an-stack-empty' }, 'No answers'),
+            : h('span', { class: 'an-stack-empty' }, '暂无回答'),
         ),
       ),
     ),

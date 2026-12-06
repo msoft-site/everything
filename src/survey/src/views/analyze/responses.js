@@ -22,9 +22,9 @@ export function mountResponses(host, { getSurvey, getCollectors, onDelete }) {
   let selected = null;
   let listLimit = LIST_STEP;
 
-  const list = h('ul', { class: 'an-resp-items', 'aria-label': 'Responses' });
+  const list = h('ul', { class: 'an-resp-items', 'aria-label': '答卷列表' });
   const listFoot = h('div', { class: 'an-resp-more' });
-  const listPane = h('nav', { class: 'an-resp-list scroll', 'aria-label': 'Response list' }, list, listFoot);
+  const listPane = h('nav', { class: 'an-resp-list scroll', 'aria-label': '答卷导航' }, list, listFoot);
   const detail = h('section', { class: 'an-resp-detail scroll', 'aria-live': 'off' });
   const root = h('div', { class: 'an-resp' }, listPane, detail);
   host.append(root);
@@ -53,7 +53,7 @@ export function mountResponses(host, { getSurvey, getCollectors, onDelete }) {
   }
 
   function label(r) {
-    return `Response #${numberOf.get(r.key)}`;
+    return `答卷 #${numberOf.get(r.key)}`;
   }
 
   function select(key, { focus = false } = {}) {
@@ -79,7 +79,7 @@ export function mountResponses(host, { getSurvey, getCollectors, onDelete }) {
       drawList();
     }
     select(shown[j].key);
-    announce(`${label(shown[j])}, ${j + 1} of ${shown.length}`);
+    announce(`${label(shown[j])}，第 ${j + 1} / ${shown.length} 份`);
   }
 
   function drawList() {
@@ -94,9 +94,9 @@ export function mountResponses(host, { getSurvey, getCollectors, onDelete }) {
             'button',
             { type: 'button', class: 'an-resp-item', 'data-key': r.key, 'data-rk': `item:${r.key}`, 'aria-current': r.key === selected ? 'true' : 'false', onclick: () => select(r.key) },
             h('span', { class: 'an-resp-num' }, label(r)),
-            r.outcome === 'disqualified' ? h('span', { class: 'chip chip-warn' }, 'Disqualified') : null,
+            r.outcome === 'disqualified' ? h('span', { class: 'chip chip-warn' }, '不符合条件') : null,
             h('span', { class: 'an-resp-sub' }, fmtDateTime(r.at)),
-            h('span', { class: 'an-resp-sub' }, (collectors[r.cid] && collectors[r.cid].name) || 'Removed link'),
+            h('span', { class: 'an-resp-sub' }, (collectors[r.cid] && collectors[r.cid].name) || '已删除链接'),
           ),
         ),
       ),
@@ -110,7 +110,7 @@ export function mountResponses(host, { getSurvey, getCollectors, onDelete }) {
             drawList();
             // The button may be gone: go on to the first response added.
             list.querySelectorAll('button[data-key]')[first]?.focus();
-          } }, `Show ${fmtNum(Math.min(LIST_STEP, shown.length - listLimit))} more`)
+          } }, `再显示 ${fmtNum(Math.min(LIST_STEP, shown.length - listLimit))} 份`)
         : null,
     );
   }
@@ -118,7 +118,7 @@ export function mountResponses(host, { getSurvey, getCollectors, onDelete }) {
   function drawDetail() {
     const r = shown.find((x) => x.key === selected);
     if (!r) {
-      replace(detail, h('div', { class: 'empty' }, h('h2', null, all.length ? 'No responses match the filters' : 'No responses yet'), all.length ? h('p', null, 'Change or clear the filters to see more.') : null));
+      replace(detail, h('div', { class: 'empty' }, h('h2', null, all.length ? '没有符合筛选条件的答卷' : '暂无答卷'), all.length ? h('p', null, '请修改或清除筛选条件以查看更多。') : null));
       return;
     }
     const survey = getSurvey();
@@ -135,22 +135,22 @@ export function mountResponses(host, { getSurvey, getCollectors, onDelete }) {
       h(
         'div',
         { class: 'an-resp-head' },
-        h('button', { type: 'button', class: 'btn btn-sm an-resp-listbtn', 'aria-label': 'Show all responses', 'data-rk': 'list', onclick: () => toggleList(true, { focus: true }) }, icon('menu', { size: 14 }), 'All'),
-        h('div', { class: 'an-resp-title' }, h('h2', { tabindex: '-1' }, label(r)), h('p', { class: 'faint' }, `${fmtNum(i + 1)} of ${fmtNum(shown.length)}`)),
+        h('button', { type: 'button', class: 'btn btn-sm an-resp-listbtn', 'aria-label': '显示全部答卷', 'data-rk': 'list', onclick: () => toggleList(true, { focus: true }) }, icon('menu', { size: 14 }), '全部'),
+        h('div', { class: 'an-resp-title' }, h('h2', { tabindex: '-1' }, label(r)), h('p', { class: 'faint' }, `第 ${fmtNum(i + 1)} / ${fmtNum(shown.length)} 份`)),
         h('div', { class: 'an-resp-nav' },
-          h('button', { type: 'button', class: 'btn btn-sm btn-icon', 'aria-label': 'Previous response (K)', title: 'Previous (K)', 'data-rk': 'prev', disabled: i === 0, onclick: () => step(-1) }, icon('chevUp', { size: 16 })),
-          h('button', { type: 'button', class: 'btn btn-sm btn-icon', 'aria-label': 'Next response (J)', title: 'Next (J)', 'data-rk': 'next', disabled: i === shown.length - 1, onclick: () => step(1) }, icon('chevDown', { size: 16 })),
-          h('button', { type: 'button', class: 'btn btn-sm btn-danger', onclick: () => remove(r) }, icon('trash', { size: 14 }), 'Delete')),
+          h('button', { type: 'button', class: 'btn btn-sm btn-icon', 'aria-label': '上一份答卷 (K)', title: '上一份 (K)', 'data-rk': 'prev', disabled: i === 0, onclick: () => step(-1) }, icon('chevUp', { size: 16 })),
+          h('button', { type: 'button', class: 'btn btn-sm btn-icon', 'aria-label': '下一份答卷 (J)', title: '下一份 (J)', 'data-rk': 'next', disabled: i === shown.length - 1, onclick: () => step(1) }, icon('chevDown', { size: 16 })),
+          h('button', { type: 'button', class: 'btn btn-sm btn-danger', onclick: () => remove(r) }, icon('trash', { size: 14 }), '删除')),
       ),
       h(
         'dl',
         { class: 'an-meta' },
-        meta('Link', (collectors[r.cid] && collectors[r.cid].name) || 'Removed link'),
-        meta('Started', fmtDateTime(r.st)),
-        meta('Submitted', fmtDateTime(r.at)),
-        took ? meta('Time taken', took) : null,
-        meta('Device', DEVICE_LABELS[(r.meta && r.meta.device) || 'unknown'] || 'Unknown device'),
-        meta('Outcome', OUTCOME_LABELS[r.outcome || 'complete'] || r.outcome),
+        meta('来源链接', (collectors[r.cid] && collectors[r.cid].name) || '已删除链接'),
+        meta('开始时间', fmtDateTime(r.st)),
+        meta('提交时间', fmtDateTime(r.at)),
+        took ? meta('填答用时', took) : null,
+        meta('设备', DEVICE_LABELS[(r.meta && r.meta.device) || 'unknown'] || '未知设备'),
+        meta('结果状态', OUTCOME_LABELS[r.outcome || 'complete'] || r.outcome),
       ),
       h(
         'ol',
@@ -160,12 +160,12 @@ export function mountResponses(host, { getSurvey, getCollectors, onDelete }) {
           return h(
             'li',
             null,
-            h('p', { class: 'an-answer-q' }, h('span', { class: 'an-qnum' }, `Q${nums[q.id]}`), q.title || 'Untitled question'),
-            lines.length ? h('div', { class: 'an-answer-a' }, lines.map((l) => h('p', null, l))) : h('p', { class: 'an-answer-a faint' }, 'Skipped'),
+            h('p', { class: 'an-answer-q' }, h('span', { class: 'an-qnum' }, `Q${nums[q.id]}`), q.title || '未命名问题'),
+            lines.length ? h('div', { class: 'an-answer-a' }, lines.map((l) => h('p', null, l))) : h('p', { class: 'an-answer-a faint' }, '已跳过'),
           );
         }),
       ),
-      orphanCount ? h('p', { class: 'an-note' }, `This response also answered ${orphanCount === 1 ? 'a question' : `${orphanCount} questions`} that no longer exist in the survey. They are kept in exports as JSON.`) : null,
+      orphanCount ? h('p', { class: 'an-note' }, `此答卷还回答了 ${orphanCount} 道问卷中已删除的题目，这些回答已保留在 JSON 导出文件中。`) : null,
     );
   }
 
@@ -175,9 +175,9 @@ export function mountResponses(host, { getSurvey, getCollectors, onDelete }) {
 
   async function remove(r) {
     const ok = await confirmDialog({
-      title: 'Delete this response?',
-      message: `${label(r)} will be removed from your results permanently. This can’t be undone.`,
-      confirm: 'Delete response',
+      title: '删除此份答卷？',
+      message: `${label(r)} 将从统计结果中永久移除，此操作无法撤销。`,
+      confirm: '删除答卷',
       danger: true,
     });
     if (!ok) return;
@@ -190,11 +190,11 @@ export function mountResponses(host, { getSurvey, getCollectors, onDelete }) {
       await onDelete([r.key]);
       // On to the next response's title, not its Delete button.
       detail.querySelector('.an-resp-title h2')?.focus({ preventScroll: true });
-      toast('Response deleted');
+      toast('已删除答卷');
     } catch (err) {
       selected = r.key;
       console.error(err);
-      toastError('Could not delete the response. Check your connection and try again.');
+      toastError('无法删除答卷，请检查网络连接后重试。');
     }
   }
 

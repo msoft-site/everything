@@ -177,7 +177,7 @@ export function extractJson(text) {
     first ||= v;
   }
   if (first) return first;
-  throw new Error(found ? 'The reply was not valid JSON.' : 'The reply did not contain a survey.');
+  throw new Error(found ? 'AI 返回的内容不是有效的 JSON 格式。' : 'AI 返回的内容中未包含问卷。');
 }
 
 const str = (v, cap) => (typeof v === 'string' ? v.trim().slice(0, cap) : typeof v === 'number' ? String(v) : '');
@@ -253,7 +253,7 @@ function mapQuestion(raw) {
 
 /** A survey from the parsed reply. Throws when nothing usable came back. */
 export function surveyFromAi(obj) {
-  if (!obj || typeof obj !== 'object') throw new Error('The reply did not contain a survey.');
+  if (!obj || typeof obj !== 'object') throw new Error('AI 返回的内容中未包含问卷。');
   let rawPages = Array.isArray(obj.pages) ? obj.pages : [];
   // Some models skip pages and return questions at the top level.
   if (!rawPages.length && Array.isArray(obj.questions)) rawPages = [{ title: '', questions: obj.questions }];
@@ -272,12 +272,12 @@ export function surveyFromAi(obj) {
     }
     if (questions.length) pages.push(makePage({ title: str(p.title, 200), questions }));
   }
-  if (!pages.length) throw new Error('The reply did not contain any usable questions.');
+  if (!pages.length) throw new Error('AI 返回的内容中未包含可用题目。');
   const base = makeSurvey();
   const thanks = str(obj.thankYou, 500);
   return normalizeSurvey({
     ...base,
-    title: str(obj.title, 200) || 'Untitled survey',
+    title: str(obj.title, 200) || '未命名问卷',
     description: str(obj.description, 1000),
     pages,
     options: thanks ? { ...base.options, thankYou: { ...base.options.thankYou, message: thanks } } : base.options,
@@ -286,10 +286,10 @@ export function surveyFromAi(obj) {
 
 /** Ask the model for a survey. `ai` is puter.ai. */
 export async function generateSurvey(ai, prompt, opts = {}, { signal } = {}) {
-  if (!ai || typeof ai.chat !== 'function') throw new Error('AI is not available.');
+  if (!ai || typeof ai.chat !== 'function') throw new Error('当前暂不可用 AI 功能。');
   // The documented form for a messages array is chat(messages, testMode, options).
   const resp = await ai.chat(buildMessages(prompt, opts), false, { normalize: true, signal });
   const text = replyText(resp);
-  if (!text.trim()) throw new Error('The AI returned an empty reply.');
+  if (!text.trim()) throw new Error('AI 返回了空内容。');
   return surveyFromAi(extractJson(text));
 }

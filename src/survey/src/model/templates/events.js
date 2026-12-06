@@ -4,75 +4,74 @@ import { single, multi, rating, nps, matrix, long, page, dropdown, contact, date
 export default [
   {
     id: 'event-feedback',
-    name: 'Post-event feedback',
+    name: '活动会后反馈',
     category: 'events',
-    summary: 'Hear from attendees about sessions, venue, and organization.',
+    summary: '收集参会者对议程、场地和活动组织的评价与建议。',
     theme: 'rose',
-    intro: 'Thanks for joining us! Tell us what you enjoyed and what we can do better next time.',
-    thankYou: { title: 'Thanks for coming', message: 'We hope to see you at the next one.' },
+    intro: '感谢您的莅临！欢迎分享本次活动的亮点以及我们下次可以做得更好的地方。',
+    thankYou: { title: '感谢您的参与', message: '期待在下次活动中再次与您相见。' },
     pages: [
-      page('The event', [
-        rating('Overall, how would you rate the event?', { scale: 5, required: true }),
-        matrix('How would you rate each of these?', ['Speakers and sessions', 'Venue', 'Food and drinks', 'Networking opportunities', 'Organization and schedule'], 'quality5'),
-        single('Was the event a good use of your time?', ['Yes', 'Somewhat', 'No']),
+      page('本次活动', [
+        rating('总体而言，您给本次活动打几分？', { scale: 5, required: true }),
+        matrix('请对以下各项进行评价：', ['演讲嘉宾与议程', '活动场地', '餐饮茶歇', '交流互动机会', '组织安排与日程'], 'quality5'),
+        single('参加本次活动是否物有所值？', ['是的', '一般', '不太值']),
       ]),
-      page('Next time', [
-        nps('How likely are you to recommend this event to a colleague?'),
-        single('Would you attend again?', 'yesnomaybe', { required: true }),
-        multi('Which topics would you like to see next time?', ['Practical workshops', 'Industry trends', 'Case studies', 'Career development', 'Panel discussions'], {
-          other: { enabled: true, label: 'Another topic' },
+      page('未来期待', [
+        nps('您有多大可能将本活动推荐给同事？'),
+        single('下次您还会参加吗？', 'yesnomaybe', { required: true }),
+        multi('下次活动您希望看到哪些主题？', ['实操工作坊', '行业趋势洞察', '实战案例解析', '职业发展分享', '圆桌论坛'], {
+          other: { enabled: true, label: '其他主题' },
         }),
-        long('What was the highlight of the event for you?'),
-        long('What should we improve?'),
+        long('本次活动最让您印象深刻的亮点是什么？'),
+        long('您认为哪些方面可以进一步改进？'),
       ]),
     ],
   },
   {
     id: 'event-registration',
-    name: 'Event registration',
+    name: '活动报名表',
     category: 'events',
-    summary: 'Collect attendee details, session choices, and access needs.',
+    summary: '收集参会者信息、场次选择及饮食或无障碍需求。',
     theme: 'ocean',
-    intro: 'Reserve your place by filling in the form below. It takes about two minutes.',
-    thankYou: { title: 'You are registered', message: 'We will email your confirmation and event details shortly.' },
+    intro: '请填写以下表单预留您的席位，大约需要 2 分钟。',
+    thankYou: { title: '报名成功', message: '我们很快会将确认函及活动详情发送至您的邮箱。' },
     pages: [
-      page('Your details', [
-        contact('Your contact details', ['name', 'company', 'email', 'phone'], { required: ['name', 'email'] }),
-        dropdown('How did you hear about the event?', ['From a colleague', 'Email newsletter', 'Social media', 'Search engine', 'A previous event'], {
-          other: { enabled: true, label: 'Somewhere else' },
+      page('基本信息', [
+        contact('您的联系方式', ['name', 'company', 'email', 'phone'], { required: ['name', 'email'] }),
+        dropdown('您是通过哪种渠道了解到本次活动的？', ['同事推荐', '邮件订阅', '社交媒体', '搜索引擎', '往期活动'], {
+          other: { enabled: true, label: '其他渠道' },
         }),
       ]),
-      page('Your visit', [
-        single('Which days will you attend?', ['Day one only', 'Day two only', 'Both days'], { required: true }),
-        multi('Which sessions are you interested in?', ['Opening keynote', 'Morning workshops', 'Afternoon panels', 'Evening reception']),
-        multi('Do you have any dietary requirements?', ['Vegetarian', 'Vegan', 'Gluten free', 'Dairy free', 'Halal', 'Kosher'], {
-          none: { enabled: true, label: 'No requirements' },
-          other: { enabled: true, label: 'Other (please specify)' },
+      page('参会安排', [
+        single('您计划参加哪几天的活动？', ['仅第一天', '仅第二天', '两天均参加'], { required: true }),
+        multi('您对哪些环节感兴趣？', ['开幕主旨演讲', '上午工作坊', '下午圆桌论坛', '晚间交流酒会']),
+        multi('您是否有特殊饮食需求？', ['蛋奶素', '纯素', '无麸质', '无乳制品', '清真', '犹太洁食'], {
+          none: { enabled: true, label: '无特殊需求' },
+          other: { enabled: true, label: '其他（请注明）' },
         }),
-        long('Do you need any accessibility support to take part fully?', { placeholder: 'Optional' }),
+        long('为了方便您全程参与，是否需要任何无障碍协助？', { placeholder: '选填' }),
       ]),
     ],
   },
   {
     id: 'webinar-feedback',
-    name: 'Webinar feedback',
+    name: '线上研讨会反馈',
     category: 'events',
-    summary: 'A short follow-up for online sessions and live streams.',
+    summary: '适用于线上分享、直播与网络研讨会的会后简短回访。',
     theme: 'midnight',
-    intro: 'Thanks for watching. Two minutes of your time helps us make better webinars.',
-    thankYou: { title: 'Thank you', message: 'The recording and slides will be sent to registered attendees.' },
+    intro: '感谢观看本次分享！抽出 2 分钟分享您的感受，帮助我们打造更优质的线上活动。',
+    thankYou: { title: '感谢您的反馈', message: '回放视频与演示文稿将发送给所有已报名的观众。' },
     pages: [
       page('', [
-        rating('How would you rate the webinar overall?', { scale: 5, required: true }),
-        single('How did you attend?', ['Live', 'Watched the recording']),
-        matrix('How much do you agree?', ['The content was useful', 'The presenter was engaging', 'The length was right', 'The audio and video were clear'], 'agree5'),
-        single('Did you get all your questions answered?', ['Yes', 'No, not all of them', 'I had no questions'], { key: 'answered' }),
-        long('Which question would you still like answered?', { showIf: ['answered', 'is', 'No, not all of them'] }),
-        multi('What would you like future webinars to cover?', ['Beginner topics', 'Advanced topics', 'Live demos', 'Customer stories', 'Q and A sessions']),
-        date('What date would suit you for a follow-up session?', { date: true, time: false }),
-        note('', 'You can unsubscribe from webinar invitations at any time.'),
+        rating('总体而言，您给本次线上研讨会打几分？', { scale: 5, required: true }),
+        single('您是通过哪种方式参与的？', ['观看直播', '观看回放']),
+        matrix('您对以下说法的同意程度：', ['分享内容实用有价值', '主讲人表达生动有感染力', '时长安排合适', '音视频清晰流畅'], 'agree5'),
+        single('您的疑问是否都得到了解答？', ['是的', '没有完全解答', '我没有提问'], { key: 'answered' }),
+        long('还有哪个问题您希望能得到解答？', { showIf: ['answered', 'is', '没有完全解答'] }),
+        multi('未来的线上研讨会，您希望涵盖哪些内容？', ['入门基础主题', '进阶深度主题', '现场产品演示', '客户成功案例', '互动答疑专场']),
+        date('如果安排后续专题分享，哪一天比较适合您？', { date: true, time: false }),
+        note('', '您可以随时退订我们的线上活动邀请通知。'),
       ]),
     ],
   },
 ];
-

@@ -15,8 +15,8 @@ import { pickedIds, choiceLabel } from './answers.js';
 import { questionNumbers } from '../shared/runtime.js';
 import { allQuestions } from '../model/survey.js';
 
-export const DEVICE_LABELS = { desktop: 'Desktop', tablet: 'Tablet', mobile: 'Phone', unknown: 'Unknown device' };
-export const OUTCOME_LABELS = { complete: 'Completed', disqualified: 'Disqualified' };
+export const DEVICE_LABELS = { desktop: '电脑端', tablet: '平板', mobile: '手机端', unknown: '未知设备' };
+export const OUTCOME_LABELS = { complete: '已完成', disqualified: '不符合条件' };
 
 export function emptyFilters() {
   return { collectors: [], outcome: 'all', from: '', to: '', devices: [], answers: [] };
@@ -92,7 +92,7 @@ export function filterableQuestions(survey) {
       if (q.none && q.none.enabled) values.push({ value: '_none', label: choiceLabel(q, '_none') });
     } else if (q.type === 'rating') {
       const max = Math.min(10, Math.max(2, Number(q.scale) || 5));
-      values = Array.from({ length: max }, (_, i) => ({ value: String(i + 1), label: `${i + 1} of ${max}` }));
+      values = Array.from({ length: max }, (_, i) => ({ value: String(i + 1), label: `${i + 1} / ${max} 分` }));
     } else if (q.type === 'nps') {
       values = Array.from({ length: 11 }, (_, i) => ({ value: String(i), label: String(i) }));
     }
@@ -102,7 +102,7 @@ export function filterableQuestions(survey) {
 }
 
 /** How a rule reads: a checkbox answer can hold several choices. */
-export const ruleVerb = (q) => (q && q.type === 'multi' ? 'includes' : 'is');
+export const ruleVerb = (q) => (q && q.type === 'multi' ? '包含' : '为');
 
 /**
  * Drop answer rules whose question or answer no longer exists (deleted or
@@ -119,7 +119,7 @@ export function pruneFilters(f, survey) {
 }
 
 function fmtDay(s) {
-  return new Date(localDayStart(s)).toLocaleDateString(undefined, { dateStyle: 'medium' });
+  return new Date(localDayStart(s)).toLocaleDateString('zh-CN', { dateStyle: 'medium' });
 }
 
 /**
@@ -129,19 +129,19 @@ function fmtDay(s) {
 export function describeFilters(f, survey, collectors = {}) {
   const chips = [];
   if (f.collectors.length) {
-    const names = f.collectors.map((id) => (collectors[id] && collectors[id].name) || 'Removed link');
-    chips.push({ key: 'collectors', label: `Link: ${names.join(', ')}` });
+    const names = f.collectors.map((id) => (collectors[id] && collectors[id].name) || '已删除链接');
+    chips.push({ key: 'collectors', label: `链接：${names.join('、')}` });
   }
   if (f.outcome !== 'all') chips.push({ key: 'outcome', label: OUTCOME_LABELS[f.outcome] });
-  if (f.from && f.to) chips.push({ key: 'dates', label: `${fmtDay(f.from)} to ${fmtDay(f.to)}` });
-  else if (f.from) chips.push({ key: 'dates', label: `From ${fmtDay(f.from)}` });
-  else if (f.to) chips.push({ key: 'dates', label: `Until ${fmtDay(f.to)}` });
-  if (f.devices.length) chips.push({ key: 'devices', label: f.devices.map((d) => DEVICE_LABELS[d] || d).join(', ') });
+  if (f.from && f.to) chips.push({ key: 'dates', label: `${fmtDay(f.from)} 至 ${fmtDay(f.to)}` });
+  else if (f.from) chips.push({ key: 'dates', label: `自 ${fmtDay(f.from)} 起` });
+  else if (f.to) chips.push({ key: 'dates', label: `截至 ${fmtDay(f.to)}` });
+  if (f.devices.length) chips.push({ key: 'devices', label: f.devices.map((d) => DEVICE_LABELS[d] || d).join('、') });
   const fq = new Map(filterableQuestions(survey).map((x) => [x.q.id, x]));
   f.answers.forEach((a, i) => {
     const info = fq.get(a.qid);
-    const valueLabel = info ? (info.values.find((v) => v.value === a.value) || {}).label || 'removed answer' : 'removed answer';
-    const qLabel = info ? `Q${info.number}` : 'Removed question';
+    const valueLabel = info ? (info.values.find((v) => v.value === a.value) || {}).label || '已删除答案' : '已删除答案';
+    const qLabel = info ? `Q${info.number}` : '已删除问题';
     chips.push({ key: `answer:${i}`, label: `${qLabel} ${ruleVerb(info && info.q)} ${valueLabel}` });
   });
   return chips;

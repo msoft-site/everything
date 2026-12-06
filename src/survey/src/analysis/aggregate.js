@@ -43,7 +43,7 @@ function summarizeChoice(q, responses) {
   };
   for (const c of q.choices || []) {
     if (!(c.label || '').trim() && !counts.get(c.id)) continue;
-    push(c.id, c.label || '(blank choice)');
+    push(c.id, c.label || '（空白选项）');
   }
   if ((q.other && q.other.enabled) || counts.get(OTHER_ID)) push(OTHER_ID, choiceLabel(q, OTHER_ID), { other: true });
   if ((q.none && q.none.enabled) || counts.get(NONE_ID)) push(NONE_ID, choiceLabel(q, NONE_ID));
@@ -167,7 +167,7 @@ function summarizeMatrix(q, responses) {
       for (const c of Array.isArray(pick) ? pick : [pick]) {
         if (typeof c !== 'string' || listedCols.has(c)) continue;
         listedCols.add(c);
-        columns.push(allCols.has(c) ? { id: c, label: '(blank column)', weight: null, removed: true } : { id: c, label: REMOVED_CHOICE, weight: null, removed: true });
+        columns.push(allCols.has(c) ? { id: c, label: '（空白列）', weight: null, removed: true } : { id: c, label: REMOVED_CHOICE, weight: null, removed: true });
       }
     }
   }
@@ -180,7 +180,7 @@ function summarizeMatrix(q, responses) {
     for (const rid of Object.keys(v)) {
       if (known.has(rid)) continue;
       known.add(rid);
-      rowDefs.push(blankRows.has(rid) ? { id: rid, label: '(blank row)' } : { id: rid, label: REMOVED_ROW, removed: true });
+      rowDefs.push(blankRows.has(rid) ? { id: rid, label: '（空白行）' } : { id: rid, label: REMOVED_ROW, removed: true });
     }
   }
   const rows = rowDefs.map((row) => {
@@ -224,7 +224,7 @@ function summarizeRanking(q, responses) {
     v.forEach((id, i) => {
       if (!items.has(id)) {
         const exists = (q.choices || []).some((c) => c.id === id);
-        items.set(id, exists ? { id, label: '(blank choice)', ranks: [] } : { id, label: REMOVED_CHOICE, removed: true, ranks: [] });
+        items.set(id, exists ? { id, label: '（空白选项）', ranks: [] } : { id, label: REMOVED_CHOICE, removed: true, ranks: [] });
       }
       items.get(id).ranks.push({ rank: i + 1, of: v.length });
     });
