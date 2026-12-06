@@ -61,25 +61,25 @@ export function parseRecipients(input, { max = MAX_TOTAL_RECIPIENTS } = {}) {
     const item = typeof r === 'string' ? { email: r } : r || {};
     const email = String(item.email || '').trim().toLowerCase();
     if (!email || seen.has(email)) continue;
-    if (!isEmail(email)) return { error: `"${item.email}" is not an email address.` };
+    if (!isEmail(email)) return { error: `“${item.email}”不是有效的电子邮箱地址。` };
     seen.add(email);
     out.push({ ...item, email, name: String(item.name || '').trim() });
   }
-  if (!out.length) return { error: 'Add at least one email address.' };
-  if (out.length > max) return { error: `Send to at most ${max} addresses at once.` };
+  if (!out.length) return { error: '请至少添加一个电子邮箱地址。' };
+  if (out.length > max) return { error: `单次最多可发送给 ${max} 个邮箱地址。` };
   return { list: out };
 }
 
 /** Why a send did not happen, in words the user can act on. */
 export function failureMessage(status, data) {
   const code = (data && data.error) || '';
-  if (status === 401 || code === 'sign_in_required') return 'Sign in again to send email.';
-  if (status === 429 || code === 'daily_limit') return "You've reached today's email limit. Try again tomorrow.";
-  if (status === 503 || code === 'temporarily_unavailable') return 'The email service is busy. Try again in a moment, or open the message in your email app.';
-  if (status === 404) return 'The email service is not available. Open the message in your email app instead.';
-  if (code === 'subject_too_long') return `The subject is too long. Keep it under ${MAX_SUBJECT_CHARS} characters.`;
-  if (code === 'body_too_long') return `The message is too long to email. Keep it under ${MAX_BODY_CHARS.toLocaleString('en-US')} characters.`;
-  return 'Could not send the email. Try again, or open it in your email app.';
+  if (status === 401 || code === 'sign_in_required') return '请重新登录后再发送邮件。';
+  if (status === 429 || code === 'daily_limit') return '已达到今日邮件发送上限，请明天再试。';
+  if (status === 503 || code === 'temporarily_unavailable') return '邮件服务当前繁忙，请稍后再试，或在您的邮件客户端中打开。';
+  if (status === 404) return '邮件服务暂不可用，请改用您的邮件客户端发送。';
+  if (code === 'subject_too_long') return `邮件主题过长，请控制在 ${MAX_SUBJECT_CHARS} 个字符以内。`;
+  if (code === 'body_too_long') return `邮件正文过长，请控制在 ${MAX_BODY_CHARS.toLocaleString('zh-CN')} 个字符以内。`;
+  return '无法发送邮件，请稍后重试或改用您的邮件客户端打开。';
 }
 
 function chunk(list, size) {
@@ -97,8 +97,8 @@ async function post(getPuter, workerUrl, payload, timeoutMs) {
       new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('timeout')), timeoutMs))),
     ]);
   } catch (err) {
-    if (err?.message === 'timeout') throw new Error('The email service did not answer in time. It may still go out; sending again will not create a duplicate.');
-    throw new Error('Could not reach the email service. Check your connection, or open the message in your email app.');
+    if (err?.message === 'timeout') throw new Error('邮件服务响应超时。邮件可能仍在发送中，再次发送不会造成重复投递。');
+    throw new Error('无法连接邮件服务。请检查网络连接，或改用您的邮件客户端打开。');
   } finally {
     clearTimeout(timer);
   }
@@ -115,7 +115,7 @@ async function post(getPuter, workerUrl, payload, timeoutMs) {
  * message fit for a toast when nothing could be sent.
  */
 export async function sendEmail({ id, kind = 'email', to, subject, body, senderName = '', replyTo = '', force = false }, { getPuter = puterOf, workerUrl = EMAIL_WORKER_URL, timeoutMs = SEND_TIMEOUT_MS } = {}) {
-  if (!mailerAvailable(getPuter)) throw new Error('Sending email needs a local session. Open the message in your email app instead.');
+  if (!mailerAvailable(getPuter)) throw new Error('发送邮件需要本地会话支持，请改用您的邮件客户端打开。');
   const parsed = parseRecipients(to);
   if (parsed.error) throw new Error(parsed.error);
   if (String(subject || '').trim().length > MAX_SUBJECT_CHARS) throw new Error(failureMessage(400, { error: 'subject_too_long' }));
@@ -175,13 +175,13 @@ export function describeResult(out) {
   const stopped = results.filter(limited).length;
   const pending = results.filter(inFlight).length;
   const failed = (out?.failed || 0) + (out?.suppressed || 0) + stopped + pending;
-  const why = stopped === failed ? 'could not be sent today: the daily email limit was reached' : pending === failed ? 'are still being sent by an earlier try; check the log in a minute' : 'could not be reached';
-  if (sent && !failed) return { ok: true, message: `Emailed to ${sent} recipient${sent === 1 ? '' : 's'}` };
-  if (!sent && already && !failed) return { ok: true, duplicate: true, message: 'They already have this exact message.' };
-  if (sent && failed) return { ok: true, partial: true, message: `Emailed ${sent}, but ${failed} ${why}.` };
-  if (stopped && stopped === failed) return { ok: false, message: 'The daily email limit was reached, so nothing was sent. Try again tomorrow.' };
-  if (pending && pending === failed) return { ok: false, message: 'An earlier try is still sending this message. Check the log in a minute before sending again.' };
-  return { ok: false, message: 'The email could not be delivered.' };
+  const why = stopped === failed ? '因达到每日邮件发送上限而未能发送' : pending === failed ? '仍在由前一次发送任务处理中，请稍后查看日志' : '未能送达';
+  if (sent && !failed) return { ok: true, message: `已发送邮件给 ${sent} 位收件人` };
+  if (!sent && already && !failed) return { ok: true, duplicate: true, message: '收件人已收到过此完全相同的消息。' };
+  if (sent && failed) return { ok: true, partial: true, message: `已发送 ${sent} 封，但有 ${failed} 位${why}。` };
+  if (stopped && stopped === failed) return { ok: false, message: '已达到每日邮件发送上限，本次未发送任何邮件，请明天再试。' };
+  if (pending && pending === failed) return { ok: false, message: '前一次发送任务仍在处理此邮件，请稍后查看发送日志再试。' };
+  return { ok: false, message: '邮件未能成功送达。' };
 }
 
 /** Per-recipient outcomes to keep on the message record. */

@@ -19,12 +19,7 @@ import { ledgerRows, accountSummary } from '../transactions/logic.js';
 import { termText } from './list.js';
 
 const tx = () => import('../transactions/dialogs.js');
-const accName = (id) => lookup.account(id)?.name || 'Unknown account';
-function ordinal(n) {
-  const t = n % 100;
-  if (t >= 11 && t <= 13) return `${n}th`;
-  return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
-}
+const accName = (id) => lookup.account(id)?.name || '未知科目';
 
 export function render(ctx) {
   const store = app.store;
@@ -36,7 +31,7 @@ export function render(ctx) {
   const body = ctx.live(() => {
     const lease = store.get('leases', id);
     if (!lease) {
-      return h('div.page', emptyState({ icon: 'file-signature', title: 'Lease not found', headingLevel: 1, text: 'It may have been deleted.', actions: [h('a.btn.primary', { href: '#/leases' }, 'Back to rent roll')] }));
+      return h('div.page', emptyState({ icon: 'file-signature', title: '未找到该租约', headingLevel: 1, text: '该租约可能已被删除。', actions: [h('a.btn.primary', { href: '#/leases' }, '返回租金台账')] }));
     }
     const today = app.today();
     const status = leaseStatus(lease, today);
@@ -45,37 +40,37 @@ export function render(ctx) {
 
     const actions = [
       moreButton((btn) => openMenu(btn, menuItems(lease, info, status))),
-      h('button.btn', { type: 'button', onClick: () => tx().then((m) => m.chargeDialog({ leaseId: lease.id })) }, icon('receipt-text', 16), h('span.hide-mobile', 'Enter charge')),
+      h('button.btn', { type: 'button', onClick: () => tx().then((m) => m.chargeDialog({ leaseId: lease.id })) }, icon('receipt-text', 16), h('span.hide-mobile', '记账收费')),
       lease.draft
-        ? h('a.btn.primary', { href: `#/leases/${lease.id}/edit` }, icon('check', 16), 'Finish and activate')
-        : h('button.btn.primary', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({ leaseId: lease.id })) }, icon('hand-coins', 16), 'Receive payment'),
+        ? h('a.btn.primary', { href: `#/leases/${lease.id}/edit` }, icon('check', 16), '完善并激活')
+        : h('button.btn.primary', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({ leaseId: lease.id })) }, icon('hand-coins', 16), '记录收款'),
     ];
 
     const header = pageHeader({
       title: label,
-      crumbs: [{ label: 'Rent roll', href: '#/leases' }, { label: lease.number ? `Lease ${lease.number}` : 'Lease' }],
-      subtitle: h('span.ls-subtitle', statusPill(status), lease.evictionPending ? statusPill('eviction') : null, h('span', lookup.tenantNames(lease) || 'No tenants'), h('span.subtle', `${leaseTypeLabel(lease.type)}, ${termText(lease)}`)),
+      crumbs: [{ label: '租金台账', href: '#/leases' }, { label: lease.number ? `租约 #${lease.number}` : '租约' }],
+      subtitle: h('span.ls-subtitle', statusPill(status), lease.evictionPending ? statusPill('eviction') : null, h('span', lookup.tenantNames(lease) || '无租户'), h('span.subtle', `${leaseTypeLabel(lease.type)}，${termText(lease)}`)),
       actions,
     });
 
     const left = daysLeft(lease, today);
     const glance = h(
       'section.ls-glance',
-      { 'aria-label': 'Lease at a glance' },
-      glanceItem(info.balance < 0 ? 'Credit' : 'Balance due', h(`span${info.balance > 0 ? '.owed' : info.balance < 0 ? '.credit' : ''}`, money(Math.abs(info.balance)))),
-      glanceItem('Monthly rent', money(monthlyRent(lease, today))),
-      glanceItem('Deposits held', money(info.deposits)),
-      glanceItem('Last payment', info.lastPayment ? `${money(info.lastPayment.lines.find((l) => l.amount > 0)?.amount || 0)} on ${date(info.lastPayment.date, { month: 'short', day: 'numeric' })}` : 'None'),
-      glanceItem(lease.moveOut?.date ? 'Moving out' : 'Term ends', lease.moveOut?.date ? date(lease.moveOut.date) : left !== null ? `${date(lease.end)} (${left} days)` : lease.type === 'at-will' ? 'Month to month' : lease.end ? date(lease.end) : 'Open'),
+      { 'aria-label': '租约概览' },
+      glanceItem(info.balance < 0 ? '预存余额' : '欠款余额', h(`span${info.balance > 0 ? '.owed' : info.balance < 0 ? '.credit' : ''}`, money(Math.abs(info.balance)))),
+      glanceItem('月租金', money(monthlyRent(lease, today))),
+      glanceItem('代管押金', money(info.deposits)),
+      glanceItem('最近付款', info.lastPayment ? `${date(info.lastPayment.date, { month: 'short', day: 'numeric' })} 付款 ${money(info.lastPayment.lines.find((l) => l.amount > 0)?.amount || 0)}` : '暂无'),
+      glanceItem(lease.moveOut?.date ? '搬离日期' : '租期结束', lease.moveOut?.date ? date(lease.moveOut.date) : left !== null ? `${date(lease.end)}（剩 ${left} 天）` : lease.type === 'at-will' ? '按月续租' : lease.end ? date(lease.end) : '不定期'),
     );
 
     const tabCtx = { ...ctx, query: { ...ctx.query, tab: tabsNode ? tabsNode.selected() : ctx.query.tab } };
     tabsNode = detailTabs(tabCtx, [
-      { id: 'summary', label: 'Summary' },
-      { id: 'ledger', label: 'Ledger' },
-      { id: 'tenants', label: 'Tenants', count: (lease.tenantIds || []).length },
-      { id: 'notes', label: 'Notes', count: Array.isArray(lease.notes) ? lease.notes.length : undefined },
-      { id: 'files', label: 'Files', count: (lease.attachments || []).length || undefined },
+      { id: 'summary', label: '概览' },
+      { id: 'ledger', label: '租户台账' },
+      { id: 'tenants', label: '租户', count: (lease.tenantIds || []).length },
+      { id: 'notes', label: '备注', count: Array.isArray(lease.notes) ? lease.notes.length : undefined },
+      { id: 'files', label: '文件', count: (lease.attachments || []).length || undefined },
     ], (tab) => {
       const current = store.get('leases', id) || lease;
       if (tab === 'ledger') return ledgerTab(current);
@@ -83,9 +78,9 @@ export function render(ctx) {
       if (tab === 'notes') return h('div.ls-tab-narrow', notesCard('leases', current));
       if (tab === 'files') return h('div.ls-tab-narrow', attachmentsCard('leases', current, { folder: 'leases' }));
       return summaryTab(current, info, status);
-    }, { label: 'Lease sections' });
+    }, { label: '租约模块' });
 
-    return h('div.page', header, lease.draft ? h('div.notice.accent', icon('info', 16), h('span', 'This lease is a draft. No charges are posted until you finish and activate it.')) : null, glance, tabsNode.node);
+    return h('div.page', header, lease.draft ? h('div.notice.accent', icon('info', 16), h('span', '此租约当前为草稿，完善并激活后才会开始计费。')) : null, glance, tabsNode.node);
   }, ['leases', 'transactions', 'tenants', 'units', 'properties', 'accounts', 'settings']);
 
   // ---- Summary ----------------------------------------------------------------
@@ -94,28 +89,28 @@ export function render(ctx) {
     const unit = lookup.unit(lease.unitId);
     const property = lookup.property(lease.propertyId);
     const terms = card({
-      title: 'Lease terms',
-      actions: h('a.btn.ghost.sm', { href: `#/leases/${lease.id}/edit` }, icon('pencil', 14), 'Edit'),
+      title: '租约条款',
+      actions: h('a.btn.ghost.sm', { href: `#/leases/${lease.id}/edit` }, icon('pencil', 14), '编辑'),
       body: kvList([
-        ['Property', property ? h('a', { href: `#/properties/${property.id}` }, property.name) : null],
-        ['Unit', unit && !property?.singleUnit ? h('a', { href: `#/units/${unit.id}` }, unit.name) : null],
-        ['Lease number', lease.number ? String(lease.number) : null],
-        ['Type', leaseTypeLabel(lease.type)],
-        ['Start', date(lease.start)],
-        ['End', lease.type === 'at-will' ? 'Month to month' : lease.end ? date(lease.end) : null],
-        ['Signed on', lease.signedOn ? date(lease.signedOn) : null],
-        ['Security deposit', lease.deposit ? money(lease.deposit) : null],
-        ['Move-out', lease.moveOut?.date ? `${date(lease.moveOut.date)}${lease.moveOut.reason ? `, ${lease.moveOut.reason}` : ''}` : null],
-        ['Notice given', lease.moveOut?.noticeDate ? date(lease.moveOut.noticeDate) : null],
-        ['Forwarding address', lease.moveOut?.forwardingAddress || null],
+        ['所属房产', property ? h('a', { href: `#/properties/${property.id}` }, property.name) : null],
+        ['房源单元', unit && !property?.singleUnit ? h('a', { href: `#/units/${unit.id}` }, unit.name) : null],
+        ['租约编号', lease.number ? String(lease.number) : null],
+        ['租约类型', leaseTypeLabel(lease.type)],
+        ['起租日期', date(lease.start)],
+        ['结束日期', lease.type === 'at-will' ? '按月续租' : lease.end ? date(lease.end) : null],
+        ['签约日期', lease.signedOn ? date(lease.signedOn) : null],
+        ['履约押金', lease.deposit ? money(lease.deposit) : null],
+        ['搬离日期', lease.moveOut?.date ? `${date(lease.moveOut.date)}${lease.moveOut.reason ? `，${lease.moveOut.reason}` : ''}` : null],
+        ['退租通知日', lease.moveOut?.noticeDate ? date(lease.moveOut.noticeDate) : null],
+        ['退租联系地址', lease.moveOut?.forwardingAddress || null],
       ]),
     });
 
     const recurring = lease.recurring || [];
     const recurringCard = card({
-      title: 'Recurring charges',
+      title: '周期性收费项',
       count: recurring.length,
-      actions: lease.draft || status === 'past' ? null : h('button.btn.ghost.sm', { type: 'button', onClick: () => recurringDialog(lease) }, icon('plus', 14), 'Add'),
+      actions: lease.draft || status === 'past' ? null : h('button.btn.ghost.sm', { type: 'button', onClick: () => recurringDialog(lease) }, icon('plus', 14), '添加'),
       flush: true,
       body: recurring.length
         ? h(
@@ -126,9 +121,9 @@ export function render(ctx) {
                 'li',
                 h(
                   'div.grow',
-                  h('div.ls-rec-title', r.memo || accName(r.accountId), ended ? h('span.pill.plain', 'Ended') : null),
-                  h('div.subtle', `${accName(r.accountId)}, due on the ${ordinal(r.day || 1)}${r.start ? `, from ${date(r.start)}` : ''}${r.end ? ` to ${date(r.end)}` : ''}`),
-                  r.postedThrough ? h('div.subtle.ls-small', `Charged through ${date(r.postedThrough)}`) : null,
+                  h('div.ls-rec-title', r.memo || accName(r.accountId), ended ? h('span.pill.plain', '已停止') : null),
+                  h('div.subtle', `${accName(r.accountId)}，每月 ${r.day || 1} 日到期${r.start ? `，自 ${date(r.start)} 起` : ''}${r.end ? ` 至 ${date(r.end)}` : ''}`),
+                  r.postedThrough ? h('div.subtle.ls-small', `已出账至 ${date(r.postedThrough)}`) : null,
                 ),
                 h('strong.num', money(r.amount)),
                 lease.draft
@@ -136,42 +131,42 @@ export function render(ctx) {
                   : moreButton(
                       (btn) =>
                         openMenu(btn, [
-                          { label: 'Edit', icon: 'pencil', run: () => recurringDialog(lease, r) },
-                          !ended ? { label: 'Stop charging', icon: 'ban', run: () => stopRecurring(lease, r) } : null,
-                          !r.postedThrough ? { label: 'Remove', icon: 'trash', danger: true, run: () => removeRecurring(lease, r) } : null,
+                          { label: '编辑', icon: 'pencil', run: () => recurringDialog(lease, r) },
+                          !ended ? { label: '停止计费', icon: 'ban', run: () => stopRecurring(lease, r) } : null,
+                          !r.postedThrough ? { label: '移除', icon: 'trash', danger: true, run: () => removeRecurring(lease, r) } : null,
                         ]),
-                      `Actions for ${r.memo || accName(r.accountId)}`,
+                      `${r.memo || accName(r.accountId)} 操作`,
                     ),
               );
             }),
           )
-        : sectionEmpty('No recurring charges.'),
+        : sectionEmpty('暂无周期性收费项。'),
     });
 
     const moneyCard = card({
-      title: 'Account',
+      title: '账务概览',
       body: h(
         'div.stack',
         kvList([
-          [info.balance < 0 ? 'Credit' : 'Balance due', balanceCell(info.balance)],
-          ['Prepaid credit', info.prepaid ? money(info.prepaid) : null],
-          ['Security deposits held', money(info.deposits)],
-          ['Total charged', money(info.charged)],
-          ['Total paid', money(info.paid)],
+          [info.balance < 0 ? '预存余额' : '欠款余额', balanceCell(info.balance)],
+          ['预收租金余额', info.prepaid ? money(info.prepaid) : null],
+          ['代管押金', money(info.deposits)],
+          ['累计应收', money(info.charged)],
+          ['累计实收', money(info.paid)],
         ]),
         h(
           'div.ls-quick',
-          h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({ leaseId: lease.id })) }, 'Receive payment'),
-          h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.creditDialog({ leaseId: lease.id })) }, 'Issue credit'),
-          info.deposits ? h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.applyDepositDialog({ leaseId: lease.id })) }, 'Apply deposit') : null,
-          info.prepaid || info.deposits ? h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.refundDialog({ leaseId: lease.id })) }, 'Refund') : null,
+          h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({ leaseId: lease.id })) }, '记录收款'),
+          h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.creditDialog({ leaseId: lease.id })) }, '费用减免'),
+          info.deposits ? h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.applyDepositDialog({ leaseId: lease.id })) }, '押金抵扣') : null,
+          info.prepaid || info.deposits ? h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.refundDialog({ leaseId: lease.id })) }, '退款') : null,
         ),
       ),
     });
 
     const tenants = lookup.tenants(lease.tenantIds);
     const tenantsCard = card({
-      title: 'Tenants',
+      title: '租户',
       count: tenants.length,
       flush: true,
       body: tenants.length
@@ -185,18 +180,18 @@ export function render(ctx) {
               ),
             ),
           )
-        : sectionEmpty('No tenants on this lease.', h('button.btn.sm', { type: 'button', onClick: () => goTab('tenants') }, 'Add tenant')),
+        : sectionEmpty('该租约暂未关联租户。', h('button.btn.sm', { type: 'button', onClick: () => goTab('tenants') }, '添加租户')),
     });
 
     const settings = app.settings();
     const policy = lease.lateFee?.enabled === false ? null : { ...settings.lateFee, ...(lease.lateFee || {}) };
     const customFee = lease.lateFee && Object.keys(lease.lateFee).some((k) => k !== 'enabled');
     const lateCard = card({
-      title: 'Late fees',
-      actions: h('button.btn.ghost.sm', { type: 'button', onClick: () => lateFeeDialog(lease) }, icon('pencil', 14), 'Change'),
+      title: '滞纳金规则',
+      actions: h('button.btn.ghost.sm', { type: 'button', onClick: () => lateFeeDialog(lease) }, icon('pencil', 14), '修改'),
       body: policy?.enabled
-        ? h('p.ls-policy', `${policy.kind === 'percent' ? `${policy.percent}% of rent` : money(policy.amount)} when rent is unpaid ${policy.graceDays} ${policy.graceDays === 1 ? 'day' : 'days'} after it is due.`, h('span.subtle', customFee ? ' Custom for this lease.' : ' Company policy.'))
-        : h('p.subtle', 'No late fees are charged on this lease.'),
+        ? h('p.ls-policy', `逾期 ${policy.graceDays} 天后未缴清，按${policy.kind === 'percent' ? `租金的 ${policy.percent}%` : money(policy.amount)} 加收滞纳金。`, h('span.subtle', customFee ? '（本租约单独设置）' : '（沿用公司规则）'))
+        : h('p.subtle', '本租约不收取滞纳金。'),
     });
 
     return h('div.detail', h('div.detail-main', terms, recurringCard, renewalCard(lease, status), lateCard), h('div.detail-aside', moneyCard, tenantsCard));
@@ -210,33 +205,33 @@ export function render(ctx) {
     const left = daysLeft(lease, app.today());
     let content;
     if (renewedBy) {
-      content = h('div.stack', h('p', 'This lease has been renewed.'), h('a.btn.sm', { href: `#/leases/${renewedBy.id}` }, 'Open the renewal lease'));
+      content = h('div.stack', h('p', '该租约已完成续签。'), h('a.btn.sm', { href: `#/leases/${renewedBy.id}` }, '打开续签租约'));
     } else if (st === 'offered') {
       content = h(
         'div.stack',
         kvList([
-          ['Offered rent', renewal.offerRent ? money(renewal.offerRent) : null],
-          ['New end date', renewal.offerEnd ? date(renewal.offerEnd) : null],
-          ['Sent', renewal.offeredOn ? date(renewal.offeredOn) : null],
-          ['Notes', renewal.notes || null],
+          ['邀约月租金', renewal.offerRent ? money(renewal.offerRent) : null],
+          ['新租期截止日', renewal.offerEnd ? date(renewal.offerEnd) : null],
+          ['发送日期', renewal.offeredOn ? date(renewal.offeredOn) : null],
+          ['备注', renewal.notes || null],
         ]),
         h(
           'div.ls-quick',
-          h('a.btn.sm.primary', { href: `#/leases/new?renews=${lease.id}` }, 'Tenant accepted'),
-          h('button.btn.sm', { type: 'button', onClick: () => declineRenewal(lease) }, 'Tenant is moving out'),
-          h('button.btn.sm.ghost', { type: 'button', onClick: () => offerDialog(lease) }, 'Change offer'),
+          h('a.btn.sm.primary', { href: `#/leases/new?renews=${lease.id}` }, '租户已接受'),
+          h('button.btn.sm', { type: 'button', onClick: () => declineRenewal(lease) }, '租户将搬离'),
+          h('button.btn.sm.ghost', { type: 'button', onClick: () => offerDialog(lease) }, '修改邀约'),
         ),
       );
     } else if (st === 'declined') {
-      content = h('div.stack', h('p', 'The tenant does not plan to renew.', renewal.notes ? h('span.subtle', ` ${renewal.notes}`) : null), h('div.ls-quick', h('button.btn.sm.primary', { type: 'button', onClick: () => moveOutDialog(lease) }, 'Record move-out'), h('button.btn.sm', { type: 'button', onClick: () => offerDialog(lease) }, 'Send an offer instead')));
+      content = h('div.stack', h('p', '租户不打算续签。', renewal.notes ? h('span.subtle', ` ${renewal.notes}`) : null), h('div.ls-quick', h('button.btn.sm.primary', { type: 'button', onClick: () => moveOutDialog(lease) }, '记录退房'), h('button.btn.sm', { type: 'button', onClick: () => offerDialog(lease) }, '改发续租邀约')));
     } else {
       content = h(
         'div.stack',
-        h('p', left !== null ? `The term ends in ${left} ${left === 1 ? 'day' : 'days'}. ` : 'The fixed term has ended. ', lease.type === 'fixed-rollover' ? 'After that it continues month to month.' : 'After that the lease ends.'),
-        h('div.ls-quick', h('button.btn.sm.primary', { type: 'button', onClick: () => offerDialog(lease) }, icon('send', 14), 'Send renewal offer'), h('a.btn.sm', { href: `#/leases/new?renews=${lease.id}` }, 'Renew now'), h('button.btn.sm.ghost', { type: 'button', onClick: () => declineRenewal(lease) }, 'Not renewing')),
+        h('p', left !== null ? `距离租期结束还有 ${left} 天。` : '固定租期已结束。', lease.type === 'fixed-rollover' ? '到期后将自动转为按月续租。' : '到期后租约将终止。'),
+        h('div.ls-quick', h('button.btn.sm.primary', { type: 'button', onClick: () => offerDialog(lease) }, icon('send', 14), '发送续租邀约'), h('a.btn.sm', { href: `#/leases/new?renews=${lease.id}` }, '立即续签'), h('button.btn.sm.ghost', { type: 'button', onClick: () => declineRenewal(lease) }, '不再续签')),
       );
     }
-    return card({ title: 'Renewal', actions: renewedBy ? null : statusPill(st), body: content });
+    return card({ title: '租约续签', actions: renewedBy ? null : statusPill(st), body: content });
   }
 
   // ---- Ledger ---------------------------------------------------------------------
@@ -245,11 +240,11 @@ export function render(ctx) {
     const all = store.all('transactions');
     const rows = ledgerRows(all, lease.id).filter((r) => prefs.showVoided || !r.tx.voided);
     const view = segmented({
-      label: 'Ledger view',
+      label: '台账视图',
       value: prefs.ledgerView,
       items: [
-        { value: 'date', label: 'By date' },
-        { value: 'account', label: 'By account' },
+        { value: 'date', label: '按日期' },
+        { value: 'account', label: '按科目' },
       ],
       onChange: (v) => ((prefs.ledgerView = v), redrawTab()),
     });
@@ -259,14 +254,14 @@ export function render(ctx) {
       h('div.grow'),
       prefs.ledgerView === 'date'
         ? [
-            h('label.check', h('input', { type: 'checkbox', checked: prefs.newestFirst, onChange: (e) => ((prefs.newestFirst = e.target.checked), redrawTab()) }), 'Newest first'),
-            h('label.check', h('input', { type: 'checkbox', checked: prefs.showVoided, onChange: (e) => ((prefs.showVoided = e.target.checked), redrawTab()) }), 'Show voided'),
+            h('label.check', h('input', { type: 'checkbox', checked: prefs.newestFirst, onChange: (e) => ((prefs.newestFirst = e.target.checked), redrawTab()) }), '最新优先'),
+            h('label.check', h('input', { type: 'checkbox', checked: prefs.showVoided, onChange: (e) => ((prefs.showVoided = e.target.checked), redrawTab()) }), '显示已作废'),
           ]
         : null,
       moreButton((btn) =>
         openMenu(btn, [
-          { label: 'Export to CSV', icon: 'file-down', run: () => exportLedger(lease, rows) },
-          { label: 'Print statement', icon: 'printer', run: () => printStatement(lease) },
+          { label: '导出为 CSV', icon: 'file-down', run: () => exportLedger(lease, rows) },
+          { label: '打印对账单', icon: 'printer', run: () => printStatement(lease) },
         ]),
       ),
     );
@@ -275,55 +270,55 @@ export function render(ctx) {
       const info = app.ledger().lease(lease.id);
       return h(
         'section.card.list-card',
-        { 'aria-label': 'Balance by account' },
+        { 'aria-label': '按科目汇总余额' },
         h('div.toolbar', tools),
         sum.length
           ? h(
               'div.table-wrap',
               h(
                 'table.table',
-                h('caption.sr-only', 'Balance by account'),
-                h('thead', h('tr', h('th', { scope: 'col' }, 'Account'), h('th.r', { scope: 'col' }, 'Charged'), h('th.r', { scope: 'col' }, 'Paid or credited'), h('th.r', { scope: 'col' }, 'Balance'))),
+                h('caption.sr-only', '按科目汇总余额'),
+                h('thead', h('tr', h('th', { scope: 'col' }, '科目'), h('th.r', { scope: 'col' }, '应收'), h('th.r', { scope: 'col' }, '已收/减免'), h('th.r', { scope: 'col' }, '余额'))),
                 h(
                   'tbody',
                   sum.map((r) => h('tr', h('td', accName(r.accountId)), h('td.r', moneyCell(r.charged)), h('td.r', moneyCell(r.paid)), h('td.r', balanceCell(r.balance)))),
-                  info.prepaid ? h('tr', h('td', 'Prepaid credit'), h('td.r'), h('td.r', moneyCell(info.prepaid)), h('td.r', balanceCell(-info.prepaid))) : null,
+                  info.prepaid ? h('tr', h('td', '预收租金余额'), h('td.r'), h('td.r', moneyCell(info.prepaid)), h('td.r', balanceCell(-info.prepaid))) : null,
                 ),
-                h('tfoot', h('tr', h('th', { scope: 'row' }, 'Total'), h('td.r'), h('td.r'), h('td.r', balanceCell(info.balance)))),
+                h('tfoot', h('tr', h('th', { scope: 'row' }, '合计'), h('td.r'), h('td.r'), h('td.r', balanceCell(info.balance)))),
               ),
             )
-          : sectionEmpty('Nothing has been charged yet.'),
+          : sectionEmpty('暂无应收费用记录。'),
       );
     }
     const shown = prefs.newestFirst ? [...rows].reverse() : rows;
     return h(
       'section.card.list-card',
-      { 'aria-label': 'Lease ledger' },
+      { 'aria-label': '租户台账' },
       h('div.toolbar', tools),
       rows.length
         ? h(
             'div.table-wrap',
-            { tabindex: '0', role: 'region', 'aria-label': 'Lease ledger' },
+            { tabindex: '0', role: 'region', 'aria-label': '租户台账' },
             h(
               'table.table.ls-ledger',
-              h('caption.sr-only', 'Lease ledger'),
-              h('thead', h('tr', h('th', { scope: 'col' }, 'Date'), h('th', { scope: 'col' }, 'Transaction'), h('th.hide-mobile', { scope: 'col' }, 'Account'), h('th.r', { scope: 'col' }, 'Charges'), h('th.r', { scope: 'col' }, 'Payments'), h('th.r', { scope: 'col' }, 'Balance'), h('th', h('span.sr-only', 'Actions')))),
+              h('caption.sr-only', '租户台账'),
+              h('thead', h('tr', h('th', { scope: 'col' }, '日期'), h('th', { scope: 'col' }, '交易类型'), h('th.hide-mobile', { scope: 'col' }, '科目'), h('th.r', { scope: 'col' }, '应收'), h('th.r', { scope: 'col' }, '收款/减免'), h('th.r', { scope: 'col' }, '余额'), h('th', h('span.sr-only', '操作')))),
               h('tbody', shown.map((r) => ledgerRow(r))),
             ),
           )
-        : emptyState({ compact: true, icon: 'receipt-text', title: 'No transactions yet', text: lease.draft ? 'Charges are posted when the lease is activated.' : 'Charges and payments for this lease will appear here.', headingLevel: 3 }),
+        : emptyState({ compact: true, icon: 'receipt-text', title: '暂无交易记录', text: lease.draft ? '租约激活后将开始生成应收记录。' : '本租约的应收费用与收款记录将显示在此处。', headingLevel: 3 }),
     );
   }
 
   function ledgerRow({ tx: t, charge, credit, balance }) {
     const accounts = [...new Set(t.lines.filter((l) => l.leaseId && l.accountId === ACC.ar).map((l) => accName(l.forAccountId)))];
-    if (!accounts.length && t.lines.some((l) => l.accountId === ACC.prepaid)) accounts.push('Prepayment');
+    if (!accounts.length && t.lines.some((l) => l.accountId === ACC.prepaid)) accounts.push('预收款');
     const title = h('a', { href: `#/transactions/${t.id}` }, kindLabel(t.kind));
     return h(
       `tr${t.voided ? '.ls-void' : ''}`,
       h('td.nowrap', date(t.date)),
-      h('td', h('div.ls-tx-title', title, t.voided ? h('span.pill.plain', 'Void') : null, t.auto ? h('span.ls-auto', { title: 'Posted automatically' }, icon('repeat', 12)) : null), h('div.sub', [t.memo, t.ref ? `Ref ${t.ref}` : ''].filter(Boolean).join(' · '))),
-      h('td.hide-mobile.sub', accounts.join(', ')),
+      h('td', h('div.ls-tx-title', title, t.voided ? h('span.pill.plain', '已作废') : null, t.auto ? h('span.ls-auto', { title: '自动出账' }, icon('repeat', 12)) : null), h('div.sub', [t.memo, t.ref ? `单号 ${t.ref}` : ''].filter(Boolean).join(' · '))),
+      h('td.hide-mobile.sub', accounts.join('、')),
       h('td.r', charge ? h('span.num', money(charge)) : null),
       h('td.r', credit ? h('span.num', money(credit)) : null),
       h('td.r', balanceCell(balance)),
@@ -332,14 +327,14 @@ export function render(ctx) {
         moreButton(
           (btn) =>
             openMenu(btn, [
-              { label: 'Open', icon: 'external', href: `#/transactions/${t.id}` },
-              !t.voided ? { label: 'Edit', icon: 'pencil', run: () => tx().then((m) => m.editTransaction(t.id)) } : null,
-              t.kind === 'payment' ? { label: 'Print receipt', icon: 'printer', run: () => tx().then((m) => m.printReceipt(t.id)) } : null,
-              t.kind === 'payment' ? { label: 'Email receipt', icon: 'mail', run: () => tx().then((m) => m.emailReceipt(t.id)) } : null,
+              { label: '查看详情', icon: 'external', href: `#/transactions/${t.id}` },
+              !t.voided ? { label: '编辑', icon: 'pencil', run: () => tx().then((m) => m.editTransaction(t.id)) } : null,
+              t.kind === 'payment' ? { label: '打印收据', icon: 'printer', run: () => tx().then((m) => m.printReceipt(t.id)) } : null,
+              t.kind === 'payment' ? { label: '邮件发送收据', icon: 'mail', run: () => tx().then((m) => m.emailReceipt(t.id)) } : null,
               { separator: true },
-              { label: t.voided ? 'Restore' : 'Void', icon: t.voided ? 'undo' : 'ban', danger: !t.voided, run: () => tx().then((m) => m.voidTransaction(t.id)) },
+              { label: t.voided ? '恢复' : '作废', icon: t.voided ? 'undo' : 'ban', danger: !t.voided, run: () => tx().then((m) => m.voidTransaction(t.id)) },
             ]),
-          `Actions for ${kindLabel(t.kind)} on ${date(t.date)}`,
+          `${date(t.date)} ${kindLabel(t.kind)} 操作`,
         ),
       ),
     );
@@ -347,14 +342,14 @@ export function render(ctx) {
 
   function exportLedger(lease, rows) {
     exportCSV(`lease-ledger-${lease.number || lease.id}`, [
-      { label: 'Date', value: (r) => r.tx.date },
-      { label: 'Type', value: (r) => kindLabel(r.tx.kind) },
-      { label: 'Memo', value: (r) => r.tx.memo || '' },
-      { label: 'Reference', value: (r) => r.tx.ref || '' },
-      { label: 'Void', value: (r) => (r.tx.voided ? 'Yes' : '') },
-      { label: 'Charges', value: (r) => (r.charge ? csvMoney(r.charge) : '') },
-      { label: 'Payments and credits', value: (r) => (r.credit ? csvMoney(r.credit) : '') },
-      { label: 'Balance', value: (r) => csvMoney(r.balance) },
+      { label: '日期', value: (r) => r.tx.date },
+      { label: '类型', value: (r) => kindLabel(r.tx.kind) },
+      { label: '摘要', value: (r) => r.tx.memo || '' },
+      { label: '参考号', value: (r) => r.tx.ref || '' },
+      { label: '已作废', value: (r) => (r.tx.voided ? '是' : '') },
+      { label: '应收金额', value: (r) => (r.charge ? csvMoney(r.charge) : '') },
+      { label: '收款及减免', value: (r) => (r.credit ? csvMoney(r.credit) : '') },
+      { label: '余额', value: (r) => csvMoney(r.balance) },
     ], rows);
   }
 
@@ -367,17 +362,17 @@ export function render(ctx) {
     m.printNode(
       h(
         'article.receipt.ls-statement',
-        h('header.receipt-head', h('div', h('div.receipt-company', s.company?.name || 'Property Management'), s.company?.address ? h('div.receipt-small', { style: { whiteSpace: 'pre-line' } }, s.company.address) : null), h('div.receipt-title', h('div', 'Tenant statement'), h('div.receipt-small', `As of ${date(app.today(), { month: 'long', day: 'numeric', year: 'numeric' })}`))),
-        h('dl.receipt-meta', h('dt', 'Tenants'), h('dd', lookup.tenantNames(lease) || ''), h('dt', 'Property'), h('dd', lookup.leaseLabel(lease)), property?.address ? [h('dt', 'Address'), h('dd', formatAddress(property.address))] : null),
+        h('header.receipt-head', h('div', h('div.receipt-company', s.company?.name || '物业房产管理'), s.company?.address ? h('div.receipt-small', { style: { whiteSpace: 'pre-line' } }, s.company.address) : null), h('div.receipt-title', h('div', '租户对账单'), h('div.receipt-small', `截至 ${date(app.today(), { month: 'long', day: 'numeric', year: 'numeric' })}`))),
+        h('dl.receipt-meta', h('dt', '租户'), h('dd', lookup.tenantNames(lease) || ''), h('dt', '房产'), h('dd', lookup.leaseLabel(lease)), property?.address ? [h('dt', '地址'), h('dd', formatAddress(property.address))] : null),
         h(
           'table.receipt-lines',
-          h('thead', h('tr', h('th', 'Date'), h('th', 'Description'), h('th.r', 'Charges'), h('th.r', 'Payments'), h('th.r', 'Balance'))),
-          h('tbody', rows.map((r) => h('tr', h('td', date(r.tx.date)), h('td', [kindLabel(r.tx.kind), r.tx.memo].filter(Boolean).join(': ')), h('td.r', r.charge ? money(r.charge) : ''), h('td.r', r.credit ? money(r.credit) : ''), h('td.r', money(r.balance))))),
+          h('thead', h('tr', h('th', '日期'), h('th', '说明'), h('th.r', '应收'), h('th.r', '收款'), h('th.r', '余额'))),
+          h('tbody', rows.map((r) => h('tr', h('td', date(r.tx.date)), h('td', [kindLabel(r.tx.kind), r.tx.memo].filter(Boolean).join('：')), h('td.r', r.charge ? money(r.charge) : ''), h('td.r', r.credit ? money(r.credit) : ''), h('td.r', money(r.balance))))),
         ),
-        h('div.receipt-amount', h('span', bal < 0 ? 'Credit balance' : 'Balance due'), h('strong', money(Math.abs(bal)))),
+        h('div.receipt-amount', h('span', bal < 0 ? '预存余额' : '待缴余额'), h('strong', money(Math.abs(bal)))),
         s.receipts?.footer ? h('footer.receipt-foot', s.receipts.footer) : null,
       ),
-      `Statement ${lookup.leaseLabel(lease)}`,
+      `对账单 ${lookup.leaseLabel(lease)}`,
     );
   }
 
@@ -387,16 +382,16 @@ export function render(ctx) {
     const tenants = lookup.tenants(lease.tenantIds);
     const picker = tenantPicker({
       exclude: lease.tenantIds || [],
-      placeholder: 'Add an existing tenant',
+      placeholder: '添加已有租户',
       onSelect: (t) => {
         store.patch('leases', lease.id, (l) => ((l.tenantIds = [...new Set([...(l.tenantIds || []), t.id])]), l));
-        toast(`${tenantName(t)} added to the lease`);
+        toast(`已将 ${tenantName(t)} 添加至租约`);
       },
       onCreate: (q) => navigate(`/tenants/new?leaseId=${lease.id}${q ? `&name=${encodeURIComponent(q)}` : ''}`),
     });
     return h(
       'div.stack',
-      h('section.card', h('div.card-head', h('h2.grow', 'Add a tenant')), h('div.card-body', picker)),
+      h('section.card', h('div.card-head', h('h2.grow', '添加租户')), h('div.card-body', picker)),
       tenants.length
         ? h(
             'div.ls-tenant-grid',
@@ -407,24 +402,24 @@ export function render(ctx) {
                   'div.card-body',
                   h('div.row', personAvatar(t, { size: 'lg' }), h('div.grow', { style: { minWidth: '0' } }, h('a.ls-person-name', { href: `#/tenants/${t.id}` }, tenantName(t)), t.company && t.firstName ? h('div.subtle', t.company) : null)),
                   kvList([
-                    ['Phone', (t.phones || []).length ? h('span.stack.sm', t.phones.map((p) => h('a', { href: telHref(p) }, p))) : null],
-                    ['Email', (t.emails || []).length ? h('span.stack.sm', t.emails.map((e) => h('a', { href: `mailto:${e}` }, e))) : null],
-                    ['Emergency contact', t.emergency?.name ? `${t.emergency.name}${t.emergency.relation ? ` (${t.emergency.relation})` : ''}${t.emergency.phone ? `, ${t.emergency.phone}` : ''}` : null],
+                    ['电话', (t.phones || []).length ? h('span.stack.sm', t.phones.map((p) => h('a', { href: telHref(p) }, p))) : null],
+                    ['邮箱', (t.emails || []).length ? h('span.stack.sm', t.emails.map((e) => h('a', { href: `mailto:${e}` }, e))) : null],
+                    ['紧急联系人', t.emergency?.name ? `${t.emergency.name}${t.emergency.relation ? `（${t.emergency.relation}）` : ''}${t.emergency.phone ? `，${t.emergency.phone}` : ''}` : null],
                   ]),
                   h(
                     'div.ls-quick',
-                    h('a.btn.sm', { href: `#/tenants/${t.id}` }, 'Open'),
+                    h('a.btn.sm', { href: `#/tenants/${t.id}` }, '查看详情'),
                     (lease.tenantIds || []).length > 1
                       ? h(
                           'button.btn.sm.ghost',
                           {
                             type: 'button',
                             onClick: async () => {
-                              const ok = await confirmDialog({ title: `Remove ${tenantName(t)} from this lease?`, message: 'The tenant record is kept. Their name is removed from this lease.', confirmLabel: 'Remove' });
+                              const ok = await confirmDialog({ title: `从本租约中移除 ${tenantName(t)}？`, message: '租户档案本身将保留，仅从本租约中移除其姓名。', confirmLabel: '移除' });
                               if (ok) store.patch('leases', lease.id, (l) => ((l.tenantIds = l.tenantIds.filter((x) => x !== t.id)), l));
                             },
                           },
-                          'Remove from lease',
+                          '从租约移除',
                         )
                       : null,
                   ),
@@ -432,7 +427,7 @@ export function render(ctx) {
               ),
             ),
           )
-        : emptyState({ compact: true, icon: 'users', title: 'No tenants on this lease', text: 'Add the people who live here and are responsible for rent.', headingLevel: 3 }),
+        : emptyState({ compact: true, icon: 'users', title: '本租约暂无租户', text: '添加居住于此并负责缴租的租户。', headingLevel: 3 }),
     );
   }
 
@@ -449,37 +444,37 @@ export function render(ctx) {
   function menuItems(lease, info, status) {
     const hasTx = store.all('transactions').some((t) => t.leaseId === lease.id);
     return [
-      { label: 'Issue credit', icon: 'receipt', run: () => tx().then((m) => m.creditDialog({ leaseId: lease.id })) },
-      { label: 'Refund', icon: 'arrow-up-right', disabled: !(info.prepaid || info.deposits), run: () => tx().then((m) => m.refundDialog({ leaseId: lease.id })) },
-      { label: 'Apply deposit', icon: 'vault', disabled: !info.deposits, run: () => tx().then((m) => m.applyDepositDialog({ leaseId: lease.id })) },
-      { label: 'Print statement', icon: 'printer', run: () => printStatement(lease) },
+      { label: '费用减免', icon: 'receipt', run: () => tx().then((m) => m.creditDialog({ leaseId: lease.id })) },
+      { label: '退款', icon: 'arrow-up-right', disabled: !(info.prepaid || info.deposits), run: () => tx().then((m) => m.refundDialog({ leaseId: lease.id })) },
+      { label: '押金抵扣', icon: 'vault', disabled: !info.deposits, run: () => tx().then((m) => m.applyDepositDialog({ leaseId: lease.id })) },
+      { label: '打印对账单', icon: 'printer', run: () => printStatement(lease) },
       { separator: true },
-      !lease.draft && status !== 'past' ? { label: 'Renew lease', icon: 'repeat', href: `#/leases/new?renews=${lease.id}` } : null,
-      !lease.draft ? { label: lease.moveOut?.date ? 'Edit move-out' : 'Record move-out', icon: 'door', run: () => moveOutDialog(lease) } : null,
-      lease.moveOut?.date ? { label: 'Cancel move-out', icon: 'undo', run: () => cancelMoveOut(lease) } : null,
-      !lease.draft ? { label: lease.evictionPending ? 'Clear eviction pending' : 'Mark eviction pending', icon: 'gavel', run: () => toggleEviction(lease) } : null,
+      !lease.draft && status !== 'past' ? { label: '续签租约', icon: 'repeat', href: `#/leases/new?renews=${lease.id}` } : null,
+      !lease.draft ? { label: lease.moveOut?.date ? '编辑退房信息' : '记录退房', icon: 'door', run: () => moveOutDialog(lease) } : null,
+      lease.moveOut?.date ? { label: '取消退房', icon: 'undo', run: () => cancelMoveOut(lease) } : null,
+      !lease.draft ? { label: lease.evictionPending ? '取消待清退标记' : '标记为待清退', icon: 'gavel', run: () => toggleEviction(lease) } : null,
       { separator: true },
-      { label: 'Edit lease', icon: 'pencil', href: `#/leases/${lease.id}/edit` },
-      { label: 'Delete lease', icon: 'trash', danger: true, run: () => deleteLease(lease, hasTx) },
+      { label: '编辑租约', icon: 'pencil', href: `#/leases/${lease.id}/edit` },
+      { label: '删除租约', icon: 'trash', danger: true, run: () => deleteLease(lease, hasTx) },
     ];
   }
 
   function toggleEviction(lease) {
     store.patch('leases', lease.id, { evictionPending: !lease.evictionPending });
-    toast(lease.evictionPending ? 'Eviction pending cleared' : 'Marked as eviction pending');
+    toast(lease.evictionPending ? '已取消待清退标记' : '已标记为待清退');
   }
 
   async function deleteLease(lease, hasTx) {
     if (hasTx) {
-      await confirmDialog({ title: 'This lease has transactions', message: 'A lease with charges or payments cannot be deleted, so its history stays intact. Record a move-out to end it instead.', confirmLabel: 'OK', cancelLabel: 'Close' });
+      await confirmDialog({ title: '该租约存在交易记录', message: '包含应收或收款记录的租约无法删除，以保证财务历史完整。如需结束租约，请改用“记录退房”。', confirmLabel: '知道了', cancelLabel: '关闭' });
       return;
     }
     const renewed = lease.renewsLeaseId ? store.get('leases', lease.renewsLeaseId) : null;
     const original = renewed?.renewedByLeaseId === lease.id ? renewed : null;
     const ok = await confirmDialog({
-      title: 'Delete this lease?',
-      message: original ? `The lease is removed and the lease it renews goes back to its own term. Tenant records are kept.` : 'The lease is removed. Tenant records are kept.',
-      confirmLabel: 'Delete',
+      title: '删除此租约？',
+      message: original ? '该续签租约将被移除，原租约将恢复至原有租期。租户档案仍会保留。' : '该租约将被移除，租户档案仍会保留。',
+      confirmLabel: '删除',
       danger: true,
     });
     if (!ok) return;
@@ -508,9 +503,9 @@ export function render(ctx) {
       });
     }
     navigate('/leases');
-    toast('Lease deleted', {
+    toast('租约已删除', {
       action: {
-        label: 'Undo',
+        label: '撤销',
         run: () => {
           store.restore('leases', removed);
           if (before) store.put('leases', before);
@@ -524,25 +519,25 @@ export function render(ctx) {
     const mo = lease.moveOut || {};
     const notice = textInput({ type: 'date', value: mo.noticeDate || app.today() });
     const moveDate = textInput({ type: 'date', value: mo.date || (lease.end && lease.end >= app.today() ? lease.end : addDays(app.today(), 30)), required: true });
-    const reason = textInput({ value: mo.reason || '', placeholder: 'Optional' });
-    const forwarding = textarea({ value: mo.forwardingAddress || '', rows: 2, placeholder: 'Where to send the deposit refund and final statement' });
+    const reason = textInput({ value: mo.reason || '', placeholder: '选填' });
+    const forwarding = textarea({ value: mo.forwardingAddress || '', rows: 2, placeholder: '用于寄送押金退款及最终对账单的地址' });
     return formDialog({
-      title: mo.date ? 'Edit move-out' : 'Record move-out',
-      submitLabel: 'Save move-out',
-      body: h('div.stack', h('p.subtle', 'Recurring charges stop after the move-out date. Settle the deposit from the lease once the tenant has left.'), h('div.form-grid', field('Notice given on', notice), field('Move-out date', moveDate, { required: true })), field('Reason', reason), field('Forwarding address', forwarding)),
+      title: mo.date ? '编辑退房信息' : '记录退房',
+      submitLabel: '保存退房信息',
+      body: h('div.stack', h('p.subtle', '退房日期之后将停止自动计收周期性费用。租户搬离后，可在此租约中结算退还押金。'), h('div.form-grid', field('通知日期', notice), field('搬离日期', moveDate, { required: true })), field('退房原因', reason), field('新通讯地址', forwarding)),
       onSubmit: () => {
         store.patch('leases', lease.id, (l) => {
           l.moveOut = { date: moveDate.value, noticeDate: notice.value || null, reason: reason.value.trim(), forwardingAddress: forwarding.value.trim() };
           if (l.renewal?.status !== 'accepted') l.renewal = { ...(l.renewal || {}), status: 'declined' };
           return l;
         });
-        toast(`Move-out set for ${date(moveDate.value)}`);
+        toast(`已设置退房日期为 ${date(moveDate.value)}`);
       },
     });
   }
 
   async function cancelMoveOut(lease) {
-    const ok = await confirmDialog({ title: 'Cancel the move-out?', message: 'The lease continues and recurring charges resume.', confirmLabel: 'Cancel move-out' });
+    const ok = await confirmDialog({ title: '取消退房登记？', message: '租约将继续有效，周期性收费项将恢复计费。', confirmLabel: '取消退房' });
     if (!ok) return;
     store.patch('leases', lease.id, (l) => {
       delete l.moveOut;
@@ -560,27 +555,27 @@ export function render(ctx) {
     const email = h('input', { type: 'checkbox', checked: true });
     const tenantsWithEmail = lookup.tenants(lease.tenantIds).filter((t) => primaryEmail(t));
     return formDialog({
-      title: 'Renewal offer',
-      submitLabel: 'Save offer',
+      title: '续租邀约',
+      submitLabel: '保存邀约',
       body: h(
         'div.stack',
-        h('p.subtle', `Current rent is ${money(current)}. The current term ends ${date(lease.end)}.`),
-        h('div.form-grid', field('Offered rent', rent), field('New end date', end)),
-        field('Notes', notes),
-        tenantsWithEmail.length ? h('label.check', email, 'Email the offer to the tenants') : null,
+        h('p.subtle', `当前月租金为 ${money(current)}，原租期将于 ${date(lease.end)} 到期。`),
+        h('div.form-grid', field('邀约月租金', rent), field('新租期截止日', end)),
+        field('备注', notes),
+        tenantsWithEmail.length ? h('label.check', email, '同时通过邮件发送续租邀约给租户') : null,
       ),
       onSubmit: async () => {
         store.patch('leases', lease.id, { renewal: { status: 'offered', offerRent: rent.cents, offerEnd: end.value, offeredOn: app.today(), notes: notes.value.trim() } });
-        toast('Renewal offer saved');
+        toast('续租邀约已保存');
         if (tenantsWithEmail.length && email.checked) {
-          const first = tenantsWithEmail.map((t) => t.firstName).filter(Boolean).join(' and ');
+          const first = tenantsWithEmail.map((t) => t.firstName).filter(Boolean).join('、');
           const s = app.settings();
-          const body = [`Hello ${first},`, '', `Your lease at ${lookup.leaseLabel(lease)} ends on ${date(lease.end)}. We would be glad to have you stay.`, '', `We are offering a renewal through ${date(end.value)} at ${money(rent.cents)} per month.`, notes.value.trim() ? `\n${notes.value.trim()}` : '', '', 'Please reply to let us know whether you would like to renew.', '', s.company?.name || ''].join('\n');
+          const body = [`${first} 您好：`, '', `您在 ${lookup.leaseLabel(lease)} 的租约将于 ${date(lease.end)} 到期。我们非常希望能继续为您提供居住服务。`, '', `现诚邀您续签租约至 ${date(end.value)}，续租月租金为 ${money(rent.cents)}。`, notes.value.trim() ? `\n${notes.value.trim()}` : '', '', '请回复此邮件告知我们您是否愿意续签。', '', s.company?.name || ''].join('\n');
           try {
             const m = await import('../compose.js');
-            m.composeEmail({ to: tenantsWithEmail.map((t) => ({ name: tenantName(t), email: primaryEmail(t), tenantId: t.id })), subject: `Lease renewal offer for ${lookup.leaseLabel(lease)}`, body, related: { leaseId: lease.id, propertyId: lease.propertyId } });
+            m.composeEmail({ to: tenantsWithEmail.map((t) => ({ name: tenantName(t), email: primaryEmail(t), tenantId: t.id })), subject: `租约续签邀约（${lookup.leaseLabel(lease)}）`, body, related: { leaseId: lease.id, propertyId: lease.propertyId } });
           } catch {
-            toast('Email is not available right now.', { type: 'error' });
+            toast('邮件功能当前不可用。', { type: 'error' });
           }
         }
       },
@@ -588,14 +583,14 @@ export function render(ctx) {
   }
 
   async function declineRenewal(lease) {
-    const notes = textInput({ placeholder: 'Optional, e.g. Buying a home' });
+    const notes = textInput({ placeholder: '选填，例如：已购置新房' });
     return formDialog({
-      title: 'Tenant is not renewing',
-      submitLabel: 'Save',
-      body: h('div.stack', h('p.subtle', 'Mark the lease as not renewing. Record the move-out date when you know it.'), field('Reason', notes)),
+      title: '租户不再续签',
+      submitLabel: '保存',
+      body: h('div.stack', h('p.subtle', '将租约标记为不再续签。确定搬离日期后请及时记录退房。'), field('原因', notes)),
       onSubmit: () => {
         store.patch('leases', lease.id, { renewal: { ...(lease.renewal || {}), status: 'declined', notes: notes.value.trim() } });
-        toast('Marked as not renewing', { action: { label: 'Record move-out', run: () => moveOutDialog(store.get('leases', lease.id)) } });
+        toast('已标记为不再续签', { action: { label: '记录退房', run: () => moveOutDialog(store.get('leases', lease.id)) } });
       },
     });
   }
@@ -606,10 +601,10 @@ export function render(ctx) {
     const mode = lf.enabled === false ? 'none' : Object.keys(lf).some((k) => k !== 'enabled') ? 'custom' : 'company';
     let choice = mode;
     const grace = textInput({ type: 'number', min: 0, max: 31, value: lf.graceDays ?? s.graceDays ?? 5 });
-    const kind = select({ value: lf.kind || s.kind || 'flat', options: [{ value: 'flat', label: 'Flat amount' }, { value: 'percent', label: 'Percent of rent' }] });
+    const kind = select({ value: lf.kind || s.kind || 'flat', options: [{ value: 'flat', label: '固定金额' }, { value: 'percent', label: '租金比例' }] });
     const amount = moneyInput({ cents: lf.amount ?? s.amount ?? 5000 });
     const pct = textInput({ type: 'number', min: 0, max: 100, step: '0.5', value: lf.percent ?? s.percent ?? 5 });
-    const custom = h('div.form-grid.three', field('Grace days', grace), field('Fee type', kind), h('div', field('Amount', amount), field('Percent', pct)));
+    const custom = h('div.form-grid.three', field('宽限天数', grace), field('计费方式', kind), h('div', field('金额', amount), field('比例 (%)', pct)));
     const showCustom = () => {
       custom.hidden = choice !== 'custom';
       amount.closest('.field').hidden = kind.value !== 'flat';
@@ -617,22 +612,22 @@ export function render(ctx) {
     };
     kind.addEventListener('change', showCustom);
     return formDialog({
-      title: 'Late fees for this lease',
-      submitLabel: 'Save',
+      title: '本租约滞纳金规则',
+      submitLabel: '保存',
       body: () => {
         const node = h(
           'div.stack',
           segmented({
-            label: 'Late fee policy',
+            label: '滞纳金规则',
             value: choice,
             items: [
-              { value: 'company', label: 'Company policy' },
-              { value: 'custom', label: 'Custom' },
-              { value: 'none', label: 'None' },
+              { value: 'company', label: '沿用公司规则' },
+              { value: 'custom', label: '自定义' },
+              { value: 'none', label: '不收取' },
             ],
             onChange: (v) => ((choice = v), showCustom()),
           }),
-          h('p.subtle', s.enabled ? `Company policy: ${s.kind === 'percent' ? `${s.percent}% of rent` : money(s.amount)} after ${s.graceDays} days.` : 'Late fees are turned off in company settings.'),
+          h('p.subtle', s.enabled ? `公司默认规则：逾期 ${s.graceDays} 天后按${s.kind === 'percent' ? `租金的 ${s.percent}%` : money(s.amount)} 收取。` : '公司设置中当前已关闭滞纳金。'),
           custom,
         );
         queueMicrotask(showCustom);
@@ -641,7 +636,7 @@ export function render(ctx) {
       onSubmit: () => {
         const next = choice === 'none' ? { enabled: false } : choice === 'company' ? {} : { enabled: true, graceDays: Number(grace.value) || 0, kind: kind.value, amount: amount.cents, percent: Number(pct.value) || 0 };
         store.patch('leases', lease.id, { lateFee: next });
-        toast('Late fee policy updated');
+        toast('滞纳金规则已更新');
       },
     });
   }
@@ -653,16 +648,16 @@ export function render(ctx) {
     const day = textInput({ type: 'number', min: 1, max: 31, value: item?.day || app.settings().leases?.rentDay || 1 });
     const start = textInput({ type: 'date', value: item?.start || app.today() });
     const end = textInput({ type: 'date', value: item?.end || '' });
-    const memo = textInput({ value: item?.memo || '', placeholder: 'e.g. Parking space 12' });
+    const memo = textInput({ value: item?.memo || '', placeholder: '例如：12号车位费' });
     return formDialog({
-      title: item ? 'Edit recurring charge' : 'Add recurring charge',
-      submitLabel: 'Save',
+      title: item ? '编辑周期性收费项' : '添加周期性收费项',
+      submitLabel: '保存',
       body: h(
         'div.stack',
-        item?.postedThrough ? h('p.subtle', `Charged through ${date(item.postedThrough)}. Changes apply to charges after that date.`) : h('p.subtle', 'Charged automatically every month on the due day.'),
-        h('div.form-grid', field('Account', acc), field('Amount', amount, { required: true })),
-        h('div.form-grid.three', field('Due day of month', day), field('Starts', start), field('Ends', end, { hint: 'Leave empty to follow the lease' })),
-        field('Description', memo),
+        item?.postedThrough ? h('p.subtle', `已出账至 ${date(item.postedThrough)}，本次修改仅对该日期之后的收费生效。`) : h('p.subtle', '每月将在到期日自动生成应收记录。'),
+        h('div.form-grid', field('科目', acc), field('金额', amount, { required: true })),
+        h('div.form-grid.three', field('每月到期日', day), field('开始日期', start), field('结束日期', end, { hint: '留空则跟随租约' })),
+        field('说明', memo),
       ),
       onSubmit: () => {
         if (!(amount.cents > 0)) {
@@ -677,7 +672,7 @@ export function render(ctx) {
           else l.recurring = [...list, newRecurring({ accountId: acc.value, amount: amount.cents, day: d, start: start.value || app.today(), end: end.value || null, memo: memo.value.trim() })];
           return l;
         });
-        toast(item ? 'Recurring charge updated' : 'Recurring charge added');
+        toast(item ? '周期性收费项已更新' : '周期性收费项已添加');
       },
     });
   }
@@ -685,18 +680,18 @@ export function render(ctx) {
   async function stopRecurring(lease, item) {
     const end = textInput({ type: 'date', value: app.today() });
     return formDialog({
-      title: 'Stop recurring charge',
-      submitLabel: 'Stop charging',
-      body: h('div.stack', h('p', `${item.memo || accName(item.accountId)}, ${money(item.amount)} a month.`), field('Last day to charge', end)),
+      title: '停止周期性收费',
+      submitLabel: '停止计费',
+      body: h('div.stack', h('p', `${item.memo || accName(item.accountId)}，每月 ${money(item.amount)}。`), field('最后计费日期', end)),
       onSubmit: () => {
         store.patch('leases', lease.id, (l) => ((l.recurring = l.recurring.map((r) => (r.id === item.id ? { ...r, end: end.value || app.today() } : r))), l));
-        toast('Recurring charge stopped');
+        toast('已停止该周期性收费');
       },
     });
   }
 
   async function removeRecurring(lease, item) {
-    const ok = await confirmDialog({ title: 'Remove this recurring charge?', message: 'Nothing has been charged from it yet.', confirmLabel: 'Remove', danger: true });
+    const ok = await confirmDialog({ title: '移除此周期性收费项？', message: '该收费项尚未产生任何应收记录。', confirmLabel: '移除', danger: true });
     if (ok) store.patch('leases', lease.id, (l) => ((l.recurring = l.recurring.filter((r) => r.id !== item.id)), l));
   }
 
@@ -704,7 +699,7 @@ export function render(ctx) {
     node: body,
     title: (() => {
       const l = store.get('leases', id);
-      return l ? lookup.leaseLabel(l) : 'Lease';
+      return l ? lookup.leaseLabel(l) : '租约';
     })(),
   };
 }

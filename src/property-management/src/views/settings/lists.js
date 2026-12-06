@@ -5,9 +5,9 @@ import { app } from '../../app.js';
 import { defaultSettings } from '../../core/settings.js';
 
 const LISTS = [
-  { key: 'vendorCategories', title: 'Vendor categories', hint: 'Used to group and filter vendors.' },
-  { key: 'taskCategories', title: 'Task categories', hint: 'Used to sort tasks and resident requests.' },
-  { key: 'leadSources', title: 'Lead sources', hint: 'Where applicants heard about your rentals.' },
+  { key: 'vendorCategories', title: '供应商类别', hint: '用于对供应商进行分组和筛选。' },
+  { key: 'taskCategories', title: '任务类别', hint: '用于对任务和住户请求进行分类。' },
+  { key: 'leadSources', title: '客源渠道', hint: '租房申请人了解您房源的途径。' },
 ];
 
 export function listsSection() {
@@ -18,14 +18,14 @@ function listCard({ key, title, hint }) {
   const status = h('span.save-status', { role: 'status', 'aria-live': 'polite' });
   const items = [...(app.settings().lists?.[key] || [])];
   const listId = uniqueId('lst');
-  const input = h('input.input', { type: 'text', placeholder: 'Add an item and press Enter', 'aria-label': `Add to ${title.toLowerCase()}`, autocomplete: 'off' });
+  const input = h('input.input', { type: 'text', placeholder: '输入选项并按回车添加', 'aria-label': `添加到${title}`, autocomplete: 'off' });
   const ul = h('ul.edit-list', { id: listId, 'aria-label': title });
   const count = h('span.count');
   let timer;
 
   const save = () => {
     app.store.saveSettings({ lists: { [key]: [...items] } });
-    status.replaceChildren(icon('check', 14), 'Saved');
+    status.replaceChildren(icon('check', 14), '已保存');
     clearTimeout(timer);
     timer = setTimeout(() => status.replaceChildren(), 1800);
   };
@@ -39,20 +39,20 @@ function listCard({ key, title, hint }) {
           h('span.grow', item),
           h(
             'button.icon-btn.sm',
-            { type: 'button', 'aria-label': `Move ${item} up`, title: 'Move up', disabled: i === 0 || null, onClick: () => move(i, -1) },
+            { type: 'button', 'aria-label': `上移 ${item}`, title: '上移', disabled: i === 0 || null, onClick: () => move(i, -1) },
             icon('arrow-up', 14),
           ),
           h(
             'button.icon-btn.sm',
-            { type: 'button', 'aria-label': `Move ${item} down`, title: 'Move down', disabled: i === items.length - 1 || null, onClick: () => move(i, 1) },
+            { type: 'button', 'aria-label': `下移 ${item}`, title: '下移', disabled: i === items.length - 1 || null, onClick: () => move(i, 1) },
             icon('arrow-down', 14),
           ),
           h(
             'button.icon-btn.sm',
             {
               type: 'button',
-              'aria-label': `Remove ${item}`,
-              title: 'Remove',
+              'aria-label': `移除 ${item}`,
+              title: '移除',
               onClick: () => {
                 items.splice(i, 1);
                 draw();
@@ -107,8 +107,8 @@ function listCard({ key, title, hint }) {
       'div.card-body.stack',
       h('p.subtle', hint),
       ul,
-      h('div.row', input, h('button.btn', { type: 'button', onClick: add }, icon('plus', 16), 'Add')),
-      h('div', h('button.link-btn', { type: 'button', onClick: reset }, 'Restore the default list')),
+      h('div.row', input, h('button.btn', { type: 'button', onClick: add }, icon('plus', 16), '添加')),
+      h('div', h('button.link-btn', { type: 'button', onClick: reset }, '恢复默认列表')),
     ),
   );
 }

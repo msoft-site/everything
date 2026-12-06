@@ -59,9 +59,9 @@ function safeName(name) {
 
 /** Upload one File; resolves the attachment reference. */
 export async function saveFile(file, folder = 'files') {
-  if (file.size > MAX_BYTES) throw new Error(`${file.name} is larger than 25 MB.`);
+  if (file.size > MAX_BYTES) throw new Error(`${file.name} 超过 25 MB 大小限制。`);
   const blob = await shrinkImage(file);
-  if (app.team?.url && blob.size > TEAM_MAX_BYTES) throw new Error(`${file.name} is larger than 8 MB, the limit for files in a shared business.`);
+  if (app.team?.url && blob.size > TEAM_MAX_BYTES) throw new Error(`${file.name} 超过共享企业 8 MB 单文件大小限制。`);
   const id = newId();
   const name = safeName(file.name);
   const path = `${folder}/${id}-${name}`;
@@ -87,7 +87,7 @@ export async function fileUrl(att) {
   }
   let blob = memory.get(att.path);
   if (!blob) {
-    if (app.demo || typeof puter === 'undefined') throw new Error('File not available');
+    if (app.demo || typeof puter === 'undefined') throw new Error('文件不可用');
     if (app.team?.url) {
       const out = await call(app.team.url, 'fileRead', { path: att.path }, { timeoutMs: 120000 });
       blob = new Blob([fromBase64(out.data)], { type: att.type || out.type || '' });

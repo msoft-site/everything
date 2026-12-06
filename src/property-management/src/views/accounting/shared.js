@@ -18,13 +18,13 @@ export async function runTx(name, args) {
   try {
     const m = await txDialogs();
     if (typeof m[name] !== 'function') {
-      toast('This action is not available yet.', { type: 'error' });
+      toast('此操作暂不可用。', { type: 'error' });
       return null;
     }
     return await m[name](args);
   } catch (err) {
     console.error(err);
-    toast(err?.message || 'Something went wrong.', { type: 'error' });
+    toast(err?.message || '操作失败，请稍后重试。', { type: 'error' });
     return null;
   }
 }
@@ -32,12 +32,12 @@ export async function runTx(name, args) {
 // ---- Periods ------------------------------------------------------------------------
 
 export const PERIODS = [
-  { id: 'month', label: 'This month' },
-  { id: 'last-month', label: 'Last month' },
-  { id: 'quarter', label: 'This quarter' },
-  { id: 'ytd', label: 'Year to date' },
-  { id: 'last-year', label: 'Last year' },
-  { id: 'custom', label: 'Custom' },
+  { id: 'month', label: '本月' },
+  { id: 'last-month', label: '上月' },
+  { id: 'quarter', label: '本季度' },
+  { id: 'ytd', label: '本年至今' },
+  { id: 'last-year', label: '去年' },
+  { id: 'custom', label: '自定义' },
 ];
 
 /** [from, to] for a period id relative to today. */
@@ -69,13 +69,13 @@ export function periodRange(id, today, custom = {}) {
  * Period select plus custom date inputs. onChange({ period, from, to }).
  * Returns a node with a .state getter.
  */
-export function periodPicker({ period = 'ytd', from = '', to = '', onChange, label = 'Period' }) {
+export function periodPicker({ period = 'ytd', from = '', to = '', onChange, label = '统计周期' }) {
   const today = app.today();
   const sel = select({ value: period, options: PERIODS.map((p) => ({ value: p.id, label: p.label })), 'aria-label': label });
   const [df, dt] = periodRange(period, today, { from, to });
-  const fromIn = h('input.input', { type: 'date', value: df, 'aria-label': 'From date' });
-  const toIn = h('input.input', { type: 'date', value: dt, 'aria-label': 'To date' });
-  const dates = h('div.acct-dates', fromIn, h('span.subtle', { 'aria-hidden': 'true' }, 'to'), toIn);
+  const fromIn = h('input.input', { type: 'date', value: df, 'aria-label': '开始日期' });
+  const toIn = h('input.input', { type: 'date', value: dt, 'aria-label': '结束日期' });
+  const dates = h('div.acct-dates', fromIn, h('span.subtle', { 'aria-hidden': 'true' }, '至'), toIn);
   const state = () => ({ period: sel.value, from: fromIn.value, to: toIn.value });
   const sync = () => {
     if (sel.value !== 'custom') {
@@ -101,8 +101,8 @@ export function periodPicker({ period = 'ytd', from = '', to = '', onChange, lab
 }
 
 export const periodLabel = (from, to) => {
-  const f = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-  return `${f(from)} to ${f(to)}`;
+  const f = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric', year: 'numeric' });
+  return `${f(from)} 至 ${f(to)}`;
 };
 
 // ---- Formatting ---------------------------------------------------------------------
@@ -126,13 +126,13 @@ export function txParty(tx) {
       return names ? `${names} · ${lookup.leaseLabel(lease)}` : lookup.leaseLabel(lease);
     }
   }
-  if (tx.vendorId) return displayName(lookup.vendor(tx.vendorId)) || 'Vendor';
-  if (tx.ownerId) return displayName(lookup.owner(tx.ownerId)) || 'Owner';
+  if (tx.vendorId) return displayName(lookup.vendor(tx.vendorId)) || '供应商';
+  if (tx.ownerId) return displayName(lookup.owner(tx.ownerId)) || '业主';
   if (tx.payee) return tx.payee;
   if (tx.kind === 'transfer') {
     const to = tx.lines.find((l) => l.amount > 0);
     const from = tx.lines.find((l) => l.amount < 0);
-    return `${lookup.account(from?.accountId)?.name || 'Account'} to ${lookup.account(to?.accountId)?.name || 'account'}`;
+    return `${lookup.account(from?.accountId)?.name || '账户'} 转至 ${lookup.account(to?.accountId)?.name || '账户'}`;
   }
   return '';
 }
@@ -150,14 +150,14 @@ export function txPropertyId(tx) {
 
 export function txPropertyName(tx) {
   const id = txPropertyId(tx);
-  if (id === 'multiple') return 'Multiple';
+  if (id === 'multiple') return '多处房产';
   return id ? lookup.property(id)?.name || '' : '';
 }
 
 export { txTotal, kindLabel };
 
 export function voidPill() {
-  return h('span.pill', { title: 'Voided transactions do not affect any balance' }, 'Void');
+  return h('span.pill', { title: '已作废交易不影响任何余额' }, '已作废');
 }
 
 export function notFound(what, back) {
@@ -165,8 +165,8 @@ export function notFound(what, back) {
     'div.page',
     emptyState({
       icon: 'search',
-      title: `${what} not found`,
-      text: 'It may have been deleted, or the link is wrong.',
+      title: `未找到该${what}`,
+      text: '该记录可能已被删除，或访问链接有误。',
       headingLevel: 1,
       actions: [h('a.btn.primary', { href: back.href }, back.label)],
     }),
@@ -197,14 +197,14 @@ export async function accountDialog(account = null, preset = {}) {
   const store = app.store;
   const isNew = !account;
   const a = account || { type: preset.type || 'asset', bank: !!preset.bank, active: true };
-  const number = textInput({ name: 'number', value: a.number || '', inputmode: 'numeric', placeholder: 'e.g. 1020' });
-  const name = textInput({ name: 'name', value: a.name || '', placeholder: preset.bank ? 'e.g. Reserve savings' : 'e.g. Snow removal' });
+  const number = textInput({ name: 'number', value: a.number || '', inputmode: 'numeric', placeholder: '例如：1020' });
+  const name = textInput({ name: 'name', value: a.name || '', placeholder: preset.bank ? '例如：备用金储蓄账户' : '例如：除雪维护费' });
   const type = select({ name: 'type', value: a.type, options: ACCOUNT_TYPES.map((t) => ({ value: t.id, label: t.label })), disabled: a.system || null });
   const description = textarea({ name: 'description', value: a.description || '', rows: 2 });
   const bank = h('input', { type: 'checkbox', name: 'bank', checked: !!a.bank, disabled: a.role === 'bank' || null });
   const last4 = textInput({ name: 'last4', value: a.last4 || '', inputmode: 'numeric', maxlength: 4, placeholder: '1234' });
   const active = h('input', { type: 'checkbox', name: 'active', checked: a.active !== false, disabled: a.system || null });
-  const bankRow = h('div.stack.sm', h('label.check', bank, h('span', 'This is a bank account')), field('Last 4 digits of the account number', last4, { hint: 'Shown on registers and checks. Never enter the full number.' }));
+  const bankRow = h('div.stack.sm', h('label.check', bank, h('span', '这是一个银行账户')), field('账号后 4 位', last4, { hint: '仅用于账簿和支票展示，切勿输入完整账号。' }));
   const syncBank = () => {
     bankRow.hidden = type.value !== 'asset';
     last4.closest('.field').hidden = !bank.checked;
@@ -212,15 +212,15 @@ export async function accountDialog(account = null, preset = {}) {
   type.addEventListener('change', syncBank);
   bank.addEventListener('change', syncBank);
   const result = await formDialog({
-    title: isNew ? (preset.bank ? 'Add bank account' : 'Add account') : 'Edit account',
-    submitLabel: isNew ? 'Add account' : 'Save',
+    title: isNew ? (preset.bank ? '添加银行账户' : '添加科目') : '编辑科目',
+    submitLabel: isNew ? '添加科目' : '保存',
     body: () => {
       const node = h(
         'div.stack',
-        h('div.form-grid', field('Account name', name, { required: true, span2: true }), field('Number', number, { hint: 'Optional. Orders the chart of accounts.' }), field('Type', type, { hint: a.system ? 'The app posts to this account, so its type is fixed.' : null })),
-        field('Description', description),
+        h('div.form-grid', field('科目名称', name, { required: true, span2: true }), field('科目编号', number, { hint: '选填，用于科目表排序。' }), field('类别', type, { hint: a.system ? '系统内置过账科目，类别不可更改。' : null })),
+        field('说明', description),
         bankRow,
-        a.system ? null : h('label.check', active, h('span', 'Active (shown in pickers)')),
+        a.system ? null : h('label.check', active, h('span', '启用（在下拉选择器中显示）')),
       );
       queueMicrotask(syncBank);
       return node;
@@ -228,7 +228,7 @@ export async function accountDialog(account = null, preset = {}) {
     onSubmit: () => {
       const n = number.value.trim();
       if (n && store.all('accounts').some((x) => x.id !== a.id && String(x.number) === n)) {
-        toast(`Account number ${n} is already used.`, { type: 'error' });
+        toast(`科目编号 ${n} 已被占用。`, { type: 'error' });
         number.focus();
         return false;
       }
@@ -248,12 +248,12 @@ export async function accountDialog(account = null, preset = {}) {
       return store.put('accounts', rec);
     },
   });
-  if (result && result !== true) toast(isNew ? `${result.name} added` : 'Account saved');
+  if (result && result !== true) toast(isNew ? `已添加科目 ${result.name}` : '科目已保存');
   return result && result !== true ? result : null;
 }
 
 /** Small icon + text inline status for registers. */
 export function clearedMark(cleared) {
-  return cleared ? h('span.acct-cleared', { title: 'Reconciled' }, icon('circle-check', 15), h('span.sr-only', 'Reconciled')) : h('span.sr-only', 'Not reconciled');
+  return cleared ? h('span.acct-cleared', { title: '已对账' }, icon('circle-check', 15), h('span.sr-only', '已对账')) : h('span.sr-only', '未对账');
 }
 

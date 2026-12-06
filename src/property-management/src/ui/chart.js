@@ -105,11 +105,11 @@ export function columnChart({ title, categories, series, format, short, height =
   function table() {
     return h(
       'div.table-wrap',
-      { tabindex: '0', role: 'region', 'aria-label': `${title} as a table` },
+      { tabindex: '0', role: 'region', 'aria-label': `${title} 数据表格` },
       h(
         'table.table',
         h('caption.sr-only', title),
-        h('thead', h('tr', h('th', { scope: 'col' }, 'Period'), series.map((s) => h('th.r', { scope: 'col' }, s.name)))),
+        h('thead', h('tr', h('th', { scope: 'col' }, '周期'), series.map((s) => h('th.r', { scope: 'col' }, s.name)))),
         h('tbody', categories.map((c) => h('tr', h('th', { scope: 'row' }, c.full || c.label), c.values.map((v) => h('td.r.money', format(v)))))),
       ),
     );
@@ -120,7 +120,7 @@ export function columnChart({ title, categories, series, format, short, height =
       h(
         'div.chart-top',
         series.length > 1 ? h('div.legend', series.map((s) => h('span', { style: { '--c': s.color } }, s.name))) : h('div'),
-        h('button.btn.sm.ghost', { type: 'button', 'aria-pressed': String(asTable), onClick: () => ((asTable = !asTable), draw()) }, asTable ? 'View chart' : 'View as table'),
+        h('button.btn.sm.ghost', { type: 'button', 'aria-pressed': String(asTable), onClick: () => ((asTable = !asTable), draw()) }, asTable ? '查看图表' : '以表格查看'),
       ),
       asTable ? table() : h('div.chart-plot', drawSvg(), tip),
     );
@@ -141,7 +141,7 @@ export function columnChart({ title, categories, series, format, short, height =
 }
 
 /** Horizontal bar list: label, value text, single-hue bar. */
-export function barList(rows, { format, color = 'var(--series-1)', empty = 'No data for this period.' } = {}) {
+export function barList(rows, { format, color = 'var(--series-1)', empty = '该周期暂无数据。' } = {}) {
   if (!rows.length) return h('div.section-empty', empty);
   const max = Math.max(1, ...rows.map((r) => r.value));
   return h(

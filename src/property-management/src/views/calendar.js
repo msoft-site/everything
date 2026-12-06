@@ -18,12 +18,12 @@ import { displayName } from '../core/format.js';
 import { propertySelect } from './common.js';
 
 export const CAL_TYPES = [
-  { id: 'lease', label: 'Leases', icon: 'file-signature' },
-  { id: 'maintenance', label: 'Maintenance', icon: 'wrench' },
-  { id: 'task', label: 'Tasks', icon: 'list-checks' },
-  { id: 'bill', label: 'Bills', icon: 'receipt' },
-  { id: 'event', label: 'Events', icon: 'calendar' },
-  { id: 'inspection', label: 'Inspections', icon: 'clipboard-check' },
+  { id: 'lease', label: '租约', icon: 'file-signature' },
+  { id: 'maintenance', label: '维修', icon: 'wrench' },
+  { id: 'task', label: '任务', icon: 'list-checks' },
+  { id: 'bill', label: '账单', icon: 'receipt' },
+  { id: 'event', label: '日程', icon: 'calendar' },
+  { id: 'inspection', label: '巡检', icon: 'clipboard-check' },
 ];
 
 const DONE_WO = new Set(['completed', 'closed', 'cancelled']);
@@ -54,15 +54,15 @@ export function calendarItems(store, { from, to, today, ledger }) {
     // it replaces ends without anyone leaving.
     const renewal = l.renewsLeaseId && store.get('leases', l.renewsLeaseId);
     const renewedBy = l.renewedByLeaseId && store.get('leases', l.renewedByLeaseId);
-    if (inRange(l.start)) out.push(renewal ? { id: `in-${l.id}`, type: 'lease', date: l.start, title: `Renewal starts: ${where}`, sub: who, href: `#/leases/${l.id}`, tone: 'info' } : { id: `in-${l.id}`, type: 'lease', date: l.start, title: `Move-in: ${where}`, sub: who, href: `#/leases/${l.id}`, tone: 'success' });
+    if (inRange(l.start)) out.push(renewal ? { id: `in-${l.id}`, type: 'lease', date: l.start, title: `续租生效：${where}`, sub: who, href: `#/leases/${l.id}`, tone: 'info' } : { id: `in-${l.id}`, type: 'lease', date: l.start, title: `租户入住：${where}`, sub: who, href: `#/leases/${l.id}`, tone: 'success' });
     const moveOut = l.moveOut?.date;
-    if (inRange(moveOut)) out.push({ id: `out-${l.id}`, type: 'lease', date: moveOut, title: `Move-out: ${where}`, sub: who, href: `#/leases/${l.id}`, tone: 'warning' });
+    if (inRange(moveOut)) out.push({ id: `out-${l.id}`, type: 'lease', date: moveOut, title: `租户搬离：${where}`, sub: who, href: `#/leases/${l.id}`, tone: 'warning' });
     if (l.end && !moveOut && l.type !== 'at-will' && !(renewedBy && !renewedBy.draft) && inRange(l.end)) {
-      out.push({ id: `end-${l.id}`, type: 'lease', date: l.end, title: `Lease ends: ${where}`, sub: who, href: `#/leases/${l.id}`, tone: l.type === 'fixed' ? 'warning' : 'neutral' });
+      out.push({ id: `end-${l.id}`, type: 'lease', date: l.end, title: `租约到期：${where}`, sub: who, href: `#/leases/${l.id}`, tone: l.type === 'fixed' ? 'warning' : 'neutral' });
     }
     if (l.renewal?.status === 'offered' && l.renewal.offeredOn) {
       const follow = addDays(l.renewal.offeredOn, RENEWAL_FOLLOW_UP_DAYS);
-      if (inRange(follow) && (!effectiveEnd(l) || effectiveEnd(l) >= follow)) out.push({ id: `ren-${l.id}`, type: 'lease', date: follow, title: `Follow up on renewal: ${where}`, sub: who, href: `#/leases/${l.id}`, tone: 'info' });
+      if (inRange(follow) && (!effectiveEnd(l) || effectiveEnd(l) >= follow)) out.push({ id: `ren-${l.id}`, type: 'lease', date: follow, title: `跟进续租邀约：${where}`, sub: who, href: `#/leases/${l.id}`, tone: 'info' });
     }
   }
 
@@ -81,18 +81,18 @@ export function calendarItems(store, { from, to, today, ledger }) {
     const status = billStatus(tx, ledger.bill(tx.id), today);
     if (status === 'paid' || status === 'void') continue;
     const vendor = store.get('vendors', tx.vendorId);
-    out.push({ id: `bill-${tx.id}`, type: 'bill', date: tx.dueDate, title: `Bill due: ${vendor ? displayName(vendor) : 'Vendor'}`, sub: tx.memo || '', href: `#/bills/${tx.id}`, tone: status === 'overdue' ? 'danger' : 'neutral' });
+    out.push({ id: `bill-${tx.id}`, type: 'bill', date: tx.dueDate, title: `账单到期：${vendor ? displayName(vendor) : '供应商'}`, sub: tx.memo || '', href: `#/bills/${tx.id}`, tone: status === 'overdue' ? 'danger' : 'neutral' });
   }
 
   for (const i of store.all('inspections')) {
     if (!inRange(i.date)) continue;
-    const kind = { 'move-in': 'Move-in', 'move-out': 'Move-out', routine: 'Routine' }[i.type] || 'Routine';
-    out.push({ id: `ins-${i.id}`, type: 'inspection', date: i.date, title: `${kind} inspection`, sub: place(i.unitId, i.propertyId), href: `#/inspections/${i.id}`, tone: i.status === 'completed' ? 'neutral' : 'accent' });
+    const kind = { 'move-in': '入住', 'move-out': '退房', routine: '例行' }[i.type] || '例行';
+    out.push({ id: `ins-${i.id}`, type: 'inspection', date: i.date, title: `${kind}巡检`, sub: place(i.unitId, i.propertyId), href: `#/inspections/${i.id}`, tone: i.status === 'completed' ? 'neutral' : 'accent' });
   }
 
   for (const e of store.all('events')) {
     if (!inRange(e.date)) continue;
-    out.push({ id: `ev-${e.id}`, type: 'event', date: e.date, time: e.start || '', end: e.end || '', title: e.title || 'Event', sub: e.propertyId ? store.get('properties', e.propertyId)?.name || '' : '', eventId: e.id, tone: 'accent' });
+    out.push({ id: `ev-${e.id}`, type: 'event', date: e.date, time: e.start || '', end: e.end || '', title: e.title || '日程', sub: e.propertyId ? store.get('properties', e.propertyId)?.name || '' : '', eventId: e.id, tone: 'accent' });
   }
 
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.time || '99').localeCompare(b.time || '99')));
@@ -122,11 +122,11 @@ export function render(ctx) {
 
   const title = h('h2.cal-title', { 'aria-live': 'polite' });
   const viewToggle = segmented({
-    label: 'View',
+    label: '视图',
     value: state.view,
     items: [
-      { value: 'month', label: 'Month', icon: 'grid' },
-      { value: 'agenda', label: 'Agenda', icon: 'list' },
+      { value: 'month', label: '月视图', icon: 'grid' },
+      { value: 'agenda', label: '议程', icon: 'list' },
     ],
     onChange: (v) => {
       state.view = v;
@@ -145,9 +145,9 @@ export function render(ctx) {
     'div.cal-toolbar',
     h(
       'div.cal-nav',
-      h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Previous month', onClick: () => go(-1) }, icon('chevron-left')),
-      h('button.btn.sm', { type: 'button', onClick: () => go(0) }, 'Today'),
-      h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Next month', onClick: () => go(1) }, icon('chevron-right')),
+      h('button.icon-btn.bordered', { type: 'button', 'aria-label': '上个月', onClick: () => go(-1) }, icon('chevron-left')),
+      h('button.btn.sm', { type: 'button', onClick: () => go(0) }, '今天'),
+      h('button.icon-btn.bordered', { type: 'button', 'aria-label': '下个月', onClick: () => go(1) }, icon('chevron-right')),
       title,
     ),
     h('div.grow'),
@@ -159,7 +159,7 @@ export function render(ctx) {
     filters.replaceChildren(
       h(
         'div.chips.cal-filters',
-        { role: 'group', 'aria-label': 'Show on calendar' },
+        { role: 'group', 'aria-label': '日历显示项' },
         CAL_TYPES.map((t) =>
           h(
             `button.chip.cal-chip.t-${t.id}`,
@@ -229,11 +229,11 @@ export function render(ctx) {
             const more = list.length - shown.length;
             return h(
               `div.cal-cell${outside ? '.outside' : ''}${d === now ? '.today' : ''}`,
-              { role: 'gridcell', 'aria-label': `${formatDate(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length} item${list.length === 1 ? '' : 's'}` : ''}` },
+              { role: 'gridcell', 'aria-label': `${formatDate(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `，${list.length} 项` : ''}` },
               h(
                 'div.cal-cell-head',
                 h('span.cal-daynum', { 'aria-hidden': 'true' }, String(Number(d.slice(8)))),
-                h('button.icon-btn.sm.cal-add', { type: 'button', 'aria-label': `Add event on ${formatDate(d, { month: 'long', day: 'numeric' })}`, title: 'Add event', onClick: () => eventDialog({ date: d }) }, icon('plus', 14)),
+                h('button.icon-btn.sm.cal-add', { type: 'button', 'aria-label': `在 ${formatDate(d, { month: 'long', day: 'numeric' })} 添加日程`, title: '添加日程', onClick: () => eventDialog({ date: d }) }, icon('plus', 14)),
               ),
               h('ul.cal-items', shown.map((it) => h('li', itemChip(it)))),
               more > 0
@@ -243,7 +243,7 @@ export function render(ctx) {
                       type: 'button',
                       onClick: () => dayPopover(d, list),
                     },
-                    `${more} more`,
+                    `还有 ${more} 项`,
                   )
                 : null,
             );
@@ -264,9 +264,9 @@ export function render(ctx) {
         emptyState({
           compact: true,
           icon: 'calendar-check',
-          title: 'Nothing scheduled this month',
-          text: 'Move-ins, lease ends, due dates and events show up here.',
-          actions: [h('button.btn', { type: 'button', onClick: () => eventDialog({ date: from <= app.today() && app.today() <= to ? app.today() : from }) }, icon('plus', 16), 'Add event')],
+          title: '本月暂无日程安排',
+          text: '入住、退房、租约到期、账单到期与自定义日程均会显示在此处。',
+          actions: [h('button.btn', { type: 'button', onClick: () => eventDialog({ date: from <= app.today() && app.today() <= to ? app.today() : from }) }, icon('plus', 16), '添加日程')],
           headingLevel: 3,
         }),
       );
@@ -287,7 +287,7 @@ export function render(ctx) {
             'h3.agenda-date',
             h('span.agenda-dow', formatDate(d, { weekday: 'short' })),
             h('span.agenda-num', String(Number(d.slice(8)))),
-            d === now ? h('span.pill.accent.plain', 'Today') : null,
+            d === now ? h('span.pill.accent.plain', '今天') : null,
           ),
           h('ul.agenda-items', list.map((it) => h('li', agendaRow(it)))),
         ),
@@ -304,13 +304,13 @@ export function render(ctx) {
   }
 
   const header = pageHeader({
-    title: 'Calendar',
-    actions: [h('button.btn.primary', { type: 'button', onClick: () => eventDialog({ date: app.today() }) }, icon('plus', 16), 'Add event')],
+    title: '日程日历',
+    actions: [h('button.btn.primary', { type: 'button', onClick: () => eventDialog({ date: app.today() }) }, icon('plus', 16), '添加日程')],
   });
 
   return {
-    node: h('div.page.calendar-page', header, h('section.card.cal-card', { 'aria-label': 'Calendar' }, toolbar, filters, body)),
-    title: 'Calendar',
+    node: h('div.page.calendar-page', header, h('section.card.cal-card', { 'aria-label': '日程日历' }, toolbar, filters, body)),
+    title: '日程日历',
   };
 }
 
@@ -330,7 +330,7 @@ function agendaRow(it) {
   const content = [
     h(`span.agenda-icon.t-${it.type}`, { 'aria-hidden': 'true' }, icon(typeIcon(it.type), 16)),
     h('span.grow.agenda-text', h('span.agenda-title', it.title), it.sub ? h('span.agenda-sub', it.sub) : null),
-    h('span.agenda-time.subtle', it.time ? formatTimeRange(it.time, it.end) : CAL_TYPES.find((t) => t.id === it.type)?.label.replace(/s$/, '') || ''),
+    h('span.agenda-time.subtle', it.time ? formatTimeRange(it.time, it.end) : CAL_TYPES.find((t) => t.id === it.type)?.label || ''),
   ];
   if (it.eventId) return h('button.agenda-row', { type: 'button', onClick: () => eventDialog({ id: it.eventId }) }, content);
   return h('a.agenda-row', { href: it.href }, content);
@@ -343,11 +343,11 @@ export function eventDialog({ id = null, date = null, propertyId = '' } = {}) {
   const store = app.store;
   const existing = id ? store.get('events', id) : null;
   const ev = existing || { title: '', date: date || app.today(), start: '', end: '', propertyId, notes: '' };
-  const titleIn = textInput({ name: 'title', value: ev.title, placeholder: 'e.g. Fire inspection', required: true });
+  const titleIn = textInput({ name: 'title', value: ev.title, placeholder: '例如：消防安全检查', required: true });
   const dateIn = textInput({ name: 'date', type: 'date', value: ev.date, required: true });
   const startIn = textInput({ name: 'start', type: 'time', value: ev.start });
   const endIn = textInput({ name: 'end', type: 'time', value: ev.end });
-  const prop = propertySelect({ value: ev.propertyId || '', empty: 'No property' });
+  const prop = propertySelect({ value: ev.propertyId || '', empty: '无关联房产' });
   const notes = textarea({ name: 'notes', value: ev.notes, rows: 3 });
   const error = h('p.form-error.span-2', { role: 'alert', hidden: true });
 
@@ -364,7 +364,7 @@ export function eventDialog({ id = null, date = null, propertyId = '' } = {}) {
       return;
     }
     if (startIn.value && endIn.value && endIn.value < startIn.value) {
-      error.textContent = 'The end time is before the start time.';
+      error.textContent = '结束时间不能早于开始时间。';
       error.hidden = false;
       endIn.focus();
       return;
@@ -372,21 +372,21 @@ export function eventDialog({ id = null, date = null, propertyId = '' } = {}) {
     const rec = { ...ev, title: t, date: dateIn.value, start: startIn.value, end: endIn.value, propertyId: prop.value || null, notes: notes.value.trim() };
     store.put('events', rec);
     close();
-    toast(existing ? 'Event updated' : `Event added for ${formatDate(rec.date)}`);
+    toast(existing ? '日程已更新' : `已添加 ${formatDate(rec.date)} 的日程`);
   };
 
   openDialog({
-    title: existing ? 'Edit event' : 'Add event',
+    title: existing ? '编辑日程' : '添加日程',
     body: ({ close }) => {
       const form = h(
         'form.form-grid',
         { onSubmit: (e) => (e.preventDefault(), save(close)), novalidate: true },
-        field('Title', titleIn, { span2: true, required: true }),
-        field('Date', dateIn, { required: true }),
-        field('Property', prop),
-        field('Starts', startIn),
-        field('Ends', endIn),
-        field('Notes', notes, { span2: true }),
+        field('标题', titleIn, { span2: true, required: true }),
+        field('日期', dateIn, { required: true }),
+        field('房产', prop),
+        field('开始时间', startIn),
+        field('结束时间', endIn),
+        field('备注', notes, { span2: true }),
         error,
         h('button', { type: 'submit', hidden: true }),
       );
@@ -399,20 +399,20 @@ export function eventDialog({ id = null, date = null, propertyId = '' } = {}) {
             {
               type: 'button',
               onClick: async () => {
-                const ok = await confirmDialog({ title: 'Delete this event?', message: `"${existing.title}" will be removed from the calendar.`, confirmLabel: 'Delete', danger: true });
+                const ok = await confirmDialog({ title: '删除此日程？', message: `“${existing.title}”将从日历中移除。`, confirmLabel: '删除', danger: true });
                 if (!ok) return;
                 const removed = store.remove('events', existing.id);
                 close();
-                toast('Event deleted', { action: { label: 'Undo', run: () => store.restore('events', removed) } });
+                toast('日程已删除', { action: { label: '撤销', run: () => store.restore('events', removed) } });
               },
             },
             icon('trash', 16),
-            'Delete',
+            '删除',
           )
         : null,
       h('div.spacer'),
-      h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
-      h('button.btn.primary', { type: 'button', onClick: () => save(close) }, existing ? 'Save' : 'Add event'),
+      h('button.btn', { type: 'button', onClick: () => close() }, '取消'),
+      h('button.btn.primary', { type: 'button', onClick: () => save(close) }, existing ? '保存' : '添加日程'),
     ],
   });
 }

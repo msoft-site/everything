@@ -29,7 +29,7 @@ export function render(ctx) {
   const store = app.store;
   const q = ctx.query;
   const existing = ctx.params.id ? store.get('tasks', ctx.params.id) : null;
-  if (ctx.params.id && !existing) return h('div.page', emptyState({ icon: 'list-checks', title: 'Task not found', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/tasks' }, 'Back to tasks')] }));
+  if (ctx.params.id && !existing) return h('div.page', emptyState({ icon: 'list-checks', title: '未找到该任务', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/tasks' }, '返回任务列表')] }));
 
   const lease = q.leaseId ? store.get('leases', q.leaseId) : null;
   const draft = existing
@@ -42,7 +42,7 @@ export function render(ctx) {
         priority: 'normal',
         dueDate: addDays(app.today(), 3),
         assigneeId: currentMember()?.id || null,
-        category: (app.settings().lists?.taskCategories || ['General'])[0] || 'General',
+        category: (app.settings().lists?.taskCategories || ['常规'])[0] || '常规',
         propertyId: q.propertyId || lease?.propertyId || null,
         unitId: q.unitId || lease?.unitId || null,
         tenantId: q.tenantId || lease?.tenantIds?.[0] || null,
@@ -53,8 +53,8 @@ export function render(ctx) {
       };
   let saved = false;
 
-  const title = textInput({ name: 'title', value: draft.title, placeholder: 'e.g. Leaking faucet in kitchen', required: true });
-  const description = textarea({ name: 'description', value: draft.description, rows: 5, placeholder: 'Details, access instructions, what was reported' });
+  const title = textInput({ name: 'title', value: draft.title, placeholder: '例如：厨房水龙头漏水', required: true });
+  const description = textarea({ name: 'description', value: draft.description, rows: 5, placeholder: '详细说明、入户须知或反馈内容' });
   const priority = select({ name: 'priority', value: draft.priority, options: PRIORITIES.map((p) => ({ value: p, label: statusLabel(p) })) });
   const status = select({ name: 'status', value: draft.status, options: TASK_STATUSES.map((s) => ({ value: s, label: statusLabel(s) })) });
   const due = textInput({ name: 'dueDate', type: 'date', value: draft.dueDate || '' });
@@ -62,24 +62,24 @@ export function render(ctx) {
   const categories = app.settings().lists?.taskCategories || [];
   const category = select({ name: 'category', value: draft.category || '', options: [...new Set([...(draft.category && !categories.includes(draft.category) ? [draft.category] : []), ...categories])].map((c) => ({ value: c, label: c })) });
 
-  const place = propertyUnitFields({ propertyId: draft.propertyId || '', unitId: draft.unitId || '', unitEmpty: 'Whole property', onChange: () => drawTenant() });
+  const place = propertyUnitFields({ propertyId: draft.propertyId || '', unitId: draft.unitId || '', unitEmpty: '整栋房产', onChange: () => drawTenant() });
 
   const tenantWrap = h('div.field');
   let tenantSel = null;
   function drawTenant() {
     const list = tenantsFor(store, { propertyId: place.propertyId, unitId: place.unitId }, app.today());
     const keep = list.some((t) => t.id === (tenantSel?.value ?? draft.tenantId)) ? (tenantSel?.value ?? draft.tenantId) : '';
-    tenantSel = select({ name: 'tenantId', value: keep || '', options: [{ value: '', label: list.length ? 'Select a tenant' : 'No tenants here' }, ...list.map((t) => ({ value: t.id, label: personName(t) }))].sort((a, b) => (a.value ? 1 : 0) - (b.value ? 1 : 0) || a.label.localeCompare(b.label)) });
-    tenantWrap.replaceChildren(field('Tenant', tenantSel, { hint: place.unitId || place.propertyId ? 'Showing current and future tenants here' : null }));
+    tenantSel = select({ name: 'tenantId', value: keep || '', options: [{ value: '', label: list.length ? '选择租户' : '此处暂无租户' }, ...list.map((t) => ({ value: t.id, label: personName(t) }))].sort((a, b) => (a.value ? 1 : 0) - (b.value ? 1 : 0) || a.label.localeCompare(b.label)) });
+    tenantWrap.replaceChildren(field('租户', tenantSel, { hint: place.unitId || place.propertyId ? '显示当前及未来租户' : null }));
   }
   drawTenant();
 
-  const owner = select({ name: 'ownerId', value: draft.ownerId || '', options: [{ value: '', label: 'Select an owner' }, ...store.all('owners').map((o) => ({ value: o.id, label: displayName(o) })).sort((a, b) => a.label.localeCompare(b.label))] });
-  const ownerField = field('Rental owner', owner);
+  const owner = select({ name: 'ownerId', value: draft.ownerId || '', options: [{ value: '', label: '选择业主' }, ...store.all('owners').map((o) => ({ value: o.id, label: displayName(o) })).sort((a, b) => a.label.localeCompare(b.label))] });
+  const ownerField = field('业主', owner);
   const cName = textInput({ name: 'contactName', value: draft.contact?.name || '', autocomplete: 'name' });
   const cPhone = textInput({ name: 'contactPhone', type: 'tel', value: draft.contact?.phone || '', autocomplete: 'tel' });
   const cEmail = textInput({ name: 'contactEmail', type: 'email', value: draft.contact?.email || '', autocomplete: 'email' });
-  const contactFields = h('div.form-grid.three', field('Contact name', cName), field('Phone', cPhone), field('Email', cEmail));
+  const contactFields = h('div.form-grid.three', field('联系人姓名', cName), field('电话', cPhone), field('电子邮箱', cEmail));
 
   const syncKind = () => {
     tenantWrap.hidden = draft.kind !== 'resident';
@@ -87,7 +87,7 @@ export function render(ctx) {
     contactFields.hidden = draft.kind !== 'contact';
   };
   const kind = segmented({
-    label: 'Task type',
+    label: '任务类型',
     value: draft.kind,
     items: TASK_KINDS.map((k) => ({ value: k.id, label: k.label })),
     onChange: (v) => {
@@ -97,31 +97,31 @@ export function render(ctx) {
   });
   syncKind();
 
-  const titleError = h('span.error-text', { hidden: true }, 'Give the task a title.');
+  const titleError = h('span.error-text', { hidden: true }, '请输入任务标题。');
   const form = h(
     'form.task-form',
     { novalidate: true },
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Task')),
+      h('div.card-head', h('h2.grow', '任务信息')),
       h(
         'div.card-body.stack',
-        h('div.field', h('span.field-label', { id: 'task-kind-label' }, 'Type'), h('div.task-kind', kind)),
-        h('div.field', h('label', { for: (title.id ||= 'task-title') }, 'Title', h('span', { 'aria-hidden': 'true' }, ' *')), title, titleError),
-        field('Description', description),
+        h('div.field', h('span.field-label', { id: 'task-kind-label' }, '类型'), h('div.task-kind', kind)),
+        h('div.field', h('label', { for: (title.id ||= 'task-title') }, '标题', h('span', { 'aria-hidden': 'true' }, ' *')), title, titleError),
+        field('描述', description),
       ),
     ),
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Related to')),
+      h('div.card-head', h('h2.grow', '关联对象')),
       h('div.card-body.stack', h('div.form-grid', place.node), tenantWrap, ownerField, contactFields),
     ),
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Assignment')),
-      h('div.card-body', h('div.form-grid', field('Assigned to', assignee), field('Due date', due), field('Priority', priority), field('Category', category), existing ? field('Status', status) : null)),
+      h('div.card-head', h('h2.grow', '指派与计划')),
+      h('div.card-body', h('div.form-grid', field('负责人', assignee), field('截止日期', due), field('优先级', priority), field('分类', category), existing ? field('状态', status) : null)),
     ),
-    h('div.task-form-actions', h('div.spacer'), h('a.btn', { href: existing ? `#/tasks/${existing.id}` : '#/tasks' }, 'Cancel'), h('button.btn.primary', { type: 'submit' }, icon('check', 16), existing ? 'Save changes' : 'Create task')),
+    h('div.task-form-actions', h('div.spacer'), h('a.btn', { href: existing ? `#/tasks/${existing.id}` : '#/tasks' }, '取消'), h('button.btn.primary', { type: 'submit' }, icon('check', 16), existing ? '保存更改' : '创建任务')),
   );
 
   const collect = () => {
@@ -156,7 +156,7 @@ export function render(ctx) {
       if (draft.status === 'completed' && !draft.completedOn) draft.completedOn = app.today();
       if (draft.status !== 'completed' && draft.status !== 'closed') draft.completedOn = null;
       rec = store.put('tasks', draft);
-      toast('Task updated');
+      toast('任务已更新');
     } else {
       busy = true;
       const submit = form.querySelector('button[type=submit]');
@@ -167,7 +167,7 @@ export function render(ctx) {
         busy = false;
         submit.disabled = false;
       }
-      toast(`Task TK-${rec.number} created`);
+      toast(`已创建任务 TK-${rec.number}`);
     }
     saved = true;
     navigate(`/tasks/${rec.id}`);
@@ -178,9 +178,9 @@ export function render(ctx) {
     return JSON.stringify(draft);
   };
   const initial = snapshot();
-  const heading = existing ? `Edit task TK-${existing.number}` : 'New task';
+  const heading = existing ? `编辑任务 TK-${existing.number}` : '新建任务';
   return {
-    node: h('div.page.narrow', pageHeader({ title: heading, crumbs: [{ label: 'Tasks', href: '#/tasks' }] }), form),
+    node: h('div.page.narrow', pageHeader({ title: heading, crumbs: [{ label: '任务', href: '#/tasks' }] }), form),
     title: heading,
     dirty: () => !saved && snapshot() !== initial,
   };

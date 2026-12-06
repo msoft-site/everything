@@ -42,7 +42,7 @@ export function pageHeader({ title, crumbs, subtitle, actions, after }) {
       crumbs?.length
         ? h(
             'nav.crumbs',
-            { 'aria-label': 'Breadcrumb' },
+            { 'aria-label': '面包屑导航' },
             crumbs.map((c, i) => [i > 0 ? icon('chevron-right', 14) : null, c.href ? h('a', { href: c.href }, c.label) : h('span', c.label)]),
           )
         : null,
@@ -155,7 +155,7 @@ export function moneyInput({ name, cents = 0, placeholder = '0.00', cls = '', ..
   return input;
 }
 
-export function searchBox({ value = '', placeholder = 'Search', onInput, label = 'Search', delay = 120 }) {
+export function searchBox({ value = '', placeholder = '搜索', onInput, label = '搜索', delay = 120 }) {
   const input = h('input.input', { type: 'search', value, placeholder, 'aria-label': label, autocomplete: 'off', spellcheck: 'false' });
   const fire = debounce(() => onInput(input.value), delay);
   input.addEventListener('input', fire);
@@ -212,7 +212,7 @@ export function tabs({ items, selected, onSelect, label }) {
 export function chips({ items, selected, onSelect, label }) {
   return h(
     'div.chips',
-    { role: 'group', 'aria-label': label || 'Filter' },
+    { role: 'group', 'aria-label': label || '筛选' },
     items.map((c) =>
       h(
         'button.chip',
@@ -362,7 +362,7 @@ export function dataTable({ columns, rows, sort, onSort, rowHref, pageSize = 100
         }),
       ),
     );
-    wrap.append(h('div.table-wrap', { tabindex: '0', role: 'region', 'aria-label': caption || 'Table' }, table));
+    wrap.append(h('div.table-wrap', { tabindex: '0', role: 'region', 'aria-label': caption || '数据表格' }, table));
     if (mobile) {
       wrap.append(
         h(
@@ -394,8 +394,8 @@ export function dataTable({ columns, rows, sort, onSort, rowHref, pageSize = 100
                 target?.focus();
               },
             },
-            `Show ${Math.min(pageSize, sorted.length - shown)} more`,
-            h('span.subtle', ` of ${sorted.length - shown}`),
+            `再显示 ${Math.min(pageSize, sorted.length - shown)} 条`,
+            h('span.subtle', `（剩余 ${sorted.length - shown} 条）`),
           ),
         ),
       );
@@ -441,7 +441,7 @@ export function combobox({ placeholder, items, itemLabel, renderItem, onSelect, 
       list.append(li);
       return { it, li };
     });
-    if (!options.length && !footerAction) list.append(h('li.combo-empty', 'No matches'));
+    if (!options.length && !footerAction) list.append(h('li.combo-empty', '无匹配项'));
     if (footerAction) {
       const li = h('li', { role: 'option', id: `${listId}-new`, 'aria-selected': 'false' }, icon('plus', 16), h('span', footerAction.label(q)));
       li.addEventListener('mousedown', (e) => {
@@ -523,7 +523,7 @@ export function spinner(size = 16) {
 }
 
 /** Overflow ("more") icon button. */
-export function moreButton(onClick, label = 'More actions') {
+export function moreButton(onClick, label = '更多操作') {
   // Announced as a menu button from the start, not only after first use.
   return h('button.icon-btn.bordered', { type: 'button', 'aria-label': label, title: label, 'aria-haspopup': 'menu', 'aria-expanded': 'false', onClick: (e) => onClick(e.currentTarget) }, icon('more'));
 }

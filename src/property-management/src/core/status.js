@@ -4,55 +4,55 @@
  */
 export const STATUS_META = {
   // Leases
-  draft: { label: 'Draft', tone: 'neutral' },
-  future: { label: 'Future', tone: 'info' },
-  active: { label: 'Active', tone: 'success' },
-  past: { label: 'Past', tone: 'neutral' },
-  eviction: { label: 'Eviction pending', tone: 'danger' },
+  draft: { label: '草稿', tone: 'neutral' },
+  future: { label: '待生效', tone: 'info' },
+  active: { label: '履约中', tone: 'success' },
+  past: { label: '已结束', tone: 'neutral' },
+  eviction: { label: '清退处理中', tone: 'danger' },
   // Renewals
-  'not-started': { label: 'Not started', tone: 'neutral' },
-  offered: { label: 'Offer sent', tone: 'info' },
-  accepted: { label: 'Renewing', tone: 'success' },
-  declined: { label: 'Moving out', tone: 'warning' },
+  'not-started': { label: '未开始', tone: 'neutral' },
+  offered: { label: '已发续租邀约', tone: 'info' },
+  accepted: { label: '续租中', tone: 'success' },
+  declined: { label: '即将搬离', tone: 'warning' },
   // Units
-  occupied: { label: 'Occupied', tone: 'success' },
-  vacant: { label: 'Vacant', tone: 'warning' },
-  listed: { label: 'Listed', tone: 'info' },
+  occupied: { label: '已出租', tone: 'success' },
+  vacant: { label: '空置', tone: 'warning' },
+  listed: { label: '招租中', tone: 'info' },
   // Work orders and tasks
-  new: { label: 'New', tone: 'info' },
-  assigned: { label: 'Assigned', tone: 'accent' },
-  'in-progress': { label: 'In progress', tone: 'accent' },
-  waiting: { label: 'Waiting', tone: 'warning' },
-  completed: { label: 'Completed', tone: 'success' },
-  closed: { label: 'Closed', tone: 'neutral' },
-  cancelled: { label: 'Cancelled', tone: 'neutral' },
-  deferred: { label: 'Deferred', tone: 'neutral' },
+  new: { label: '新建', tone: 'info' },
+  assigned: { label: '已派单', tone: 'accent' },
+  'in-progress': { label: '处理中', tone: 'accent' },
+  waiting: { label: '等待中', tone: 'warning' },
+  completed: { label: '已完成', tone: 'success' },
+  closed: { label: '已关闭', tone: 'neutral' },
+  cancelled: { label: '已取消', tone: 'neutral' },
+  deferred: { label: '已延后', tone: 'neutral' },
   // Bills
-  due: { label: 'Due', tone: 'info' },
-  partial: { label: 'Partly paid', tone: 'warning' },
-  overdue: { label: 'Overdue', tone: 'danger' },
-  paid: { label: 'Paid', tone: 'success' },
-  void: { label: 'Void', tone: 'neutral' },
+  due: { label: '待支付', tone: 'info' },
+  partial: { label: '部分已付', tone: 'warning' },
+  overdue: { label: '已逾期', tone: 'danger' },
+  paid: { label: '已付清', tone: 'success' },
+  void: { label: '已作废', tone: 'neutral' },
   // Applicants
-  screening: { label: 'Screening', tone: 'accent' },
-  approved: { label: 'Approved', tone: 'success' },
-  rejected: { label: 'Declined', tone: 'danger' },
-  withdrawn: { label: 'Withdrawn', tone: 'neutral' },
-  converted: { label: 'Lease created', tone: 'success' },
+  screening: { label: '背景审核中', tone: 'accent' },
+  approved: { label: '已通过', tone: 'success' },
+  rejected: { label: '已拒绝', tone: 'danger' },
+  withdrawn: { label: '已撤回', tone: 'neutral' },
+  converted: { label: '已签约', tone: 'success' },
   // Inspections
-  scheduled: { label: 'Scheduled', tone: 'info' },
+  scheduled: { label: '已预约', tone: 'info' },
   // Reconciliations
-  open: { label: 'In progress', tone: 'warning' },
-  reconciled: { label: 'Reconciled', tone: 'success' },
+  open: { label: '对账中', tone: 'warning' },
+  reconciled: { label: '已平账', tone: 'success' },
   // Messages
-  sent: { label: 'Sent', tone: 'success' },
-  failed: { label: 'Not sent', tone: 'danger' },
-  logged: { label: 'Logged', tone: 'neutral' },
+  sent: { label: '已发送', tone: 'success' },
+  failed: { label: '发送失败', tone: 'danger' },
+  logged: { label: '已记录', tone: 'neutral' },
   // Priority
-  low: { label: 'Low', tone: 'neutral' },
-  normal: { label: 'Normal', tone: 'info' },
-  high: { label: 'High', tone: 'warning' },
-  urgent: { label: 'Urgent', tone: 'danger' },
+  low: { label: '低', tone: 'neutral' },
+  normal: { label: '普通', tone: 'info' },
+  high: { label: '高', tone: 'warning' },
+  urgent: { label: '紧急', tone: 'danger' },
 };
 
 export function statusLabel(status) {
@@ -69,14 +69,14 @@ export const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
 export const APPLICANT_STATUSES = ['new', 'screening', 'approved', 'rejected', 'withdrawn', 'converted'];
 
 export const TASK_KINDS = [
-  { id: 'todo', label: 'To do' },
-  { id: 'resident', label: 'Resident request' },
-  { id: 'owner', label: 'Owner request' },
-  { id: 'contact', label: 'Contact request' },
+  { id: 'todo', label: '待办事项' },
+  { id: 'resident', label: '住户请求' },
+  { id: 'owner', label: '业主请求' },
+  { id: 'contact', label: '联系请求' },
 ];
 
 export function taskKindLabel(id) {
-  return TASK_KINDS.find((k) => k.id === id)?.label || 'To do';
+  return TASK_KINDS.find((k) => k.id === id)?.label || '待办事项';
 }
 
 /** Overdue: has a due date in the past and is not finished. */

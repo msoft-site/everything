@@ -20,10 +20,10 @@ import { newId } from './ids.js';
 const LATE_FEE_WINDOW = 45;
 
 export const LEASE_STATUS = {
-  draft: { label: 'Draft', tone: 'neutral' },
-  future: { label: 'Future', tone: 'info' },
-  active: { label: 'Active', tone: 'success' },
-  past: { label: 'Past', tone: 'neutral' },
+  draft: { label: '草稿', tone: 'neutral' },
+  future: { label: '待生效', tone: 'info' },
+  active: { label: '履约中', tone: 'success' },
+  past: { label: '已结束', tone: 'neutral' },
 };
 
 /** The last day the tenant is responsible for, or null when open-ended. */
@@ -59,10 +59,10 @@ export function renewalStatus(lease) {
 }
 
 export const RENEWAL_STATUS = {
-  'not-started': { label: 'Not started', tone: 'neutral' },
-  offered: { label: 'Offer sent', tone: 'info' },
-  accepted: { label: 'Renewing', tone: 'success' },
-  declined: { label: 'Moving out', tone: 'warning' },
+  'not-started': { label: '未开始', tone: 'neutral' },
+  offered: { label: '已发续租邀约', tone: 'info' },
+  accepted: { label: '续租中', tone: 'success' },
+  declined: { label: '即将搬离', tone: 'warning' },
 };
 
 export function rentItem(lease) {
@@ -94,7 +94,7 @@ export function leaseTenants(store, lease) {
 
 export function tenantName(t) {
   if (!t) return '';
-  return [t.firstName, t.lastName].filter(Boolean).join(' ') || t.company || 'Unnamed';
+  return [t.firstName, t.lastName].filter(Boolean).join(' ') || t.company || '未命名';
 }
 
 export function leaseLabel(store, lease) {
@@ -217,7 +217,7 @@ export function computePostings({ leases, index, settings, today, accountsById =
           date,
           dueDate: date,
           auto: true,
-          memo: item.memo || accountsById.get?.(item.accountId)?.name || 'Rent',
+          memo: item.memo || accountsById.get?.(item.accountId)?.name || '租金',
           items: [{ accountId: item.accountId, amount: item.amount }],
         });
         txs.push(charge);
@@ -278,7 +278,7 @@ export function computePostings({ leases, index, settings, today, accountsById =
                 date: addDays(check, 1),
                 dueDate: addDays(check, 1),
                 auto: true,
-                memo: `Late fee for ${monthName(month)} rent`,
+                memo: `${monthName(month)}租金滞纳金`,
                 items: [{ accountId: ACC.lateFees, amount: fee }],
               }),
             );
@@ -294,7 +294,7 @@ export function computePostings({ leases, index, settings, today, accountsById =
 
 function monthName(ym) {
   const [y, m] = ym.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('zh-CN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 /** Apply computePostings to a store. Returns the number of charges posted. */

@@ -23,32 +23,32 @@ export function render(ctx) {
   let lastRows = [];
 
   const header = pageHeader({
-    title: 'Outstanding balances',
-    subtitle: 'Leases with money owed, aged from the date each charge was posted.',
+    title: '未结欠款',
+    subtitle: '存在欠款的租约，按费用入账日期进行账龄统计。',
     actions: [
-      moreButton((btn) => openMenu(btn, [{ label: 'Export to CSV', icon: 'file-down', run: () => exportRows() }])),
-      h('button.btn.primary', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog()) }, icon('hand-coins', 16), 'Receive payment'),
+      moreButton((btn) => openMenu(btn, [{ label: '导出为 CSV', icon: 'file-down', run: () => exportRows() }])),
+      h('button.btn.primary', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog()) }, icon('hand-coins', 16), '记录收款'),
     ],
   });
 
   function exportRows() {
     exportCSV(`outstanding-balances-${app.today()}`, [
-      { label: 'Property', value: (r) => lookup.property(r.lease.propertyId)?.name || '' },
-      { label: 'Unit', value: (r) => lookup.unit(r.lease.unitId)?.name || '' },
-      { label: 'Tenants', value: (r) => lookup.tenantNames(r.lease) },
-      { label: 'Status', value: (r) => r.status },
-      { label: 'Phone', value: (r) => r.phone },
-      { label: 'Last payment', value: (r) => r.last?.date || '' },
+      { label: '房产', value: (r) => lookup.property(r.lease.propertyId)?.name || '' },
+      { label: '单元', value: (r) => lookup.unit(r.lease.unitId)?.name || '' },
+      { label: '租户', value: (r) => lookup.tenantNames(r.lease) },
+      { label: '状态', value: (r) => r.status },
+      { label: '联系电话', value: (r) => r.phone },
+      { label: '最近付款', value: (r) => r.last?.date || '' },
       ...AGING_BUCKETS.map((b) => ({ label: b.label, value: (r) => csvMoney(r.aging[b.id]) })),
-      { label: 'Balance', value: (r) => csvMoney(r.balance) },
+      { label: '欠款余额', value: (r) => csvMoney(r.balance) },
     ], lastRows);
   }
 
   const propSelect = select({
     value: state.property,
-    'aria-label': 'Property',
+    'aria-label': '房产',
     cls: 'sm',
-    options: [{ value: '', label: 'All properties' }, ...store.all('properties').slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ value: p.id, label: p.name }))],
+    options: [{ value: '', label: '全部房产' }, ...store.all('properties').slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ value: p.id, label: p.name }))],
   });
   propSelect.addEventListener('change', () => {
     state.property = propSelect.value;
@@ -63,8 +63,8 @@ export function render(ctx) {
   });
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search unit or tenant',
-    label: 'Search balances',
+    placeholder: '搜索单元或租户',
+    label: '搜索欠款',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -108,36 +108,36 @@ export function render(ctx) {
     statsHost.replaceChildren(
       h(
         'div.stats.list-stats',
-        stat({ label: 'Total outstanding', value: formatMoneyShort(total), sub: money(total), tone: total ? 'danger' : null }),
-        stat({ label: 'Leases owing', value: String(owing.length) }),
-        stat({ label: 'Over 30 days', value: formatMoneyShort(sumBucket('d31') + sumBucket('d61') + sumBucket('d90')), tone: sumBucket('d31') + sumBucket('d61') + sumBucket('d90') ? 'warning' : null }),
-        stat({ label: 'Over 90 days', value: formatMoneyShort(sumBucket('d90')), tone: sumBucket('d90') ? 'danger' : null }),
+        stat({ label: '未结欠款总额', value: formatMoneyShort(total), sub: money(total), tone: total ? 'danger' : null }),
+        stat({ label: '欠款租约数', value: String(owing.length) }),
+        stat({ label: '逾期超 30 天', value: formatMoneyShort(sumBucket('d31') + sumBucket('d61') + sumBucket('d90')), tone: sumBucket('d31') + sumBucket('d61') + sumBucket('d90') ? 'warning' : null }),
+        stat({ label: '逾期超 90 天', value: formatMoneyShort(sumBucket('d90')), tone: sumBucket('d90') ? 'danger' : null }),
       ),
     );
     const columns = [
       {
         id: 'lease',
-        label: 'Lease',
+        label: '租约',
         sort: (r) => lookup.leaseLabel(r.lease),
-        render: (r) => h('span.ls-lease', h('span.ls-lease-title', lookup.leaseLabel(r.lease)), h('span.ls-lease-sub', lookup.tenantNames(r.lease) || 'No tenants')),
+        render: (r) => h('span.ls-lease', h('span.ls-lease-title', lookup.leaseLabel(r.lease)), h('span.ls-lease-sub', lookup.tenantNames(r.lease) || '无租户')),
       },
-      { id: 'status', label: 'Status', sort: (r) => r.status, render: (r) => h('span.ls-pills', statusPill(r.status), r.lease.evictionPending ? statusPill('eviction') : null) },
-      { id: 'phone', label: 'Phone', render: (r) => (r.phone ? h('a.nowrap', { href: telHref(r.phone) }, r.phone) : h('span.subtle', '')) },
-      { id: 'last', label: 'Last payment', sort: (r) => r.last?.date || '', render: (r) => (r.last ? h('span.ls-term', h('span', date(r.last.date)), h('span.sub', money(r.last.lines.find((l) => l.amount > 0)?.amount || 0))) : h('span.subtle', 'None')) },
-      ...AGING_BUCKETS.map((b) => ({ id: b.id, label: b.label.replace(' to ', '-').replace('Over ', '').replace(' days', '') + (b.id === 'd90' ? '+' : ''), srLabel: b.label, align: 'r', sort: (r) => r.aging[b.id], render: (r) => (r.aging[b.id] ? h(`span.num${b.id === 'd90' ? '.owed' : ''}`, money(r.aging[b.id])) : h('span.subtle', '')) })),
-      { id: 'total', label: 'Balance', align: 'r', sort: (r) => r.balance, render: (r) => balanceCell(r.balance) },
+      { id: 'status', label: '状态', sort: (r) => r.status, render: (r) => h('span.ls-pills', statusPill(r.status), r.lease.evictionPending ? statusPill('eviction') : null) },
+      { id: 'phone', label: '电话', render: (r) => (r.phone ? h('a.nowrap', { href: telHref(r.phone) }, r.phone) : h('span.subtle', '')) },
+      { id: 'last', label: '最近付款', sort: (r) => r.last?.date || '', render: (r) => (r.last ? h('span.ls-term', h('span', date(r.last.date)), h('span.sub', money(r.last.lines.find((l) => l.amount > 0)?.amount || 0))) : h('span.subtle', '无')) },
+      ...AGING_BUCKETS.map((b) => ({ id: b.id, label: b.id === 'd90' ? '90天+' : b.label.replace(/\s+/g, ''), srLabel: b.label, align: 'r', sort: (r) => r.aging[b.id], render: (r) => (r.aging[b.id] ? h(`span.num${b.id === 'd90' ? '.owed' : ''}`, money(r.aging[b.id])) : h('span.subtle', '')) })),
+      { id: 'total', label: '余额', align: 'r', sort: (r) => r.balance, render: (r) => balanceCell(r.balance) },
       {
         id: 'act',
         label: '',
-        srLabel: 'Actions',
+        srLabel: '操作',
         render: (r) =>
           r.balance > 0
-            ? h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({ leaseId: r.lease.id })), 'aria-label': `Receive payment for ${lookup.leaseLabel(r.lease)}` }, 'Receive')
+            ? h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({ leaseId: r.lease.id })), 'aria-label': `为 ${lookup.leaseLabel(r.lease)} 记录收款` }, '收款')
             : null,
       },
     ];
     const table = dataTable({
-      caption: 'Outstanding balances',
+      caption: '未结欠款',
       rows,
       pageSize: 2000,
       sort: state.sort,
@@ -152,10 +152,10 @@ export function render(ctx) {
         h(
           'a.mobile-row',
           { href: `#/leases/${r.lease.id}?tab=ledger` },
-          h('div.grow', { style: { minWidth: '0' } }, h('div.m-title', lookup.leaseLabel(r.lease)), h('div.m-sub', lookup.tenantNames(r.lease) || 'No tenants'), h('div.m-sub', r.last ? `Last paid ${date(r.last.date)}` : 'No payments')),
-          h('div.m-end', balanceCell(r.balance), r.aging.d90 ? h('span.pill.danger', '90+ days') : r.aging.d31 + r.aging.d61 ? h('span.pill.warning', '30+ days') : null),
+          h('div.grow', { style: { minWidth: '0' } }, h('div.m-title', lookup.leaseLabel(r.lease)), h('div.m-sub', lookup.tenantNames(r.lease) || '无租户'), h('div.m-sub', r.last ? `最近付款 ${date(r.last.date)}` : '暂无付款')),
+          h('div.m-end', balanceCell(r.balance), r.aging.d90 ? h('span.pill.danger', '90天以上') : r.aging.d31 + r.aging.d61 ? h('span.pill.warning', '30天以上') : null),
         ),
-      empty: emptyState({ compact: true, icon: 'circle-check', title: state.q || state.property ? 'No matching balances' : 'Everyone is paid up', text: state.q || state.property ? 'Try a different search or property.' : 'No lease has a balance due right now.', headingLevel: 3 }),
+      empty: emptyState({ compact: true, icon: 'circle-check', title: state.q || state.property ? '无匹配欠款记录' : '所有租户均已结清', text: state.q || state.property ? '请尝试更换搜索关键词或房产筛选。' : '当前没有任何租约存在未结欠款。', headingLevel: 3 }),
     });
     // Totals row under the table.
     const tbl = table.querySelector('table');
@@ -165,7 +165,7 @@ export function render(ctx) {
           'tfoot',
           h(
             'tr',
-            h('th', { scope: 'row', colspan: 4 }, `Total, ${pluralize(owing.length, 'lease')}`),
+            h('th', { scope: 'row', colspan: 4 }, `合计（共 ${owing.length} 份租约）`),
             AGING_BUCKETS.map((b) => h('td.r', h('span.num', money(sumBucket(b.id))))),
             h('td.r', h('strong.num', money(total))),
             h('td'),
@@ -173,7 +173,7 @@ export function render(ctx) {
         ),
       );
     }
-    tableHost.replaceChildren(h('div.sr-only', { role: 'status' }, `${pluralize(rows.length, 'lease')}`), table);
+    tableHost.replaceChildren(h('div.sr-only', { role: 'status' }, `共 ${rows.length} 份租约`), table);
   }
 
   redraw();
@@ -184,8 +184,8 @@ export function render(ctx) {
       'div.page',
       header,
       statsHost,
-      h('section.card.list-card', { 'aria-label': 'Outstanding balances' }, h('div.toolbar', search, propSelect, h('div.grow'), h('label.check', creditsBox, 'Include credit balances')), tableHost),
+      h('section.card.list-card', { 'aria-label': '未结欠款' }, h('div.toolbar', search, propSelect, h('div.grow'), h('label.check', creditsBox, '包含预存贷方余额')), tableHost),
     ),
-    title: 'Outstanding balances',
+    title: '未结欠款',
   };
 }

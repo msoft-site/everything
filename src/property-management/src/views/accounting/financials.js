@@ -15,12 +15,12 @@ import { money, propertySelect } from '../common.js';
 import { periodPicker, periodRange, periodLabel, stmt, stmtCell, PERIODS } from './shared.js';
 
 const REPORTS = [
-  { id: 'income-statement', label: 'Income statement', icon: 'chart' },
-  { id: 'balance-sheet', label: 'Balance sheet', icon: 'scale' },
-  { id: 'cash-flow', label: 'Cash flow', icon: 'transfer' },
-  { id: 'trial-balance', label: 'Trial balance', icon: 'list' },
-  { id: 'general-ledger', label: 'General ledger', icon: 'book' },
-  { id: 'owner-statement', label: 'Owner statements', icon: 'briefcase' },
+  { id: 'income-statement', label: '损益表（利润表）', icon: 'chart' },
+  { id: 'balance-sheet', label: '资产负债表', icon: 'scale' },
+  { id: 'cash-flow', label: '现金流量表', icon: 'transfer' },
+  { id: 'trial-balance', label: '试算平衡表', icon: 'list' },
+  { id: 'general-ledger', label: '总分类账', icon: 'book' },
+  { id: 'owner-statement', label: '业主对账单', icon: 'briefcase' },
 ];
 
 export function render(ctx) {
@@ -44,7 +44,7 @@ export function render(ctx) {
       body.redraw();
     },
   });
-  const property = propertySelect({ value: state.propertyId, empty: 'All properties', 'aria-label': 'Property' });
+  const property = propertySelect({ value: state.propertyId, empty: '全部房产', 'aria-label': '房产' });
   property.addEventListener('change', () => {
     state.propertyId = property.value;
     setQuery({ property: property.value });
@@ -65,15 +65,15 @@ export function render(ctx) {
     const margin = is.totalIncome ? Math.round((is.net / is.totalIncome) * 100) : null;
 
     const chart = columnChart({
-      title: 'Income and expenses by month',
+      title: '月度收入与支出趋势',
       categories: trend.map((r) => ({
-        label: new Date(`${r.month}-01T00:00:00`).toLocaleDateString(undefined, { month: 'short' }),
-        full: new Date(`${r.month}-01T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+        label: new Date(`${r.month}-01T00:00:00`).toLocaleDateString('zh-CN', { month: 'short' }),
+        full: new Date(`${r.month}-01T00:00:00`).toLocaleDateString('zh-CN', { month: 'long', year: 'numeric' }),
         values: [Math.max(0, r.income), Math.max(0, r.expense)],
       })),
       series: [
-        { name: 'Income', color: 'var(--series-1)' },
-        { name: 'Expenses', color: 'var(--series-2)' },
+        { name: '收入', color: 'var(--series-1)' },
+        { name: '支出', color: 'var(--series-2)' },
       ],
       format: money,
       short: (n) => formatMoneyShort(n),
@@ -83,29 +83,29 @@ export function render(ctx) {
       'div.stack.acct-stack',
       h(
         'div.stats',
-        stat({ label: 'Income', value: money(is.totalIncome), sub: periodLabel(state.from, state.to) }),
-        stat({ label: 'Expenses', value: money(is.totalExpense), sub: `${is.expense.length} expense ${is.expense.length === 1 ? 'account' : 'accounts'}` }),
-        stat({ label: 'Net operating income', value: stmt(is.net), tone: is.net < 0 ? 'danger' : 'success', sub: margin === null ? 'No income in this period' : `${margin}% margin` }),
-        stat({ label: 'Cash in bank', value: money(cash), sub: `As of ${new Date(`${state.to}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`, href: '#/banking' }),
+        stat({ label: '收入', value: money(is.totalIncome), sub: periodLabel(state.from, state.to) }),
+        stat({ label: '支出', value: money(is.totalExpense), sub: `${is.expense.length} 个支出科目` }),
+        stat({ label: '净营业收入', value: stmt(is.net), tone: is.net < 0 ? 'danger' : 'success', sub: margin === null ? '本期无收入' : `利润率 ${margin}%` }),
+        stat({ label: '银行现金', value: money(cash), sub: `截至 ${new Date(`${state.to}T00:00:00`).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric', year: 'numeric' })}`, href: '#/banking' }),
       ),
       h(
         'div.acct-grid',
         card({
-          title: 'Income statement',
-          actions: h('a.btn.sm.ghost', { href: `#/reports/income-statement?from=${state.from}&to=${state.to}${state.propertyId ? '&p=' + state.propertyId : ''}` }, 'Full report', icon('arrow-right', 14)),
+          title: '损益表',
+          actions: h('a.btn.sm.ghost', { href: `#/reports/income-statement?from=${state.from}&to=${state.to}${state.propertyId ? '&p=' + state.propertyId : ''}` }, '完整报表', icon('arrow-right', 14)),
           flush: true,
           body: incomeStatementBody(is),
         }),
         h(
           'div.stack.acct-stack',
           card({
-            title: 'Balance sheet',
-            actions: h('a.btn.sm.ghost', { href: `#/reports/balance-sheet?asOf=${state.to}${state.propertyId ? '&p=' + state.propertyId : ''}` }, 'Full report', icon('arrow-right', 14)),
+            title: '资产负债表',
+            actions: h('a.btn.sm.ghost', { href: `#/reports/balance-sheet?asOf=${state.to}${state.propertyId ? '&p=' + state.propertyId : ''}` }, '完整报表', icon('arrow-right', 14)),
             flush: true,
             body: balanceBody(bs),
           }),
           card({
-            title: 'Cash position',
+            title: '现金头寸',
             flush: true,
             body: cashRows.length
               ? h(
@@ -114,13 +114,13 @@ export function render(ctx) {
                     h('li', h('a', { href: `#/banking/${a.id}` }, h('span.grow.truncate', a.name), a.last4 ? h('span.subtle', ` ••${a.last4}`) : null), stmtCell(bal)),
                   ),
                 )
-              : h('div.section-empty', 'No bank accounts yet.', h('a.btn.sm', { href: '#/banking' }, 'Add one')),
+              : h('div.section-empty', '暂无银行账户。', h('a.btn.sm', { href: '#/banking' }, '添加账户')),
           }),
         ),
       ),
-      card({ title: 'Last 12 months', body: chart }),
+      card({ title: '近 12 个月收支趋势', body: chart }),
       card({
-        title: 'Reports',
+        title: '常用财务报表',
         body: h(
           'ul.acct-report-links',
           REPORTS.map((r) => h('li', h('a.list-item', { href: `#/reports/${r.id}` }, icon(r.icon, 18), h('span.title.grow', r.label), icon('chevron-right', 16)))),
@@ -139,8 +139,8 @@ export function render(ctx) {
   }
 
   return {
-    node: h('div.page.acct-page', pageHeader({ title: 'Financials', subtitle: 'Accrual basis' }), h('div.toolbar.acct-toolbar', picker, property), body),
-    title: 'Financials',
+    node: h('div.page.acct-page', pageHeader({ title: '财务概览', subtitle: '权责发生制' }), h('div.toolbar.acct-toolbar', picker, property), body),
+    title: '财务概览',
   };
 }
 
@@ -165,7 +165,7 @@ function group(title, rows, totalLabel, totalValue, open = true) {
           ),
           h('tfoot', h('tr', h('th', { scope: 'row' }, totalLabel), h('td.r', stmtCell(totalValue, { strong: true })))),
         )
-      : h('p.acct-none', 'Nothing in this period.'),
+      : h('p.acct-none', '本期暂无发生额。'),
   );
   return details;
 }
@@ -173,18 +173,18 @@ function group(title, rows, totalLabel, totalValue, open = true) {
 function incomeStatementBody(is) {
   return h(
     'div.acct-statement',
-    group('Income', is.income, 'Total income', is.totalIncome),
-    group('Expenses', is.expense, 'Total expenses', is.totalExpense),
-    h('div.acct-net', h('span.grow', 'Net operating income'), stmtCell(is.net, { strong: true })),
+    group('收入', is.income, '收入合计', is.totalIncome),
+    group('支出', is.expense, '支出合计', is.totalExpense),
+    h('div.acct-net', h('span.grow', '净营业收入'), stmtCell(is.net, { strong: true })),
   );
 }
 
 function balanceBody(bs) {
   return h(
     'div.acct-statement',
-    group('Assets', bs.assets, 'Total assets', bs.totalAssets, false),
-    group('Liabilities', bs.liabilities, 'Total liabilities', bs.totalLiabilities, false),
-    group('Equity', bs.equity, 'Total equity', bs.totalEquity, false),
-    h('div.acct-net', h('span.grow', 'Liabilities and equity'), stmtCell(bs.totalLiabilities + bs.totalEquity, { strong: true })),
+    group('资产', bs.assets, '资产合计', bs.totalAssets, false),
+    group('负债', bs.liabilities, '负债合计', bs.totalLiabilities, false),
+    group('所有者权益', bs.equity, '权益合计', bs.totalEquity, false),
+    h('div.acct-net', h('span.grow', '负债及权益总计'), stmtCell(bs.totalLiabilities + bs.totalEquity, { strong: true })),
   );
 }

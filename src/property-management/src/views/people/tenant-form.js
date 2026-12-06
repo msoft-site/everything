@@ -13,7 +13,7 @@ export function render(ctx) {
   const store = app.store;
   const existing = ctx.params.id ? store.get('tenants', ctx.params.id) : null;
   if (ctx.params.id && !existing) {
-    return h('div.page', emptyState({ icon: 'users', title: 'Tenant not found', text: 'This tenant may have been deleted.', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/tenants' }, 'Back to tenants')] }));
+    return h('div.page', emptyState({ icon: 'users', title: '未找到该租户', text: '该租户可能已被删除。', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/tenants' }, '返回租户列表')] }));
   }
   const lease = !existing && ctx.query.leaseId ? store.get('leases', ctx.query.leaseId) : null;
   const draft = existing ? structuredClone(existing) : { firstName: '', lastName: '', company: '', emails: [], phones: [], dob: '', emergency: {}, vehicles: [], pets: [] };
@@ -26,47 +26,47 @@ export function render(ctx) {
   const last = textInput({ name: 'lastName', value: draft.lastName, autocomplete: 'off' });
   const company = textInput({ name: 'company', value: draft.company, autocomplete: 'off' });
   const dob = textInput({ name: 'dob', type: 'date', value: draft.dob || '' });
-  const emails = listEditor({ values: draft.emails || [], type: 'email', label: 'Email', addLabel: 'Add email' });
-  const phones = listEditor({ values: draft.phones || [], type: 'tel', label: 'Phone', addLabel: 'Add phone' });
+  const emails = listEditor({ values: draft.emails || [], type: 'email', label: '电子邮箱', addLabel: '添加邮箱' });
+  const phones = listEditor({ values: draft.phones || [], type: 'tel', label: '电话', addLabel: '添加电话' });
   const eName = textInput({ value: draft.emergency.name || '' });
   const ePhone = textInput({ type: 'tel', value: draft.emergency.phone || '' });
-  const eRel = textInput({ value: draft.emergency.relation || '', placeholder: 'e.g. Parent' });
-  const note = existing ? null : textarea({ rows: 3, placeholder: 'Anything your team should know' });
-  const nameError = h('span.error-text', { role: 'alert', hidden: true }, 'Enter a first name, last name or company.');
+  const eRel = textInput({ value: draft.emergency.relation || '', placeholder: '例如：父母' });
+  const note = existing ? null : textarea({ rows: 3, placeholder: '供团队参考的补充说明' });
+  const nameError = h('span.error-text', { role: 'alert', hidden: true }, '请输入名、姓或公司名称。');
 
   const personal = h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Tenant')),
+    h('div.card-head', h('h2.grow', '租户信息')),
     h(
       'div.card-body.stack',
-      h('div.form-grid', field('First name', first), field('Last name', last), field('Company', company, { hint: 'For commercial tenants' }), field('Date of birth', dob)),
+      h('div.form-grid', field('名', first), field('姓', last), field('公司', company, { hint: '商业租户填写' }), field('出生日期', dob)),
       nameError,
     ),
   );
-  const contact = h('section.card', h('div.card-head', h('h2.grow', 'Contact')), h('div.card-body.form-grid', field('Email', emails), field('Phone', phones)));
+  const contact = h('section.card', h('div.card-head', h('h2.grow', '联系方式')), h('div.card-body.form-grid', field('电子邮箱', emails), field('电话', phones)));
   const emergency = h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Emergency contact')),
-    h('div.card-body.form-grid', field('Name', eName), field('Phone', ePhone), field('Relationship', eRel)),
+    h('div.card-head', h('h2.grow', '紧急联系人')),
+    h('div.card-body.form-grid', field('姓名', eName), field('电话', ePhone), field('关系', eRel)),
   );
   const extras = h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Vehicles and pets')),
+    h('div.card-head', h('h2.grow', '车辆与宠物')),
     h(
       'div.card-body.stack',
-      h('div', h('div.field-label', 'Vehicles'), rowsEditor(draft.vehicles, [{ key: 'make', label: 'Make' }, { key: 'model', label: 'Model' }, { key: 'color', label: 'Color' }, { key: 'plate', label: 'Plate' }], { noun: 'vehicle', addLabel: 'Add vehicle' })),
-      h('div', h('div.field-label', 'Pets'), rowsEditor(draft.pets, [{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', placeholder: 'e.g. Dog' }, { key: 'notes', label: 'Notes' }], { noun: 'pet', addLabel: 'Add pet' })),
+      h('div', h('div.field-label', '车辆'), rowsEditor(draft.vehicles, [{ key: 'make', label: '品牌' }, { key: 'model', label: '型号' }, { key: 'color', label: '颜色' }, { key: 'plate', label: '车牌号' }], { noun: '车辆', addLabel: '添加车辆' })),
+      h('div', h('div.field-label', '宠物'), rowsEditor(draft.pets, [{ key: 'name', label: '名称' }, { key: 'type', label: '类型', placeholder: '例如：犬类' }, { key: 'notes', label: '备注' }], { noun: '宠物', addLabel: '添加宠物' })),
     ),
   );
-  const notesCard = note ? h('section.card', h('div.card-head', h('h2.grow', 'Note')), h('div.card-body', field('Internal note', note, { hint: 'Only visible to your team' }))) : null;
+  const notesCard = note ? h('section.card', h('div.card-head', h('h2.grow', '备注')), h('div.card-body', field('内部备注', note, { hint: '仅团队成员可见' }))) : null;
 
   const back = existing ? `#/tenants/${existing.id}` : lease ? `#/leases/${lease.id}` : '#/tenants';
   const form = h(
     'form.rn-form',
     { novalidate: true },
-    lease ? h('div.notice.accent', h('span', `This tenant will be added to the lease for ${lookup.leaseLabel(lease)}.`)) : null,
+    lease ? h('div.notice.accent', h('span', `该租户将被添加到租约「${lookup.leaseLabel(lease)}」中。`)) : null,
     h('div.rn-form-cols', h('div.stack', personal, contact, notesCard), h('div.stack', emergency, extras)),
-    h('div.rn-form-actions', h('div.spacer'), h('a.btn', { href: back }, 'Cancel'), h('button.btn.primary', { type: 'submit' }, existing ? 'Save changes' : lease ? 'Add tenant to lease' : 'Save tenant')),
+    h('div.rn-form-actions', h('div.spacer'), h('a.btn', { href: back }, '取消'), h('button.btn.primary', { type: 'submit' }, existing ? '保存更改' : lease ? '添加租户到租约' : '保存租户')),
   );
 
   const snapshot = () => JSON.stringify([first.value, last.value, company.value, dob.value, emails.values, phones.values, eName.value, ePhone.value, eRel.value, draft.vehicles, draft.pets, note?.value]);
@@ -97,15 +97,15 @@ export function render(ctx) {
     const t = store.put('tenants', rec);
     if (lease && !(lease.tenantIds || []).includes(t.id)) store.patch('leases', lease.id, (l) => ((l.tenantIds = [...(l.tenantIds || []), t.id]), l));
     saved = true;
-    toast(existing ? 'Tenant saved' : lease ? `${personName(t)} added to the lease` : `${personName(t)} added`);
+    toast(existing ? '租户信息已保存' : lease ? `已将 ${personName(t)} 添加到租约` : `已添加租户 ${personName(t)}`);
     const next = safeNext(ctx.query.next);
     if (next) navigate(`${next}${next.includes('?') ? '&' : '?'}tenantId=${t.id}`);
     else navigate(lease ? `/leases/${lease.id}` : `/tenants/${t.id}`);
   });
 
-  const title = existing ? `Edit ${personName(existing)}` : 'New tenant';
+  const title = existing ? `编辑 ${personName(existing)}` : '新建租户';
   return {
-    node: h('div.page', pageHeader({ title, crumbs: [{ label: 'Tenants', href: '#/tenants' }, ...(existing ? [{ label: personName(existing), href: `#/tenants/${existing.id}` }] : [])] }), form),
+    node: h('div.page', pageHeader({ title, crumbs: [{ label: '租户', href: '#/tenants' }, ...(existing ? [{ label: personName(existing), href: `#/tenants/${existing.id}` }] : [])] }), form),
     title,
     dirty: () => !saved && snapshot() !== initial,
   };

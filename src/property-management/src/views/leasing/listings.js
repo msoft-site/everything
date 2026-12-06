@@ -27,33 +27,33 @@ export function render(ctx) {
     return [
       h(
         'div.stats.list-stats',
-        stat({ label: 'Vacant units', value: String(s.vacant), sub: s.leaving ? `${s.leaving} more ending soon` : 'Available now', tone: s.vacant ? 'warning' : null }),
-        stat({ label: 'Listed', value: String(s.listed), sub: `of ${all.length} available`, onClick: () => setFilter('listed') }),
-        stat({ label: 'Average days vacant', value: s.avgDaysVacant === null ? 'None' : String(s.avgDaysVacant), sub: 'Since the last tenant left' }),
-        stat({ label: 'Rent not collected', value: formatMoneyShort(s.rentLost), sub: 'Per month across vacant units', tone: s.rentLost ? 'danger' : null }),
+        stat({ label: '空置单元', value: String(s.vacant), sub: s.leaving ? `另有 ${s.leaving} 套即将到期` : '当前可租', tone: s.vacant ? 'warning' : null }),
+        stat({ label: '招租中', value: String(s.listed), sub: `共 ${all.length} 套可租`, onClick: () => setFilter('listed') }),
+        stat({ label: '平均空置天数', value: s.avgDaysVacant === null ? '无' : String(s.avgDaysVacant), sub: '自上任租户搬离起' }),
+        stat({ label: '空置月租金损失', value: formatMoneyShort(s.rentLost), sub: '按所有空置单元月租估算', tone: s.rentLost ? 'danger' : null }),
       ),
       h(
         'section.card.list-card',
-        { 'aria-label': 'Units to lease' },
+        { 'aria-label': '待租房源' },
         h(
           'div.toolbar',
           chips({
-            label: 'Listing status',
+            label: '招租状态',
             selected: state.filter,
             onSelect: setFilter,
             items: [
-              { id: 'all', label: 'All', count: all.length },
-              { id: 'listed', label: 'Listed', count: all.filter((c) => c.listed).length },
-              { id: 'unlisted', label: 'Not listed', count: all.filter((c) => !c.listed).length },
+              { id: 'all', label: '全部', count: all.length },
+              { id: 'listed', label: '招租中', count: all.filter((c) => c.listed).length },
+              { id: 'unlisted', label: '未挂牌', count: all.filter((c) => !c.listed).length },
             ],
           }),
           h('div.grow'),
           viewToggle({
-            label: 'Layout',
+            label: '视图布局',
             value: state.view,
             items: [
-              { value: 'grid', label: 'Cards', icon: 'grid' },
-              { value: 'list', label: 'List', icon: 'list' },
+              { value: 'grid', label: '卡片', icon: 'grid' },
+              { value: 'list', label: '列表', icon: 'list' },
             ],
             onChange: (v) => {
               state.view = v;
@@ -64,30 +64,30 @@ export function render(ctx) {
             },
           }),
         ),
-        h('div.sr-only', { role: 'status' }, `${rows.length} units`),
+        h('div.sr-only', { role: 'status' }, `共 ${rows.length} 个单元`),
         !rows.length
           ? emptyState({
               compact: !!all.length,
               icon: 'key',
               headingLevel: 2,
-              title: all.length ? 'Nothing matches this filter' : 'Every unit is leased',
-              text: all.length ? 'Try another listing status.' : 'Units appear here when they are vacant or a tenant is moving out.',
+              title: all.length ? '无符合条件的房源' : '所有单元均已出租',
+              text: all.length ? '请尝试切换其他招租状态筛选。' : '当有单元空置或租户登记搬离时，将显示在此处。',
             })
           : state.view === 'grid'
             ? h('ul.listing-grid', rows.map((c) => h('li', listingCard(c, today))))
             : dataTable({
-                caption: 'Units to lease',
+                caption: '待租房源',
                 rows,
                 columns: [
-                  { id: 'unit', label: 'Unit', cls: 'primary-cell', render: (c) => h('span', h('a', { href: `#/units/${c.unit.id}` }, unitLabel(c.property, c.unit)), h('span.sub', { style: { display: 'block' } }, specs(c.unit))) },
-                  { id: 'status', label: 'Status', render: (c) => h('span.row', { style: { gap: '6px' } }, statusPill(c.state === 'vacant' ? 'vacant' : 'declined'), c.listed ? statusPill('listed') : null) },
-                  { id: 'available', label: 'Available', render: (c) => (c.availableFrom <= today ? 'Now' : date(c.availableFrom)) },
-                  { id: 'vacant', label: 'Days vacant', align: 'r', render: (c) => (c.daysVacant === null ? h('span.subtle', c.state === 'leaving' ? 'Occupied' : 'None') : String(c.daysVacant)) },
-                  { id: 'applicants', label: 'Applicants', align: 'r', render: (c) => (c.applicants ? h('a', { href: `#/applicants?unit=${c.unit.id}` }, String(c.applicants)) : h('span.subtle', '0')) },
-                  { id: 'rent', label: 'Rent', align: 'r', render: (c) => h('span.num', money(c.rent)) },
-                  { id: 'actions', label: '', srLabel: 'Actions', align: 'r', render: (c) => actionsButton(c) },
+                  { id: 'unit', label: '单元', cls: 'primary-cell', render: (c) => h('span', h('a', { href: `#/units/${c.unit.id}` }, unitLabel(c.property, c.unit)), h('span.sub', { style: { display: 'block' } }, specs(c.unit))) },
+                  { id: 'status', label: '状态', render: (c) => h('span.row', { style: { gap: '6px' } }, statusPill(c.state === 'vacant' ? 'vacant' : 'declined'), c.listed ? statusPill('listed') : null) },
+                  { id: 'available', label: '可入住日期', render: (c) => (c.availableFrom <= today ? '随时可入住' : date(c.availableFrom)) },
+                  { id: 'vacant', label: '空置天数', align: 'r', render: (c) => (c.daysVacant === null ? h('span.subtle', c.state === 'leaving' ? '已出租' : '无') : String(c.daysVacant)) },
+                  { id: 'applicants', label: '申请人', align: 'r', render: (c) => (c.applicants ? h('a', { href: `#/applicants?unit=${c.unit.id}` }, String(c.applicants)) : h('span.subtle', '0')) },
+                  { id: 'rent', label: '租金', align: 'r', render: (c) => h('span.num', money(c.rent)) },
+                  { id: 'actions', label: '', srLabel: '操作', align: 'r', render: (c) => actionsButton(c) },
                 ],
-                mobile: (c) => h('div.mobile-row', h('div.grow', { style: { minWidth: '0' } }, h('a.m-title', { href: `#/units/${c.unit.id}` }, unitLabel(c.property, c.unit)), h('div.m-sub', `${money(c.rent)} · ${c.availableFrom <= today ? 'Available now' : 'Available ' + date(c.availableFrom)}`)), h('div.m-end', c.listed ? statusPill('listed') : statusPill(c.state === 'vacant' ? 'vacant' : 'declined'), actionsButton(c))),
+                mobile: (c) => h('div.mobile-row', h('div.grow', { style: { minWidth: '0' } }, h('a.m-title', { href: `#/units/${c.unit.id}` }, unitLabel(c.property, c.unit)), h('div.m-sub', `${money(c.rent)} · ${c.availableFrom <= today ? '随时可入住' : date(c.availableFrom) + ' 可入住'}`)), h('div.m-end', c.listed ? statusPill('listed') : statusPill(c.state === 'vacant' ? 'vacant' : 'declined'), actionsButton(c))),
               }),
       ),
     ];
@@ -100,8 +100,8 @@ export function render(ctx) {
   }
 
   return {
-    node: h('div.page', pageHeader({ title: 'Listings', subtitle: 'Vacant units and units with a tenant moving out' }), body),
-    title: 'Listings',
+    node: h('div.page', pageHeader({ title: '招租房源', subtitle: '当前空置及租户即将搬离的房源单元' }), body),
+    title: '招租房源',
   };
 }
 
@@ -114,7 +114,7 @@ function savedView() {
 }
 
 function specs(unit) {
-  return [unit.beds ? `${unit.beds} bd` : null, unit.baths ? `${unit.baths} ba` : null, unit.sqft ? `${unit.sqft.toLocaleString()} sq ft` : null].filter(Boolean).join(' · ') || 'No details yet';
+  return [unit.beds ? `${unit.beds} 室` : null, unit.baths ? `${unit.baths} 卫` : null, unit.sqft ? `${unit.sqft.toLocaleString('zh-CN')} 平方英尺` : null].filter(Boolean).join(' · ') || '暂无户型详情';
 }
 
 function listingCard(c, today) {
@@ -127,24 +127,24 @@ function listingCard(c, today) {
       h('div.grow', { style: { minWidth: '0' } }, h('h3.listing-title', { id: `lc-${u.id}` }, h('a', { href: `#/units/${u.id}` }, unitLabel(c.property, u))), h('div.listing-specs', specs(u))),
       actionsButton(c),
     ),
-    h('div.listing-rent', h('span.num', money(c.rent)), h('span.subtle', ' / month')),
+    h('div.listing-rent', h('span.num', money(c.rent)), h('span.subtle', ' / 月')),
     h(
       'div.listing-tags',
-      c.listed ? statusPill('listed') : h('span.pill', 'Not listed'),
+      c.listed ? statusPill('listed') : h('span.pill', '未挂牌'),
       c.state === 'leaving' ? statusPill('declined') : statusPill('vacant'),
     ),
     h(
       'dl.listing-facts',
-      h('div', h('dt', 'Available'), h('dd', c.availableFrom <= today ? 'Now' : date(c.availableFrom, { month: 'short', day: 'numeric' }))),
-      h('div', h('dt', 'Days vacant'), h('dd', c.daysVacant === null ? (c.state === 'leaving' ? 'Occupied' : 'None') : String(c.daysVacant))),
-      h('div', h('dt', 'Applicants'), h('dd', c.applicants ? h('a', { href: `#/applicants?unit=${u.id}` }, String(c.applicants)) : '0')),
+      h('div', h('dt', '可入住日期'), h('dd', c.availableFrom <= today ? '随时可入住' : date(c.availableFrom, { month: 'short', day: 'numeric' }))),
+      h('div', h('dt', '空置天数'), h('dd', c.daysVacant === null ? (c.state === 'leaving' ? '已出租' : '无') : String(c.daysVacant))),
+      h('div', h('dt', '申请人'), h('dd', c.applicants ? h('a', { href: `#/applicants?unit=${u.id}` }, String(c.applicants)) : '0')),
     ),
     h(
       'div.listing-actions',
       c.listed
-        ? h('button.btn.sm', { type: 'button', onClick: () => listingDialog(c) }, icon('pencil', 14), 'Edit listing')
-        : h('button.btn.sm.primary', { type: 'button', onClick: () => listingDialog(c) }, icon('megaphone', 14), 'List unit'),
-      h('a.btn.sm.ghost', { href: `#/applicants/new?unitId=${u.id}` }, icon('user-plus', 14), 'Add applicant'),
+        ? h('button.btn.sm', { type: 'button', onClick: () => listingDialog(c) }, icon('pencil', 14), '编辑招租')
+        : h('button.btn.sm.primary', { type: 'button', onClick: () => listingDialog(c) }, icon('megaphone', 14), '上架招租'),
+      h('a.btn.sm.ghost', { href: `#/applicants/new?unitId=${u.id}` }, icon('user-plus', 14), '添加申请人'),
     ),
   );
 }
@@ -154,16 +154,16 @@ function actionsButton(c) {
     'button.icon-btn.sm',
     {
       type: 'button',
-      'aria-label': `Actions for ${unitLabel(c.property, c.unit)}`,
+      'aria-label': `${unitLabel(c.property, c.unit)} 操作`,
       onClick: (e) =>
         openMenu(e.currentTarget, [
-          c.listed ? { label: 'Edit listing', icon: 'pencil', run: () => listingDialog(c) } : { label: 'List unit', icon: 'megaphone', run: () => listingDialog(c) },
-          c.listed ? { label: 'Unlist', icon: 'eye-off', run: () => unlist(c) } : null,
-          { label: 'Copy listing text', icon: 'copy', run: () => copyText(c) },
+          c.listed ? { label: '编辑招租信息', icon: 'pencil', run: () => listingDialog(c) } : { label: '上架招租', icon: 'megaphone', run: () => listingDialog(c) },
+          c.listed ? { label: '下架', icon: 'eye-off', run: () => unlist(c) } : null,
+          { label: '复制招租文案', icon: 'copy', run: () => copyText(c) },
           { separator: true },
-          { label: 'View applicants', icon: 'users', href: `#/applicants?unit=${c.unit.id}` },
-          { label: 'Add applicant', icon: 'user-plus', href: `#/applicants/new?unitId=${c.unit.id}` },
-          { label: 'Open unit', icon: 'door', href: `#/units/${c.unit.id}` },
+          { label: '查看申请人', icon: 'users', href: `#/applicants?unit=${c.unit.id}` },
+          { label: '添加申请人', icon: 'user-plus', href: `#/applicants/new?unitId=${c.unit.id}` },
+          { label: '打开单元详情', icon: 'door', href: `#/units/${c.unit.id}` },
         ]),
     },
     icon('more', 16),
@@ -175,11 +175,11 @@ async function listingDialog(c) {
   const l = u.listing || {};
   const rent = moneyInput({ name: 'rent', cents: l.rent || u.marketRent || 0, required: true });
   const available = textInput({ type: 'date', name: 'available', value: l.available || c.availableFrom });
-  const desc = textarea({ name: 'description', rows: 5, value: l.description || '', placeholder: 'Highlights, layout, parking, pets, utilities included' });
+  const desc = textarea({ name: 'description', rows: 5, value: l.description || '', placeholder: '房源亮点、户型、车位、是否允许养宠物及水电包含情况' });
   await formDialog({
-    title: l.listed ? 'Edit listing' : `List ${unitLabel(c.property, u)}`,
-    submitLabel: l.listed ? 'Save listing' : 'List unit',
-    body: h('div.form-grid', field('Monthly rent', rent, { required: true }), field('Available from', available), field('Description', desc, { span2: true, hint: 'Shown on the listing and copied with the listing text.' })),
+    title: l.listed ? '编辑招租信息' : `上架招租：${unitLabel(c.property, u)}`,
+    submitLabel: l.listed ? '保存招租信息' : '上架招租',
+    body: h('div.form-grid', field('月租金', rent, { required: true }), field('可入住日期', available), field('房源描述', desc, { span2: true, hint: '将展示在招租信息中，并在复制招租文案时一并包含。' })),
     onSubmit: () => {
       if (!rent.cents) {
         rent.setAttribute('aria-invalid', 'true');
@@ -187,7 +187,7 @@ async function listingDialog(c) {
         return false;
       }
       app.store.patch('units', u.id, (x) => ((x.listing = { ...(x.listing || {}), listed: true, rent: rent.cents, available: available.value || null, description: desc.value.trim(), listedOn: x.listing?.listed ? x.listing.listedOn : app.today() }), x));
-      toast(l.listed ? 'Listing updated' : 'Unit listed');
+      toast(l.listed ? '招租信息已更新' : '房源已上架招租');
     },
   });
 }
@@ -195,15 +195,15 @@ async function listingDialog(c) {
 function unlist(c) {
   const before = c.unit.listing;
   app.store.patch('units', c.unit.id, (x) => ((x.listing = { ...(x.listing || {}), listed: false }), x));
-  toast('Listing removed', { action: { label: 'Undo', run: () => app.store.patch('units', c.unit.id, { listing: before }) } });
+  toast('已下架招租信息', { action: { label: '撤销', run: () => app.store.patch('units', c.unit.id, { listing: before }) } });
 }
 
 async function copyText(c) {
   const text = listingText(c, { money, date });
   try {
     await navigator.clipboard.writeText(text);
-    toast('Listing text copied');
+    toast('招租文案已复制');
   } catch {
-    toast('Could not copy to the clipboard', { type: 'error' });
+    toast('无法复制到剪贴板', { type: 'error' });
   }
 }

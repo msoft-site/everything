@@ -31,37 +31,37 @@ export const NAV = [
   { id: 'home', label: '仪表盘', icon: 'dashboard', href: '#/', key: 'h' },
   {
     group: 'rentals',
-    label: 'Rentals',
+    label: '租赁管理',
     icon: 'building',
     items: [
       { id: 'properties', label: '房产项目', href: '#/properties', key: 'p' },
-      { id: 'leases', label: 'Rent roll', href: '#/leases', key: 'r' },
+      { id: 'leases', label: '租金台账', href: '#/leases', key: 'r' },
       { id: 'tenants', label: '租户档案', href: '#/tenants', key: 't' },
-      { id: 'owners', label: 'Rental owners', href: '#/owners', key: 'o' },
-      { id: 'balances', label: 'Outstanding balances', href: '#/balances', key: 'd', badge: 'balances', alert: true },
+      { id: 'owners', label: '房产业主', href: '#/owners', key: 'o' },
+      { id: 'balances', label: '未结欠款', href: '#/balances', key: 'd', badge: 'balances', alert: true },
     ],
   },
   {
     group: 'leasing',
-    label: 'Leasing',
+    label: '招租与续约',
     icon: 'key',
     items: [
-      { id: 'listings', label: 'Listings', href: '#/listings', key: 'l' },
-      { id: 'applicants', label: 'Applicants', href: '#/applicants', key: 'a', badge: 'applicants' },
-      { id: 'renewals', label: 'Renewals', href: '#/renewals', key: 'n', badge: 'renewals' },
+      { id: 'listings', label: '招租房源', href: '#/listings', key: 'l' },
+      { id: 'applicants', label: '租房申请人', href: '#/applicants', key: 'a', badge: 'applicants' },
+      { id: 'renewals', label: '租约续签', href: '#/renewals', key: 'n', badge: 'renewals' },
     ],
   },
   {
     group: 'accounting',
-    label: 'Accounting',
+    label: '财务管理',
     icon: 'landmark',
     items: [
-      { id: 'financials', label: 'Financials', href: '#/financials', key: 'f' },
-      { id: 'ledger', label: 'General ledger', href: '#/ledger', key: 'g' },
-      { id: 'banking', label: '银行', href: '#/banking', key: 'k' },
-      { id: 'bills', label: 'Bills', href: '#/bills', key: 'b', badge: 'bills', alert: true },
-      { id: 'accounts', label: 'Chart of accounts', href: '#/accounts', key: 'y' },
-      { id: 'budgets', label: 'Budgets', href: '#/budgets', key: 'u' },
+      { id: 'financials', label: '财务概览', href: '#/financials', key: 'f' },
+      { id: 'ledger', label: '总分类账', href: '#/ledger', key: 'g' },
+      { id: 'banking', label: '银行账户', href: '#/banking', key: 'k' },
+      { id: 'bills', label: '应付账单', href: '#/bills', key: 'b', badge: 'bills', alert: true },
+      { id: 'accounts', label: '会计科目表', href: '#/accounts', key: 'y' },
+      { id: 'budgets', label: '财务预算', href: '#/budgets', key: 'u' },
     ],
   },
   {
@@ -69,15 +69,15 @@ export const NAV = [
     label: '维修保养',
     icon: 'wrench',
     items: [
-      { id: 'work-orders', label: 'Work orders', href: '#/work-orders', key: 'w', badge: 'workOrders' },
+      { id: 'work-orders', label: '报修工单', href: '#/work-orders', key: 'w', badge: 'workOrders' },
       { id: 'vendors', label: '供应商', href: '#/vendors', key: 'v' },
-      { id: 'inspections', label: '车辆巡检', href: '#/inspections', key: 'i' },
+      { id: 'inspections', label: '房屋巡检', href: '#/inspections', key: 'i' },
     ],
   },
   { id: 'tasks', label: '任务待办', icon: 'list-checks', href: '#/tasks', key: 's', badge: 'tasks' },
-  { id: 'communication', label: 'Communication', icon: 'megaphone', href: '#/communication', key: 'm' },
-  { id: 'calendar', label: 'Calendar', icon: 'calendar-days', href: '#/calendar', key: 'c' },
-  { id: 'reports', label: '报表', icon: 'chart', href: '#/reports', key: 'e' },
+  { id: 'communication', label: '消息沟通', icon: 'megaphone', href: '#/communication', key: 'm' },
+  { id: 'calendar', label: '日程日历', icon: 'calendar-days', href: '#/calendar', key: 'c' },
+  { id: 'reports', label: '统计报表', icon: 'chart', href: '#/reports', key: 'e' },
 ];
 
 /** Every link, flattened, with its section. */
@@ -206,15 +206,15 @@ export function buildShell({ onSignIn } = {}) {
 
   const nav = h(
     'nav.rail-nav',
-    { 'aria-label': 'Main' },
+    { 'aria-label': '主导航' },
     NAV.map((entry) => (entry.items ? section(entry) : link(entry))),
   );
 
   const createBtn = h(
     'button.btn.primary.create-btn',
-    { type: 'button', title: 'Create (N)', onClick: (e) => openCreateMenu(e.currentTarget) },
+    { type: 'button', title: '新建 (N)', onClick: (e) => openCreateMenu(e.currentTarget) },
     icon('plus', 18),
-    h('span.label', 'New'),
+    h('span.label', '新建'),
   );
 
   const railToggle = h('button.icon-btn.rail-toggle', {
@@ -237,10 +237,10 @@ export function buildShell({ onSignIn } = {}) {
         'div.rail-foot-row',
         h(
           'a.icon-btn',
-          { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Source code on GitHub (opens in a new tab)', title: 'Source code on GitHub' },
+          { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'GitHub 开源代码（在新标签页打开）', title: 'GitHub 开源代码' },
           icon('github', 18),
         ),
-        h('span.powered.grow', 'Powered by ', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, 'Puter')),
+        h('span.powered.grow', '技术支持：', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, 'Puter')),
         railToggle,
       ),
     ),
@@ -250,29 +250,29 @@ export function buildShell({ onSignIn } = {}) {
   // ---- Top bar ------------------------------------------------------------
 
   const syncEl = h('span.sync-status', { role: 'status', 'aria-live': 'polite' });
-  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': 'Account and appearance', title: 'Account' });
+  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': '账户与外观设置', title: '账户' });
 
   const topbar = h(
     'header.topbar',
     h('a.mobile-brand', { href: '#/', 'aria-label': '仪表盘' }, h('img', { src: './icons/icon-192.png', alt: '' }), h('span.truncate.mobile-company')),
     h(
       'button.search-trigger',
-      { type: 'button', onClick: () => openSearch(), 'aria-label': 'Search', 'aria-keyshortcuts': '/' },
+      { type: 'button', onClick: () => openSearch(), 'aria-label': '搜索', 'aria-keyshortcuts': '/' },
       icon('search', 17),
-      h('span.label', 'Search properties, tenants, leases...'),
+      h('span.label', '搜索房产、租户、租约...'),
       h('span.kbd', '/'),
     ),
     h('div.spacer'),
     syncEl,
-    h('button.icon-btn.show-mobile', { type: 'button', 'aria-label': 'Create', onClick: (e) => openCreateMenu(e.currentTarget) }, icon('plus', 20)),
+    h('button.icon-btn.show-mobile', { type: 'button', 'aria-label': '新建', onClick: (e) => openCreateMenu(e.currentTarget) }, icon('plus', 20)),
     h(
       'a.icon-btn.desktop-only',
-      { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Source code on GitHub (opens in a new tab)', title: 'Source code on GitHub' },
+      { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'GitHub 开源代码（在新标签页打开）', title: 'GitHub 开源代码' },
       icon('github'),
     ),
     h(
       'button.icon-btn.desktop-only',
-      { type: 'button', 'aria-label': 'Keyboard shortcuts', title: 'Keyboard shortcuts (?)', onClick: () => showShortcuts() },
+      { type: 'button', 'aria-label': '键盘快捷键', title: '键盘快捷键 (?)', onClick: () => showShortcuts() },
       icon('keyboard'),
     ),
     accountBtn,
@@ -285,10 +285,10 @@ export function buildShell({ onSignIn } = {}) {
   const banner = app.demo
     ? h(
         'section.demo-banner',
-        { 'aria-label': 'Demo mode' },
+        { 'aria-label': '演示模式' },
         icon('info', 16),
-        h('span.grow', h('span.long', 'You are exploring a sample portfolio. Changes stay in this tab and disappear when you leave.'), h('span.short', 'Sample portfolio. Changes are not saved.')),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', 'Sign in to start your own'), h('span.short', 'Sign in')),
+        h('span.grow', h('span.long', '您正在浏览示例物业组合。所做更改仅保留在当前标签页中，离开后不会保存。'), h('span.short', '示例数据模式，更改不会保存。')),
+        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', '登录并开始使用'), h('span.short', '登录')),
       )
     : null;
 
@@ -296,7 +296,7 @@ export function buildShell({ onSignIn } = {}) {
 
   const tabbar = h(
     'nav.tabbar',
-    { 'aria-label': 'Main' },
+    { 'aria-label': '主导航' },
     TABBAR.map((id) => {
       const item = ALL_NAV.find((n) => n.id === id);
       const a = h('a', { href: item.href }, icon(TAB_ICONS[id] || item.icon, 22), h('span', id === 'home' ? '首页' : item.label));
@@ -319,8 +319,8 @@ export function buildShell({ onSignIn } = {}) {
     railMode = mode;
     root.dataset.rail = mode;
     railToggle.replaceChildren(icon(mode === 'expanded' ? 'panel-close' : 'panel-open', 18));
-    railToggle.setAttribute('aria-label', mode === 'expanded' ? 'Collapse navigation' : 'Expand navigation');
-    railToggle.title = `${mode === 'expanded' ? 'Collapse' : 'Expand'} navigation ([)`;
+    railToggle.setAttribute('aria-label', mode === 'expanded' ? '收起导航栏' : '展开导航栏');
+    railToggle.title = `${mode === 'expanded' ? '收起' : '展开'}导航栏 ([)`;
     try {
       localStorage.setItem(RAIL_KEY, mode);
     } catch {}
@@ -344,10 +344,10 @@ export function buildShell({ onSignIn } = {}) {
 
   function updateBrand() {
     const s = store.state.settings;
-    companyName.textContent = s.company.name || 'Property Management';
-    companySub.textContent = app.demo ? 'Sample portfolio' : app.team && app.team.role !== 'owner' ? `Team member${app.user ? ' · ' + app.user.username : ''}` : app.user?.username || '';
+    companyName.textContent = s.company.name || '物业房产管理';
+    companySub.textContent = app.demo ? '示例物业组合' : app.team && app.team.role !== 'owner' ? `团队成员${app.user ? ' · ' + app.user.username : ''}` : app.user?.username || '';
     const mb = topbar.querySelector('.mobile-company');
-    if (mb) mb.textContent = s.company.name || 'Property Management';
+    if (mb) mb.textContent = s.company.name || '物业房产管理';
   }
 
   let counts = {};
@@ -383,26 +383,26 @@ export function buildShell({ onSignIn } = {}) {
     const pending = store.pendingCount();
     let cls = '';
     let ic = 'cloud-check';
-    let text = 'Saved';
+    let text = '已保存';
     if (app.demo) {
       cls = 'demo';
       ic = 'eye';
-      text = 'Demo';
+      text = '演示模式';
     } else if (!st.online) {
       cls = 'offline';
       ic = 'cloud-off';
-      text = pending ? `Offline, ${pending} unsaved` : 'Offline';
+      text = pending ? `离线（${pending} 项未同步）` : '离线';
     } else if (pending || st.syncing) {
       ic = 'refresh';
-      text = pending ? 'Saving' : 'Syncing';
+      text = pending ? '保存中' : '同步中';
     }
     syncEl.className = `sync-status ${cls}`;
     syncEl.replaceChildren(icon(ic, 15), h('span.label', text));
-    syncEl.title = st.error && !st.online ? `Changes are kept on this device and will sync when the connection returns. (${st.error})` : text;
+    syncEl.title = st.error && !st.online ? `更改已保存在本地设备，恢复网络连接后将自动同步。（${st.error}）` : text;
   }
 
   function updateAccount() {
-    const name = app.user?.username || 'Guest';
+    const name = app.user?.username || '访客';
     accountBtn.replaceChildren(avatar(name, { color: '#4c5a63', img: app.avatarUrl }));
   }
 
@@ -436,7 +436,7 @@ export function openCreateMenu(anchor) {
     items.push({ heading: g.heading });
     for (const a of g.items) items.push({ label: a.label, icon: a.icon, run: a.run });
   }
-  openMenu(anchor, items, { label: 'Create new' });
+  openMenu(anchor, items, { label: '快捷新建' });
 }
 
 function openAccountMenu(anchor, onSignIn) {
@@ -448,11 +448,11 @@ function openAccountMenu(anchor, onSignIn) {
       const link = (label, ic, attrs) => h(attrs.href ? 'a.menu-item' : 'button.menu-item', { type: attrs.href ? null : 'button', ...attrs }, icon(ic, 16), h('span.grow', label));
       const items = [
         link('设置', 'settings', { href: '#/settings', onClick: () => close() }),
-        link('Keyboard shortcuts', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
-        link('Source code on GitHub', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
+        link('键盘快捷键', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
+        link('GitHub 开源代码', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
       ];
       let footer = null;
-      if (app.demo) footer = link('Sign in', 'log-in', { onClick: () => (close(), onSignIn?.()) });
+      if (app.demo) footer = link('登录', 'log-in', { onClick: () => (close(), onSignIn?.()) });
       else if (canSignOut())
         footer = link('退出登录', 'log-out', {
           onClick: async () => {
@@ -460,9 +460,9 @@ function openAccountMenu(anchor, onSignIn) {
             if (app.store.pendingCount()) {
               const { confirmDialog } = await import('./dialog.js');
               const ok = await confirmDialog({
-                title: 'Sign out with unsaved changes?',
-                message: 'Some changes have not reached the cloud yet. Signing out now discards them.',
-                confirmLabel: 'Sign out anyway',
+                title: '有未同步的更改，确定要退出登录吗？',
+                message: '部分更改尚未同步到云端，现在退出登录将会丢失这些更改。',
+                confirmLabel: '仍然退出',
                 danger: true,
               });
               if (!ok) return;
@@ -482,36 +482,36 @@ function openAccountMenu(anchor, onSignIn) {
         h(
           'div.row',
           { style: { padding: '10px 10px 12px' } },
-          avatar(app.user?.username || 'Guest', { color: '#4c5a63', img: app.avatarUrl, size: 'lg' }),
+          avatar(app.user?.username || '访客', { color: '#4c5a63', img: app.avatarUrl, size: 'lg' }),
           h(
             'div.grow',
-            h('div', { style: { fontWeight: '700' } }, app.demo ? 'Demo mode' : app.user?.username || ''),
-            h('div.subtle', { style: { fontSize: '12px' } }, app.demo ? 'Nothing is saved' : 'Signed in'),
+            h('div', { style: { fontWeight: '700' } }, app.demo ? '演示模式' : app.user?.username || ''),
+            h('div.subtle', { style: { fontSize: '12px' } }, app.demo ? '更改不会保存' : '已登录'),
           ),
         ),
         h('div.menu-sep'),
         h(
           'div',
           { style: { padding: '6px 10px 10px' } },
-          h('div.menu-label', { style: { padding: '0 0 8px' } }, 'Appearance'),
+          h('div.menu-label', { style: { padding: '0 0 8px' } }, '外观主题'),
           segmented({
-            label: 'Theme',
+            label: '主题',
             value: getThemeMode(),
             items: [
-              { value: 'system', label: 'System', icon: 'monitor' },
-              { value: 'light', label: 'Light', icon: 'sun' },
-              { value: 'dark', label: 'Dark', icon: 'moon' },
+              { value: 'system', label: '跟随系统', icon: 'monitor' },
+              { value: 'light', label: '浅色', icon: 'sun' },
+              { value: 'dark', label: '深色', icon: 'moon' },
             ],
             onChange: (v) => setThemeMode(v),
           }),
         ),
         companySwitcher(close),
         h('div.menu-sep'),
-        h('nav', { 'aria-label': 'Account' }, items),
+        h('nav', { 'aria-label': '账户' }, items),
         footer ? [h('div.menu-sep'), footer] : null,
       );
     },
-    { align: 'end', label: 'Account and appearance', role: 'dialog' },
+    { align: 'end', label: '账户与外观设置', role: 'dialog' },
   );
 }
 
@@ -520,13 +520,13 @@ function companySwitcher(close) {
   const ws = app.workspaces;
   if (app.demo || !ws || !ws.joined?.length) return null;
   const current = app.team && app.team.role !== 'owner' ? app.team.url : 'own';
-  const options = [{ id: 'own', label: 'My company', sub: app.team?.role === 'owner' || current === 'own' ? app.store.state.settings.company.name || '' : '' }, ...ws.joined.map((j) => ({ id: j.url, label: j.business || 'Team company', sub: j.role === 'admin' ? 'Admin' : 'Team member' }))];
+  const options = [{ id: 'own', label: '我的公司', sub: app.team?.role === 'owner' || current === 'own' ? app.store.state.settings.company.name || '' : '' }, ...ws.joined.map((j) => ({ id: j.url, label: j.business || '团队公司', sub: j.role === 'admin' ? '管理员' : '团队成员' }))];
   return [
     h('div.menu-sep'),
-    h('div.menu-label', 'Company'),
+    h('div.menu-label', '公司切换'),
     h(
       'div',
-      { role: 'group', 'aria-label': 'Switch company' },
+      { role: 'group', 'aria-label': '切换公司' },
       options.map((o) =>
         h(
           'button.menu-item',
@@ -549,12 +549,12 @@ function companySwitcher(close) {
 
 function openMoreSheet() {
   openDialog({
-    title: 'Menu',
+    title: '全部功能',
     sheet: true,
     body: ({ close }) =>
       h(
         'nav.more-sheet',
-        { 'aria-label': 'All sections' },
+        { 'aria-label': '所有模块' },
         NAV.filter((n) => !n.items && !TABBAR.includes(n.id)).length
           ? h(
               'ul.list',
@@ -577,7 +577,7 @@ function openMoreSheet() {
           h('li', h('a.list-item', { href: '#/settings', onClick: () => close() }, icon('settings', 20), h('span.title', '设置'))),
           h(
             'li',
-            h('a.list-item', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 20), h('span.title.grow', 'Source code on GitHub'), icon('external', 16)),
+            h('a.list-item', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 20), h('span.title.grow', 'GitHub 开源代码'), icon('external', 16)),
           ),
         ),
       ),
@@ -587,18 +587,18 @@ function openMoreSheet() {
 // ---- Keyboard shortcuts ---------------------------------------------------
 
 export const SHORTCUTS = [
-  { keys: ['/'], label: 'Search' },
-  { keys: ['N'], label: 'Create new' },
-  { keys: ['?'], label: 'Show keyboard shortcuts' },
-  { keys: ['['], label: 'Collapse or expand navigation' },
-  ...ALL_NAV.map((n) => ({ keys: ['G', n.key.toUpperCase()], label: `Go to ${n.label}` })),
-  { keys: ['G', ','], label: 'Go to Settings' },
-  { keys: ['Esc'], label: 'Close dialog or menu' },
+  { keys: ['/'], label: '全局搜索' },
+  { keys: ['N'], label: '快捷新建' },
+  { keys: ['?'], label: '显示键盘快捷键' },
+  { keys: ['['], label: '收起或展开导航栏' },
+  ...ALL_NAV.map((n) => ({ keys: ['G', n.key.toUpperCase()], label: `前往 ${n.label}` })),
+  { keys: ['G', ','], label: '前往系统设置' },
+  { keys: ['Esc'], label: '关闭弹窗或菜单' },
 ];
 
 export function showShortcuts() {
   openDialog({
-    title: 'Keyboard shortcuts',
+    title: '键盘快捷键',
     body: h(
       'dl.kv.shortcuts',
       SHORTCUTS.map((s) => [
@@ -607,7 +607,7 @@ export function showShortcuts() {
           h(
             'span.row',
             { style: { gap: '4px' } },
-            s.keys.map((k, i) => [i ? h('span.subtle', 'then') : null, h('kbd', k)]),
+            s.keys.map((k, i) => [i ? h('span.subtle', '然后') : null, h('kbd', k)]),
           ),
         ),
         h('dd', s.label),

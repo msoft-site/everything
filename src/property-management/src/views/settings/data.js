@@ -18,23 +18,23 @@ import { propertyTypeLabel } from '../../core/settings.js';
 import { exportCSV, csvMoney } from '../common.js';
 
 const LABELS = {
-  properties: 'Properties',
-  units: 'Units',
-  leases: 'Leases',
-  tenants: 'Tenants',
-  owners: 'Rental owners',
-  vendors: 'Vendors',
-  applicants: 'Applicants',
-  workOrders: 'Work orders',
-  tasks: 'Tasks',
-  accounts: 'Accounts',
-  reconciliations: 'Reconciliations',
-  budgets: 'Budgets',
-  inspections: 'Inspections',
-  messages: 'Messages',
-  events: 'Calendar events',
-  team: 'Team members',
-  transactions: 'Transactions',
+  properties: '房产项目',
+  units: '房源单元',
+  leases: '租约',
+  tenants: '租户',
+  owners: '房产业主',
+  vendors: '供应商',
+  applicants: '租房申请人',
+  workOrders: '报修工单',
+  tasks: '待办任务',
+  accounts: '会计科目',
+  reconciliations: '银行对账',
+  budgets: '财务预算',
+  inspections: '房屋巡检',
+  messages: '沟通记录',
+  events: '日历日程',
+  team: '团队成员',
+  transactions: '财务流水',
 };
 
 export function dataSection() {
@@ -49,8 +49,8 @@ export function dataSection() {
     const current = await upToDate(null);
     const data = exportBackup(store);
     downloadText(`property-management-backup-${app.today()}.json`, JSON.stringify(data), 'application/json');
-    if (current) toast('Backup downloaded');
-    else toast('Backup downloaded from this device. Your account could not be reached, so changes made on other devices since this one last synced may be missing.', { type: 'info', duration: 9000 });
+    if (current) toast('备份已下载');
+    else toast('已从当前设备下载备份。由于无法连接到您的账户，其他设备上在本次同步之后所做的更改可能未包含在内。', { type: 'info', duration: 9000 });
   };
 
   const restore = () => {
@@ -63,7 +63,7 @@ export function dataSection() {
       try {
         data = JSON.parse(await file.text());
       } catch {
-        toast('That file is not a valid backup.', { type: 'error' });
+        toast('该文件不是有效的备份文件。', { type: 'error' });
         return;
       }
       const v = validateBackup(data);
@@ -78,16 +78,16 @@ export function dataSection() {
   };
 
   const loadSample = async () => {
-    if (total > store.all('accounts').length && !(await confirmDialog({ title: 'Add the sample portfolio?', message: 'Sample properties, tenants, leases and a year of transactions are added next to your own records. You can remove them later from here.', confirmLabel: 'Add sample portfolio' }))) return;
+    if (total > store.all('accounts').length && !(await confirmDialog({ title: '添加示例物业组合？', message: '示例房产、租户、租约及一年期交易记录将添加到您现有记录旁。之后可随时在此处移除。', confirmLabel: '添加示例物业组合' }))) return;
     const { buildSampleData } = await import('../../core/sample.js');
     const data = buildSampleData(app.today());
     for (const [c, recs] of Object.entries(data.collections)) store.bulkPut(c, recs.map((r) => (c === 'accounts' && store.get('accounts', r.id) ? store.get('accounts', r.id) : { ...r, sample: c !== 'accounts' })));
     store.saveSettings({ sampleData: true, onboarded: true, ...(s.company?.name ? {} : { company: data.settings.company }) });
-    toast('Sample portfolio added');
+    toast('已添加示例物业组合');
   };
 
   const clearSample = async () => {
-    if (!(await confirmDialog({ title: 'Remove the sample portfolio?', message: 'Only records that came from the sample portfolio are deleted. Your own records stay.', confirmLabel: 'Remove sample data', danger: true }))) return;
+    if (!(await confirmDialog({ title: '移除示例物业组合？', message: '仅会删除来自示例物业组合的记录，您自己的数据将完整保留。', confirmLabel: '移除示例数据', danger: true }))) return;
     // Sample records are flagged; ledger entries made later on sample
     // leases, properties or vendors (auto-posted rent, payments you tried
     // out) go with them so the books do not keep orphans.
@@ -108,81 +108,81 @@ export function dataSection() {
     for (const t of txs) if ((t.allocations || []).some((a) => goneTx.has(a.billId))) goneTx.add(t.id);
     if (goneTx.size) store.bulkRemove('transactions', [...goneTx]);
     store.saveSettings({ sampleData: false });
-    toast('Sample data removed');
+    toast('示例数据已移除');
   };
 
   const exports = [
-    { label: 'Tenants', icon: 'users', run: exportTenants },
-    { label: 'Properties', icon: 'building', run: exportProperties },
-    { label: 'Units', icon: 'door', run: exportUnits },
-    { label: 'Vendors', icon: 'truck', run: exportVendors },
-    { label: 'Transactions', icon: 'book', run: exportTransactions },
+    { label: '租户', icon: 'users', run: exportTenants },
+    { label: '房产', icon: 'building', run: exportProperties },
+    { label: '房源单元', icon: 'door', run: exportUnits },
+    { label: '供应商', icon: 'truck', run: exportVendors },
+    { label: '财务流水', icon: 'book', run: exportTransactions },
   ];
 
   return h(
     'div.stack.settings-stack',
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Your data')),
+      h('div.card-head', h('h2.grow', '您的数据')),
       h(
         'div.card-body.stack',
-        h('p.muted', app.demo ? 'This is a demo. Nothing is saved to the cloud.' : 'Your records are stored locally and kept on this device so the app opens instantly and works offline.'),
+        h('p.muted', app.demo ? '当前为演示模式，数据不会保存到云端。' : '您的记录存储在本地并缓存在此设备上，确保应用秒开并支持离线使用。'),
         total
           ? h(
               'dl.kv.data-counts',
               Object.entries(counts)
                 .filter(([, n]) => n)
-                .map(([c, n]) => [h('dt', LABELS[c] || c), h('dd.num', n.toLocaleString())]),
+                .map(([c, n]) => [h('dt', LABELS[c] || c), h('dd.num', n.toLocaleString('zh-CN'))]),
             )
-          : h('p.subtle', 'No records yet.'),
+          : h('p.subtle', '暂无记录。'),
       ),
     ),
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Backup and restore')),
+      h('div.card-head', h('h2.grow', '备份与恢复')),
       h(
         'div.card-body.stack',
-        h('p.subtle', 'A backup is one file with your settings and every record, including the full ledger. Keep one before large changes.'),
-        h('div.row.wrap', h('button.btn', { type: 'button', onClick: downloadBackup }, icon('download', 16), 'Download backup'), h('button.btn', { type: 'button', onClick: restore }, icon('upload', 16), 'Restore from backup')),
+        h('p.subtle', '备份文件包含您的所有设置与全部记录（含完整总账）。建议在进行大批量修改前先下载备份。'),
+        h('div.row.wrap', h('button.btn', { type: 'button', onClick: downloadBackup }, icon('download', 16), '下载备份'), h('button.btn', { type: 'button', onClick: restore }, icon('upload', 16), '从备份恢复')),
       ),
     ),
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Export to CSV')),
-      h('div.card-body.stack', h('p.subtle', 'Spreadsheet-friendly lists. Every report can also be exported from its own page.'), h('div.row.wrap', exports.map((e) => h('button.btn', { type: 'button', onClick: e.run }, icon(e.icon, 16), e.label)))),
+      h('div.card-head', h('h2.grow', '导出为 CSV')),
+      h('div.card-body.stack', h('p.subtle', '适用于电子表格的清单数据。此外，每张统计报表均可在各自页面直接导出。'), h('div.row.wrap', exports.map((e) => h('button.btn', { type: 'button', onClick: e.run }, icon(e.icon, 16), e.label)))),
     ),
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Sample portfolio')),
+      h('div.card-head', h('h2.grow', '示例物业组合')),
       h(
         'div.card-body.stack',
-        h('p.muted', 'Explore with five sample properties, their tenants and a year of rent history. Remove them when you are ready to start.'),
+        h('p.muted', '加载包含 5 处示例房产、租户及一年期租金记录的演示数据，准备好正式使用时可一键移除。'),
         // Adding it twice would double its ledger, so offer one or the other.
-        h('div.row.wrap', hasSample ? h('button.btn', { type: 'button', onClick: clearSample }, icon('trash', 16), 'Remove sample data') : h('button.btn', { type: 'button', onClick: loadSample }, icon('sparkles', 16), 'Add sample portfolio')),
+        h('div.row.wrap', hasSample ? h('button.btn', { type: 'button', onClick: clearSample }, icon('trash', 16), '移除示例数据') : h('button.btn', { type: 'button', onClick: loadSample }, icon('sparkles', 16), '添加示例物业组合')),
       ),
     ),
     h(
       'section.card.danger-zone',
-      h('div.card-head', h('h2.grow', 'Danger zone')),
-      h('div.card-body.row.wrap', h('p.grow.muted', 'Permanently delete every record, including the ledger, and reset settings.'), h('button.btn.danger', { type: 'button', onClick: () => deleteAll(total) }, 'Delete all data')),
+      h('div.card-head', h('h2.grow', '危险操作')),
+      h('div.card-body.row.wrap', h('p.grow.muted', '永久删除所有记录（包括全部财务总账）并重置系统设置。'), h('button.btn.danger', { type: 'button', onClick: () => deleteAll(total) }, '删除所有数据')),
     ),
   );
 }
 
 function chooseRestoreMode(data, count, current) {
   openDialog({
-    title: 'Restore this backup?',
+    title: '恢复此备份？',
     size: 'narrow',
     body: h(
       'div.stack',
-      h('p', `The backup has ${count.toLocaleString()} records${data.exportedAt ? `, saved ${new Date(data.exportedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}` : ''}.`),
-      h('p.subtle', `Replace removes the ${current.toLocaleString()} records you have now. Merge keeps them and adds or updates the records from the backup.`),
+      h('p', `该备份包含 ${count.toLocaleString('zh-CN')} 条记录${data.exportedAt ? `，保存于 ${new Date(data.exportedAt).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}。`),
+      h('p.subtle', `“全部替换”将清空您当前的 ${current.toLocaleString('zh-CN')} 条记录；“合并导入”将保留现有记录，并添加或更新备份中的记录。`),
     ),
     footer: ({ close }) => [
-      h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
+      h('button.btn', { type: 'button', onClick: () => close() }, '取消'),
       h('div.spacer'),
-      h('button.btn', { type: 'button', onClick: () => (close(), run('merge')) }, 'Merge'),
-      h('button.btn.danger', { type: 'button', onClick: () => (close(), run('replace')) }, 'Replace everything'),
+      h('button.btn', { type: 'button', onClick: () => (close(), run('merge')) }, '合并导入'),
+      h('button.btn.danger', { type: 'button', onClick: () => (close(), run('replace')) }, '全部替换'),
     ],
   });
   const run = (mode) => restoreBackup(data, mode);
@@ -198,25 +198,25 @@ async function upToDate(notDone) {
   if (app.demo) return true;
   await store.sync();
   if (store.state.synced && store.state.online) return true;
-  if (notDone) toast(`Your latest data could not be loaded, so ${notDone}. Check your connection and try again.`, { type: 'error' });
+  if (notDone) toast(`无法加载最新数据，${notDone}。请检查网络连接后重试。`, { type: 'error' });
   return false;
 }
 
 export async function restoreBackup(data, mode) {
-  if (mode === 'replace' && !(await upToDate('nothing was restored'))) return false;
+  if (mode === 'replace' && !(await upToDate('未恢复任何数据'))) return false;
   try {
     const { count: n } = importBackup(app.store, data, { mode });
     ensureDefaults(app.store);
-    toast(`Restored ${n.toLocaleString()} records`);
+    toast(`已恢复 ${n.toLocaleString('zh-CN')} 条记录`);
     return true;
   } catch (err) {
-    toast(err.message || 'The backup could not be restored.', { type: 'error' });
+    toast(err.message || '无法恢复该备份文件。', { type: 'error' });
     return false;
   }
 }
 
 export async function deleteEverything() {
-  if (!(await upToDate('nothing was deleted'))) return false;
+  if (!(await upToDate('未删除任何数据'))) return false;
   const store = app.store;
   for (const c of COLLECTIONS) {
     const ids = store.all(c).map((r) => r.id);
@@ -224,20 +224,20 @@ export async function deleteEverything() {
   }
   store.saveSettings({ ...defaultSettings(), onboarded: true });
   ensureDefaults(store);
-  toast('All data deleted');
+  toast('已删除所有数据');
   navigate('/');
   return true;
 }
 
 function deleteAll(total) {
-  const input = textInput({ name: 'confirm', autocomplete: 'off', placeholder: 'DELETE' });
+  const input = textInput({ name: 'confirm', autocomplete: 'off', placeholder: '确认删除' });
   openDialog({
-    title: 'Delete all data?',
+    title: '删除所有数据？',
     size: 'narrow',
     body: h(
       'div.stack',
-      h('p', `This permanently deletes all ${total.toLocaleString()} records and resets settings. Download a backup first if you might need anything.`),
-      field('Type DELETE to confirm', input),
+      h('p', `此操作将永久删除全部 ${total.toLocaleString('zh-CN')} 条记录并重置系统设置。如有需要，请先下载备份。`),
+      field('请输入“确认删除”以确认操作', input),
     ),
     footer: ({ close }) => {
       const btn = h(
@@ -246,15 +246,15 @@ function deleteAll(total) {
           type: 'button',
           disabled: true,
           onClick: () => {
-            if (input.value.trim() !== 'DELETE') return;
+            if (input.value.trim() !== '确认删除') return;
             close();
             deleteEverything();
           },
         },
-        'Delete everything',
+        '彻底删除全部数据',
       );
-      input.addEventListener('input', () => (btn.disabled = input.value.trim() !== 'DELETE'));
-      return [h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'), btn];
+      input.addEventListener('input', () => (btn.disabled = input.value.trim() !== '确认删除'));
+      return [h('button.btn', { type: 'button', onClick: () => close() }, '取消'), btn];
     },
   });
 }
@@ -266,48 +266,48 @@ const join = (list) => (list || []).filter(Boolean).join('; ');
 function exportTenants() {
   const rows = app.store.all('tenants');
   exportCSV(`tenants-${app.today()}`, [
-    { label: 'First name', value: (t) => t.firstName || '' },
-    { label: 'Last name', value: (t) => t.lastName || '' },
-    { label: 'Company', value: (t) => t.company || '' },
-    { label: 'Emails', value: (t) => join(t.emails) },
-    { label: 'Phones', value: (t) => join(t.phones) },
-    { label: 'Emergency contact', value: (t) => [t.emergency?.name, t.emergency?.relation, t.emergency?.phone].filter(Boolean).join(', ') },
+    { label: '姓', value: (t) => t.firstName || '' },
+    { label: '名', value: (t) => t.lastName || '' },
+    { label: '公司', value: (t) => t.company || '' },
+    { label: '电子邮箱', value: (t) => join(t.emails) },
+    { label: '联系电话', value: (t) => join(t.phones) },
+    { label: '紧急联系人', value: (t) => [t.emergency?.name, t.emergency?.relation, t.emergency?.phone].filter(Boolean).join(', ') },
   ], rows);
 }
 
 function exportProperties() {
   exportCSV(`properties-${app.today()}`, [
-    { label: 'Name', value: (p) => p.name },
-    { label: 'Type', value: (p) => propertyTypeLabel(p.type) },
-    { label: 'Address', value: (p) => formatAddress(p.address) },
-    { label: 'Units', value: (p) => app.store.all('units').filter((u) => u.propertyId === p.id).length },
-    { label: 'Owners', value: (p) => (p.owners || []).map((o) => `${displayName(lookup.owner(o.ownerId))} (${o.pct}%)`).join('; ') },
-    { label: 'Year built', value: (p) => p.yearBuilt || '' },
-    { label: 'Active', value: (p) => (p.active === false ? 'No' : 'Yes') },
+    { label: '房产名称', value: (p) => p.name },
+    { label: '类型', value: (p) => propertyTypeLabel(p.type) },
+    { label: '地址', value: (p) => formatAddress(p.address) },
+    { label: '单元数', value: (p) => app.store.all('units').filter((u) => u.propertyId === p.id).length },
+    { label: '业主', value: (p) => (p.owners || []).map((o) => `${displayName(lookup.owner(o.ownerId))} (${o.pct}%)`).join('; ') },
+    { label: '建成年份', value: (p) => p.yearBuilt || '' },
+    { label: '启用状态', value: (p) => (p.active === false ? '否' : '是') },
   ], app.store.all('properties'));
 }
 
 function exportUnits() {
   exportCSV(`units-${app.today()}`, [
-    { label: 'Property', value: (u) => lookup.property(u.propertyId)?.name || '' },
-    { label: 'Unit', value: (u) => u.name },
-    { label: 'Bedrooms', value: (u) => u.beds ?? '' },
-    { label: 'Bathrooms', value: (u) => u.baths ?? '' },
-    { label: 'Square feet', value: (u) => u.sqft ?? '' },
-    { label: 'Market rent', value: (u) => csvMoney(u.marketRent) },
-    { label: 'Listed', value: (u) => (u.listing?.listed ? 'Yes' : 'No') },
+    { label: '所属房产', value: (u) => lookup.property(u.propertyId)?.name || '' },
+    { label: '单元名称', value: (u) => u.name },
+    { label: '卧室数', value: (u) => u.beds ?? '' },
+    { label: '卫生间数', value: (u) => u.baths ?? '' },
+    { label: '面积（平方英尺）', value: (u) => u.sqft ?? '' },
+    { label: '市场租金', value: (u) => csvMoney(u.marketRent) },
+    { label: '是否招租中', value: (u) => (u.listing?.listed ? '是' : '否') },
   ], app.store.all('units'));
 }
 
 function exportVendors() {
   exportCSV(`vendors-${app.today()}`, [
-    { label: 'Name', value: (v) => displayName(v) },
-    { label: 'Contact', value: (v) => (v.company ? [v.firstName, v.lastName].filter(Boolean).join(' ') : personName(v)) },
-    { label: 'Category', value: (v) => v.category || '' },
-    { label: 'Emails', value: (v) => join(v.emails) },
-    { label: 'Phones', value: (v) => join(v.phones) },
-    { label: 'Insurance expires', value: (v) => v.insuranceExpires || '' },
-    { label: 'Active', value: (v) => (v.active === false ? 'No' : 'Yes') },
+    { label: '名称', value: (v) => displayName(v) },
+    { label: '联系人', value: (v) => (v.company ? [v.firstName, v.lastName].filter(Boolean).join(' ') : personName(v)) },
+    { label: '类别', value: (v) => v.category || '' },
+    { label: '电子邮箱', value: (v) => join(v.emails) },
+    { label: '联系电话', value: (v) => join(v.phones) },
+    { label: '保险到期日', value: (v) => v.insuranceExpires || '' },
+    { label: '启用状态', value: (v) => (v.active === false ? '否' : '是') },
   ], app.store.all('vendors'));
 }
 
@@ -317,17 +317,17 @@ function exportTransactions() {
   const txs = [...app.store.all('transactions')].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   for (const tx of txs) for (const line of tx.lines) rows.push({ tx, line });
   exportCSV(`transactions-${app.today()}`, [
-    { label: 'Date', value: (r) => r.tx.date },
-    { label: 'Type', value: (r) => kindLabel(r.tx.kind) },
-    { label: 'Transaction', value: (r) => r.tx.id },
-    { label: 'Reference', value: (r) => r.tx.ref || '' },
-    { label: 'Memo', value: (r) => r.line.memo || r.tx.memo || '' },
-    { label: 'Account', value: (r) => accountLabel(lookup.account(r.line.accountId)) },
-    { label: 'Property', value: (r) => lookup.property(r.line.propertyId)?.name || '' },
-    { label: 'Unit', value: (r) => lookup.unit(r.line.unitId)?.name || '' },
-    { label: 'Debit', value: (r) => (r.line.amount > 0 ? csvMoney(r.line.amount) : '') },
-    { label: 'Credit', value: (r) => (r.line.amount < 0 ? csvMoney(-r.line.amount) : '') },
-    { label: 'Transaction total', value: (r) => csvMoney(txTotal(r.tx)) },
-    { label: 'Void', value: (r) => (r.tx.voided ? 'Yes' : '') },
+    { label: '日期', value: (r) => r.tx.date },
+    { label: '类型', value: (r) => kindLabel(r.tx.kind) },
+    { label: '交易编号', value: (r) => r.tx.id },
+    { label: '参考号', value: (r) => r.tx.ref || '' },
+    { label: '摘要', value: (r) => r.line.memo || r.tx.memo || '' },
+    { label: '会计科目', value: (r) => accountLabel(lookup.account(r.line.accountId)) },
+    { label: '房产', value: (r) => lookup.property(r.line.propertyId)?.name || '' },
+    { label: '单元', value: (r) => lookup.unit(r.line.unitId)?.name || '' },
+    { label: '借方', value: (r) => (r.line.amount > 0 ? csvMoney(r.line.amount) : '') },
+    { label: '贷方', value: (r) => (r.line.amount < 0 ? csvMoney(-r.line.amount) : '') },
+    { label: '交易总额', value: (r) => csvMoney(txTotal(r.tx)) },
+    { label: '已作废', value: (r) => (r.tx.voided ? '是' : '') },
   ], rows);
 }

@@ -6,31 +6,31 @@ const tx = () => import('./transactions/dialogs.js');
 export function createActions() {
   return [
     {
-      heading: 'Rentals',
+      heading: '租赁业务',
       items: [
-        { label: 'Property', icon: 'building', run: () => navigate('/properties/new') },
-        { label: 'Lease', icon: 'file-signature', run: () => navigate('/leases/new') },
-        { label: 'Tenant', icon: 'user-plus', run: () => navigate('/tenants/new') },
-        { label: 'Applicant', icon: 'contact', run: () => navigate('/applicants/new') },
+        { label: '房产项目', icon: 'building', run: () => navigate('/properties/new') },
+        { label: '租约', icon: 'file-signature', run: () => navigate('/leases/new') },
+        { label: '租户', icon: 'user-plus', run: () => navigate('/tenants/new') },
+        { label: '租房申请人', icon: 'contact', run: () => navigate('/applicants/new') },
       ],
     },
     {
-      heading: 'Money',
+      heading: '资金财务',
       items: [
-        { label: 'Receive payment', icon: 'hand-coins', run: () => tx().then((m) => m.receivePaymentDialog()) },
-        { label: 'Charge a tenant', icon: 'receipt-text', run: () => tx().then((m) => m.chargeDialog()) },
-        { label: 'Bill', icon: 'receipt', run: () => tx().then((m) => m.billDialog()) },
-        { label: 'Expense', icon: 'wallet', run: () => tx().then((m) => m.expenseDialog()) },
-        { label: 'Journal entry', icon: 'book', run: () => tx().then((m) => m.journalDialog()) },
+        { label: '记录收款', icon: 'hand-coins', run: () => tx().then((m) => m.receivePaymentDialog()) },
+        { label: '向租户记账收费', icon: 'receipt-text', run: () => tx().then((m) => m.chargeDialog()) },
+        { label: '应付账单', icon: 'receipt', run: () => tx().then((m) => m.billDialog()) },
+        { label: '费用支出', icon: 'wallet', run: () => tx().then((m) => m.expenseDialog()) },
+        { label: '记账凭证', icon: 'book', run: () => tx().then((m) => m.journalDialog()) },
       ],
     },
     {
-      heading: 'Operations',
+      heading: '日常运营',
       items: [
-        { label: 'Work order', icon: 'wrench', run: () => navigate('/work-orders/new') },
-        { label: 'Task', icon: 'list-checks', run: () => navigate('/tasks/new') },
-        { label: 'Vendor', icon: 'truck', run: () => navigate('/vendors/new') },
-        { label: 'Rental owner', icon: 'briefcase', run: () => navigate('/owners/new') },
+        { label: '报修工单', icon: 'wrench', run: () => navigate('/work-orders/new') },
+        { label: '待办任务', icon: 'list-checks', run: () => navigate('/tasks/new') },
+        { label: '供应商', icon: 'truck', run: () => navigate('/vendors/new') },
+        { label: '房产业主', icon: 'briefcase', run: () => navigate('/owners/new') },
       ],
     },
   ];

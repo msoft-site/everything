@@ -79,7 +79,7 @@ export function sectionTable(section) {
           'tfoot',
           h(
             'tr.rpt-total',
-            section.columns.map((c, i) => h(`${i === 0 ? 'th' : 'td'}${c.align === 'r' || c.money ? '.r' : ''}`, i === 0 ? { scope: 'row' } : null, i === 0 ? section.totals.label || 'Total' : cellNode(c, { ...section.totals, _type: 'total' }))),
+            section.columns.map((c, i) => h(`${i === 0 ? 'th' : 'td'}${c.align === 'r' || c.money ? '.r' : ''}`, i === 0 ? { scope: 'row' } : null, i === 0 ? section.totals.label || '合计' : cellNode(c, { ...section.totals, _type: 'total' }))),
           ),
         )
       : null;
@@ -89,10 +89,10 @@ export function sectionTable(section) {
       rows.length || section.totals
         ? h(
             'div.table-wrap',
-            { tabindex: '0', role: 'region', 'aria-label': section.caption || section.title || 'Report' },
-            h('table.table.report-table', h('caption.sr-only', section.caption || section.title || 'Report'), h('thead', head), h('tbody', body), foot),
+            { tabindex: '0', role: 'region', 'aria-label': section.caption || section.title || '报表' },
+            h('table.table.report-table', h('caption.sr-only', section.caption || section.title || '报表'), h('thead', head), h('tbody', body), foot),
           )
-        : h('p.report-empty', section.empty || 'Nothing to show for these settings.'),
+        : h('p.report-empty', section.empty || '当前条件下暂无可显示的数据。'),
       section.note ? h('p.report-note', section.note) : null,
       ].filter(Boolean),
     );
@@ -112,7 +112,7 @@ export function sectionsToCSV(sections, header = []) {
       if (row._type === 'group') out.push([row.label]);
       else out.push(s.columns.map((c) => csvValue(c, row)));
     }
-    if (s.totals) out.push(s.columns.map((c, j) => (j === 0 ? s.totals.label || 'Total' : csvValue(c, { ...s.totals, _type: 'total' }))));
+    if (s.totals) out.push(s.columns.map((c, j) => (j === 0 ? s.totals.label || '合计' : csvValue(c, { ...s.totals, _type: 'total' }))));
   });
   return out.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }

@@ -30,15 +30,15 @@ export function render(ctx) {
     results.redraw();
   };
 
-  const search = searchBox({ value: state.q, placeholder: 'Search memo, reference, tenant or vendor', label: 'Search transactions', onInput: (v) => set({ q: v }) });
-  const kind = select({ value: state.kind, options: [{ value: '', label: 'All types' }, ...Object.entries(TX_KINDS).map(([value, label]) => ({ value, label }))], 'aria-label': 'Transaction type' });
+  const search = searchBox({ value: state.q, placeholder: '搜索备注、参考号、租户或供应商', label: '搜索交易', onInput: (v) => set({ q: v }) });
+  const kind = select({ value: state.kind, options: [{ value: '', label: '全部类型' }, ...Object.entries(TX_KINDS).map(([value, label]) => ({ value, label }))], 'aria-label': '交易类型' });
   kind.addEventListener('change', () => set({ kind: kind.value }));
-  const property = propertySelect({ value: state.property, empty: 'All properties', 'aria-label': 'Property' });
+  const property = propertySelect({ value: state.property, empty: '全部房产', 'aria-label': '房产' });
   property.addEventListener('change', () => set({ property: property.value }));
-  const account = accountSelect({ value: state.account, empty: 'All accounts', 'aria-label': 'Account' });
+  const account = accountSelect({ value: state.account, empty: '全部科目', 'aria-label': '科目' });
   account.addEventListener('change', () => set({ account: account.value }));
-  const from = h('input.input', { type: 'date', value: state.from, 'aria-label': 'From date' });
-  const to = h('input.input', { type: 'date', value: state.to, 'aria-label': 'To date' });
+  const from = h('input.input', { type: 'date', value: state.from, 'aria-label': '开始日期' });
+  const to = h('input.input', { type: 'date', value: state.to, 'aria-label': '结束日期' });
   from.addEventListener('change', () => set({ from: from.value }));
   to.addEventListener('change', () => set({ to: to.value }));
   const voided = h('input', { type: 'checkbox', checked: state.voided });
@@ -62,9 +62,9 @@ export function render(ctx) {
     const total = rows.reduce((s, t) => s + (t.voided ? 0 : txTotal(t)), 0);
     const any = store.all('transactions').length;
     return [
-      h('div.acct-results-meta', h('span', { role: 'status' }, `${rows.length.toLocaleString()} ${rows.length === 1 ? 'transaction' : 'transactions'}`), rows.length ? h('span.subtle', `${money(total)} total`) : null),
+      h('div.acct-results-meta', h('span', { role: 'status' }, `共 ${rows.length.toLocaleString()} 笔交易`), rows.length ? h('span.subtle', `合计 ${money(total)}`) : null),
       dataTable({
-        caption: 'Transactions',
+        caption: '交易明细',
         rows,
         sort: state.sort,
         onSort: (s) => {
@@ -74,17 +74,17 @@ export function render(ctx) {
         },
         rowHref: (t) => `#/transactions/${t.id}`,
         columns: [
-          { id: 'date', label: 'Date', sort: (t) => `${t.date}|${t.createdAt || ''}`, render: (t) => h('span.nowrap', date(t.date)) },
-          { id: 'kind', label: 'Type', sort: (t) => kindLabel(t.kind), render: (t) => h('span.nowrap', kindLabel(t.kind), t.voided ? [' ', voidPill()] : null) },
+          { id: 'date', label: '日期', sort: (t) => `${t.date}|${t.createdAt || ''}`, render: (t) => h('span.nowrap', date(t.date)) },
+          { id: 'kind', label: '类型', sort: (t) => kindLabel(t.kind), render: (t) => h('span.nowrap', kindLabel(t.kind), t.voided ? [' ', voidPill()] : null) },
           {
             id: 'desc',
-            label: 'Description',
+            label: '摘要',
             sort: (t) => txTitle(t),
             render: (t) => h('span.acct-desc', h('span.truncate', txTitle(t)), t.memo && t.memo !== txTitle(t) ? h('span.acct-memo.truncate', t.memo) : null),
           },
-          { id: 'property', label: 'Property', sort: (t) => txPropertyName(t), render: (t) => h('span.truncate', txPropertyName(t)) },
-          { id: 'ref', label: 'Ref', sort: (t) => t.ref || '', render: (t) => h('span.subtle', t.ref || '') },
-          { id: 'amount', label: 'Amount', align: 'r', sort: (t) => txTotal(t), render: (t) => h(`span.num${t.voided ? '.struck' : ''}`, money(txTotal(t))) },
+          { id: 'property', label: '房产', sort: (t) => txPropertyName(t), render: (t) => h('span.truncate', txPropertyName(t)) },
+          { id: 'ref', label: '参考号', sort: (t) => t.ref || '', render: (t) => h('span.subtle', t.ref || '') },
+          { id: 'amount', label: '金额', align: 'r', sort: (t) => txTotal(t), render: (t) => h(`span.num${t.voided ? '.struck' : ''}`, money(txTotal(t))) },
         ],
         mobile: (t) =>
           h(
@@ -94,8 +94,8 @@ export function render(ctx) {
             h('div.m-end', h(`span.num${t.voided ? '.struck' : ''}`, money(txTotal(t))), t.voided ? voidPill() : null),
           ),
         empty: any
-          ? emptyState({ compact: true, icon: 'search', title: 'No matching transactions', text: 'Try different filters or dates.', headingLevel: 3 })
-          : emptyState({ icon: 'book', title: 'No transactions yet', text: 'Payments, charges, bills and journal entries will all appear here.', headingLevel: 3 }),
+          ? emptyState({ compact: true, icon: 'search', title: '没有匹配的交易', text: '请尝试调整筛选条件或日期范围。', headingLevel: 3 })
+          : emptyState({ icon: 'book', title: '暂无交易记录', text: '收款、费用、账单与日记账分录都将汇总显示在此处。', headingLevel: 3 }),
       }),
     ];
   }, ['transactions', 'accounts', 'leases', 'tenants', 'vendors', 'owners', 'properties']);
@@ -104,31 +104,31 @@ export function render(ctx) {
     exportCSV(
       `transactions-${app.today()}`,
       [
-        { label: 'Date', value: (t) => t.date },
-        { label: 'Type', value: (t) => kindLabel(t.kind) },
-        { label: 'Description', value: (t) => txTitle(t) },
-        { label: 'Memo', value: (t) => t.memo },
-        { label: 'Property', value: (t) => txPropertyName(t) },
-        { label: 'Reference', value: (t) => t.ref },
-        { label: 'Amount', value: (t) => csvMoney(txTotal(t)) },
-        { label: 'Voided', value: (t) => (t.voided ? 'Yes' : '') },
+        { label: '日期', value: (t) => t.date },
+        { label: '类型', value: (t) => kindLabel(t.kind) },
+        { label: '摘要', value: (t) => txTitle(t) },
+        { label: '备注', value: (t) => t.memo },
+        { label: '房产', value: (t) => txPropertyName(t) },
+        { label: '参考号', value: (t) => t.ref },
+        { label: '金额', value: (t) => csvMoney(txTotal(t)) },
+        { label: '已作废', value: (t) => (t.voided ? '是' : '') },
       ],
       filtered().sort((a, b) => (a.date < b.date ? 1 : -1)),
     );
 
   const header = pageHeader({
-    title: 'General ledger',
-    subtitle: 'Every transaction across your properties',
+    title: '总分类账',
+    subtitle: '名下全部房产的完整交易记录',
     actions: [
       moreButton((btn) =>
         openMenu(btn, [
-          { label: 'Transfer between accounts', icon: 'transfer', run: () => runTx('transferDialog') },
-          { label: 'Record expense', icon: 'wallet', run: () => runTx('expenseDialog', {}) },
+          { label: '账户间转账', icon: 'transfer', run: () => runTx('transferDialog') },
+          { label: '录入直接支出', icon: 'wallet', run: () => runTx('expenseDialog', {}) },
           { separator: true },
-          { label: 'Export to CSV', icon: 'download', run: exportRows },
+          { label: '导出为 CSV', icon: 'download', run: exportRows },
         ]),
       ),
-      h('button.btn.primary', { type: 'button', onClick: () => runTx('journalDialog', {}) }, icon('plus', 16), 'Journal entry'),
+      h('button.btn.primary', { type: 'button', onClick: () => runTx('journalDialog', {}) }, icon('plus', 16), '录入分录'),
     ],
   });
 
@@ -138,20 +138,20 @@ export function render(ctx) {
       header,
       h(
         'section.card.list-card',
-        { 'aria-label': 'Transactions' },
+        { 'aria-label': '交易明细' },
         h(
           'div.toolbar.acct-filters',
           search,
           kind,
           property,
           account,
-          h('div.acct-dates', from, h('span.subtle', { 'aria-hidden': 'true' }, 'to'), to),
-          h('label.check', voided, h('span', 'Show voided')),
+          h('div.acct-dates', from, h('span.subtle', { 'aria-hidden': 'true' }, '至'), to),
+          h('label.check', voided, h('span', '显示已作废')),
         ),
         results,
       ),
     ),
-    title: 'General ledger',
+    title: '总分类账',
   };
 }
 

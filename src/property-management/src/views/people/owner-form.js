@@ -14,7 +14,7 @@ export function render(ctx) {
   const store = app.store;
   const existing = ctx.params.id ? store.get('owners', ctx.params.id) : null;
   if (ctx.params.id && !existing) {
-    return h('div.page', emptyState({ icon: 'briefcase', title: 'Owner not found', text: 'This owner may have been deleted.', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/owners' }, 'Back to rental owners')] }));
+    return h('div.page', emptyState({ icon: 'briefcase', title: '未找到该业主', text: '该业主可能已被删除。', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/owners' }, '返回业主列表')] }));
   }
   const draft = existing ? structuredClone(existing) : { kind: 'person', firstName: '', lastName: '', company: '', emails: [], phones: [], address: {}, managementFee: '', agreementStart: '', agreementEnd: '' };
   let kind = draft.kind || 'person';
@@ -23,35 +23,35 @@ export function render(ctx) {
   const first = textInput({ value: draft.firstName || '', autofocus: !existing || null });
   const last = textInput({ value: draft.lastName || '' });
   const company = textInput({ value: draft.company || '', autocomplete: 'organization' });
-  const emails = listEditor({ values: draft.emails || [], type: 'email', label: 'Email', addLabel: 'Add email' });
-  const phones = listEditor({ values: draft.phones || [], type: 'tel', label: 'Phone', addLabel: 'Add phone' });
+  const emails = listEditor({ values: draft.emails || [], type: 'email', label: '电子邮箱', addLabel: '添加邮箱' });
+  const phones = listEditor({ values: draft.phones || [], type: 'tel', label: '电话', addLabel: '添加电话' });
   const addr = addressFields(draft.address || {});
   const fee = textInput({ type: 'number', min: 0, max: 100, step: 'any', value: draft.managementFee ?? '', cls: 'num' });
   const aStart = textInput({ type: 'date', value: draft.agreementStart || '' });
   const aEnd = textInput({ type: 'date', value: draft.agreementEnd || '' });
-  const note = existing ? null : textarea({ rows: 3, placeholder: 'Anything your team should know' });
-  const nameError = h('span.error-text', { role: 'alert', hidden: true }, 'Enter a name or company.');
+  const note = existing ? null : textarea({ rows: 3, placeholder: '供团队参考的补充说明' });
+  const nameError = h('span.error-text', { role: 'alert', hidden: true }, '请输入姓名或公司名称。');
 
-  const companyField = field('Company name', company);
+  const companyField = field('公司名称', company);
   const nameGrid = h('div.form-grid');
   const paintKind = () => {
     nameGrid.replaceChildren(
-      ...(kind === 'company' ? [h('div.span-2', companyField), field('Contact first name', first), field('Contact last name', last)] : [field('First name', first), field('Last name', last), h('div.span-2', field('Company (optional)', company))]),
+      ...(kind === 'company' ? [h('div.span-2', companyField), field('联系人名', first), field('联系人姓', last)] : [field('名', first), field('姓', last), h('div.span-2', field('公司（选填）', company))]),
     );
   };
   paintKind();
 
   const who = h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Owner')),
+    h('div.card-head', h('h2.grow', '业主信息')),
     h(
       'div.card-body.stack',
       segmented({
-        label: 'Owner type',
+        label: '业主类型',
         value: kind,
         items: [
-          { value: 'person', label: 'Individual', icon: 'user' },
-          { value: 'company', label: 'Company', icon: 'building' },
+          { value: 'person', label: '个人', icon: 'user' },
+          { value: 'company', label: '公司', icon: 'building' },
         ],
         onChange: (v) => {
           kind = v;
@@ -62,13 +62,13 @@ export function render(ctx) {
       nameError,
     ),
   );
-  const contact = h('section.card', h('div.card-head', h('h2.grow', 'Contact')), h('div.card-body.stack', h('div.form-grid', field('Email', emails), field('Phone', phones)), h('div.form-grid', ...addr.node)));
+  const contact = h('section.card', h('div.card-head', h('h2.grow', '联系方式')), h('div.card-body.stack', h('div.form-grid', field('电子邮箱', emails), field('电话', phones)), h('div.form-grid', ...addr.node)));
   const agreement = h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Management agreement')),
-    h('div.card-body.form-grid', withSuffix(field('Management fee', fee, { hint: 'Percent of rent collected' }), fee, '%'), h('div'), field('Agreement start', aStart), field('Agreement end', aEnd)),
+    h('div.card-head', h('h2.grow', '委托管理协议')),
+    h('div.card-body.form-grid', withSuffix(field('管理费比例', fee, { hint: '按实收租金的百分比计取' }), fee, '%'), h('div'), field('协议开始日期', aStart), field('协议结束日期', aEnd)),
   );
-  const noteCard = note ? h('section.card', h('div.card-head', h('h2.grow', 'Note')), h('div.card-body', field('Internal note', note, { hint: 'Only visible to your team' }))) : null;
+  const noteCard = note ? h('section.card', h('div.card-head', h('h2.grow', '备注')), h('div.card-body', field('内部备注', note, { hint: '仅团队成员可见' }))) : null;
 
   const next = safeNext(ctx.query.next);
   const back = existing ? `#/owners/${existing.id}` : next ? `#${next}` : '#/owners';
@@ -76,7 +76,7 @@ export function render(ctx) {
     'form.rn-form',
     { novalidate: true },
     h('div.rn-form-cols', h('div.stack', who, contact), h('div.stack', agreement, noteCard)),
-    h('div.rn-form-actions', h('div.spacer'), h('a.btn', { href: back }, 'Cancel'), h('button.btn.primary', { type: 'submit' }, existing ? 'Save changes' : 'Save owner')),
+    h('div.rn-form-actions', h('div.spacer'), h('a.btn', { href: back }, '取消'), h('button.btn.primary', { type: 'submit' }, existing ? '保存更改' : '保存业主')),
   );
 
   const snapshot = () => JSON.stringify([kind, first.value, last.value, company.value, emails.values, phones.values, addr.value(), fee.value, aStart.value, aEnd.value, note?.value]);
@@ -86,14 +86,14 @@ export function render(ctx) {
     e.preventDefault();
     const needCompany = kind === 'company';
     if (needCompany ? !company.value.trim() : !first.value.trim() && !last.value.trim() && !company.value.trim()) {
-      nameError.textContent = needCompany ? 'Enter the company name.' : 'Enter a name.';
+      nameError.textContent = needCompany ? '请输入公司名称。' : '请输入姓名。';
       nameError.hidden = false;
       (needCompany ? company : first).setAttribute('aria-invalid', 'true');
       (needCompany ? company : first).focus();
       return;
     }
     if (aStart.value && aEnd.value && aEnd.value < aStart.value) {
-      toast('The agreement cannot end before it starts.', { type: 'error' });
+      toast('协议结束日期不能早于开始日期。', { type: 'error' });
       aEnd.focus();
       return;
     }
@@ -113,14 +113,14 @@ export function render(ctx) {
     if (note?.value.trim()) rec.notes = [{ id: newId(), text: note.value.trim(), at: new Date().toISOString(), by: app.user?.username || '' }];
     const o = store.put('owners', rec);
     saved = true;
-    toast(existing ? 'Owner saved' : `${displayName(o)} added`);
+    toast(existing ? '业主信息已保存' : `已添加业主 ${displayName(o)}`);
     if (next) navigate(`${next}${next.includes('?') ? '&' : '?'}ownerId=${o.id}`);
     else navigate(`/owners/${o.id}`);
   });
 
-  const title = existing ? `Edit ${displayName(existing)}` : 'New rental owner';
+  const title = existing ? `编辑 ${displayName(existing)}` : '新建业主';
   return {
-    node: h('div.page', pageHeader({ title, crumbs: [{ label: 'Rental owners', href: '#/owners' }, ...(existing ? [{ label: displayName(existing), href: `#/owners/${existing.id}` }] : [])] }), form),
+    node: h('div.page', pageHeader({ title, crumbs: [{ label: '业主', href: '#/owners' }, ...(existing ? [{ label: displayName(existing), href: `#/owners/${existing.id}` }] : [])] }), form),
     title,
     dirty: () => !saved && snapshot() !== initial,
   };
@@ -138,22 +138,22 @@ export function withSuffix(fieldNode, input, suffix) {
 export async function quickOwnerDialog() {
   let created = null;
   await formDialog({
-    title: 'New rental owner',
-    submitLabel: 'Add owner',
+    title: '新建业主',
+    submitLabel: '添加业主',
     body: h(
       'div.form-grid',
-      field('First name', textInput({ name: 'firstName' })),
-      field('Last name', textInput({ name: 'lastName' })),
-      field('Company', textInput({ name: 'company', autocomplete: 'organization' }), { span2: true, hint: 'Leave the names blank for a company owner' }),
-      field('Email', textInput({ name: 'email', type: 'email' })),
-      field('Phone', textInput({ name: 'phone', type: 'tel' })),
+      field('名', textInput({ name: 'firstName' })),
+      field('姓', textInput({ name: 'lastName' })),
+      field('公司', textInput({ name: 'company', autocomplete: 'organization' }), { span2: true, hint: '若为公司业主，姓名可留空' }),
+      field('电子邮箱', textInput({ name: 'email', type: 'email' })),
+      field('电话', textInput({ name: 'phone', type: 'tel' })),
     ),
     onSubmit: (fd, form) => {
       const g = (k) => String(fd.get(k) || '').trim();
       if (!g('firstName') && !g('lastName') && !g('company')) {
         form.querySelector('[name=firstName]').setAttribute('aria-invalid', 'true');
         form.querySelector('[name=firstName]').focus();
-        toast('Enter a name or company.', { type: 'error' });
+        toast('请输入姓名或公司名称。', { type: 'error' });
         return false;
       }
       created = app.store.put('owners', {
@@ -165,7 +165,7 @@ export async function quickOwnerDialog() {
         phones: g('phone') ? [g('phone')] : [],
         address: {},
       });
-      toast(`${displayName(created)} added`);
+      toast(`已添加业主 ${displayName(created)}`);
       return created;
     },
   });

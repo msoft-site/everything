@@ -28,25 +28,25 @@ export function maybeOnboard() {
   if (!check()) unsub = store.subscribe(() => check());
 }
 
-const PORTFOLIOS = ['My own rentals', 'Rentals I manage for owners', 'Both', 'Commercial properties'];
+const PORTFOLIOS = ['自有出租房产', '受托代管业主房产', '两者兼有', '商业地产物业'];
 
 export function openOnboarding() {
   const store = app.store;
-  const name = textInput({ name: 'name', placeholder: 'e.g. Riverside Rentals', autocomplete: 'organization' });
+  const name = textInput({ name: 'name', placeholder: '例如：晨光物业管理有限公司', autocomplete: 'organization' });
   const owner = textInput({ name: 'owner', value: app.user?.username || '', autocomplete: 'name' });
   const portfolio = select({ name: 'portfolio', value: PORTFOLIOS[0], options: PORTFOLIOS });
   const currency = select({
     name: 'currency',
     value: 'USD',
-    options: ['USD', 'CAD', 'EUR', 'GBP', 'AUD', 'NZD'].map((c) => ({ value: c, label: c })),
+    options: ['USD', 'CNY', 'CAD', 'EUR', 'GBP', 'AUD', 'NZD'].map((c) => ({ value: c, label: c })),
   });
   openDialog({
-    title: 'Set up your company',
+    title: '设置您的公司',
     body: h(
       'div.stack',
-      h('p.muted', 'A few details for receipts, statements and reports. You can change all of this later in Settings.'),
-      h('div.form-grid', field('Company name', name, { span2: true }), field('Your name', owner), field('What you manage', portfolio), field('Currency', currency)),
-      h('div.notice.accent', icon('sparkles'), h('span', 'Want to look around first? Load a sample portfolio with a year of rent history, then clear it from Settings when you are ready.')),
+      h('p.muted', '填写基本信息以便用于收据、对账单和统计报表，之后可随时在“系统设置”中修改。'),
+      h('div.form-grid', field('公司名称', name, { span2: true }), field('您的姓名', owner), field('管理物业类型', portfolio), field('结算币种', currency)),
+      h('div.notice.accent', icon('sparkles'), h('span', '想先体验一下功能？可加载包含一年租金记录的示例物业组合，准备好后随时在设置中清除。')),
     ),
     footer: ({ close }) => [
       h(
@@ -59,10 +59,10 @@ export function openOnboarding() {
             for (const [coll, recs] of Object.entries(data.collections)) store.bulkPut(coll, recs.map((r) => (coll === 'accounts' ? r : { ...r, sample: true })));
             store.saveSettings({ ...data.settings, sampleData: true, onboarded: true });
             close();
-            toast('Sample portfolio loaded. Clear it any time in Settings.');
+            toast('已加载示例物业组合，可随时在设置中清除。');
           },
         },
-        'Load sample portfolio',
+        '加载示例物业组合',
       ),
       h('div.spacer'),
       h(
@@ -71,12 +71,12 @@ export function openOnboarding() {
           type: 'button',
           onClick: () => {
             store.saveSettings({ company: { name: name.value.trim() }, currency: currency.value, portfolio: portfolio.value, onboarded: true });
-            if (owner.value.trim()) store.put('team', { name: owner.value.trim(), email: '', role: 'Owner', color: TEAM_COLORS[0], active: true });
+            if (owner.value.trim()) store.put('team', { name: owner.value.trim(), email: '', role: '所有者', color: TEAM_COLORS[0], active: true });
             close();
-            toast('You are all set. Add your first property to get started.', { action: { label: 'Add property', run: () => (location.hash = '#/properties/new') } });
+            toast('设置已完成，请添加您的第一个房产项目开始使用。', { action: { label: '添加房产', run: () => (location.hash = '#/properties/new') } });
           },
         },
-        'Get started',
+        '开始使用',
       ),
     ],
   });

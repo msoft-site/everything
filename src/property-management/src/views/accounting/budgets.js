@@ -43,35 +43,35 @@ export function render(ctx) {
       });
     return h(
       'section.card.list-card',
-      { 'aria-label': 'Budgets' },
+      { 'aria-label': '预算列表' },
       dataTable({
-        caption: 'Budgets',
+        caption: '预算列表',
         rows,
         rowHref: (r) => `#/budgets/${r.b.id}`,
         columns: [
-          { id: 'prop', label: 'Property', render: (r) => h('span.primary-link', lookup.property(r.b.propertyId)?.name || 'Deleted property') },
-          { id: 'year', label: 'Year', render: (r) => String(r.b.year) },
-          { id: 'inc', label: 'Budgeted income', align: 'r', render: (r) => h('span.num', money(r.income)) },
-          { id: 'exp', label: 'Budgeted expenses', align: 'r', render: (r) => h('span.num', money(r.expense)) },
-          { id: 'net', label: 'Budgeted net', align: 'r', render: (r) => stmtCell(r.net, { strong: true }) },
-          { id: 'var', label: 'Net variance to date', align: 'r', render: (r) => (r.ytd ? h(`span.num.${r.variance >= 0 ? 'acct-good' : 'acct-bad'}`, `${r.variance >= 0 ? '+' : '-'}${money(Math.abs(r.variance))}`) : h('span.subtle', 'Not started')) },
+          { id: 'prop', label: '房产', render: (r) => h('span.primary-link', lookup.property(r.b.propertyId)?.name || '已删除房产') },
+          { id: 'year', label: '年份', render: (r) => String(r.b.year) },
+          { id: 'inc', label: '预算收入', align: 'r', render: (r) => h('span.num', money(r.income)) },
+          { id: 'exp', label: '预算支出', align: 'r', render: (r) => h('span.num', money(r.expense)) },
+          { id: 'net', label: '预算净额', align: 'r', render: (r) => stmtCell(r.net, { strong: true }) },
+          { id: 'var', label: '截至目前净差异', align: 'r', render: (r) => (r.ytd ? h(`span.num.${r.variance >= 0 ? 'acct-good' : 'acct-bad'}`, `${r.variance >= 0 ? '+' : '-'}${money(Math.abs(r.variance))}`) : h('span.subtle', '尚未开始')) },
         ],
         mobile: (r) =>
-          h('a.mobile-row', { href: `#/budgets/${r.b.id}` }, h('div.grow', h('div.m-title', lookup.property(r.b.propertyId)?.name || 'Deleted property'), h('div.m-sub', `${r.b.year} · Net ${money(r.net)}`)), h('div.m-end', r.ytd ? h(`span.num.${r.variance >= 0 ? 'acct-good' : 'acct-bad'}`, money(r.variance)) : null)),
+          h('a.mobile-row', { href: `#/budgets/${r.b.id}` }, h('div.grow', h('div.m-title', lookup.property(r.b.propertyId)?.name || '已删除房产'), h('div.m-sub', `${r.b.year} · 预算净额 ${money(r.net)}`)), h('div.m-end', r.ytd ? h(`span.num.${r.variance >= 0 ? 'acct-good' : 'acct-bad'}`, money(r.variance)) : null)),
         empty: emptyState({
           icon: 'calculator',
-          title: 'No budgets yet',
-          text: 'Plan each property’s income and expenses for the year, then track how actual results compare.',
+          title: '暂无预算',
+          text: '为每处房产制定年度收支预算，并实时追踪实际执行偏差。',
           headingLevel: 3,
-          actions: [h('button.btn.primary', { type: 'button', onClick: newBudget }, icon('plus', 16), 'New budget')],
+          actions: [h('button.btn.primary', { type: 'button', onClick: newBudget }, icon('plus', 16), '新建预算')],
         }),
       }),
     );
   }, ['budgets', 'transactions', 'accounts', 'properties']);
 
   return {
-    node: h('div.page.acct-page', pageHeader({ title: 'Budgets', actions: [h('button.btn.primary', { type: 'button', onClick: newBudget }, icon('plus', 16), 'New budget')] }), body),
-    title: 'Budgets',
+    node: h('div.page.acct-page', pageHeader({ title: '预算管理', actions: [h('button.btn.primary', { type: 'button', onClick: newBudget }, icon('plus', 16), '新建预算')] }), body),
+    title: '预算管理',
   };
 }
 
@@ -85,28 +85,28 @@ export async function newBudget({ propertyId = '' } = {}) {
     name: 'start',
     value: 'actuals',
     options: [
-      { value: 'actuals', label: 'Last year’s actual income and expenses' },
-      { value: 'copy', label: 'A copy of last year’s budget' },
-      { value: 'blank', label: 'Blank' },
+      { value: 'actuals', label: '基于去年实际收支' },
+      { value: 'copy', label: '复制去年预算' },
+      { value: 'blank', label: '空白预算' },
     ],
   });
   const res = await formDialog({
-    title: 'New budget',
-    submitLabel: 'Create budget',
-    body: h('div.form-grid', field('Property', property, { required: true, span2: true }), field('Year', year), field('Start from', start)),
+    title: '新建预算',
+    submitLabel: '创建预算',
+    body: h('div.form-grid', field('房产', property, { required: true, span2: true }), field('年份', year), field('初始数据来源', start)),
     onSubmit: () => {
       const y = Number(year.value);
       const pid = property.value;
       const id = `bg-${pid}-${y}`;
       if (store.get('budgets', id)) {
-        toast('That property already has a budget for this year. Opening it.');
+        toast('该房产本年度已有预算，正在为您打开。');
         return store.get('budgets', id);
       }
       let lines = [];
       if (start.value === 'copy') {
         const prev = store.get('budgets', `bg-${pid}-${y - 1}`);
         lines = prev ? structuredClone(prev.lines || []) : [];
-        if (!prev) toast('There is no budget for last year, so this one starts blank.');
+        if (!prev) toast('去年暂无预算，已为您创建空白预算。');
       } else if (start.value === 'actuals') {
         const is = incomeStatement(store, { from: `${y - 1}-01-01`, to: `${y - 1}-12-31`, propertyIds: [pid] });
         lines = [...is.income, ...is.expense].map((r) => ({ accountId: r.accountId, monthly: Math.round(r.amount / 1200) * 100 }));

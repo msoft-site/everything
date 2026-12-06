@@ -69,7 +69,7 @@ export function balanceSheet(store, { asOf = null, propertyIds = null } = {}) {
     const t = accounts.get(id)?.type;
     if (t === 'income' || t === 'expense') net -= sum;
   }
-  if (net) equity.push({ accountId: null, name: 'Net income (retained earnings)', number: '', amount: net });
+  if (net) equity.push({ accountId: null, name: '净利润（留存收益）', number: '', amount: net });
   return {
     assets,
     liabilities,
@@ -81,15 +81,15 @@ export function balanceSheet(store, { asOf = null, propertyIds = null } = {}) {
 }
 
 const CASH_LABELS = {
-  payment: 'Tenant payments',
-  contribution: 'Owner contributions',
-  'bill-payment': 'Bill payments',
-  expense: 'Expenses paid',
-  refund: 'Tenant refunds',
-  distribution: 'Owner distributions',
-  transfer: 'Transfers',
-  journal: 'Journal entries',
-  deposit: 'Bank deposits',
+  payment: '租户付款',
+  contribution: '业主注资',
+  'bill-payment': '支付账单',
+  expense: '已付费用',
+  refund: '退还租户款项',
+  distribution: '业主分红/提现',
+  transfer: '账户转账',
+  journal: '手工凭证',
+  deposit: '银行存款',
 };
 
 export function cashFlow(store, { from = null, to = null, propertyIds = null } = {}) {
@@ -143,7 +143,7 @@ export function trialBalance(store, { from = null, to = null, propertyIds = null
   for (const [id, sum] of totals) {
     const a = accounts.get(id);
     if (!sum) continue;
-    rows.push({ accountId: id, name: a?.name || 'Unknown account', number: a?.number || '', type: a?.type || '', debit: sum > 0 ? sum : 0, credit: sum < 0 ? -sum : 0 });
+    rows.push({ accountId: id, name: a?.name || '未知科目', number: a?.number || '', type: a?.type || '', debit: sum > 0 ? sum : 0, credit: sum < 0 ? -sum : 0 });
   }
   rows.sort((x, y) => (accounts.get(x.accountId) && accounts.get(y.accountId) ? compareAccounts(accounts.get(x.accountId), accounts.get(y.accountId)) : 0));
   return { rows, totalDebit: rows.reduce((s, r) => s + r.debit, 0), totalCredit: rows.reduce((s, r) => s + r.credit, 0) };
@@ -162,7 +162,7 @@ export function generalLedger(store, { from = null, to = null, accountIds = null
   const groups = new Map();
   const group = (id) => {
     let g = groups.get(id);
-    if (!g) groups.set(id, (g = { account: accounts.get(id) || { id, name: 'Unknown account', type: 'asset' }, opening: 0, rows: [], closing: 0 }));
+    if (!g) groups.set(id, (g = { account: accounts.get(id) || { id, name: '未知科目', type: 'asset' }, opening: 0, rows: [], closing: 0 }));
     return g;
   };
   const txs = live(store)

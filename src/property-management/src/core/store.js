@@ -176,7 +176,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
   /** Store a record locally; returns the physical names touched. */
   function place(coll, rec) {
     const phys = physicalName(coll, rec);
-    if (PARTITIONED[coll] && !PARTITION_RE.test(phys)) throw new Error(`A ${coll} record needs a valid date.`);
+    if (PARTITIONED[coll] && !PARTITION_RE.test(phys)) throw new Error(`该记录缺少有效日期（${coll}）。`);
     if (PARTITIONED[coll]) {
       const prev = where[coll].get(rec.id);
       if (prev && prev !== phys) {
@@ -284,7 +284,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
     let t;
     return Promise.race([
       promise,
-      new Promise((_, reject) => (t = setTimeout(() => reject(Object.assign(new Error('The request timed out'), { code: 'timeout' })), timeoutMs))),
+      new Promise((_, reject) => (t = setTimeout(() => reject(Object.assign(new Error('请求超时'), { code: 'timeout' })), timeoutMs))),
     ]).finally(() => clearTimeout(t));
   }
 
@@ -423,7 +423,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
           setOnline(true);
         }
         if (rejected) {
-          state.error = 'Some changes were rejected by the server and could not be saved.';
+          state.error = '部分更改被服务器拒绝，未能保存。';
           notify(['sync']);
         }
       } finally {

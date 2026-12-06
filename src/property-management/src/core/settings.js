@@ -35,12 +35,12 @@ export function defaultSettings() {
       minBalance: 100, // only charge when at least this much rent is late
     },
     lists: {
-      vendorCategories: ['Plumbing', 'Electrical', 'HVAC', 'Appliance repair', 'General contractor', 'Landscaping', 'Cleaning', 'Painting', 'Roofing', 'Pest control', 'Locksmith', 'Insurance', 'Legal', 'Utilities', 'Supplies', 'Other'],
-      taskCategories: ['General', 'Maintenance', 'Complaint', 'Lease question', 'Payment question', 'Move in', 'Move out', 'Inspection', 'Other'],
-      leadSources: ['Website', 'Listing site', 'Referral', 'Walk-in', 'Sign', 'Social media', 'Other'],
+      vendorCategories: ['水暖管道', '电气维修', '暖通空调', '家电维修', '综合工程', '园林绿化', '保洁服务', '油漆粉刷', '屋顶修缮', '虫害防治', '开锁换锁', '保险服务', '法律咨询', '水电燃气', '物料耗材', '其他'],
+      taskCategories: ['常规事项', '维修保养', '投诉建议', '租约咨询', '付款咨询', '入住办理', '退房办理', '房屋巡检', '其他'],
+      leadSources: ['官网', '房源平台', '熟人推荐', '直接到访', '招租招牌', '社交媒体', '其他'],
     },
     receipts: {
-      footer: 'Thank you for your payment.',
+      footer: '感谢您的付款。',
     },
     onboarded: false,
   };
@@ -58,14 +58,14 @@ export function mergeSettings(base, changes) {
 }
 
 export const PAYMENT_METHODS = [
-  { id: 'check', label: 'Check' },
-  { id: 'cash', label: 'Cash' },
-  { id: 'money-order', label: 'Money order' },
-  { id: 'cashiers-check', label: 'Cashier’s check' },
-  { id: 'ach', label: 'Bank transfer (ACH)' },
-  { id: 'card', label: 'Credit or debit card' },
-  { id: 'online', label: 'Online payment' },
-  { id: 'other', label: 'Other' },
+  { id: 'check', label: '支票' },
+  { id: 'cash', label: '现金' },
+  { id: 'money-order', label: '汇票' },
+  { id: 'cashiers-check', label: '银行本票' },
+  { id: 'ach', label: '银行转账 (ACH)' },
+  { id: 'card', label: '银行卡/信用卡' },
+  { id: 'online', label: '在线支付' },
+  { id: 'other', label: '其他' },
 ];
 
 export function methodLabel(id) {
@@ -73,20 +73,20 @@ export function methodLabel(id) {
 }
 
 export const PROPERTY_TYPES = [
-  { id: 'single-family', label: 'Single-family home', group: 'Residential' },
-  { id: 'multi-family', label: 'Multi-family', group: 'Residential' },
-  { id: 'condo', label: 'Condo', group: 'Residential' },
-  { id: 'townhome', label: 'Townhome', group: 'Residential' },
-  { id: 'office', label: 'Office', group: 'Commercial' },
-  { id: 'retail', label: 'Retail', group: 'Commercial' },
-  { id: 'industrial', label: 'Industrial', group: 'Commercial' },
-  { id: 'mixed-use', label: 'Mixed use', group: 'Commercial' },
-  { id: 'storage', label: 'Storage', group: 'Commercial' },
-  { id: 'parking', label: 'Parking', group: 'Commercial' },
+  { id: 'single-family', label: '独栋住宅', group: 'Residential' },
+  { id: 'multi-family', label: '多户公寓', group: 'Residential' },
+  { id: 'condo', label: '产权公寓', group: 'Residential' },
+  { id: 'townhome', label: '联排别墅', group: 'Residential' },
+  { id: 'office', label: '写字楼/办公', group: 'Commercial' },
+  { id: 'retail', label: '商铺/零售', group: 'Commercial' },
+  { id: 'industrial', label: '工业厂房', group: 'Commercial' },
+  { id: 'mixed-use', label: '商住综合体', group: 'Commercial' },
+  { id: 'storage', label: '仓储物业', group: 'Commercial' },
+  { id: 'parking', label: '停车场', group: 'Commercial' },
 ];
 
 export function propertyTypeLabel(id) {
-  return PROPERTY_TYPES.find((t) => t.id === id)?.label || 'Property';
+  return PROPERTY_TYPES.find((t) => t.id === id)?.label || '房产';
 }
 
 export function propertyGroup(id) {
@@ -94,9 +94,9 @@ export function propertyGroup(id) {
 }
 
 export const LEASE_TYPES = [
-  { id: 'fixed', label: 'Fixed term' },
-  { id: 'fixed-rollover', label: 'Fixed, then month-to-month' },
-  { id: 'at-will', label: 'Month-to-month' },
+  { id: 'fixed', label: '固定租期' },
+  { id: 'fixed-rollover', label: '固定期满后转按月续租' },
+  { id: 'at-will', label: '不定期/按月租约' },
 ];
 
 export function leaseTypeLabel(id) {

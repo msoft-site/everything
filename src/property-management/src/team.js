@@ -46,7 +46,7 @@ export function normalizeWorkerUrl(url) {
 /** One API call to a team worker. Throws TeamError with a readable message. */
 export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter = () => globalThis.puter } = {}) {
   const p = getPuter();
-  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Team access needs Puter. Reload and try again.');
+  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', '团队访问功能需要 Puter 环境，请刷新页面后重试。');
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = setTimeout(() => ctl?.abort(), timeoutMs);
   let res;
@@ -58,7 +58,7 @@ export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter 
       ...(ctl ? { signal: ctl.signal } : {}),
     });
   } catch {
-    throw new TeamError(0, 'network', 'Could not reach the team server. Check your connection.');
+    throw new TeamError(0, 'network', '无法连接团队服务器，请检查网络连接。');
   } finally {
     clearTimeout(timer);
   }
@@ -72,7 +72,7 @@ export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter 
     globalThis.dispatchEvent?.(new CustomEvent('propertymgmt:removed', { detail: { url } }));
   }
   if (!res.ok || !data?.ok) {
-    throw new TeamError(res.status, data?.error || `http_${res.status}`, data?.message || (res.status >= 500 ? 'The team server did not answer. Try again in a moment.' : `Request failed (${res.status})`));
+    throw new TeamError(res.status, data?.error || `http_${res.status}`, data?.message || (res.status >= 500 ? '团队服务器未响应，请稍后重试。' : `请求失败 (${res.status})`));
   }
   return data;
 }
@@ -164,7 +164,7 @@ export function activeWorker(ws) {
 
 async function fetchBundle() {
   const res = await fetch(WORKER_BUNDLE_URL, { cache: 'no-cache' });
-  if (!res.ok) throw new Error('The team server code is missing from this build of the app.');
+  if (!res.ok) throw new Error('当前应用构建中缺少团队服务器代码。');
   const source = await res.text();
   const m = /property-management-team-worker build=(\w+)/.exec(source.slice(0, 120));
   return { source, build: m ? m[1] : null };
@@ -198,13 +198,13 @@ async function waitForHealth(url, build, attempts = 30) {
 export async function enableTeam({ store, onProgress = () => {} }) {
   // Copy what is in the account, not just what this device has loaded: a
   // record added on another device since would otherwise be left behind.
-  onProgress('Loading your latest data');
+  onProgress('正在加载您的最新数据');
   await store.sync({ force: true });
   await store.flush();
   if (!store.state.synced || !store.state.online || store.pendingCount()) {
-    throw new Error('Your latest data could not be loaded or saved just now, so team sign-in was not turned on. Check your connection and try again.');
+    throw new Error('暂时无法加载或保存您的最新数据，团队登录尚未开启。请检查网络连接后重试。');
   }
-  onProgress('Preparing your team server');
+  onProgress('正在准备团队服务器');
   const { source, build } = await fetchBundle();
   const blob = new Blob([source], { type: 'application/javascript' });
   const item = await puter.fs.write(WORKER_FILE, blob, { overwrite: true, dedupeName: false, createMissingParents: true });
@@ -214,18 +214,18 @@ export async function enableTeam({ store, onProgress = () => {} }) {
   let lastErr = null;
   for (let attempt = 0; attempt < 4 && !dep; attempt++) {
     name = randomName();
-    onProgress(attempt ? 'Trying another server name' : 'Starting your team server');
+    onProgress(attempt ? '正在尝试其他服务器名称' : '正在启动团队服务器');
     try {
       dep = await puter.workers.create(name, path);
       if (dep && dep.success === false) {
-        lastErr = new Error((dep.errors || []).join(', ') || 'The worker could not be created.');
+        lastErr = new Error((dep.errors || []).join(', ') || '无法创建服务器。');
         dep = null;
       }
     } catch (err) {
       lastErr = err;
     }
   }
-  if (!dep) throw new Error(`Could not create the team server in your local account. ${lastErr?.message || ''}`.trim());
+  if (!dep) throw new Error(`无法在您的本地账户中创建团队服务器。${lastErr?.message || ''}`.trim());
   const url = normalizeWorkerUrl(dep.url || `https://${name}.puter.work`);
   // A setup that does not finish removes its server, so retrying does not
   // leave unused workers behind in the account.
@@ -237,10 +237,10 @@ export async function enableTeam({ store, onProgress = () => {} }) {
     }
     throw err;
   };
-  onProgress('Waiting for the server to come online');
-  if (!(await waitForHealth(url, build))) await discard(new Error('The team server did not come online. Try again in a minute.'));
+  onProgress('正在等待服务器上线');
+  if (!(await waitForHealth(url, build))) await discard(new Error('团队服务器未能按时上线，请稍后重试。'));
 
-  onProgress('Copying your business data');
+  onProgress('正在复制您的业务数据');
   try {
     const backend = createWorkerBackend(url);
     await store.flush();
@@ -263,7 +263,7 @@ export async function enableTeam({ store, onProgress = () => {} }) {
   let copied = 0;
   const skipped = [];
   for (const att of files) {
-    onProgress(`Copying files (${++copied} of ${files.length})`);
+    onProgress(`正在复制文件 (${++copied}/${files.length})`);
     try {
       const blob = await puter.fs.read(att.path);
       if (blob.size > 8 * 1024 * 1024) {

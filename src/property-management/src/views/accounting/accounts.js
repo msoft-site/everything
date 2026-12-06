@@ -12,16 +12,16 @@ import { matches } from '../../core/format.js';
 import { accountDialog, accountInUse, stmtCell } from './shared.js';
 
 const ROLE_HINT = {
-  bank: 'Bank account',
-  ar: 'Tenant balances post here',
-  ap: 'Vendor bills post here',
-  deposits: 'Security deposits post here',
-  prepaid: 'Tenant prepayments post here',
-  rent: 'Rent charges post here',
-  'late-fees': 'Late fees post here',
-  contributions: 'Owner contributions post here',
-  distributions: 'Owner distributions post here',
-  retained: 'Year-end balance of income and expenses',
+  bank: '银行账户',
+  ar: '租户应收余额归集于此',
+  ap: '供应商应付账单归集于此',
+  deposits: '租户押金归集于此',
+  prepaid: '租户预付款项归集于此',
+  rent: '租金收入归集于此',
+  'late-fees': '逾期滞纳金归集于此',
+  contributions: '业主注资归集于此',
+  distributions: '业主分红归集于此',
+  retained: '年末收支结转留存收益',
 };
 
 export function render(ctx) {
@@ -30,8 +30,8 @@ export function render(ctx) {
 
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search accounts',
-    label: 'Search accounts',
+    placeholder: '搜索科目',
+    label: '搜索科目',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -52,7 +52,7 @@ export function render(ctx) {
     if (!groups.length)
       return h(
         'section.card',
-        emptyState({ compact: !!store.all('accounts').length, icon: 'list', title: store.all('accounts').length ? 'No matching accounts' : 'No accounts yet', text: store.all('accounts').length ? 'Try a different search.' : 'Add accounts to categorize income, expenses and balances.', headingLevel: 2 }),
+        emptyState({ compact: !!store.all('accounts').length, icon: 'list', title: store.all('accounts').length ? '没有匹配的科目' : '暂无会计科目', text: store.all('accounts').length ? '请尝试其他搜索条件。' : '添加科目以分类记录收入、支出与余额。', headingLevel: 2 }),
       );
     return groups.map((g) => {
       const total = g.accounts.reduce((s, a) => s + ledger.account(a.id) * normalSign(a.type), 0);
@@ -65,7 +65,7 @@ export function render(ctx) {
           h(
             'table.table.acct-coa-table',
             h('caption.sr-only', g.label),
-            h('thead', h('tr', h('th', { scope: 'col' }, 'Number'), h('th', { scope: 'col' }, 'Name'), h('th.r', { scope: 'col' }, 'Balance'), h('th', { scope: 'col' }, h('span.sr-only', 'Actions')))),
+            h('thead', h('tr', h('th', { scope: 'col' }, '编号'), h('th', { scope: 'col' }, '名称'), h('th.r', { scope: 'col' }, '余额'), h('th', { scope: 'col' }, h('span.sr-only', '操作')))),
             h(
               'tbody',
               g.accounts.map((a) =>
@@ -75,14 +75,14 @@ export function render(ctx) {
                   h(
                     'td',
                     h('a.primary-link', { href: a.bank ? `#/banking/${a.id}` : `#/accounts/${a.id}` }, a.name),
-                    a.active === false ? h('span.pill.acct-pill-inline', 'Inactive') : null,
-                    a.system ? h('span.acct-lock', { title: 'Used by the app. It cannot be deleted.' }, icon('lock', 13), h('span.sr-only', 'Required account')) : null,
+                    a.active === false ? h('span.pill.acct-pill-inline', '已停用') : null,
+                    a.system ? h('span.acct-lock', { title: '系统内置科目，不可删除。' }, icon('lock', 13), h('span.sr-only', '系统必填科目')) : null,
                     a.description || ROLE_HINT[a.role] ? h('div.acct-memo', a.description || ROLE_HINT[a.role]) : null,
                   ),
                   h('td.r', stmtCell(ledger.account(a.id) * normalSign(a.type))),
                   h(
                     'td.r.acct-act',
-                    h('button.icon-btn.sm', { type: 'button', 'aria-label': `Actions for ${a.name}`, onClick: (e) => menu(e.currentTarget, a) }, icon('more', 16)),
+                    h('button.icon-btn.sm', { type: 'button', 'aria-label': `${a.name} 的操作`, onClick: (e) => menu(e.currentTarget, a) }, icon('more', 16)),
                   ),
                 ),
               ),
@@ -95,46 +95,46 @@ export function render(ctx) {
 
   function menu(anchor, a) {
     openMenu(anchor, [
-      { label: 'Edit', icon: 'pencil', run: () => accountDialog(a) },
-      { label: 'View register', icon: 'list', href: `#/accounts/${a.id}` },
-      a.system ? null : { label: a.active === false ? 'Reactivate' : 'Deactivate', icon: a.active === false ? 'undo' : 'archive', run: () => setActive(a, a.active === false) },
+      { label: '编辑', icon: 'pencil', run: () => accountDialog(a) },
+      { label: '查看明细账', icon: 'list', href: `#/accounts/${a.id}` },
+      a.system ? null : { label: a.active === false ? '重新启用' : '停用', icon: a.active === false ? 'undo' : 'archive', run: () => setActive(a, a.active === false) },
       a.system ? null : { separator: true },
-      a.system ? null : { label: 'Delete', icon: 'trash', danger: true, run: () => remove(a) },
+      a.system ? null : { label: '删除', icon: 'trash', danger: true, run: () => remove(a) },
     ]);
   }
 
   function setActive(a, on) {
     store.patch('accounts', a.id, { active: on });
-    toast(on ? `${a.name} reactivated` : `${a.name} deactivated. It no longer appears in pickers.`);
+    toast(on ? `已重新启用科目「${a.name}」` : `已停用科目「${a.name}」，将不再显示于下拉选择器中。`);
   }
 
   async function remove(a) {
     if (accountInUse(a.id)) {
       const ok = await confirmDialog({
-        title: 'This account is in use',
-        message: `${a.name} is used by transactions, leases or other records, so it cannot be deleted. Deactivate it instead to hide it from pickers while keeping its history.`,
-        confirmLabel: 'Deactivate',
+        title: '该科目正在使用中',
+        message: `「${a.name}」已被交易、租约或其他记录引用，无法删除。建议将其停用，以在保留历史记录的同时从选择器中隐藏。`,
+        confirmLabel: '停用科目',
       });
       if (ok) setActive(a, false);
       return;
     }
-    const ok = await confirmDialog({ title: `Delete ${a.name}?`, message: 'The account has no transactions and will be removed from the chart of accounts.', confirmLabel: 'Delete', danger: true });
+    const ok = await confirmDialog({ title: `删除科目「${a.name}」？`, message: '该科目尚无交易记录，删除后将从会计科目表中移除。', confirmLabel: '删除', danger: true });
     if (!ok) return;
     const removed = store.remove('accounts', a.id);
-    toast(`${a.name} deleted`, { action: { label: 'Undo', run: () => store.restore('accounts', removed) } });
+    toast(`已删除科目「${a.name}」`, { action: { label: '撤销', run: () => store.restore('accounts', removed) } });
   }
 
   return {
     node: h(
       'div.page.acct-page',
       pageHeader({
-        title: 'Chart of accounts',
-        subtitle: 'Categories for every amount in your books',
-        actions: [h('button.btn.primary', { type: 'button', onClick: () => accountDialog() }, icon('plus', 16), 'Add account')],
+        title: '会计科目表',
+        subtitle: '账簿中每笔资金的分类体系',
+        actions: [h('button.btn.primary', { type: 'button', onClick: () => accountDialog() }, icon('plus', 16), '添加科目')],
       }),
-      h('div.toolbar.acct-toolbar', search, h('label.check', inactive, h('span', 'Show inactive'))),
+      h('div.toolbar.acct-toolbar', search, h('label.check', inactive, h('span', '显示已停用'))),
       h('div.stack.acct-stack', body),
     ),
-    title: 'Chart of accounts',
+    title: '会计科目表',
   };
 }

@@ -12,18 +12,18 @@ import { formatMoneyShort } from '../../core/money.js';
 import { money, balanceCell, date, rememberSort, saveSort, exportCSV, csvMoney } from '../common.js';
 
 const FILTERS = [
-  { id: 'active', label: 'Active' },
-  { id: 'future', label: 'Future' },
-  { id: 'expiring', label: 'Expiring' },
-  { id: 'draft', label: 'Draft' },
-  { id: 'past', label: 'Past' },
-  { id: 'all', label: 'All' },
+  { id: 'active', label: '履约中' },
+  { id: 'future', label: '待生效' },
+  { id: 'expiring', label: '即将到期' },
+  { id: 'draft', label: '草稿' },
+  { id: 'past', label: '已结束' },
+  { id: 'all', label: '全部' },
 ];
 
 export function termText(lease) {
-  if (lease.type === 'at-will') return `From ${date(lease.start)}`;
+  if (lease.type === 'at-will') return `${date(lease.start)} 起`;
   const end = effectiveEnd(lease) || lease.end;
-  return `${date(lease.start)} to ${end ? date(end) : 'open'}`;
+  return `${date(lease.start)} 至 ${end ? date(end) : '不定期'}`;
 }
 
 export function render(ctx) {
@@ -37,11 +37,11 @@ export function render(ctx) {
 
   const tx = () => import('../transactions/dialogs.js');
   const header = pageHeader({
-    title: 'Rent roll',
+    title: '租金台账',
     actions: [
-      moreButton((btn) => openMenu(btn, [{ label: 'Export to CSV', icon: 'file-down', run: () => exportRows() }, { label: 'Outstanding balances', icon: 'hand-coins', href: '#/balances' }, { label: 'Renewals', icon: 'repeat', href: '#/renewals' }])),
-      h('button.btn', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog()) }, icon('hand-coins', 16), h('span.hide-mobile', 'Receive payment')),
-      h('a.btn.primary', { href: '#/leases/new' }, icon('plus', 16), 'New lease'),
+      moreButton((btn) => openMenu(btn, [{ label: '导出为 CSV', icon: 'file-down', run: () => exportRows() }, { label: '未结欠款', icon: 'hand-coins', href: '#/balances' }, { label: '租约续签', icon: 'repeat', href: '#/renewals' }])),
+      h('button.btn', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog()) }, icon('hand-coins', 16), h('span.hide-mobile', '记录收款')),
+      h('a.btn.primary', { href: '#/leases/new' }, icon('plus', 16), '新建租约'),
     ],
   });
 
@@ -59,25 +59,25 @@ export function render(ctx) {
   function exportRows() {
     const ledger = app.ledger();
     exportCSV(`rent-roll-${today()}`, [
-      { label: 'Lease', value: (l) => l.number || '' },
-      { label: 'Property', value: (l) => lookup.property(l.propertyId)?.name || '' },
-      { label: 'Unit', value: (l) => lookup.unit(l.unitId)?.name || '' },
-      { label: 'Tenants', value: (l) => lookup.tenantNames(l) },
-      { label: 'Status', value: (l) => statusOf(l) },
-      { label: 'Type', value: (l) => leaseTypeLabel(l.type) },
-      { label: 'Start', value: (l) => l.start || '' },
-      { label: 'End', value: (l) => effectiveEnd(l) || l.end || '' },
-      { label: 'Monthly rent', value: (l) => csvMoney(monthlyRent(l, today())) },
-      { label: 'Deposits held', value: (l) => csvMoney(ledger.lease(l.id).deposits) },
-      { label: 'Balance', value: (l) => csvMoney(ledger.lease(l.id).balance) },
+      { label: '租约编号', value: (l) => l.number || '' },
+      { label: '房产', value: (l) => lookup.property(l.propertyId)?.name || '' },
+      { label: '单元', value: (l) => lookup.unit(l.unitId)?.name || '' },
+      { label: '租户', value: (l) => lookup.tenantNames(l) },
+      { label: '状态', value: (l) => statusOf(l) },
+      { label: '租约类型', value: (l) => leaseTypeLabel(l.type) },
+      { label: '起租日期', value: (l) => l.start || '' },
+      { label: '结束日期', value: (l) => effectiveEnd(l) || l.end || '' },
+      { label: '月租金', value: (l) => csvMoney(monthlyRent(l, today())) },
+      { label: '代管押金', value: (l) => csvMoney(ledger.lease(l.id).deposits) },
+      { label: '欠款余额', value: (l) => csvMoney(ledger.lease(l.id).balance) },
     ], lastRows);
   }
 
   const propSelect = select({
     value: state.property,
-    'aria-label': 'Property',
+    'aria-label': '房产',
     cls: 'sm',
-    options: [{ value: '', label: 'All properties' }, ...store.all('properties').slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ value: p.id, label: p.name }))],
+    options: [{ value: '', label: '全部房产' }, ...store.all('properties').slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ value: p.id, label: p.name }))],
   });
   propSelect.addEventListener('change', () => {
     state.property = propSelect.value;
@@ -87,8 +87,8 @@ export function render(ctx) {
 
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search unit, tenant or lease number',
-    label: 'Search leases',
+    placeholder: '搜索单元、租户或租约编号',
+    label: '搜索租约',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -119,10 +119,10 @@ export function render(ctx) {
     };
     return h(
       'div.stats.list-stats',
-      stat({ label: 'Active leases', value: String(active.length), onClick: () => setFilter('active') }),
-      stat({ label: 'Monthly rent', value: formatMoneyShort(roll), sub: money(roll) }),
-      stat({ label: 'Outstanding', value: formatMoneyShort(owed), sub: owing ? `${pluralize(owing, 'lease')} owing` : 'Nothing owed', tone: owed > 0 ? 'danger' : null, href: '#/balances' }),
-      stat({ label: 'Expiring soon', value: String(expiring), sub: `Within ${noticeDays()} days`, tone: expiring ? 'warning' : null, onClick: () => setFilter('expiring') }),
+      stat({ label: '履约中租约', value: String(active.length), onClick: () => setFilter('active') }),
+      stat({ label: '月租金合计', value: formatMoneyShort(roll), sub: money(roll) }),
+      stat({ label: '未结欠款', value: formatMoneyShort(owed), sub: owing ? `${owing} 份租约有欠款` : '无欠款', tone: owed > 0 ? 'danger' : null, href: '#/balances' }),
+      stat({ label: '即将到期', value: String(expiring), sub: `${noticeDays()} 天内到期`, tone: expiring ? 'warning' : null, onClick: () => setFilter('expiring') }),
     );
   }, ['leases', 'transactions', 'settings']);
 
@@ -136,7 +136,7 @@ export function render(ctx) {
     lastRows = rows;
     const counts = Object.fromEntries(FILTERS.map((f) => [f.id, all.filter((l) => match(f.id, l)).length]));
     const filterChips = chips({
-      label: 'Lease status',
+      label: '租约状态',
       selected: state.filter,
       onSelect: (id) => {
         state.filter = id;
@@ -148,20 +148,20 @@ export function render(ctx) {
     const columns = [
       {
         id: 'lease',
-        label: 'Lease',
+        label: '租约',
         sort: (l) => lookup.leaseLabel(l),
-        render: (l) => h('span.ls-lease', h('span.ls-lease-title', lookup.leaseLabel(l)), h('span.ls-lease-sub', [lookup.tenantNames(l) || 'No tenants', l.number ? `#${l.number}` : ''].filter(Boolean).join(' · '))),
+        render: (l) => h('span.ls-lease', h('span.ls-lease-title', lookup.leaseLabel(l)), h('span.ls-lease-sub', [lookup.tenantNames(l) || '无租户', l.number ? `#${l.number}` : ''].filter(Boolean).join(' · '))),
       },
       {
         id: 'status',
-        label: 'Status',
+        label: '状态',
         sort: (l) => statusOf(l),
         render: (l) => h('span.ls-pills', statusPill(statusOf(l)), l.evictionPending ? statusPill('eviction') : null),
       },
-      { id: 'term', label: 'Term', sort: (l) => l.start, render: (l) => h('span.ls-term', h('span', leaseTypeLabel(l.type)), h('span.sub', termText(l))) },
+      { id: 'term', label: '租期', sort: (l) => l.start, render: (l) => h('span.ls-term', h('span', leaseTypeLabel(l.type)), h('span.sub', termText(l))) },
       {
         id: 'left',
-        label: 'Days left',
+        label: '剩余天数',
         align: 'r',
         sort: (l) => daysLeft(l, t) ?? 99999,
         render: (l) => {
@@ -170,14 +170,14 @@ export function render(ctx) {
           return h(`span.num${d <= 60 ? '.ls-soon' : ''}`, String(d));
         },
       },
-      { id: 'rent', label: 'Rent', align: 'r', sort: (l) => monthlyRent(l, t), render: (l) => h('span.num', money(monthlyRent(l, t))) },
-      { id: 'balance', label: 'Balance', align: 'r', sort: (l) => ledger.lease(l.id).balance, render: (l) => balanceCell(ledger.lease(l.id).balance) },
+      { id: 'rent', label: '月租金', align: 'r', sort: (l) => monthlyRent(l, t), render: (l) => h('span.num', money(monthlyRent(l, t))) },
+      { id: 'balance', label: '欠款余额', align: 'r', sort: (l) => ledger.lease(l.id).balance, render: (l) => balanceCell(ledger.lease(l.id).balance) },
     ];
     chipsHost.replaceChildren(filterChips);
     return [
-      h('div.sr-only', { role: 'status' }, `${pluralize(rows.length, 'lease')}`),
+      h('div.sr-only', { role: 'status' }, `共 ${rows.length} 份租约`),
       dataTable({
-        caption: 'Leases',
+        caption: '租约列表',
         rows,
         sort: state.sort,
         onSort: (s) => {
@@ -192,16 +192,16 @@ export function render(ctx) {
           return h(
             'a.mobile-row',
             { href: `#/leases/${l.id}` },
-            h('div.grow', { style: { minWidth: '0' } }, h('div.m-title', lookup.leaseLabel(l)), h('div.m-sub', lookup.tenantNames(l) || 'No tenants'), h('div.m-sub', termText(l))),
+            h('div.grow', { style: { minWidth: '0' } }, h('div.m-title', lookup.leaseLabel(l)), h('div.m-sub', lookup.tenantNames(l) || '无租户'), h('div.m-sub', termText(l))),
             h('div.m-end', statusPill(statusOf(l)), h('span.money', money(monthlyRent(l, t))), bal ? balanceCell(bal) : null),
           );
         },
         empty: all.length
-          ? emptyState({ compact: true, icon: 'search', title: 'No matching leases', text: 'Try a different search, property or status.', headingLevel: 3 })
-          : emptyState({ icon: 'file-signature', title: 'No leases yet', text: 'Create a lease to start charging rent and tracking payments.', headingLevel: 3, actions: [h('a.btn.primary', { href: '#/leases/new' }, icon('plus', 16), 'New lease')] }),
+          ? emptyState({ compact: true, icon: 'search', title: '无匹配租约', text: '请尝试更换搜索关键词、房产或状态筛选。', headingLevel: 3 })
+          : emptyState({ icon: 'file-signature', title: '暂无租约', text: '创建租约即可开始收取租金并跟踪收款记录。', headingLevel: 3, actions: [h('a.btn.primary', { href: '#/leases/new' }, icon('plus', 16), '新建租约')] }),
       }),
     ];
   }, ['leases', 'transactions', 'tenants', 'units', 'properties', 'settings']);
 
-  return { node: h('div.page', header, statsRegion, h('section.card.list-card', { 'aria-label': 'Leases' }, h('div.toolbar', search, propSelect, h('div.grow'), chipsHost), region)), title: 'Rent roll' };
+  return { node: h('div.page', header, statsRegion, h('section.card.list-card', { 'aria-label': '租约列表' }, h('div.toolbar', search, propSelect, h('div.grow'), chipsHost), region)), title: '租金台账' };
 }

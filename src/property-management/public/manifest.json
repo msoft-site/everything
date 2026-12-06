@@ -1,7 +1,7 @@
 {
-  "name": "Property Management",
-  "short_name": "Properties",
-  "description": "Property management: properties, leases, tenants, rent collection, accounting, maintenance, and reports.",
+  "name": "物业房产管理",
+  "short_name": "物业管理",
+  "description": "物业房产管理：房产管理、租约、租户、租金收缴、财务记账、维修工单与统计报表。",
   "id": "property-management",
   "start_url": "./",
   "scope": "./",
@@ -15,7 +15,7 @@
     { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Rent roll", "url": "./#/leases", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Work orders", "url": "./#/work-orders", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "租金台账", "url": "./#/leases", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "报修工单", "url": "./#/work-orders", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

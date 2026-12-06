@@ -11,7 +11,7 @@ export function render(ctx) {
   const store = app.store;
   const existing = ctx.params.id ? store.get('applicants', ctx.params.id) : null;
   if (ctx.params.id && !existing) {
-    return h('div.page', emptyState({ icon: 'contact', title: 'Applicant not found', headingLevel: 1, text: 'It may have been deleted.', actions: [h('a.btn.primary', { href: '#/applicants' }, 'Back to applicants')] }));
+    return h('div.page', emptyState({ icon: 'contact', title: '未找到该申请人', headingLevel: 1, text: '该记录可能已被删除。', actions: [h('a.btn.primary', { href: '#/applicants' }, '返回申请人列表')] }));
   }
   const unit0 = ctx.query.unitId ? lookup.unit(ctx.query.unitId) : null;
   const a = existing || { status: 'new', appliedOn: app.today(), propertyId: unit0?.propertyId || '', unitId: unit0?.id || '' };
@@ -21,14 +21,14 @@ export function render(ctx) {
   const last = textInput({ name: 'lastName', value: a.lastName, autocomplete: 'family-name' });
   const email = textInput({ name: 'email', type: 'email', value: a.email, autocomplete: 'email' });
   const phone = textInput({ name: 'phone', type: 'tel', value: a.phone, autocomplete: 'tel' });
-  const place = propertyUnitFields({ propertyId: a.propertyId || '', unitId: a.unitId || '', unitEmpty: 'Any unit' });
+  const place = propertyUnitFields({ propertyId: a.propertyId || '', unitId: a.unitId || '', unitEmpty: '任意单元' });
   const applied = textInput({ name: 'appliedOn', type: 'date', value: a.appliedOn || app.today() });
   const moveIn = textInput({ name: 'moveIn', type: 'date', value: a.moveIn || '' });
   const income = moneyInput({ name: 'income', cents: a.income || 0 });
   const employer = textInput({ name: 'employer', value: a.employer });
   const sources = app.settings().lists?.leadSources || [];
-  const source = select({ name: 'source', value: a.source || '', options: [{ value: '', label: 'Not recorded' }, ...[...new Set([...sources, ...(a.source ? [a.source] : [])])].map((s) => ({ value: s, label: s }))] });
-  const error = h('span.error-text', { role: 'alert', hidden: true }, 'Enter a first or last name.');
+  const source = select({ name: 'source', value: a.source || '', options: [{ value: '', label: '未记录' }, ...[...new Set([...sources, ...(a.source ? [a.source] : [])])].map((s) => ({ value: s, label: s }))] });
+  const error = h('span.error-text', { role: 'alert', hidden: true }, '请输入姓或名。');
 
   const snapshot = () => JSON.stringify([first.value, last.value, email.value, phone.value, place.propertyId, place.unitId, applied.value, moveIn.value, income.value, employer.value, source.value]);
 
@@ -37,20 +37,20 @@ export function render(ctx) {
     { novalidate: true },
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Applicant')),
-      h('div.card-body.stack', h('div.form-grid', field('First name', first), field('Last name', last), field('Email', email), field('Phone', phone)), error),
+      h('div.card-head', h('h2.grow', '申请人信息')),
+      h('div.card-body.stack', h('div.form-grid', field('姓', first), field('名', last), field('电子邮箱', email), field('联系电话', phone)), error),
     ),
-    h('section.card', h('div.card-head', h('h2.grow', 'Unit and dates')), h('div.card-body', h('div.form-grid', place.node, field('Application date', applied), field('Desired move-in', moveIn)))),
+    h('section.card', h('div.card-head', h('h2.grow', '意向房源与日期')), h('div.card-body', h('div.form-grid', place.node, field('申请日期', applied), field('期望入住日期', moveIn)))),
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Income and source')),
-      h('div.card-body', h('div.form-grid', field('Monthly income', income, { hint: 'Gross income before taxes, used for the income-to-rent ratio.' }), field('Employer', employer), field('How they found you', source))),
+      h('div.card-head', h('h2.grow', '收入与客源渠道')),
+      h('div.card-body', h('div.form-grid', field('税前月收入', income, { hint: '用于计算月收入与租金比例' }), field('工作单位', employer), field('获知渠道', source))),
     ),
     h(
       'div.form-actions',
       h('div.spacer'),
-      h('a.btn', { href: existing ? `#/applicants/${existing.id}` : '#/applicants' }, 'Cancel'),
-      h('button.btn.primary', { type: 'submit' }, existing ? 'Save changes' : 'Add applicant'),
+      h('a.btn', { href: existing ? `#/applicants/${existing.id}` : '#/applicants' }, '取消'),
+      h('button.btn.primary', { type: 'submit' }, existing ? '保存更改' : '添加申请人'),
     ),
   );
 
@@ -77,14 +77,14 @@ export function render(ctx) {
       source: source.value || null,
     });
     saved = true;
-    toast(existing ? 'Applicant updated' : `${personName(rec)} added`);
+    toast(existing ? '申请人信息已更新' : `已添加 ${personName(rec)}`);
     navigate(`/applicants/${rec.id}`);
   });
 
   const initial = snapshot();
-  const title = existing ? `Edit ${personName(existing)}` : 'New applicant';
+  const title = existing ? `编辑 ${personName(existing)}` : '新建申请人';
   return {
-    node: h('div.page.narrow', pageHeader({ title, crumbs: [{ label: 'Applicants', href: '#/applicants' }] }), form),
+    node: h('div.page.narrow', pageHeader({ title, crumbs: [{ label: '租房申请人', href: '#/applicants' }] }), form),
     title,
     dirty: () => !saved && snapshot() !== initial,
   };

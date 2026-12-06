@@ -7,7 +7,7 @@ import { textInput } from '../../ui/components.js';
  * Repeatable rows of small text fields (vehicles, pets). Mutates `list`.
  * fields: [{ key, label, placeholder }]
  */
-export function rowsEditor(list, fields, { noun = 'item', addLabel = 'Add' } = {}) {
+export function rowsEditor(list, fields, { noun = '项目', addLabel = '添加' } = {}) {
   const wrap = h('div.stack.sm.rn-rows');
   const draw = () => {
     wrap.replaceChildren(
@@ -16,7 +16,7 @@ export function rowsEditor(list, fields, { noun = 'item', addLabel = 'Add' } = {
           'div.rn-rows-row',
           { style: { '--cols': fields.length } },
           fields.map((f) => {
-            const inp = textInput({ value: entry[f.key] || '', placeholder: f.placeholder || f.label, 'aria-label': `${f.label}, ${noun} ${i + 1}` });
+            const inp = textInput({ value: entry[f.key] || '', placeholder: f.placeholder || f.label, 'aria-label': `${f.label}，${noun} ${i + 1}` });
             inp.addEventListener('input', () => (entry[f.key] = inp.value));
             return inp;
           }),
@@ -24,7 +24,7 @@ export function rowsEditor(list, fields, { noun = 'item', addLabel = 'Add' } = {
             'button.icon-btn',
             {
               type: 'button',
-              'aria-label': `Remove ${noun} ${i + 1}`,
+              'aria-label': `移除${noun} ${i + 1}`,
               onClick: () => {
                 list.splice(i, 1);
                 draw();

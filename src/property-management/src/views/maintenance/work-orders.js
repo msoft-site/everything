@@ -16,11 +16,11 @@ const BOARD = ['new', 'assigned', 'in-progress', 'waiting', 'completed'];
 const PRIORITY_RANK = { urgent: 0, high: 1, normal: 2, low: 3 };
 
 const FILTERS = [
-  { id: 'open', label: 'Open', match: (w) => isOpenWorkOrder(w) },
-  { id: 'new', label: 'New', match: (w) => w.status === 'new' },
-  { id: 'in-progress', label: 'In progress', match: (w) => w.status === 'in-progress' || w.status === 'assigned' || w.status === 'waiting' },
-  { id: 'completed', label: 'Completed', match: (w) => w.status === 'completed' || w.status === 'closed' },
-  { id: 'all', label: 'All', match: () => true },
+  { id: 'open', label: '未完结', match: (w) => isOpenWorkOrder(w) },
+  { id: 'new', label: '新建', match: (w) => w.status === 'new' },
+  { id: 'in-progress', label: '处理中', match: (w) => w.status === 'in-progress' || w.status === 'assigned' || w.status === 'waiting' },
+  { id: 'completed', label: '已完成', match: (w) => w.status === 'completed' || w.status === 'closed' },
+  { id: 'all', label: '全部', match: () => true },
 ];
 
 /** Status menu items for a work order (used on cards and the detail page). */
@@ -38,9 +38,9 @@ export function setStatus(w, status) {
   const changes = { status };
   if (status === 'completed' && !w.completedOn) changes.completedOn = app.today();
   if (!['completed', 'closed'].includes(status)) changes.completedOn = null;
-  if (status === 'assigned' && !w.vendorId && !w.assigneeId) toast('Tip: choose a vendor or team member for this work order.');
+  if (status === 'assigned' && !w.vendorId && !w.assigneeId) toast('提示：请为此工单选择供应商或负责人。');
   app.store.patch('workOrders', w.id, changes);
-  toast(`WO-${w.number} marked ${statusLabel(status).toLowerCase()}`, { action: { label: 'Undo', run: () => app.store.patch('workOrders', w.id, before) } });
+  toast(`工单 WO-${w.number} 已标记为${statusLabel(status)}`, { action: { label: '撤销', run: () => app.store.patch('workOrders', w.id, before) } });
 }
 
 export function priorityTag(p) {
@@ -68,8 +68,8 @@ export function render(ctx) {
   };
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search number, title or unit',
-    label: 'Search work orders',
+    placeholder: '搜索工单号、标题或单元',
+    label: '搜索维修工单',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -99,17 +99,17 @@ export function render(ctx) {
     const toolbar = h(
       'div.toolbar',
       search,
-      filterSelect({ label: 'Property', value: state.property, options: propertyOptions(), onChange: set('property') }),
-      filterSelect({ label: 'Vendor', value: state.vendor, options: vendorOptions(), onChange: set('vendor') }),
-      filterSelect({ label: 'Assigned to', value: state.assignee, options: memberOptions('Any assignee'), onChange: set('assignee') }),
-      filterSelect({ label: 'Priority', value: state.priority, options: [{ value: '', label: 'Any priority' }, ...PRIORITIES.map((p) => ({ value: p, label: statusLabel(p) }))], onChange: set('priority') }),
+      filterSelect({ label: '房产', value: state.property, options: propertyOptions(), onChange: set('property') }),
+      filterSelect({ label: '供应商', value: state.vendor, options: vendorOptions(), onChange: set('vendor') }),
+      filterSelect({ label: '负责人', value: state.assignee, options: memberOptions('不限负责人'), onChange: set('assignee') }),
+      filterSelect({ label: '优先级', value: state.priority, options: [{ value: '', label: '不限优先级' }, ...PRIORITIES.map((p) => ({ value: p, label: statusLabel(p) }))], onChange: set('priority') }),
       h('div.grow'),
       viewToggle({
-        label: 'Layout',
+        label: '视图布局',
         value: state.view,
         items: [
-          { value: 'list', label: 'List', icon: 'list' },
-          { value: 'board', label: 'Board', icon: 'grid' },
+          { value: 'list', label: '列表', icon: 'list' },
+          { value: 'board', label: '看板', icon: 'grid' },
         ],
         onChange: (v) => {
           state.view = v;
@@ -122,19 +122,19 @@ export function render(ctx) {
     );
     const stats = h(
       'div.stats.list-stats',
-      stat({ label: 'Open', value: String(open.length), sub: 'Not completed yet', onClick: () => setFilter('open') }),
-      stat({ label: 'New', value: String(open.filter((w) => w.status === 'new').length), sub: 'Need a vendor or assignee', onClick: () => setFilter('new') }),
-      stat({ label: 'Overdue', value: String(overdue.length), sub: 'Past their due date', tone: overdue.length ? 'danger' : null }),
-      stat({ label: 'Urgent', value: String(urgent.length), sub: 'Open and urgent', tone: urgent.length ? 'warning' : null }),
+      stat({ label: '未完结', value: String(open.length), sub: '尚未完成', onClick: () => setFilter('open') }),
+      stat({ label: '新建', value: String(open.filter((w) => w.status === 'new').length), sub: '待指派供应商或负责人', onClick: () => setFilter('new') }),
+      stat({ label: '已逾期', value: String(overdue.length), sub: '超过截止日期', tone: overdue.length ? 'danger' : null }),
+      stat({ label: '紧急', value: String(urgent.length), sub: '未完结紧急工单', tone: urgent.length ? 'warning' : null }),
     );
     if (!all.length) {
       return h(
         'section.card',
-        emptyState({ icon: 'wrench', title: 'No work orders yet', text: 'Track repairs from request to completed, with vendor, cost and photos.', headingLevel: 2, actions: [h('a.btn.primary', { href: '#/work-orders/new' }, icon('plus', 16), 'New work order')] }),
+        emptyState({ icon: 'wrench', title: '暂无维修工单', text: '从报修到完工全流程跟踪维修进度，记录供应商、费用与现场照片。', headingLevel: 2, actions: [h('a.btn.primary', { href: '#/work-orders/new' }, icon('plus', 16), '新建工单')] }),
       );
     }
     if (state.view === 'board') {
-      return [stats, h('section.card.list-card', { 'aria-label': 'Filters' }, toolbar), board(base.filter((w) => w.status !== 'cancelled' && w.status !== 'closed'), today)];
+      return [stats, h('section.card.list-card', { 'aria-label': '筛选条件' }, toolbar), board(base.filter((w) => w.status !== 'cancelled' && w.status !== 'closed'), today)];
     }
     const f = FILTERS.find((x) => x.id === state.filter) || FILTERS[0];
     const rows = base.filter(f.match);
@@ -142,12 +142,12 @@ export function render(ctx) {
       stats,
       h(
         'section.card.list-card',
-        { 'aria-label': 'Work orders' },
+        { 'aria-label': '维修工单列表' },
         toolbar,
-        h('div.toolbar.sub-toolbar', chips({ label: 'Status', selected: f.id, onSelect: setFilter, items: FILTERS.map((x) => ({ id: x.id, label: x.label, count: base.filter(x.match).length })) })),
-        h('div.sr-only', { role: 'status' }, `${rows.length} work orders`),
+        h('div.toolbar.sub-toolbar', chips({ label: '状态', selected: f.id, onSelect: setFilter, items: FILTERS.map((x) => ({ id: x.id, label: x.label, count: base.filter(x.match).length })) })),
+        h('div.sr-only', { role: 'status' }, `共 ${rows.length} 笔维修工单`),
         dataTable({
-          caption: 'Work orders',
+          caption: '维修工单',
           rows,
           sort: state.sort,
           onSort: (s) => {
@@ -157,23 +157,23 @@ export function render(ctx) {
           },
           rowHref: (w) => `#/work-orders/${w.id}`,
           columns: [
-            { id: 'number', label: 'No.', sort: (w) => w.number || 0, render: (w) => h('span.nowrap.subtle', `WO-${w.number}`) },
-            { id: 'title', label: 'Title', cls: 'primary-cell', sort: (w) => (w.title || '').toLowerCase(), render: (w) => h('span', h('span', w.title || 'Untitled'), priorityTag(w.priority)) },
-            { id: 'unit', label: 'Unit', sort: (w) => lookup.unitLabel(w.unitId) || lookup.property(w.propertyId)?.name || '', render: (w) => (w.unitId ? lookup.unitLabel(w.unitId) : lookup.property(w.propertyId)?.name || h('span.subtle', 'None')) },
-            { id: 'vendor', label: 'Vendor', sort: (w) => displayName(lookup.vendor(w.vendorId)) || '', render: (w) => (w.vendorId ? displayName(lookup.vendor(w.vendorId)) : h('span.subtle', 'None')) },
-            { id: 'assignee', label: 'Assigned to', sort: (w) => lookup.member(w.assigneeId)?.name || '', render: (w) => lookup.member(w.assigneeId)?.name || h('span.subtle', 'Unassigned') },
-            { id: 'priority', label: 'Priority', sort: (w) => PRIORITY_RANK[w.priority || 'normal'], render: (w) => statusPill(w.priority || 'normal') },
-            { id: 'due', label: 'Due', sort: (w) => w.dueDate || '9999', render: (w) => dueCell(w, today) },
-            { id: 'status', label: 'Status', sort: (w) => WORK_ORDER_STATUSES.indexOf(w.status), render: (w) => statusPill(w.status) },
+            { id: 'number', label: '编号', sort: (w) => w.number || 0, render: (w) => h('span.nowrap.subtle', `WO-${w.number}`) },
+            { id: 'title', label: '标题', cls: 'primary-cell', sort: (w) => (w.title || '').toLowerCase(), render: (w) => h('span', h('span', w.title || '未命名'), priorityTag(w.priority)) },
+            { id: 'unit', label: '单元', sort: (w) => lookup.unitLabel(w.unitId) || lookup.property(w.propertyId)?.name || '', render: (w) => (w.unitId ? lookup.unitLabel(w.unitId) : lookup.property(w.propertyId)?.name || h('span.subtle', '无')) },
+            { id: 'vendor', label: '供应商', sort: (w) => displayName(lookup.vendor(w.vendorId)) || '', render: (w) => (w.vendorId ? displayName(lookup.vendor(w.vendorId)) : h('span.subtle', '无')) },
+            { id: 'assignee', label: '负责人', sort: (w) => lookup.member(w.assigneeId)?.name || '', render: (w) => lookup.member(w.assigneeId)?.name || h('span.subtle', '未指派') },
+            { id: 'priority', label: '优先级', sort: (w) => PRIORITY_RANK[w.priority || 'normal'], render: (w) => statusPill(w.priority || 'normal') },
+            { id: 'due', label: '截止日期', sort: (w) => w.dueDate || '9999', render: (w) => dueCell(w, today) },
+            { id: 'status', label: '状态', sort: (w) => WORK_ORDER_STATUSES.indexOf(w.status), render: (w) => statusPill(w.status) },
           ],
           mobile: (w) =>
             h(
               'a.mobile-row',
               { href: `#/work-orders/${w.id}` },
-              h('div.grow', { style: { minWidth: '0' } }, h('div.m-title', `WO-${w.number} ${w.title || ''}`), h('div.m-sub', [w.unitId ? lookup.unitLabel(w.unitId) : lookup.property(w.propertyId)?.name, w.dueDate ? `due ${date(w.dueDate, { month: 'short', day: 'numeric' })}` : null].filter(Boolean).join(' · '))),
+              h('div.grow', { style: { minWidth: '0' } }, h('div.m-title', `WO-${w.number} ${w.title || ''}`), h('div.m-sub', [w.unitId ? lookup.unitLabel(w.unitId) : lookup.property(w.propertyId)?.name, w.dueDate ? `截止 ${date(w.dueDate, { month: 'short', day: 'numeric' })}` : null].filter(Boolean).join(' · '))),
               h('div.m-end', statusPill(w.status), priorityTag(w.priority)),
             ),
-          empty: emptyState({ compact: true, icon: 'search', title: 'No matching work orders', text: 'Try a different search or filter.', headingLevel: 3 }),
+          empty: emptyState({ compact: true, icon: 'search', title: '没有匹配的维修工单', text: '请尝试其他搜索或筛选条件。', headingLevel: 3 }),
         }),
       ),
     ];
@@ -190,33 +190,33 @@ export function render(ctx) {
     'button.icon-btn.bordered',
     {
       type: 'button',
-      'aria-label': 'Export work orders to CSV',
-      title: 'Export to CSV',
+      'aria-label': '导出维修工单为 CSV',
+      title: '导出 CSV',
       onClick: () =>
         exportCSV('work-orders', [
-          { label: 'Number', value: (w) => `WO-${w.number}` },
-          { label: 'Title', value: (w) => w.title },
-          { label: 'Property', value: (w) => lookup.property(w.propertyId)?.name || '' },
-          { label: 'Unit', value: (w) => lookup.unit(w.unitId)?.name || '' },
-          { label: 'Vendor', value: (w) => displayName(lookup.vendor(w.vendorId)) },
-          { label: 'Assigned to', value: (w) => lookup.member(w.assigneeId)?.name || '' },
-          { label: 'Priority', value: (w) => statusLabel(w.priority || 'normal') },
-          { label: 'Due', value: (w) => w.dueDate || '' },
-          { label: 'Status', value: (w) => statusLabel(w.status) },
-          { label: 'Completed', value: (w) => w.completedOn || '' },
+          { label: '编号', value: (w) => `WO-${w.number}` },
+          { label: '标题', value: (w) => w.title },
+          { label: '房产', value: (w) => lookup.property(w.propertyId)?.name || '' },
+          { label: '单元', value: (w) => lookup.unit(w.unitId)?.name || '' },
+          { label: '供应商', value: (w) => displayName(lookup.vendor(w.vendorId)) },
+          { label: '负责人', value: (w) => lookup.member(w.assigneeId)?.name || '' },
+          { label: '优先级', value: (w) => statusLabel(w.priority || 'normal') },
+          { label: '截止日期', value: (w) => w.dueDate || '' },
+          { label: '状态', value: (w) => statusLabel(w.status) },
+          { label: '完成日期', value: (w) => w.completedOn || '' },
         ], store.all('workOrders').slice().sort((a, b) => a.number - b.number)),
     },
     icon('download'),
   );
 
   return {
-    node: h('div.page', pageHeader({ title: 'Work orders', actions: [exportBtn, h('a.btn.primary', { href: '#/work-orders/new' }, icon('plus', 16), 'New work order')] }), body),
-    title: 'Work orders',
+    node: h('div.page', pageHeader({ title: '维修工单', actions: [exportBtn, h('a.btn.primary', { href: '#/work-orders/new' }, icon('plus', 16), '新建工单')] }), body),
+    title: '维修工单',
   };
 }
 
 function dueCell(w, today) {
-  if (!w.dueDate) return h('span.subtle', 'None');
+  if (!w.dueDate) return h('span.subtle', '无');
   const late = isOverdue(w, today, ['completed', 'closed', 'cancelled']);
   return h(`span.nowrap${late ? '.overdue' : ''}`, late ? icon('alert', 13) : null, date(w.dueDate, { month: 'short', day: 'numeric', year: w.dueDate.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' }));
 }
@@ -224,16 +224,16 @@ function dueCell(w, today) {
 function board(list, today) {
   return h(
     'div.board.wo-board',
-    { role: 'list', 'aria-label': 'Work orders by status' },
+    { role: 'list', 'aria-label': '按状态分组的维修工单' },
     BOARD.map((status) => {
       const items = list.filter((w) => w.status === status).sort((a, b) => PRIORITY_RANK[a.priority || 'normal'] - PRIORITY_RANK[b.priority || 'normal'] || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
       const shown = status === 'completed' ? items.sort((a, b) => ((a.completedOn || '') < (b.completedOn || '') ? 1 : -1)).slice(0, 8) : items;
       return h(
         'section.board-col',
-        { role: 'listitem', 'aria-label': `${statusLabel(status)}, ${items.length}` },
+        { role: 'listitem', 'aria-label': `${statusLabel(status)}，${items.length}` },
         h('header.board-head', statusPill(status), h('span.board-count', String(items.length))),
-        shown.length ? h('ul.board-list', shown.map((w) => h('li', woCard(w, today)))) : h('p.board-empty', 'None'),
-        status === 'completed' && items.length > shown.length ? h('a.board-more', { href: '#/work-orders?status=completed' }, `View all ${items.length}`) : null,
+        shown.length ? h('ul.board-list', shown.map((w) => h('li', woCard(w, today)))) : h('p.board-empty', '无'),
+        status === 'completed' && items.length > shown.length ? h('a.board-more', { href: '#/work-orders?status=completed' }, `查看全部 ${items.length} 笔`) : null,
       );
     }),
   );
@@ -244,15 +244,15 @@ function woCard(w, today) {
     'article.board-card',
     h(
       'div.board-card-top',
-      h('a.board-card-title', { href: `#/work-orders/${w.id}` }, h('span.subtle', `WO-${w.number} `), w.title || 'Untitled'),
-      h('button.icon-btn.sm', { type: 'button', 'aria-label': `Change status of WO-${w.number}`, onClick: (e) => openMenu(e.currentTarget, statusMenuItems(w), { label: 'Status' }) }, icon('more', 16)),
+      h('a.board-card-title', { href: `#/work-orders/${w.id}` }, h('span.subtle', `WO-${w.number} `), w.title || '未命名'),
+      h('button.icon-btn.sm', { type: 'button', 'aria-label': `更改 WO-${w.number} 状态`, onClick: (e) => openMenu(e.currentTarget, statusMenuItems(w), { label: '状态' }) }, icon('more', 16)),
     ),
     h('div.board-card-sub', w.unitId ? lookup.unitLabel(w.unitId) : lookup.property(w.propertyId)?.name || ''),
     h(
       'div.board-card-meta',
       priorityTag(w.priority),
       w.dueDate ? dueCell(w, today) : null,
-      w.vendorId ? h('span', { title: 'Vendor' }, icon('truck', 13), displayName(lookup.vendor(w.vendorId))) : null,
+      w.vendorId ? h('span', { title: '供应商' }, icon('truck', 13), displayName(lookup.vendor(w.vendorId))) : null,
     ),
   );
 }

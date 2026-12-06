@@ -21,16 +21,16 @@ export function showAlphaNotice() {
   };
   const node = h(
     'aside.alpha-notice',
-    { role: 'region', 'aria-label': 'Early alpha notice' },
+    { role: 'region', 'aria-label': '早期测试提示' },
     h('span.icon-wrap', icon('warning', 20)),
     h(
       'div.grow',
-      h('h2', 'Early alpha'),
+      h('h2', '早期测试版本'),
       h(
         'p',
-        'Property Management is in early development. Features may change and data could be lost, so please do not use it for real tenant, lease or accounting records yet.',
+        '物业房产管理系统目前处于早期开发阶段，功能可能会调整且存在数据丢失风险，请勿用于真实租户、租约或财务账簿记录。',
       ),
-      h('div.row', h('button.btn.sm.primary', { type: 'button', onClick: dismiss }, 'Got it')),
+      h('div.row', h('button.btn.sm.primary', { type: 'button', onClick: dismiss }, '我知道了')),
     ),
   );
   document.body.append(node);

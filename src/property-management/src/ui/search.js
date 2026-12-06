@@ -14,9 +14,9 @@ let index = null;
 // A function: shell.js imports this module, so ALL_NAV is read on use.
 const JUMPS = () => [
   ...ALL_NAV.map((n) => ({ label: n.label, href: n.href, icon: n.icon })),
-  { label: 'Settings', href: '#/settings', icon: 'settings' },
-  { label: 'Team access', href: '#/settings/team', icon: 'users' },
-  { label: 'Late fee policy', href: '#/settings/late-fees', icon: 'percent' },
+  { label: '系统设置', href: '#/settings', icon: 'settings' },
+  { label: '团队访问权限', href: '#/settings/team', icon: 'users' },
+  { label: '滞纳金规则', href: '#/settings/late-fees', icon: 'percent' },
 ];
 
 export function openSearch(initial = '') {
@@ -29,19 +29,19 @@ export function openSearch(initial = '') {
     'aria-expanded': 'true',
     'aria-controls': listId,
     'aria-autocomplete': 'list',
-    'aria-label': 'Search',
-    placeholder: 'Search properties, tenants, leases, vendors, or jump to a page',
+    'aria-label': '搜索',
+    placeholder: '搜索房产、租户、租约、供应商，或跳转至页面',
     autocomplete: 'off',
     spellcheck: 'false',
     value: initial,
   });
-  const results = h('div.palette-results', { id: listId, role: 'listbox', 'aria-label': 'Results' });
+  const results = h('div.palette-results', { id: listId, role: 'listbox', 'aria-label': '搜索结果' });
   const live = h('div.sr-only', { role: 'status', 'aria-live': 'polite' });
   let options = [];
   let active = 0;
 
   const api = openDialog({
-    label: 'Search',
+    label: '搜索',
     size: 'wide',
     body: () => h('div.palette', h('div.input-affix.palette-input', icon('search', 18), input), results, live),
   });
@@ -86,15 +86,15 @@ export function openSearch(initial = '') {
     const jumps = JUMPS().filter((j) => !nq || normalize(j.label).includes(nq));
     const creates = createActionList().filter((a) => !nq || normalize(a.label).includes(nq));
     if (creates.length && (q || !groups.length)) {
-      results.append(h('div.palette-group', { role: 'presentation' }, 'Create'));
+      results.append(h('div.palette-group', { role: 'presentation' }, '快捷新建'));
       for (const a of creates.slice(0, q ? 4 : 8)) results.append(option({ title: a.label, ic: a.icon, run: a.run }));
     }
     if (jumps.length) {
-      results.append(h('div.palette-group', { role: 'presentation' }, 'Go to'));
+      results.append(h('div.palette-group', { role: 'presentation' }, '前往页面'));
       for (const j of jumps.slice(0, q ? 5 : 14)) results.append(option({ title: j.label, href: j.href, ic: j.icon }));
     }
-    if (!options.length) results.append(h('div.palette-empty', `No results for "${q}"`));
-    live.textContent = q ? `${count} matching records` : '';
+    if (!options.length) results.append(h('div.palette-empty', `未找到与“${q}”相关的结果`));
+    live.textContent = q ? `找到 ${count} 条匹配记录` : '';
     setActive(0);
   }
 

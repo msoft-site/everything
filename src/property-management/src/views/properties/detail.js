@@ -20,20 +20,20 @@ import { attachmentsCard } from '../attachments.js';
 import { propertyFigures, propertyCash, incomeByAccount, upcomingEnds, occupancyBar, unitDialog, bulkUnitsDialog, listingDialog, unlistUnit, tx, recordsUsing, listWords } from './shared.js';
 
 const TABS = [
-  { id: 'summary', label: 'Summary' },
-  { id: 'units', label: 'Units' },
-  { id: 'financials', label: 'Financials' },
-  { id: 'leases', label: 'Leases' },
-  { id: 'maintenance', label: 'Maintenance' },
-  { id: 'notes', label: 'Notes' },
-  { id: 'files', label: 'Files' },
+  { id: 'summary', label: '概览' },
+  { id: 'units', label: '房源单元' },
+  { id: 'financials', label: '财务收支' },
+  { id: 'leases', label: '租约' },
+  { id: 'maintenance', label: '维修与任务' },
+  { id: 'notes', label: '备注' },
+  { id: 'files', label: '文件' },
 ];
 
 const PERIODS = [
-  { value: 'month', label: 'This month' },
-  { value: 'last', label: 'Last month' },
-  { value: 'ytd', label: 'Year to date' },
-  { value: 'year', label: 'Last year' },
+  { value: 'month', label: '本月' },
+  { value: 'last', label: '上月' },
+  { value: 'ytd', label: '今年至今' },
+  { value: 'year', label: '去年' },
 ];
 
 function periodRange(p, today) {
@@ -54,7 +54,7 @@ export function render(ctx) {
   const id = ctx.params.id;
   let tab = TABS.some((t) => t.id === ctx.query.tab) ? ctx.query.tab : 'summary';
   let period = PERIODS.some((p) => p.value === ctx.query.period) ? ctx.query.period : 'month';
-  let title = 'Property';
+  let title = '房产详情';
 
   const body = ctx.live(draw, ['properties', 'units', 'leases', 'tenants', 'owners', 'transactions', 'workOrders', 'tasks', 'team', 'accounts', 'vendors']);
 
@@ -68,26 +68,26 @@ export function render(ctx) {
   function draw() {
     const p = store.get('properties', id);
     if (!p) {
-      return emptyState({ icon: 'building', title: 'Property not found', text: 'It may have been deleted.', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/properties' }, 'Back to properties')] });
+      return emptyState({ icon: 'building', title: '未找到该房产', text: '该房产可能已被删除。', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/properties' }, '返回房产列表')] });
     }
     title = p.name;
     const units = lookup.unitsOf(p.id);
     const header = pageHeader({
       title: h('span.row.rn-title', p.name, p.active === false ? statusPill('closed') : null),
-      crumbs: [{ label: 'Properties', href: '#/properties' }],
-      subtitle: h('span', `${propertyTypeLabel(p.type)} · ${formatAddress(p.address) || 'No address'}`),
+      crumbs: [{ label: '房产项目', href: '#/properties' }],
+      subtitle: h('span', `${propertyTypeLabel(p.type)} · ${formatAddress(p.address) || '暂无地址'}`),
       actions: [
         moreButton((btn) => moreMenu(btn, p)),
-        h('a.btn.hide-mobile', { href: `#/properties/${p.id}/edit` }, icon('pencil', 16), 'Edit'),
-        h('button.btn.hide-mobile', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({})) }, icon('hand-coins', 16), 'Receive payment'),
-        h('a.btn.primary', { href: `#/leases/new?propertyId=${p.id}` }, icon('plus', 16), 'New lease'),
+        h('a.btn.hide-mobile', { href: `#/properties/${p.id}/edit` }, icon('pencil', 16), '编辑'),
+        h('button.btn.hide-mobile', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({})) }, icon('hand-coins', 16), '记录收款'),
+        h('a.btn.primary', { href: `#/leases/new?propertyId=${p.id}` }, icon('plus', 16), '新建租约'),
       ],
     });
     const counts = { units: units.length, leases: store.all('leases').filter((l) => l.propertyId === p.id).length };
     const bar = h(
       'div.detail-tabs',
       tabs({
-        label: 'Property sections',
+        label: '房产模块',
         items: TABS.map((t) => ({ ...t, count: counts[t.id] })),
         selected: tab,
         onSelect: selectTab,
@@ -118,31 +118,31 @@ export function render(ctx) {
 
     const figures = h(
       'div.stats.rn-stats',
-      stat({ label: 'Occupancy', value: units.length ? `${Math.round(f.rate * 100)}%` : 'No units', sub: `${f.occupied} of ${pluralize(f.units, 'unit')}` }),
-      stat({ label: 'Vacant', value: String(f.vacant), sub: f.listed ? `${f.listed} listed` : 'None listed', onClick: () => selectTab('units') }),
-      stat({ label: 'Monthly rent', value: money(f.rent), sub: 'Current leases' }),
-      stat({ label: 'Balance due', value: money(f.balance), tone: f.balance > 0 ? 'danger' : null, href: '#/balances', sub: 'Owed by tenants' }),
+      stat({ label: '出租率', value: units.length ? `${Math.round(f.rate * 100)}%` : '暂无单元', sub: `已租 ${f.occupied} / 共 ${f.units} 套` }),
+      stat({ label: '空置单元', value: String(f.vacant), sub: f.listed ? `其中 ${f.listed} 套招租中` : '暂未上架招租', onClick: () => selectTab('units') }),
+      stat({ label: '月租金', value: money(f.rent), sub: '当前生效租约' }),
+      stat({ label: '未结欠款', value: money(f.balance), tone: f.balance > 0 ? 'danger' : null, href: '#/balances', sub: '租户待缴金额' }),
     );
 
     const details = h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Property details'), h('a.btn.sm.ghost', { href: `#/properties/${p.id}/edit` }, 'Edit')),
+      h('div.card-head', h('h2.grow', '房产详情'), h('a.btn.sm.ghost', { href: `#/properties/${p.id}/edit` }, '编辑')),
       h(
         'div.card-body.stack',
         kvList([
-          ['Type', `${propertyTypeLabel(p.type)} (${propertyGroup(p.type).toLowerCase()})`],
-          ['Address', h('span', formatAddress(p.address) || 'No address', map ? [' ', h('a', { href: map, target: '_blank', rel: 'noopener noreferrer' }, 'Map')] : null)],
-          ['Year built', p.yearBuilt ? String(p.yearBuilt) : ''],
-          ['Manager', lookup.member(p.managerId)?.name || h('span.subtle', 'No manager assigned')],
-          ['Description', p.description || ''],
+          ['物业类型', `${propertyTypeLabel(p.type)}（${propertyGroup(p.type) === 'Residential' ? '住宅' : '商业'}）`],
+          ['地址', h('span', formatAddress(p.address) || '暂无地址', map ? [' ', h('a', { href: map, target: '_blank', rel: 'noopener noreferrer' }, '地图')] : null)],
+          ['建成年份', p.yearBuilt ? String(p.yearBuilt) : ''],
+          ['管理员', lookup.member(p.managerId)?.name || h('span.subtle', '未指派管理员')],
+          ['简介', p.description || ''],
         ]),
-        p.amenities?.length ? h('div', h('div.section-title', 'Amenities'), h('div.tags.rn-tags', p.amenities.map((a) => h('span.tag', a)))) : null,
+        p.amenities?.length ? h('div', h('div.section-title', '配套设施'), h('div.tags.rn-tags', p.amenities.map((a) => h('span.tag', a)))) : null,
       ),
     );
 
     const expirations = h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Leases ending soon'), h('a.btn.sm.ghost', { href: '#/renewals' }, 'Renewals')),
+      h('div.card-head', h('h2.grow', '即将到期租约'), h('a.btn.sm.ghost', { href: '#/renewals' }, '续租管理')),
       ends.length
         ? h(
             'ul.list',
@@ -152,18 +152,18 @@ export function render(ctx) {
                 h(
                   'a.list-item',
                   { href: `#/leases/${lease.id}` },
-                  h('div.grow', h('div.title', lookup.leaseLabel(lease)), h('div.meta', lookup.tenantNames(lease) || 'No tenants')),
+                  h('div.grow', h('div.title', lookup.leaseLabel(lease)), h('div.meta', lookup.tenantNames(lease) || '无租户')),
                   h('span.rn-when', date(end)),
                 ),
               ),
             ),
           )
-        : sectionEmpty('No leases end in the next 90 days.'),
+        : sectionEmpty('未来 90 天内暂无到期租约。'),
     );
 
     const maintenance = h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Open work orders', openWO.length ? h('span.count', ` ${openWO.length}`) : null), h('a.btn.sm.ghost', { href: `#/work-orders/new?propertyId=${p.id}` }, icon('plus', 14), 'New')),
+      h('div.card-head', h('h2.grow', '待处理工单', openWO.length ? h('span.count', ` ${openWO.length}`) : null), h('a.btn.sm.ghost', { href: `#/work-orders/new?propertyId=${p.id}` }, icon('plus', 14), '新建')),
       openWO.length
         ? h(
             'ul.list',
@@ -173,13 +173,13 @@ export function render(ctx) {
                 h(
                   'a.list-item',
                   { href: `#/work-orders/${w.id}` },
-                  h('div.grow', h('div.title', w.title), h('div.meta', [w.unitId ? lookup.unit(w.unitId)?.name : 'Whole property', w.dueDate ? `due ${date(w.dueDate)}` : ''].filter(Boolean).join(' · '))),
+                  h('div.grow', h('div.title', w.title), h('div.meta', [w.unitId ? lookup.unit(w.unitId)?.name : '整栋房产', w.dueDate ? `截止 ${date(w.dueDate)}` : ''].filter(Boolean).join(' · '))),
                   w.priority === 'urgent' || w.priority === 'high' ? statusPill(w.priority) : statusPill(w.status),
                 ),
               ),
             ),
           )
-        : sectionEmpty('Nothing open.'),
+        : sectionEmpty('暂无待处理工单。'),
     );
 
     return h('div.stack', figures, h('div.detail', h('div.detail-main', details, expirations, maintenance), h('div.detail-aside', ownersCard(p), bankingCard(p))));
@@ -189,7 +189,7 @@ export function render(ctx) {
     const owners = p.owners || [];
     return h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Rental owners'), h('a.btn.sm.ghost', { href: `#/properties/${p.id}/edit` }, 'Edit')),
+      h('div.card-head', h('h2.grow', '房产业主'), h('a.btn.sm.ghost', { href: `#/properties/${p.id}/edit` }, '编辑')),
       owners.length
         ? h(
             'ul.list',
@@ -200,13 +200,13 @@ export function render(ctx) {
                 h(
                   'a.list-item',
                   { href: owner ? `#/owners/${owner.id}` : '#/owners' },
-                  h('div.grow', h('div.title', owner ? displayName(owner) : 'Unknown owner'), owner?.managementFee ? h('div.meta', `${owner.managementFee}% management fee`) : null),
+                  h('div.grow', h('div.title', owner ? displayName(owner) : '未知业主'), owner?.managementFee ? h('div.meta', `管理费率 ${owner.managementFee}%`) : null),
                   h('span.num', `${o.pct}%`),
                 ),
               );
             }),
           )
-        : sectionEmpty('No owners recorded.', h('a.btn.sm', { href: `#/properties/${p.id}/edit` }, 'Add owner')),
+        : sectionEmpty('暂未关联业主。', h('a.btn.sm', { href: `#/properties/${p.id}/edit` }, '添加业主')),
     );
   }
 
@@ -226,21 +226,21 @@ export function render(ctx) {
     const bank = lookup.account(p.bankAccountId);
     return h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Banking')),
+      h('div.card-head', h('h2.grow', '资金与银行')),
       h(
         'div.card-body',
         kvList([
-          ['Bank account', bank ? h('a', { href: `#/banking/${bank.id}` }, bank.name) : h('span.subtle', 'Not set')],
-          ['Cash balance', h('span.num', money(cash))],
-          ['Deposits held', h('span.num', money(deposits))],
-          ['Reserve', h('span.num', money(p.reserve || 0))],
-          ['Available', h(`span.num.rn-strong${available < 0 ? '.owed' : ''}`, money(available))],
+          ['银行账户', bank ? h('a', { href: `#/banking/${bank.id}` }, bank.name) : h('span.subtle', '未设置')],
+          ['现金余额', h('span.num', money(cash))],
+          ['代管押金', h('span.num', money(deposits))],
+          ['预留备用金', h('span.num', money(p.reserve || 0))],
+          ['可用资金', h(`span.num.rn-strong${available < 0 ? '.owed' : ''}`, money(available))],
         ]),
       ),
       h(
         'div.rn-card-actions',
-        h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.billDialog({ propertyId: p.id })) }, icon('receipt', 14), 'Record bill'),
-        p.owners?.length ? h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.ownerTransactionDialog({ kind: 'distribution', ownerId: p.owners[0].ownerId, propertyId: p.id })) }, icon('wallet', 14), 'Owner draw') : null,
+        h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.billDialog({ propertyId: p.id })) }, icon('receipt', 14), '记录账单'),
+        p.owners?.length ? h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.ownerTransactionDialog({ kind: 'distribution', ownerId: p.owners[0].ownerId, propertyId: p.id })) }, icon('wallet', 14), '业主分红') : null,
       ),
     );
   }
@@ -254,27 +254,27 @@ export function render(ctx) {
     const sorted = [...units].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     const leaseOf = (u) => occ.get(u.id) || null;
     const columns = [
-      { id: 'name', label: 'Unit', sort: (u) => u.name, render: (u) => h('a.primary-link', { href: `#/units/${u.id}` }, u.name) },
-      { id: 'size', label: 'Beds / baths', render: (u) => [u.beds ?? '', u.baths ?? ''].some((x) => x !== '' && x !== null) ? `${u.beds ?? 0} bd / ${u.baths ?? 0} ba` : h('span.subtle', 'Not set') },
-      { id: 'sqft', label: 'Sq ft', align: 'r', sort: (u) => u.sqft || 0, render: (u) => (u.sqft ? h('span.num', u.sqft.toLocaleString()) : '') },
-      { id: 'market', label: 'Market rent', align: 'r', sort: (u) => u.marketRent || 0, render: (u) => moneyCell(u.marketRent || 0, { zero: 'Not set' }) },
-      { id: 'status', label: 'Status', sort: (u) => unitStatus(u), render: (u) => statusPill(unitStatus(u)) },
-      { id: 'tenants', label: 'Tenants', render: (u) => (leaseOf(u) ? h('a', { href: `#/leases/${leaseOf(u).id}` }, lookup.tenantNames(leaseOf(u)) || 'No tenants') : h('span.subtle', 'None')) },
-      { id: 'end', label: 'Lease end', sort: (u) => (leaseOf(u) ? effectiveEnd(leaseOf(u)) || leaseOf(u).end || '' : ''), render: (u) => (leaseOf(u) ? date(effectiveEnd(leaseOf(u)) || leaseOf(u).end) || h('span.subtle', 'Month-to-month') : '') },
-      { id: 'balance', label: 'Balance', align: 'r', sort: (u) => (leaseOf(u) ? ledger.lease(leaseOf(u).id).balance : 0), render: (u) => (leaseOf(u) ? balanceCell(ledger.lease(leaseOf(u).id).balance) : '') },
-      { id: 'actions', label: '', srLabel: 'Actions', render: (u) => moreButton((btn) => unitMenu(btn, p, u), `Actions for unit ${u.name}`) },
+      { id: 'name', label: '单元', sort: (u) => u.name, render: (u) => h('a.primary-link', { href: `#/units/${u.id}` }, u.name) },
+      { id: 'size', label: '户型', render: (u) => [u.beds ?? '', u.baths ?? ''].some((x) => x !== '' && x !== null) ? `${u.beds ?? 0} 室 ${u.baths ?? 0} 卫` : h('span.subtle', '未设置') },
+      { id: 'sqft', label: '面积', align: 'r', sort: (u) => u.sqft || 0, render: (u) => (u.sqft ? h('span.num', u.sqft.toLocaleString('zh-CN')) : '') },
+      { id: 'market', label: '市场租金', align: 'r', sort: (u) => u.marketRent || 0, render: (u) => moneyCell(u.marketRent || 0, { zero: '未设置' }) },
+      { id: 'status', label: '状态', sort: (u) => unitStatus(u), render: (u) => statusPill(unitStatus(u)) },
+      { id: 'tenants', label: '租户', render: (u) => (leaseOf(u) ? h('a', { href: `#/leases/${leaseOf(u).id}` }, lookup.tenantNames(leaseOf(u)) || '无租户') : h('span.subtle', '无')) },
+      { id: 'end', label: '租约到期', sort: (u) => (leaseOf(u) ? effectiveEnd(leaseOf(u)) || leaseOf(u).end || '' : ''), render: (u) => (leaseOf(u) ? date(effectiveEnd(leaseOf(u)) || leaseOf(u).end) || h('span.subtle', '按月续租') : '') },
+      { id: 'balance', label: '欠款余额', align: 'r', sort: (u) => (leaseOf(u) ? ledger.lease(leaseOf(u).id).balance : 0), render: (u) => (leaseOf(u) ? balanceCell(ledger.lease(leaseOf(u).id).balance) : '') },
+      { id: 'actions', label: '', srLabel: '操作', render: (u) => moreButton((btn) => unitMenu(btn, p, u), `单元 ${u.name} 操作`) },
     ];
     return h(
       'section.card.list-card',
       h(
         'div.toolbar',
-        h('h2.rn-toolbar-title', pluralize(units.length, 'unit')),
+        h('h2.rn-toolbar-title', `共 ${units.length} 个单元`),
         h('div.grow'),
-        p.singleUnit && units.length ? null : h('button.btn.sm', { type: 'button', onClick: () => bulkUnitsDialog(p.id) }, 'Add several'),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => unitDialog(p.id) }, icon('plus', 14), 'Add unit'),
+        p.singleUnit && units.length ? null : h('button.btn.sm', { type: 'button', onClick: () => bulkUnitsDialog(p.id) }, '批量添加'),
+        h('button.btn.sm.primary', { type: 'button', onClick: () => unitDialog(p.id) }, icon('plus', 14), '添加单元'),
       ),
       dataTable({
-        caption: `Units at ${p.name}`,
+        caption: `${p.name} 的房源单元`,
         rows: sorted,
         columns,
         rowHref: (u) => `#/units/${u.id}`,
@@ -282,10 +282,10 @@ export function render(ctx) {
           h(
             'a.mobile-row',
             { href: `#/units/${u.id}` },
-            h('div.grow', h('div.m-title', u.name), h('div.m-sub', leaseOf(u) ? lookup.tenantNames(leaseOf(u)) || 'Occupied' : `Market rent ${money(u.marketRent || 0)}`)),
+            h('div.grow', h('div.m-title', u.name), h('div.m-sub', leaseOf(u) ? lookup.tenantNames(leaseOf(u)) || '已出租' : `市场租金 ${money(u.marketRent || 0)}`)),
             h('div.m-end', statusPill(unitStatus(u)), leaseOf(u) && ledger.lease(leaseOf(u).id).balance > 0 ? h('span.num.owed', money(ledger.lease(leaseOf(u).id).balance)) : null),
           ),
-        empty: emptyState({ icon: 'door', title: 'No units yet', text: 'Add the units you rent out at this property.', headingLevel: 3, actions: [h('button.btn.primary', { type: 'button', onClick: () => unitDialog(p.id) }, icon('plus', 16), 'Add unit')] }),
+        empty: emptyState({ icon: 'door', title: '暂无房源单元', text: '添加该房产下可供出租的单元。', headingLevel: 3, actions: [h('button.btn.primary', { type: 'button', onClick: () => unitDialog(p.id) }, icon('plus', 16), '添加单元')] }),
       }),
     );
   }
@@ -294,22 +294,22 @@ export function render(ctx) {
     const uses = recordsUsing({ unitId: u.id });
     const occupied = !!occupancyMap().get(u.id);
     openMenu(btn, [
-      { label: 'Open unit', icon: 'door', href: `#/units/${u.id}` },
-      { label: 'Edit unit', icon: 'pencil', run: () => unitDialog(p.id, u) },
-      { label: 'New lease', icon: 'file-signature', href: `#/leases/new?unitId=${u.id}` },
-      occupied ? null : u.listing?.listed ? { label: 'Remove listing', icon: 'eye-off', run: () => unlistUnit(u) } : { label: 'List for rent', icon: 'megaphone', run: () => listingDialog(u) },
+      { label: '查看单元', icon: 'door', href: `#/units/${u.id}` },
+      { label: '编辑单元', icon: 'pencil', run: () => unitDialog(p.id, u) },
+      { label: '新建租约', icon: 'file-signature', href: `#/leases/new?unitId=${u.id}` },
+      occupied ? null : u.listing?.listed ? { label: '下架招租', icon: 'eye-off', run: () => unlistUnit(u) } : { label: '上架招租', icon: 'megaphone', run: () => listingDialog(u) },
       { separator: true },
       {
-        label: 'Delete unit',
+        label: '删除单元',
         icon: 'trash',
         danger: true,
         disabled: uses.length > 0,
-        description: uses.length ? `Has ${listWords(uses)}` : null,
+        description: uses.length ? `关联有${listWords(uses)}` : null,
         run: async () => {
-          const ok = await confirmDialog({ title: `Delete unit ${u.name}?`, message: 'The unit and its notes and files list are removed.', confirmLabel: 'Delete unit', danger: true });
+          const ok = await confirmDialog({ title: `删除单元 ${u.name}？`, message: '该单元及其备注和文件列表将被移除。', confirmLabel: '删除单元', danger: true });
           if (!ok) return;
           const removed = store.remove('units', u.id);
-          toast(`Unit ${u.name} deleted`, { action: { label: 'Undo', run: () => store.restore('units', removed) } });
+          toast(`已删除单元 ${u.name}`, { action: { label: '撤销', run: () => store.restore('units', removed) } });
         },
       },
     ]);
@@ -329,17 +329,17 @@ export function render(ctx) {
 
     const section = (label, rows, total) => [
       h('tr.rn-is-head', h('th', { scope: 'rowgroup', colspan: 2 }, label)),
-      rows.length ? rows.map((r) => h('tr', h('td', h('a', { href: `#/accounts/${r.accountId}` }, r.name)), h('td.r', h('span.num', money(r.amount))))) : h('tr', h('td.subtle', { colspan: 2 }, 'None')),
-      h('tr.rn-is-total', h('th', { scope: 'row' }, `Total ${label.toLowerCase()}`), h('td.r', h('span.num', money(total)))),
+      rows.length ? rows.map((r) => h('tr', h('td', h('a', { href: `#/accounts/${r.accountId}` }, r.name)), h('td.r', h('span.num', money(r.amount))))) : h('tr', h('td.subtle', { colspan: 2 }, '无')),
+      h('tr.rn-is-total', h('th', { scope: 'row' }, `${label}合计`), h('td.r', h('span.num', money(total)))),
     ];
 
     const statement = h(
       'section.card',
       h(
         'div.card-head',
-        h('h2.grow', 'Income statement'),
+        h('h2.grow', '利润表'),
         segmented({
-          label: 'Period',
+          label: '周期',
           value: period,
           items: PERIODS,
           onChange: (v) => {
@@ -355,22 +355,22 @@ export function render(ctx) {
           'div.table-wrap',
           h(
             'table.table.rn-is',
-            h('caption.sr-only', `Income statement for ${p.name}, ${date(from)} to ${date(to)}`),
-            h('tbody', section('Income', is.income, is.totalIncome), section('Expenses', is.expense, is.totalExpense)),
-            h('tfoot', h('tr.rn-is-net', h('th', { scope: 'row' }, 'Net operating income'), h('td.r', h(`span.num${is.net < 0 ? '.owed' : ''}`, money(is.net))))),
+            h('caption.sr-only', `${p.name} 利润表，${date(from)} 至 ${date(to)}`),
+            h('tbody', section('收入', is.income, is.totalIncome), section('支出', is.expense, is.totalExpense)),
+            h('tfoot', h('tr.rn-is-net', h('th', { scope: 'row' }, '营业净收益'), h('td.r', h(`span.num${is.net < 0 ? '.owed' : ''}`, money(is.net))))),
           ),
         ),
       ),
-      h('div.rn-card-foot.subtle', `${date(from)} to ${date(to)}, accrual basis.`, ' ', h('a', { href: `#/reports/income-statement?from=${from}&to=${to}&p=${p.id}` }, 'Full report')),
+      h('div.rn-card-foot.subtle', `${date(from)} 至 ${date(to)}，权责发生制。`, ' ', h('a', { href: `#/reports/income-statement?from=${from}&to=${to}&p=${p.id}` }, '查看完整报表')),
     );
 
     const txCard = h(
       'section.card',
       h(
         'div.card-head',
-        h('h2.grow', 'Recent transactions'),
-        h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.expenseDialog({ propertyId: p.id })) }, 'Record expense'),
-        h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.billDialog({ propertyId: p.id })) }, 'Record bill'),
+        h('h2.grow', '近期交易'),
+        h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.expenseDialog({ propertyId: p.id })) }, '记一笔支出'),
+        h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.billDialog({ propertyId: p.id })) }, '录入账单'),
       ),
       recent.length
         ? h(
@@ -389,8 +389,8 @@ export function render(ctx) {
               );
             }),
           )
-        : sectionEmpty('No transactions yet.'),
-      h('div.rn-card-foot', h('a', { href: `#/ledger?propertyId=${p.id}` }, 'View all in the general ledger')),
+        : sectionEmpty('暂无交易记录。'),
+      h('div.rn-card-foot', h('a', { href: `#/ledger?propertyId=${p.id}` }, '在总分类账中查看全部')),
     );
 
     return h('div.rn-two', statement, txCard);
@@ -408,26 +408,26 @@ export function render(ctx) {
       .sort((a, b) => order[leaseStatus(a, today)] - order[leaseStatus(b, today)] || (a.start < b.start ? 1 : -1));
     return h(
       'section.card.list-card',
-      h('div.toolbar', h('h2.rn-toolbar-title', pluralize(leases.length, 'lease')), h('div.grow'), h('a.btn.sm.primary', { href: `#/leases/new?propertyId=${p.id}` }, icon('plus', 14), 'New lease')),
+      h('div.toolbar', h('h2.rn-toolbar-title', `共 ${leases.length} 份租约`), h('div.grow'), h('a.btn.sm.primary', { href: `#/leases/new?propertyId=${p.id}` }, icon('plus', 14), '新建租约')),
       dataTable({
-        caption: `Leases at ${p.name}`,
+        caption: `${p.name} 的租约`,
         rows: leases,
         rowHref: (l) => `#/leases/${l.id}`,
         columns: [
-          { id: 'unit', label: 'Lease', render: (l) => h('div', h('div.primary-cell', lookup.unit(l.unitId)?.name || 'Unit'), h('div.sub', lookup.tenantNames(l) || 'No tenants')) },
-          { id: 'status', label: 'Status', render: (l) => h('span.row', statusPill(leaseStatus(l, today)), l.evictionPending ? statusPill('eviction') : null) },
-          { id: 'term', label: 'Term', render: (l) => `${date(l.start)}${l.end && l.type !== 'at-will' ? ` to ${date(l.end)}` : ', month-to-month'}` },
-          { id: 'rent', label: 'Rent', align: 'r', render: (l) => h('span.num', money(monthlyRent(l, app.today()))) },
-          { id: 'balance', label: 'Balance', align: 'r', render: (l) => balanceCell(ledger.lease(l.id).balance) },
+          { id: 'unit', label: '租约', render: (l) => h('div', h('div.primary-cell', lookup.unit(l.unitId)?.name || '单元'), h('div.sub', lookup.tenantNames(l) || '无租户')) },
+          { id: 'status', label: '状态', render: (l) => h('span.row', statusPill(leaseStatus(l, today)), l.evictionPending ? statusPill('eviction') : null) },
+          { id: 'term', label: '租期', render: (l) => `${date(l.start)}${l.end && l.type !== 'at-will' ? ` 至 ${date(l.end)}` : '，按月续租'}` },
+          { id: 'rent', label: '月租金', align: 'r', render: (l) => h('span.num', money(monthlyRent(l, app.today()))) },
+          { id: 'balance', label: '欠款余额', align: 'r', render: (l) => balanceCell(ledger.lease(l.id).balance) },
         ],
         mobile: (l) =>
           h(
             'a.mobile-row',
             { href: `#/leases/${l.id}` },
-            h('div.grow', h('div.m-title', `${lookup.unit(l.unitId)?.name || 'Unit'} · ${lookup.tenantNames(l) || 'No tenants'}`), h('div.m-sub', `${date(l.start)}${l.end ? ` to ${date(l.end)}` : ''}`)),
+            h('div.grow', h('div.m-title', `${lookup.unit(l.unitId)?.name || '单元'} · ${lookup.tenantNames(l) || '无租户'}`), h('div.m-sub', `${date(l.start)}${l.end ? ` 至 ${date(l.end)}` : ''}`)),
             h('div.m-end', statusPill(leaseStatus(l, today)), balanceCell(ledger.lease(l.id).balance)),
           ),
-        empty: emptyState({ icon: 'file-signature', title: 'No leases yet', text: 'Create a lease to start collecting rent.', headingLevel: 3, actions: [h('a.btn.primary', { href: `#/leases/new?propertyId=${p.id}` }, 'New lease')] }),
+        empty: emptyState({ icon: 'file-signature', title: '暂无租约', text: '创建租约即可开始记录与收取租金。', headingLevel: 3, actions: [h('a.btn.primary', { href: `#/leases/new?propertyId=${p.id}` }, '新建租约')] }),
       }),
     );
   }
@@ -449,7 +449,7 @@ export function render(ctx) {
       'div.rn-two',
       h(
         'section.card',
-        h('div.card-head', h('h2.grow', 'Work orders', h('span.count', ` ${wos.length}`)), h('a.btn.sm', { href: `#/work-orders/new?propertyId=${p.id}` }, icon('plus', 14), 'New work order')),
+        h('div.card-head', h('h2.grow', '报修工单', h('span.count', ` ${wos.length}`)), h('a.btn.sm', { href: `#/work-orders/new?propertyId=${p.id}` }, icon('plus', 14), '新建工单')),
         wos.length
           ? h(
               'ul.list',
@@ -457,24 +457,24 @@ export function render(ctx) {
                 row(
                   `#/work-orders/${w.id}`,
                   `WO-${w.number}: ${w.title}`,
-                  [w.unitId ? `Unit ${lookup.unit(w.unitId)?.name || ''}` : 'Whole property', w.vendorId ? displayName(lookup.vendor(w.vendorId)) : 'No vendor', w.dueDate ? `due ${date(w.dueDate)}` : ''].filter(Boolean).join(' · '),
+                  [w.unitId ? `单元 ${lookup.unit(w.unitId)?.name || ''}` : '整栋房产', w.vendorId ? displayName(lookup.vendor(w.vendorId)) : '未指派供应商', w.dueDate ? `截止 ${date(w.dueDate)}` : ''].filter(Boolean).join(' · '),
                   [isOverdue(w, today) ? statusPill('overdue') : null, statusPill(w.status)],
                 ),
               ),
             )
-          : sectionEmpty('No work orders for this property.'),
+          : sectionEmpty('该房产暂无报修工单。'),
       ),
       h(
         'section.card',
-        h('div.card-head', h('h2.grow', 'Tasks', h('span.count', ` ${tasks.length}`)), h('a.btn.sm', { href: `#/tasks/new?propertyId=${p.id}` }, icon('plus', 14), 'New task')),
+        h('div.card-head', h('h2.grow', '待办任务', h('span.count', ` ${tasks.length}`)), h('a.btn.sm', { href: `#/tasks/new?propertyId=${p.id}` }, icon('plus', 14), '新建任务')),
         tasks.length
           ? h(
               'ul.list',
               tasks.slice(0, 20).map((t) =>
-                row(`#/tasks/${t.id}`, t.title, [t.unitId ? `Unit ${lookup.unit(t.unitId)?.name || ''}` : '', t.dueDate ? `due ${date(t.dueDate)}` : 'No due date'].filter(Boolean).join(' · '), [isOverdue(t, today) ? statusPill('overdue') : null, statusPill(t.status)]),
+                row(`#/tasks/${t.id}`, t.title, [t.unitId ? `单元 ${lookup.unit(t.unitId)?.name || ''}` : '', t.dueDate ? `截止 ${date(t.dueDate)}` : '无截止日期'].filter(Boolean).join(' · '), [isOverdue(t, today) ? statusPill('overdue') : null, statusPill(t.status)]),
               ),
             )
-          : sectionEmpty('No tasks for this property.'),
+          : sectionEmpty('该房产暂无待办任务。'),
       ),
     );
   }
@@ -485,40 +485,40 @@ export function render(ctx) {
     const uses = recordsUsing({ propertyId: p.id });
     const canDelete = !uses.length;
     openMenu(btn, [
-      { label: 'Edit property', icon: 'pencil', href: `#/properties/${p.id}/edit` },
-      { label: 'Add unit', icon: 'door', run: () => unitDialog(p.id) },
-      { label: 'Receive payment', icon: 'hand-coins', run: () => tx().then((m) => m.receivePaymentDialog({})) },
-      { label: 'Record bill', icon: 'receipt', run: () => tx().then((m) => m.billDialog({ propertyId: p.id })) },
-      { label: 'New work order', icon: 'wrench', href: `#/work-orders/new?propertyId=${p.id}` },
+      { label: '编辑房产', icon: 'pencil', href: `#/properties/${p.id}/edit` },
+      { label: '添加单元', icon: 'door', run: () => unitDialog(p.id) },
+      { label: '记录收款', icon: 'hand-coins', run: () => tx().then((m) => m.receivePaymentDialog({})) },
+      { label: '录入账单', icon: 'receipt', run: () => tx().then((m) => m.billDialog({ propertyId: p.id })) },
+      { label: '新建报修工单', icon: 'wrench', href: `#/work-orders/new?propertyId=${p.id}` },
       { separator: true },
       p.active === false
-        ? { label: 'Reactivate property', icon: 'unarchive', run: () => (store.patch('properties', p.id, { active: true }), toast('Property reactivated')) }
+        ? { label: '重新启用房产', icon: 'unarchive', run: () => (store.patch('properties', p.id, { active: true }), toast('房产已重新启用')) }
         : {
-            label: 'Deactivate property',
+            label: '停用房产',
             icon: 'archive',
             run: async () => {
-              const ok = await confirmDialog({ title: `Deactivate ${p.name}?`, message: 'It is hidden from lists and pickers, but its history and books are kept. You can reactivate it any time.', confirmLabel: 'Deactivate' });
+              const ok = await confirmDialog({ title: `停用 ${p.name}？`, message: '停用后该房产将从常规列表和选择器中隐藏，但其历史记录和财务账簿仍会保留，您可随时重新启用。', confirmLabel: '停用' });
               if (!ok) return;
               store.patch('properties', p.id, { active: false });
-              toast('Property deactivated');
+              toast('房产已停用');
             },
           },
       {
-        label: 'Delete property',
+        label: '删除房产',
         icon: 'trash',
         danger: true,
         disabled: !canDelete,
-        description: canDelete ? null : `Has ${listWords(uses)}; deactivate it instead`,
+        description: canDelete ? null : `关联有${listWords(uses)}，请改用“停用”`,
         run: async () => {
-          const ok = await confirmDialog({ title: `Delete ${p.name}?`, message: 'The property and its units are deleted. This cannot be undone after you leave this page.', confirmLabel: 'Delete property', danger: true });
+          const ok = await confirmDialog({ title: `删除 ${p.name}？`, message: '该房产及其所有单元将被删除。离开此页面后将无法撤销该操作。', confirmLabel: '删除房产', danger: true });
           if (!ok) return;
           const units = lookup.unitsOf(p.id);
           store.bulkRemove('units', units.map((u) => u.id));
           const removed = store.remove('properties', p.id);
           navigate('/properties');
-          toast(`${p.name} deleted`, {
+          toast(`已删除 ${p.name}`, {
             action: {
-              label: 'Undo',
+              label: '撤销',
               run: () => {
                 store.restore('properties', removed);
                 for (const u of units) store.restore('units', u);

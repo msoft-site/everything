@@ -46,34 +46,34 @@ export function recordLink(href, text, { sub } = {}) {
 
 export function propertyLink(id) {
   const p = lookup.property(id);
-  return p ? h('a', { href: `#/properties/${p.id}` }, p.name) : h('span.subtle', 'No property');
+  return p ? h('a', { href: `#/properties/${p.id}` }, p.name) : h('span.subtle', '无房产');
 }
 
 export function unitLink(unitId) {
   const u = lookup.unit(unitId);
-  if (!u) return h('span.subtle', 'No unit');
+  if (!u) return h('span.subtle', '无单元');
   return h('a', { href: `#/units/${u.id}` }, lookup.unitLabel(u.id));
 }
 
 export function leaseLink(lease, { withTenants = true } = {}) {
-  if (!lease) return h('span.subtle', 'No lease');
+  if (!lease) return h('span.subtle', '无租约');
   const names = lookup.tenantNames(lease);
-  return recordLink(`#/leases/${lease.id}`, lookup.leaseLabel(lease), { sub: withTenants ? names || 'No tenants' : null });
+  return recordLink(`#/leases/${lease.id}`, lookup.leaseLabel(lease), { sub: withTenants ? names || '无租户' : null });
 }
 
 export function tenantLink(id) {
   const t = lookup.tenant(id);
-  return t ? h('a', { href: `#/tenants/${t.id}` }, tenantName(t)) : h('span.subtle', 'Unknown tenant');
+  return t ? h('a', { href: `#/tenants/${t.id}` }, tenantName(t)) : h('span.subtle', '未知租户');
 }
 
 export function ownerLink(id) {
   const o = lookup.owner(id);
-  return o ? h('a', { href: `#/owners/${o.id}` }, displayName(o)) : h('span.subtle', 'Unknown owner');
+  return o ? h('a', { href: `#/owners/${o.id}` }, displayName(o)) : h('span.subtle', '未知业主');
 }
 
 export function vendorLink(id) {
   const v = lookup.vendor(id);
-  return v ? h('a', { href: `#/vendors/${v.id}` }, displayName(v)) : h('span.subtle', 'No vendor');
+  return v ? h('a', { href: `#/vendors/${v.id}` }, displayName(v)) : h('span.subtle', '无供应商');
 }
 
 export function accountName(id) {
@@ -82,7 +82,7 @@ export function accountName(id) {
 
 export function accountLink(id) {
   const a = lookup.account(id);
-  return a ? h('a', { href: `#/accounts/${a.id}` }, a.name) : h('span.subtle', 'Unknown account');
+  return a ? h('a', { href: `#/accounts/${a.id}` }, a.name) : h('span.subtle', '未知科目');
 }
 
 /** Circle with initials, for people lists. */
@@ -130,7 +130,7 @@ export function bankSelect({ name = 'bankAccountId', value = '', ...rest } = {})
   return select({ name, required: true, value: current ? value : usableBank(value), options: banks.map((a) => ({ value: a.id, label: a.name })), ...rest });
 }
 
-export function propertySelect({ name = 'propertyId', value = '', empty = 'Select a property', includeInactive = false, ...rest } = {}) {
+export function propertySelect({ name = 'propertyId', value = '', empty = '请选择房产', includeInactive = false, ...rest } = {}) {
   const props = app.store
     .all('properties')
     .filter((p) => includeInactive || p.active !== false || p.id === value)
@@ -138,16 +138,16 @@ export function propertySelect({ name = 'propertyId', value = '', empty = 'Selec
   return select({ name, value, options: [...(empty !== null ? [{ value: '', label: empty }] : []), ...props.map((p) => ({ value: p.id, label: p.name }))], ...rest });
 }
 
-export function unitSelect({ name = 'unitId', propertyId, value = '', empty = 'Whole property', ...rest } = {}) {
+export function unitSelect({ name = 'unitId', propertyId, value = '', empty = '整栋房产', ...rest } = {}) {
   const units = propertyId ? lookup.unitsOf(propertyId).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })) : [];
   return select({ name, value, options: [...(empty !== null ? [{ value: '', label: empty }] : []), ...units.map((u) => ({ value: u.id, label: u.name }))], ...rest });
 }
 
 /** A property select and a unit select that follows it. Returns { node, property, unit }. */
-export function propertyUnitFields({ propertyId = '', unitId = '', unitEmpty = 'Whole property', required = false, onChange } = {}) {
-  const property = propertySelect({ value: propertyId, empty: required ? 'Select a property' : 'None' });
+export function propertyUnitFields({ propertyId = '', unitId = '', unitEmpty = '整栋房产', required = false, onChange } = {}) {
+  const property = propertySelect({ value: propertyId, empty: required ? '请选择房产' : '无' });
   let unit = unitSelect({ propertyId, value: unitId, empty: unitEmpty });
-  const unitField = field('Unit', unit);
+  const unitField = field('房源单元', unit);
   property.addEventListener('change', () => {
     const next = unitSelect({ propertyId: property.value, value: '', empty: unitEmpty });
     next.id = unit.id;
@@ -158,7 +158,7 @@ export function propertyUnitFields({ propertyId = '', unitId = '', unitEmpty = '
   });
   unit.addEventListener('change', () => onChange?.());
   const out = {
-    node: [field('Property', property, { required }), unitField],
+    node: [field('房产', property, { required }), unitField],
     get propertyId() {
       return property.value || null;
     },
@@ -170,7 +170,7 @@ export function propertyUnitFields({ propertyId = '', unitId = '', unitEmpty = '
   return out;
 }
 
-export function vendorSelect({ name = 'vendorId', value = '', empty = 'Select a vendor', ...rest } = {}) {
+export function vendorSelect({ name = 'vendorId', value = '', empty = '请选择供应商', ...rest } = {}) {
   const vendors = app.store
     .all('vendors')
     .filter((v) => v.active !== false || v.id === value)
@@ -178,7 +178,7 @@ export function vendorSelect({ name = 'vendorId', value = '', empty = 'Select a 
   return select({ name, value, options: [...(empty !== null ? [{ value: '', label: empty }] : []), ...vendors.map((v) => ({ value: v.id, label: displayName(v) }))], ...rest });
 }
 
-export function memberSelect({ name = 'assigneeId', value = '', empty = 'Unassigned', ...rest } = {}) {
+export function memberSelect({ name = 'assigneeId', value = '', empty = '未指派', ...rest } = {}) {
   const team = app.store.all('team').filter((m) => m.active !== false || m.id === value);
   return select({ name, value, options: [...(empty !== null ? [{ value: '', label: empty }] : []), ...team.map((m) => ({ value: m.id, label: m.name }))], ...rest });
 }
@@ -193,7 +193,7 @@ export function leaseOptionLabel(lease) {
  * Type-ahead lease picker. Lists active and future leases first, then past
  * leases with a balance. onSelect(lease).
  */
-export function leasePicker({ value = null, onSelect, placeholder = 'Search by unit or tenant', label = 'Lease', includePast = true } = {}) {
+export function leasePicker({ value = null, onSelect, placeholder = '按单元或租户搜索', label = '租约', includePast = true } = {}) {
   const today = app.today();
   const ledger = app.ledger();
   const rank = (l) => ({ active: 0, future: 1, draft: 3, past: 2 })[leaseStatus(l, today)];
@@ -212,7 +212,7 @@ export function leasePicker({ value = null, onSelect, placeholder = 'Search by u
     renderItem: (l) =>
       h(
         'span.combo-item',
-        h('span.grow', h('span.combo-title', lookup.leaseLabel(l)), h('span.combo-sub', lookup.tenantNames(l) || 'No tenants')),
+        h('span.grow', h('span.combo-title', lookup.leaseLabel(l)), h('span.combo-sub', lookup.tenantNames(l) || '无租户')),
         leaseStatus(l, today) !== 'active' ? statusPill(leaseStatus(l, today)) : null,
       ),
     onSelect: (l) => {
@@ -224,9 +224,9 @@ export function leasePicker({ value = null, onSelect, placeholder = 'Search by u
 }
 
 /** Type-ahead tenant picker with an optional "Create" action. */
-export function tenantPicker({ onSelect, exclude = [], placeholder = 'Search tenants', onCreate } = {}) {
+export function tenantPicker({ onSelect, exclude = [], placeholder = '搜索租户', onCreate } = {}) {
   const cb = combobox({
-    label: 'Tenant',
+    label: '租户',
     placeholder,
     items: () => app.store.all('tenants').filter((t) => !exclude.includes(t.id)),
     itemLabel: tenantName,
@@ -236,7 +236,7 @@ export function tenantPicker({ onSelect, exclude = [], placeholder = 'Search ten
       cb.input.value = '';
       onSelect?.(t);
     },
-    footerAction: onCreate ? { label: (q) => (q ? `Add "${q}" as a new tenant` : 'Add a new tenant'), run: (q) => onCreate(q) } : null,
+    footerAction: onCreate ? { label: (q) => (q ? `添加“${q}”为新租户` : '添加新租户'), run: (q) => onCreate(q) } : null,
   });
   return cb;
 }
@@ -247,12 +247,12 @@ export function tenantPicker({ onSelect, exclude = [], placeholder = 'Search ten
  * Editable list of strings (emails or phones). `.values` returns the
  * non-empty entries.
  */
-export function listEditor({ values = [], type = 'email', label = 'Email', addLabel = 'Add another' } = {}) {
+export function listEditor({ values = [], type = 'email', label = '邮箱', addLabel = '再添加一项' } = {}) {
   const wrap = h('div.list-editor');
   const rows = h('div.stack.sm');
   const add = (v = '') => {
     const input = textInput({ type: type === 'email' ? 'email' : 'tel', value: v, autocomplete: type === 'email' ? 'email' : 'tel', 'aria-label': label });
-    const row = h('div.row', input, h('button.icon-btn', { type: 'button', 'aria-label': `Remove ${label.toLowerCase()}`, onClick: () => (row.remove(), rows.children.length || add()) }, icon('x', 16)));
+    const row = h('div.row', input, h('button.icon-btn', { type: 'button', 'aria-label': `移除${label}`, onClick: () => (row.remove(), rows.children.length || add()) }, icon('x', 16)));
     rows.append(row);
     return input;
   };
@@ -270,14 +270,14 @@ export function addressFields(address = {}, { required = false, prefix = '' } = 
   const state = textInput({ name: `${prefix}state`, value: address.state, autocomplete: 'address-level1' });
   const zip = textInput({ name: `${prefix}zip`, value: address.zip, autocomplete: 'postal-code' });
   return {
-    node: [field('Street address', street, { span2: true, required }), field('Apartment, suite, etc.', street2, { span2: true }), field('City', city, { required }), h('div.field-pair', field('State or region', state), field('Postal code', zip))],
+    node: [field('街道地址', street, { span2: true, required }), field('楼栋/单元/室号等', street2, { span2: true }), field('城市', city, { required }), h('div.field-pair', field('省/州/地区', state), field('邮政编码', zip))],
     value: () => ({ street: street.value.trim(), street2: street2.value.trim(), city: city.value.trim(), state: state.value.trim(), zip: zip.value.trim() }),
   };
 }
 
 export function addressBlock(address) {
   const text = formatAddress(address, { multiline: true });
-  return text ? h('address.address', text) : h('span.subtle', 'No address');
+  return text ? h('address.address', text) : h('span.subtle', '暂无地址');
 }
 
 // ---- Detail page pieces ----------------------------------------------------------------
@@ -296,7 +296,7 @@ export function kvList(rows) {
  * renderTab(id) returns the tab content; it re-runs when the record changes
  * if the caller wraps it in ctx.live.
  */
-export function detailTabs(ctx, items, renderTab, { label = 'Sections' } = {}) {
+export function detailTabs(ctx, items, renderTab, { label = '标签页' } = {}) {
   const list = () => (typeof items === 'function' ? items() : items);
   // Read the live route, not ctx.query: setQuery updates the route without
   // re-rendering the view, so a redraw inside ctx.live keeps the tab.
@@ -330,16 +330,16 @@ export function detailTabs(ctx, items, renderTab, { label = 'Sections' } = {}) {
  * Notes timeline on any record: newest first, with author and time.
  * Stored on the record as notes: [{ id, text, at, by }].
  */
-export function notesCard(coll, record, { title = 'Notes' } = {}) {
+export function notesCard(coll, record, { title = '备注' } = {}) {
   const store = app.store;
   const notes = [...(Array.isArray(record.notes) ? record.notes : record.notes ? [{ id: 'legacy', text: String(record.notes), at: record.createdAt }] : [])].sort((a, b) => (a.at < b.at ? 1 : -1));
-  const ta = textarea({ placeholder: 'Add a note', rows: 2, 'aria-label': 'New note' });
+  const ta = textarea({ placeholder: '添加备注', rows: 2, 'aria-label': '新增备注' });
   const addNote = () => {
     const text = ta.value.trim();
     if (!text) return;
     store.patch(coll, record.id, (r) => {
       const list = Array.isArray(r.notes) ? r.notes : r.notes ? [{ id: 'legacy', text: String(r.notes), at: r.createdAt }] : [];
-      r.notes = [...list, { id: newId(), text, at: new Date().toISOString(), by: app.user?.username || (app.demo ? 'Demo user' : '') }];
+      r.notes = [...list, { id: newId(), text, at: new Date().toISOString(), by: app.user?.username || (app.demo ? '演示用户' : '') }];
       return r;
     });
     ta.value = '';
@@ -355,7 +355,7 @@ export function notesCard(coll, record, { title = 'Notes' } = {}) {
     h('div.card-head', h('h2.grow', title, notes.length ? h('span.count', ` ${notes.length}`) : null)),
     h(
       'div.card-body.stack',
-      h('div.note-compose', ta, h('div.row', h('span.subtle.grow', { style: { fontSize: '12px' } }, 'Only visible to your team'), h('button.btn.sm', { type: 'button', onClick: addNote }, 'Add note'))),
+      h('div.note-compose', ta, h('div.row', h('span.subtle.grow', { style: { fontSize: '12px' } }, '仅团队内部可见'), h('button.btn.sm', { type: 'button', onClick: addNote }, '添加备注'))),
       notes.length
         ? h(
             'ul.notes',
@@ -365,14 +365,14 @@ export function notesCard(coll, record, { title = 'Notes' } = {}) {
                 h('p.note-text', n.text),
                 h(
                   'div.note-meta',
-                  h('span', [n.by, n.at ? new Date(n.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : ''].filter(Boolean).join(' · ')),
+                  h('span', [n.by, n.at ? new Date(n.at).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }) : ''].filter(Boolean).join(' · ')),
                   h(
                     'button.link-btn',
                     {
                       type: 'button',
                       onClick: () => store.patch(coll, record.id, (r) => ((r.notes = (r.notes || []).filter((x) => x.id !== n.id)), r)),
                     },
-                    'Delete',
+                    '删除',
                   ),
                 ),
               ),
@@ -388,12 +388,12 @@ export function sectionEmpty(text, action) {
 }
 
 /** Delete a record after confirming, with an Undo toast. */
-export async function deleteWithUndo(coll, record, { title, message, label = 'Deleted', after } = {}) {
-  const ok = await confirmDialog({ title: title || 'Delete this record?', message: message || 'This cannot be undone after you leave this page.', confirmLabel: 'Delete', danger: true });
+export async function deleteWithUndo(coll, record, { title, message, label = '已删除', after } = {}) {
+  const ok = await confirmDialog({ title: title || '确定要删除此记录吗？', message: message || '离开此页面后将无法撤销该操作。', confirmLabel: '删除', danger: true });
   if (!ok) return false;
   const removed = app.store.remove(coll, record.id);
   after?.();
-  toast(label, { action: { label: 'Undo', run: () => app.store.restore(coll, removed) } });
+  toast(label, { action: { label: '撤销', run: () => app.store.restore(coll, removed) } });
   return true;
 }
 

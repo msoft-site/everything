@@ -90,10 +90,10 @@ export function rentRoll(store, { propertyIds = null, asOf = null } = {}, { toda
 }
 
 export const AGING_BUCKETS = [
-  { id: 'b0', label: '0 to 30 days', max: 30 },
-  { id: 'b31', label: '31 to 60 days', max: 60 },
-  { id: 'b61', label: '61 to 90 days', max: 90 },
-  { id: 'b91', label: 'Over 90 days', max: Infinity },
+  { id: 'b0', label: '0 至 30 天', max: 30 },
+  { id: 'b31', label: '31 至 60 天', max: 60 },
+  { id: 'b61', label: '61 至 90 天', max: 90 },
+  { id: 'b91', label: '90 天以上', max: Infinity },
 ];
 
 function bucketOf(days) {
@@ -337,7 +337,7 @@ export function applicantsReport(store, { from = null, to = null, status = '', s
     if (source && (a.source || '') !== source) continue;
     const p = store.get('properties', a.propertyId);
     const u = store.get('units', a.unitId);
-    rows.push({ applicantId: a.id, name: personName(a), email: a.email || '', phone: a.phone || '', label: p ? unitLabel(p, u) : '', appliedOn: d, moveIn: a.moveIn || '', income: Number(a.income) || 0, status: a.status || 'new', source: a.source || 'Unknown' });
+    rows.push({ applicantId: a.id, name: personName(a), email: a.email || '', phone: a.phone || '', label: p ? unitLabel(p, u) : '', appliedOn: d, moveIn: a.moveIn || '', income: Number(a.income) || 0, status: a.status || 'new', source: a.source || '未知' });
   }
   rows.sort((a, b) => (a.appliedOn < b.appliedOn ? 1 : -1));
   const byStatus = {};
@@ -352,11 +352,11 @@ export function applicantsReport(store, { from = null, to = null, status = '', s
 // ---- Accounting -------------------------------------------------------------------------------
 
 export const BILL_AGING = [
-  { id: 'current', label: 'Not yet due' },
-  { id: 'd1', label: '1 to 30 days late', max: 30 },
-  { id: 'd31', label: '31 to 60 days late', max: 60 },
-  { id: 'd61', label: '61 to 90 days late', max: 90 },
-  { id: 'd91', label: 'Over 90 days late', max: Infinity },
+  { id: 'current', label: '尚未到期' },
+  { id: 'd1', label: '逾期 1 至 30 天', max: 30 },
+  { id: 'd31', label: '逾期 31 至 60 天', max: 60 },
+  { id: 'd61', label: '逾期 61 至 90 天', max: 90 },
+  { id: 'd91', label: '逾期 90 天以上', max: Infinity },
 ];
 
 /** Unpaid and partly paid bills on `asOf`, aged by due date. */
@@ -388,7 +388,7 @@ export function unpaidBills(store, { asOf = null, propertyIds = null, vendorId =
     const late = bill.dueDate && bill.dueDate < date ? diffDays(bill.dueDate, date) : 0;
     const bucket = late <= 0 ? 'current' : BILL_AGING.find((b) => b.max && late <= b.max).id;
     const vendor = store.get('vendors', bill.vendorId);
-    rows.push({ billId: bill.id, vendorId: bill.vendorId, vendor: vendor ? displayName(vendor) : 'Unknown vendor', date: bill.date, dueDate: bill.dueDate || bill.date, ref: bill.ref || '', memo: bill.memo || '', total, paid: total - balance, balance, daysLate: Math.max(0, late), bucket });
+    rows.push({ billId: bill.id, vendorId: bill.vendorId, vendor: vendor ? displayName(vendor) : '未知供应商', date: bill.date, dueDate: bill.dueDate || bill.date, ref: bill.ref || '', memo: bill.memo || '', total, paid: total - balance, balance, daysLate: Math.max(0, late), bucket });
   }
   rows.sort((a, b) => byName(a.vendor, b.vendor) || (a.dueDate < b.dueDate ? -1 : 1));
   const totals = { bills: rows.length, total: sum(rows, 'total'), balance: sum(rows, 'balance') };

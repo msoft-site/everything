@@ -27,7 +27,7 @@ export function render(ctx) {
   const today = app.today();
   const existing = ctx.params.id ? store.get('leases', ctx.params.id) : null;
   if (ctx.params.id && !existing) {
-    return h('div.page', emptyState({ icon: 'file-signature', title: 'Lease not found', headingLevel: 1, text: 'It may have been deleted.', actions: [h('a.btn.primary', { href: '#/leases' }, 'Back to rent roll')] }));
+    return h('div.page', emptyState({ icon: 'file-signature', title: '未找到该租约', headingLevel: 1, text: '该租约可能已被删除。', actions: [h('a.btn.primary', { href: '#/leases' }, '返回租金台账')] }));
   }
   const activating = existing?.draft;
   // A renewal or an applicant's lease saved as a draft finishes those steps
@@ -53,9 +53,9 @@ export function render(ctx) {
   const startRent = existing ? rentSrc?.amount || 0 : renewing ? renewing.renewal?.offerRent || monthlyRent(renewing, today) : unitRent;
 
   // ---- Unit -------------------------------------------------------------------
-  const property = propertySelect({ value: base.propertyId, empty: 'Select a property', required: true });
-  let unit = unitSelect({ propertyId: base.propertyId, value: base.unitId, empty: 'Select a unit', required: true });
-  const unitField = field('Unit', unit, { required: true });
+  const property = propertySelect({ value: base.propertyId, empty: '请选择房产', required: true });
+  let unit = unitSelect({ propertyId: base.propertyId, value: base.unitId, empty: '请选择单元', required: true });
+  const unitField = field('房源单元', unit, { required: true });
   const occupancyNote = h('div', { 'aria-live': 'polite' });
   const unitChanged = () => {
     touch();
@@ -66,7 +66,7 @@ export function render(ctx) {
     refreshRent();
   };
   property.addEventListener('change', () => {
-    const next = unitSelect({ propertyId: property.value, value: '', empty: 'Select a unit', required: true });
+    const next = unitSelect({ propertyId: property.value, value: '', empty: '请选择单元', required: true });
     next.id = unit.id;
     unit.replaceWith(next);
     unit = next;
@@ -92,7 +92,7 @@ export function render(ctx) {
     });
     occupancyNote.replaceChildren(
       ...(clash
-        ? [h('div.notice.warning', icon('warning', 16), h('span', `This unit already has a lease for these dates: `, h('a', { href: `#/leases/${clash.id}` }, `${lookup.tenantNames(clash) || 'lease'}, ${leaseStatus(clash, today)}`), '. Record a move-out on that lease first if the tenant is leaving.'))]
+        ? [h('div.notice.warning', icon('warning', 16), h('span', `该单元在所选日期范围内已存在租约：`, h('a', { href: `#/leases/${clash.id}` }, `${lookup.tenantNames(clash) || '租约'}（${leaseStatus(clash, today)}）`), '。若原租户即将搬离，请先在该租约中记录退房。'))]
         : []),
     );
   }
@@ -103,12 +103,12 @@ export function render(ctx) {
   const end = textInput({ type: 'date', value: existing ? existing.end || '' : addDays(addMonths(base.start, termMonths), -1) });
   const signed = textInput({ type: 'date', value: existing?.signedOn || (applicant || renewing ? today : '') });
   let endTouched = !!existing;
-  const endField = field('End date', end, { hint: `Set ${termMonths} months from the start` });
+  const endField = field('结束日期', end, { hint: `默认设为起租日起 ${termMonths} 个月` });
   const termNote = h('p.subtle.lf-note');
   const refreshTerm = () => {
     endField.hidden = type.value === 'at-will';
     if (!endTouched && start.value) end.value = addDays(addMonths(start.value, termMonths), -1);
-    termNote.textContent = type.value === 'fixed-rollover' ? 'After the end date the lease continues month to month until someone gives notice.' : type.value === 'fixed' ? 'The lease ends on the end date and charges stop.' : 'No end date. Rent is charged every month until a move-out is recorded.';
+    termNote.textContent = type.value === 'fixed-rollover' ? '固定租期结束后，租约将自动转为按月续租，直至一方发出解约通知。' : type.value === 'fixed' ? '租约将在结束日期终止，届时停止计费。' : '无固定结束日期，每月按期计收租金，直至记录退房为止。';
   };
   type.addEventListener('change', () => (touch(), refreshTerm(), checkOccupancy()));
   start.addEventListener('change', () => {
@@ -129,33 +129,35 @@ export function render(ctx) {
   const newList = h('div.lf-new-tenants');
   const drawTenants = () => {
     tenantList.replaceChildren(
-      ...tenantIds.map((tid) => {
-        const t = lookup.tenant(tid);
-        if (!t) return null;
-        return h(
-          'li',
-          personAvatar(t, { size: 'sm' }),
-          h('span.grow', tenantName(t), h('span.subtle', ` ${(t.emails || [])[0] || (t.phones || [])[0] || ''}`)),
-          h('button.icon-btn', { type: 'button', 'aria-label': `Remove ${tenantName(t)}`, onClick: () => (tenantIds.splice(tenantIds.indexOf(tid), 1), touch(), drawTenants()) }, icon('x', 16)),
-        );
-      }),
+      ...tenantIds
+        .map((tid) => {
+          const t = lookup.tenant(tid);
+          if (!t) return null;
+          return h(
+            'li',
+            personAvatar(t, { size: 'sm' }),
+            h('span.grow', tenantName(t), h('span.subtle', ` ${(t.emails || [])[0] || (t.phones || [])[0] || ''}`)),
+            h('button.icon-btn', { type: 'button', 'aria-label': `移除 ${tenantName(t)}`, onClick: () => (tenantIds.splice(tenantIds.indexOf(tid), 1), touch(), drawTenants()) }, icon('x', 16)),
+          );
+        })
+        .filter(Boolean),
     );
   };
   const addNewTenant = (pre = {}) => {
     const row = {
-      first: textInput({ value: pre.firstName || '', autocomplete: 'given-name', 'aria-label': 'First name', placeholder: 'First name' }),
-      last: textInput({ value: pre.lastName || '', autocomplete: 'family-name', 'aria-label': 'Last name', placeholder: 'Last name' }),
-      email: textInput({ type: 'email', value: pre.email || '', autocomplete: 'email', 'aria-label': 'Email', placeholder: 'Email' }),
-      phone: textInput({ type: 'tel', value: pre.phone || '', autocomplete: 'tel', 'aria-label': 'Phone', placeholder: 'Phone' }),
+      first: textInput({ value: pre.firstName || '', autocomplete: 'given-name', 'aria-label': '姓', placeholder: '姓' }),
+      last: textInput({ value: pre.lastName || '', autocomplete: 'family-name', 'aria-label': '名', placeholder: '名' }),
+      email: textInput({ type: 'email', value: pre.email || '', autocomplete: 'email', 'aria-label': '电子邮箱', placeholder: '电子邮箱' }),
+      phone: textInput({ type: 'tel', value: pre.phone || '', autocomplete: 'tel', 'aria-label': '联系电话', placeholder: '联系电话' }),
     };
-    const node = h('div.lf-new-tenant', row.first, row.last, row.email, row.phone, h('button.icon-btn', { type: 'button', 'aria-label': 'Remove new tenant', onClick: () => (newTenants.splice(newTenants.indexOf(row), 1), node.remove()) }, icon('x', 16)));
+    const node = h('div.lf-new-tenant', row.first, row.last, row.email, row.phone, h('button.icon-btn', { type: 'button', 'aria-label': '移除新租户', onClick: () => (newTenants.splice(newTenants.indexOf(row), 1), node.remove()) }, icon('x', 16)));
     for (const k of ['first', 'last', 'email', 'phone']) row[k].addEventListener('input', touch);
     newTenants.push(row);
     newList.append(node);
     return row;
   };
   const picker = tenantPicker({
-    placeholder: 'Search existing tenants',
+    placeholder: '搜索现有租户',
     exclude: tenantIds,
     onSelect: (t) => {
       if (!tenantIds.includes(t.id)) tenantIds.push(t.id);
@@ -171,7 +173,7 @@ export function render(ctx) {
   drawTenants();
 
   // ---- Rent ------------------------------------------------------------------------
-  const rent = moneyInput({ cents: startRent, required: true, 'aria-label': 'Monthly rent' });
+  const rent = moneyInput({ cents: startRent, required: true, 'aria-label': '月租金' });
   const rentDay = textInput({ type: 'number', min: 1, max: 31, value: rentSrc?.day || settings.leases?.rentDay || 1 });
   let rentTouched = false;
   // A draft's charge start still follows its start date unless it was set
@@ -214,9 +216,9 @@ export function render(ctx) {
   function refreshRent() {
     const p = prorationNow();
     prorateRow.hidden = !p || !!existing?.recurring?.some((r) => r.postedThrough);
-    if (p) prorateLabel.textContent = `Charge ${money(p.amount)} prorated rent for ${date(p.from, { month: 'short', day: 'numeric' })} to ${date(p.to, { month: 'short', day: 'numeric' })}, then full rent from ${date(p.firstDue)}`;
+    if (p) prorateLabel.textContent = `按天折算收取 ${date(p.from, { month: 'short', day: 'numeric' })} 至 ${date(p.to, { month: 'short', day: 'numeric' })} 租金 ${money(p.amount)}，之后自 ${date(p.firstDue)} 起按整月计费`;
     const first = p && prorate.checked ? p.firstDue : firstDueAfter(addDays(chargeStart.value || start.value || today, -1), Number(rentDay.value) || 1);
-    rentSummary.textContent = rent.cents ? `${money(rent.cents)} is charged on day ${Number(rentDay.value) || 1} of each month, starting ${date(first)}.` : '';
+    rentSummary.textContent = rent.cents ? `每月 ${Number(rentDay.value) || 1} 日计收 ${money(rent.cents)}，自 ${date(first)} 开始。` : '';
   }
   rent.addEventListener('input', () => {
     rentTouched = true;
@@ -233,11 +235,11 @@ export function render(ctx) {
   const extras = [];
   const extraList = h('div.lf-extras');
   const addExtra = (item = {}) => {
-    const acc = accountSelect({ value: item.accountId || incomeAccounts[0]?.id, filter: (a) => incomeAccounts.some((x) => x.id === a.id), 'aria-label': 'Account' });
-    const amount = moneyInput({ cents: item.amount || 0, 'aria-label': 'Monthly amount' });
-    const memo = textInput({ value: item.memo || '', placeholder: 'Description, e.g. Parking space 4', 'aria-label': 'Description' });
+    const acc = accountSelect({ value: item.accountId || incomeAccounts[0]?.id, filter: (a) => incomeAccounts.some((x) => x.id === a.id), 'aria-label': '科目' });
+    const amount = moneyInput({ cents: item.amount || 0, 'aria-label': '月度金额' });
+    const memo = textInput({ value: item.memo || '', placeholder: '说明，例如：4号车位费', 'aria-label': '说明' });
     const row = { item, acc, amount, memo };
-    const node = h('div.lf-extra', acc, memo, amount, h('button.icon-btn', { type: 'button', 'aria-label': 'Remove charge', onClick: () => (extras.splice(extras.indexOf(row), 1), node.remove(), touch()) }, icon('x', 16)));
+    const node = h('div.lf-extra', acc, memo, amount, h('button.icon-btn', { type: 'button', 'aria-label': '移除收费项', onClick: () => (extras.splice(extras.indexOf(row), 1), node.remove(), touch()) }, icon('x', 16)));
     for (const el of [acc, amount, memo]) el.addEventListener('input', touch);
     extras.push(row);
     extraList.append(node);
@@ -259,12 +261,12 @@ export function render(ctx) {
   let lateMode = lf.enabled === false ? 'none' : Object.keys(lf).some((k) => k !== 'enabled') ? 'custom' : 'company';
   const company = settings.lateFee || {};
   const grace = textInput({ type: 'number', min: 0, max: 31, value: lf.graceDays ?? company.graceDays ?? 5 });
-  const feeKind = select({ value: lf.kind || company.kind || 'flat', options: [{ value: 'flat', label: 'Flat amount' }, { value: 'percent', label: 'Percent of rent' }] });
+  const feeKind = select({ value: lf.kind || company.kind || 'flat', options: [{ value: 'flat', label: '固定金额' }, { value: 'percent', label: '租金比例' }] });
   const feeAmount = moneyInput({ cents: lf.amount ?? company.amount ?? 5000 });
   const feePct = textInput({ type: 'number', min: 0, max: 100, step: '0.5', value: lf.percent ?? company.percent ?? 5 });
-  const feeAmountField = field('Fee', feeAmount);
-  const feePctField = field('Percent of rent', feePct);
-  const customFee = h('div.form-grid.three', field('Grace days', grace), field('Fee type', feeKind), h('div', feeAmountField, feePctField));
+  const feeAmountField = field('滞纳金金额', feeAmount);
+  const feePctField = field('按月租金百分比', feePct);
+  const customFee = h('div.form-grid.three', field('宽限天数', grace), field('计费方式', feeKind), h('div', feeAmountField, feePctField));
   const refreshFee = () => {
     customFee.hidden = lateMode !== 'custom';
     feeAmountField.hidden = feeKind.value !== 'flat';
@@ -272,12 +274,12 @@ export function render(ctx) {
   };
   feeKind.addEventListener('change', () => (touch(), refreshFee()));
   const lateCtl = segmented({
-    label: 'Late fee policy',
+    label: '滞纳金规则',
     value: lateMode,
     items: [
-      { value: 'company', label: 'Company policy' },
-      { value: 'custom', label: 'Custom' },
-      { value: 'none', label: 'No late fees' },
+      { value: 'company', label: '沿用公司规则' },
+      { value: 'custom', label: '自定义' },
+      { value: 'none', label: '不收滞纳金' },
     ],
     onChange: (v) => ((lateMode = v), touch(), refreshFee()),
   });
@@ -286,59 +288,59 @@ export function render(ctx) {
   const error = h('div.notice.danger', { role: 'alert', hidden: true });
   const section = (title, ic, ...children) => h('section.card.lf-section', h('div.card-head', h('h2.grow', icon(ic, 18), title)), h('div.card-body.stack', ...children));
 
-  const title = existing ? (activating ? 'Finish draft lease' : 'Edit lease') : renewing ? 'Renew lease' : 'New lease';
+  const title = existing ? (activating ? '完善并激活草稿租约' : '编辑租约') : renewing ? '续签租约' : '新建租约';
   const header = pageHeader({
     title,
-    crumbs: [{ label: 'Rent roll', href: '#/leases' }, existing ? { label: lookup.leaseLabel(existing), href: `#/leases/${existing.id}` } : renewing ? { label: lookup.leaseLabel(renewing), href: `#/leases/${renewing.id}` } : { label: 'New lease' }],
-    subtitle: renewing ? `Renewing for ${lookup.tenantNames(renewing) || 'the current tenants'}. The current lease ends ${date(renewing.end)}.` : applicant ? `Creating a lease for applicant ${personName(applicant)}.` : null,
+    crumbs: [{ label: '租金台账', href: '#/leases' }, existing ? { label: lookup.leaseLabel(existing), href: `#/leases/${existing.id}` } : renewing ? { label: lookup.leaseLabel(renewing), href: `#/leases/${renewing.id}` } : { label: '新建租约' }],
+    subtitle: renewing ? `为 ${lookup.tenantNames(renewing) || '当前租户'} 办理续租。原租约将于 ${date(renewing.end)} 到期。` : applicant ? `正在为申请人 ${personName(applicant)} 创建租约。` : null,
   });
 
   const form = h(
     'form.lf-form',
     { novalidate: true },
     error,
-    section('Unit', 'door', h('div.form-grid', field('Property', property, { required: true }), unitField), occupancyNote),
-    section('Term', 'calendar-range', h('div.form-grid', field('Lease type', type), field('Signed on', signed)), h('div.form-grid', field('Start date', start, { required: true }), endField), termNote),
+    section('房源单元', 'door', h('div.form-grid', field('房产', property, { required: true }), unitField), occupancyNote),
+    section('租期设置', 'calendar-range', h('div.form-grid', field('租约类型', type), field('签约日期', signed)), h('div.form-grid', field('起租日期', start, { required: true }), endField), termNote),
     section(
-      'Tenants',
+      '租户信息',
       'users',
       tenantList,
       picker,
       newList,
-      h('div.row', h('button.btn.ghost.sm', { type: 'button', onClick: () => addNewTenant().first.focus() }, icon('user-plus', 14), 'Add a new tenant')),
-      h('p.subtle.lf-note', 'New tenants are saved as tenant records when you save the lease.'),
+      h('div.row', h('button.btn.ghost.sm', { type: 'button', onClick: () => addNewTenant().first.focus() }, icon('user-plus', 14), '添加新租户')),
+      h('p.subtle.lf-note', '保存租约时，新添加的租户将同步保存至租户档案。'),
     ),
     section(
-      'Rent',
+      '租金设置',
       'hand-coins',
-      h('div.form-grid.three', field('Monthly rent', rent, { required: true }), field('Due on day', rentDay, { hint: 'Day of the month, 1 to 31' }), field('Start charging on', chargeStart, { hint: live ? 'Changes apply to charges not posted yet' : 'Earlier months are not charged' })),
+      h('div.form-grid.three', field('月租金', rent, { required: true }), field('每月交租日', rentDay, { hint: '每月 1 至 31 日' }), field('开始计费日期', chargeStart, { hint: live ? '更改仅对尚未出账的周期生效' : '此日期之前的月份不会计费' })),
       prorateRow,
       rentSummary,
     ),
     section(
-      'Other monthly charges',
+      '其他月度收费项',
       'repeat',
       extraList,
-      h('div.row', h('button.btn.ghost.sm', { type: 'button', onClick: () => addExtra().amount.focus() }, icon('plus', 14), 'Add a monthly charge')),
-      h('p.subtle.lf-note', 'For example parking, pet rent, storage or utilities. Charged on the rent due day.'),
+      h('div.row', h('button.btn.ghost.sm', { type: 'button', onClick: () => addExtra().amount.focus() }, icon('plus', 14), '添加月度收费项')),
+      h('p.subtle.lf-note', '例如车位费、宠物管理费、储物间租金或水电费，将在每月交租日一并计收。'),
     ),
     section(
-      'Security deposit',
+      '履约押金',
       'vault',
-      h('div.form-grid', field('Deposit amount', deposit)),
-      !live && !renewing ? h('label.check', postDeposit, 'Charge the deposit to the tenant now so it can be collected') : null,
-      renewing && renewDeposits ? h('label.check', carryDeposit, `Move the ${money(renewDeposits)} deposit held on the current lease to this one`) : null,
+      h('div.form-grid', field('押金金额', deposit)),
+      !live && !renewing ? h('label.check', postDeposit, '立即向租户计入应收押金以便收款') : null,
+      renewing && renewDeposits ? h('label.check', carryDeposit, `将原租约代管的 ${money(renewDeposits)} 押金结转至本新租约`) : null,
     ),
-    section('Late fees', 'percent', lateCtl, h('p.subtle.lf-note', company.enabled ? `Company policy: ${company.kind === 'percent' ? `${company.percent}% of rent` : money(company.amount)} when rent is unpaid ${company.graceDays} days after it is due.` : 'Late fees are off in company settings.'), customFee),
+    section('滞纳金规则', 'percent', lateCtl, h('p.subtle.lf-note', company.enabled ? `公司默认规则：逾期 ${company.graceDays} 天后按${company.kind === 'percent' ? `租金的 ${company.percent}%` : money(company.amount)} 收取。` : '公司设置中当前已关闭滞纳金。'), customFee),
   );
 
   const cancelHref = existing ? `#/leases/${existing.id}` : renewing ? `#/leases/${renewing.id}` : '#/leases';
   const actions = h(
     'div.lf-actions',
-    h('a.btn', { href: cancelHref, onClick: () => (dirty = false) }, 'Cancel'),
+    h('a.btn', { href: cancelHref, onClick: () => (dirty = false) }, '取消'),
     h('div.spacer'),
-    !live ? h('button.btn', { type: 'button', onClick: () => save({ draft: true }) }, existing ? 'Save draft' : 'Save as draft') : null,
-    h('button.btn.primary', { type: 'button', onClick: () => save({ draft: false }) }, live ? 'Save changes' : activating ? 'Activate lease' : renewing ? 'Save renewal' : 'Save lease'),
+    !live ? h('button.btn', { type: 'button', onClick: () => save({ draft: true }) }, existing ? '保存草稿' : '存为草稿') : null,
+    h('button.btn.primary', { type: 'button', onClick: () => save({ draft: false }) }, live ? '保存更改' : activating ? '激活租约' : renewing ? '保存续签' : '保存租约'),
   );
   form.addEventListener('submit', (e) => (e.preventDefault(), save({ draft: false })));
 
@@ -377,14 +379,14 @@ export function render(ctx) {
   async function saveNow({ draft }) {
     error.hidden = true;
     for (const el of form.querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
-    if (!property.value) return fail('Choose a property.', property);
-    if (!unit.value) return fail('Choose a unit.', unit);
-    if (!start.value) return fail('Enter a start date.', start);
-    if (type.value !== 'at-will' && end.value && end.value < start.value) return fail('The end date is before the start date.', end);
-    if (type.value !== 'at-will' && !end.value) return fail('Enter an end date, or choose month-to-month.', end);
+    if (!property.value) return fail('请选择房产。', property);
+    if (!unit.value) return fail('请选择房源单元。', unit);
+    if (!start.value) return fail('请输入起租日期。', start);
+    if (type.value !== 'at-will' && end.value && end.value < start.value) return fail('结束日期不能早于起租日期。', end);
+    if (type.value !== 'at-will' && !end.value) return fail('请输入结束日期，或选择“不定期/按月租约”。', end);
     const pending = newTenants.filter((r) => r.first.value.trim() || r.last.value.trim());
-    if (!draft && !tenantIds.length && !pending.length) return fail('Add at least one tenant.', picker.input);
-    if (!draft && !(rent.cents > 0)) return fail('Enter the monthly rent.', rent);
+    if (!draft && !tenantIds.length && !pending.length) return fail('请至少添加一位租户。', picker.input);
+    if (!draft && !(rent.cents > 0)) return fail('请输入月租金金额。', rent);
 
     // New tenants become tenant records.
     for (const r of pending) {
@@ -416,7 +418,7 @@ export function render(ctx) {
       recurring.push(
         oldRent
           ? { ...oldRent, amount: rent.cents, day, start: oldRent.postedThrough ? oldRent.start : rentStart }
-          : newRecurring({ accountId: ACC.rent, amount: rent.cents, day, start: rentStart, memo: 'Rent' }),
+          : newRecurring({ accountId: ACC.rent, amount: rent.cents, day, start: rentStart, memo: '租金' }),
       );
     }
     // Rent items other than the edited one (past rent changes) are kept as they are.
@@ -456,9 +458,9 @@ export function render(ctx) {
     if (becameActive) {
       const chargeDate = signed.value && signed.value < start.value ? signed.value : start.value;
       if (postDeposit.checked && deposit.cents > 0 && !renewing) {
-        store.put('transactions', buildCharge({ lease: saved, date: chargeDate <= today ? chargeDate : start.value, dueDate: start.value, memo: 'Security deposit', items: [{ accountId: ACC.depositsHeld, amount: deposit.cents }] }));
+        store.put('transactions', buildCharge({ lease: saved, date: chargeDate <= today ? chargeDate : start.value, dueDate: start.value, memo: '履约押金', items: [{ accountId: ACC.depositsHeld, amount: deposit.cents }] }));
       }
-      if (p) store.put('transactions', buildCharge({ lease: saved, date: p.from, dueDate: p.from, memo: `Prorated rent, ${date(p.from, { month: 'short', day: 'numeric' })} to ${date(p.to, { month: 'short', day: 'numeric' })}`, items: [{ accountId: ACC.rent, amount: p.amount }] }));
+      if (p) store.put('transactions', buildCharge({ lease: saved, date: p.from, dueDate: p.from, memo: `折算租金（${date(p.from, { month: 'short', day: 'numeric' })} 至 ${date(p.to, { month: 'short', day: 'numeric' })}）`, items: [{ accountId: ACC.rent, amount: p.amount }] }));
     }
 
     if (renewing && !draft) {
@@ -481,7 +483,7 @@ export function render(ctx) {
           id: newId(),
           kind: 'journal',
           date: saved.start <= today ? saved.start : today,
-          memo: 'Security deposit moved to the renewed lease',
+          memo: '押金结转至续签租约',
           ref: '',
           leaseId: saved.id,
           propertyId: saved.propertyId,
@@ -505,7 +507,7 @@ export function render(ctx) {
     }
 
     dirty = false;
-    toast(draft ? 'Draft lease saved' : existing ? (activating ? 'Lease activated' : 'Lease updated') : renewing ? 'Lease renewed' : 'Lease created');
+    toast(draft ? '草稿租约已保存' : existing ? (activating ? '租约已激活' : '租约已更新') : renewing ? '租约已续签' : '租约已创建');
     navigate(`/leases/${saved.id}`);
     return true;
   }

@@ -14,17 +14,17 @@ import { accountLabel, compareAccounts } from '../../core/accounts.js';
 import { leasePicker, leaseOptionLabel } from '../common.js';
 
 export const PRESETS = [
-  { id: 'this-month', label: 'This month' },
-  { id: 'last-month', label: 'Last month' },
-  { id: 'this-quarter', label: 'This quarter' },
-  { id: 'last-quarter', label: 'Last quarter' },
-  { id: 'this-year', label: 'Year to date' },
-  { id: 'last-year', label: 'Last year' },
-  { id: 'last-12', label: 'Last 12 months' },
-  { id: 'last-90', label: 'Last 90 days' },
-  { id: 'next-30', label: 'Next 30 days' },
-  { id: 'next-90', label: 'Next 90 days' },
-  { id: 'custom', label: 'Custom dates' },
+  { id: 'this-month', label: '本月' },
+  { id: 'last-month', label: '上月' },
+  { id: 'this-quarter', label: '本季度' },
+  { id: 'last-quarter', label: '上季度' },
+  { id: 'this-year', label: '本年至今' },
+  { id: 'last-year', label: '去年' },
+  { id: 'last-12', label: '近 12 个月' },
+  { id: 'last-90', label: '近 90 天' },
+  { id: 'next-30', label: '未来 30 天' },
+  { id: 'next-90', label: '未来 90 天' },
+  { id: 'custom', label: '自定义日期' },
 ];
 
 /** [from, to] for a preset relative to today. */
@@ -104,9 +104,9 @@ export function readParams(report, query, today) {
 export function describeParams(report, p) {
   const out = [];
   const fmt = (d) => formatDate(d, { month: 'short', day: 'numeric', year: 'numeric' });
-  if (p.from) out.push(`${fmt(p.from)} to ${fmt(p.to)}`);
-  if (p.asOf) out.push(`As of ${fmt(p.asOf)}`);
-  if (p.propertyIds) out.push(p.propertyIds.length ? p.propertyIds.map((id) => lookup.property(id)?.name).filter(Boolean).join(', ') : 'All properties');
+  if (p.from) out.push(`${fmt(p.from)} 至 ${fmt(p.to)}`);
+  if (p.asOf) out.push(`截至 ${fmt(p.asOf)}`);
+  if (p.propertyIds) out.push(p.propertyIds.length ? p.propertyIds.map((id) => lookup.property(id)?.name).filter(Boolean).join('、') : '全部房产');
   if (p.owner) out.push(displayName(lookup.owner(p.owner)));
   if (p.lease) {
     const l = lookup.lease(p.lease);
@@ -117,7 +117,7 @@ export function describeParams(report, p) {
   if (p.assignee) out.push(lookup.member(p.assignee)?.name || '');
   if (p.status) out.push((report.statusOptions || []).find((o) => o.value === p.status)?.label || p.status);
   if (p.source) out.push(p.source);
-  if (report.params.includes('days')) out.push(`Within ${p.days} days`);
+  if (report.params.includes('days')) out.push(`${p.days} 天内`);
   return out.filter(Boolean);
 }
 
@@ -139,10 +139,10 @@ export function paramBar(report, p, onChange) {
 
   if (report.params.includes('range')) {
     const presets = PRESETS.filter((x) => (report.future ? true : !x.id.startsWith('next-')));
-    const from = textInput({ type: 'date', value: p.from, 'aria-label': 'From' });
-    const to = textInput({ type: 'date', value: p.to, 'aria-label': 'To' });
+    const from = textInput({ type: 'date', value: p.from, 'aria-label': '开始日期' });
+    const to = textInput({ type: 'date', value: p.to, 'aria-label': '结束日期' });
     const preset = select({ value: p.preset, options: presets.map((x) => ({ value: x.id, label: x.label })) });
-    const custom = h('div.rp-dates', { hidden: p.preset !== 'custom' }, from, h('span.subtle', 'to'), to);
+    const custom = h('div.rp-dates', { hidden: p.preset !== 'custom' }, from, h('span.subtle', '至'), to);
     preset.addEventListener('change', () => {
       const id = preset.value;
       custom.hidden = id !== 'custom';
@@ -159,77 +159,77 @@ export function paramBar(report, p, onChange) {
     };
     from.addEventListener('change', onDate);
     to.addEventListener('change', onDate);
-    fields.push(h('div.rp-field.rp-range', h('label', { for: (preset.id = uniqueId('rp')) }, 'Period'), h('div.rp-range-controls', preset, custom)));
+    fields.push(h('div.rp-field.rp-range', h('label', { for: (preset.id = uniqueId('rp')) }, '统计周期'), h('div.rp-range-controls', preset, custom)));
   }
 
   if (report.params.includes('asOf')) {
     const input = textInput({ type: 'date', value: p.asOf });
     input.addEventListener('change', () => ISO.test(input.value) && set({ asOf: input.value }, { asOf: input.value === today ? '' : input.value }));
-    fields.push(labelled('As of', input));
+    fields.push(labelled('截至日期', input));
   }
 
   if (report.params.includes('properties')) fields.push(propertyFilter(p, (ids) => set({ propertyIds: ids }, { p: ids.join(',') })));
 
   if (report.params.includes('owner')) {
     const owners = app.store.all('owners').slice().sort((a, b) => displayName(a).localeCompare(displayName(b)));
-    const s = select({ value: p.owner, options: owners.length ? owners.map((o) => ({ value: o.id, label: displayName(o) })) : [{ value: '', label: 'No owners yet' }] });
+    const s = select({ value: p.owner, options: owners.length ? owners.map((o) => ({ value: o.id, label: displayName(o) })) : [{ value: '', label: '暂无业主' }] });
     s.addEventListener('change', () => set({ owner: s.value }, { owner: s.value }));
-    fields.push(labelled('Owner', s));
+    fields.push(labelled('业主', s));
   }
 
   if (report.params.includes('lease')) {
     const current = p.lease ? lookup.lease(p.lease) : null;
     const picker = leasePicker({ value: current, onSelect: (l) => set({ lease: l.id }, { lease: l.id }) });
-    fields.push(h('div.rp-field.rp-wide', h('label', { for: (picker.input.id = uniqueId('rp')) }, 'Lease'), picker));
+    fields.push(h('div.rp-field.rp-wide', h('label', { for: (picker.input.id = uniqueId('rp')) }, '租约'), picker));
   }
 
   if (report.params.includes('account')) {
     const accounts = app.store.all('accounts').slice().sort(compareAccounts);
-    const s = select({ value: p.account, options: [{ value: '', label: 'All accounts' }, ...accounts.map((a) => ({ value: a.id, label: accountLabel(a) }))] });
+    const s = select({ value: p.account, options: [{ value: '', label: '全部科目' }, ...accounts.map((a) => ({ value: a.id, label: accountLabel(a) }))] });
     s.addEventListener('change', () => set({ account: s.value }, { account: s.value }));
-    fields.push(labelled('Account', s));
+    fields.push(labelled('科目', s));
   }
 
   if (report.params.includes('vendor')) {
     const vendors = app.store.all('vendors').slice().sort((a, b) => displayName(a).localeCompare(displayName(b)));
-    const s = select({ value: p.vendor, options: [{ value: '', label: 'All vendors' }, ...vendors.map((v) => ({ value: v.id, label: displayName(v) }))] });
+    const s = select({ value: p.vendor, options: [{ value: '', label: '全部供应商' }, ...vendors.map((v) => ({ value: v.id, label: displayName(v) }))] });
     s.addEventListener('change', () => set({ vendor: s.value }, { vendor: s.value }));
-    fields.push(labelled('Vendor', s));
+    fields.push(labelled('供应商', s));
   }
 
   if (report.params.includes('assignee')) {
-    const s = select({ value: p.assignee, options: [{ value: '', label: 'Everyone' }, ...app.store.all('team').map((m) => ({ value: m.id, label: m.name }))] });
+    const s = select({ value: p.assignee, options: [{ value: '', label: '全部成员' }, ...app.store.all('team').map((m) => ({ value: m.id, label: m.name }))] });
     s.addEventListener('change', () => set({ assignee: s.value }, { assignee: s.value }));
-    fields.push(labelled('Assigned to', s));
+    fields.push(labelled('负责人', s));
   }
 
   if (report.params.includes('budget')) {
     const budgets = app.store.all('budgets').slice().sort((a, b) => Number(b.year) - Number(a.year));
-    const s = select({ value: p.budget, options: budgets.length ? budgets.map((b) => ({ value: b.id, label: `${lookup.property(b.propertyId)?.name || 'Property'} ${b.year}` })) : [{ value: '', label: 'No budgets yet' }] });
+    const s = select({ value: p.budget, options: budgets.length ? budgets.map((b) => ({ value: b.id, label: `${lookup.property(b.propertyId)?.name || '房产'} ${b.year}` })) : [{ value: '', label: '暂无预算' }] });
     s.addEventListener('change', () => set({ budget: s.value }, { budget: s.value }));
-    fields.push(labelled('Budget', s));
+    fields.push(labelled('预算', s));
   }
 
   if (report.params.includes('status')) {
     const s = select({ value: p.status, options: report.statusOptions });
     s.addEventListener('change', () => set({ status: s.value }, { status: s.value }));
-    fields.push(labelled(report.statusLabel || 'Status', s));
+    fields.push(labelled(report.statusLabel || '状态', s));
   }
 
   if (report.params.includes('source')) {
     const sources = [...new Set([...(app.settings().lists?.leadSources || []), ...app.store.all('applicants').map((a) => a.source).filter(Boolean)])];
-    const s = select({ value: p.source, options: [{ value: '', label: 'All sources' }, ...sources.map((x) => ({ value: x, label: x }))] });
+    const s = select({ value: p.source, options: [{ value: '', label: '全部来源' }, ...sources.map((x) => ({ value: x, label: x }))] });
     s.addEventListener('change', () => set({ source: s.value }, { source: s.value }));
-    fields.push(labelled('Source', s));
+    fields.push(labelled('来源渠道', s));
   }
 
   if (report.params.includes('days')) {
-    const s = select({ value: String(p.days), options: [30, 60, 90, 120, 180].map((n) => ({ value: String(n), label: `${n} days` })) });
+    const s = select({ value: String(p.days), options: [30, 60, 90, 120, 180].map((n) => ({ value: String(n), label: `${n} 天` })) });
     s.addEventListener('change', () => set({ days: Number(s.value) }, { days: s.value }));
-    fields.push(labelled(report.daysLabel || 'Within', s));
+    fields.push(labelled(report.daysLabel || '时间范围', s));
   }
 
-  return h('div.report-params', { role: 'group', 'aria-label': 'Report settings' }, fields);
+  return h('div.report-params', { role: 'group', 'aria-label': '报表参数设置' }, fields);
 }
 
 /** "All properties" button that opens a checklist. */
@@ -239,7 +239,7 @@ function propertyFilter(p, onChange) {
     .slice()
     .sort((a, b) => a.name.localeCompare(b.name));
   const id = uniqueId('rp');
-  const label = () => (!p.propertyIds.length ? 'All properties' : p.propertyIds.length === 1 ? lookup.property(p.propertyIds[0])?.name || '1 property' : `${p.propertyIds.length} properties`);
+  const label = () => (!p.propertyIds.length ? '全部房产' : p.propertyIds.length === 1 ? lookup.property(p.propertyIds[0])?.name || '1 处房产' : `已选 ${p.propertyIds.length} 处房产`);
   const text = h('span.truncate', label());
   const btn = h('button.select.rp-multi', { type: 'button', id, 'aria-haspopup': 'dialog' }, text);
   btn.addEventListener('click', () => {
@@ -248,7 +248,7 @@ function propertyFilter(p, onChange) {
       btn,
       ({ close }) => {
         const boxes = props.map((x) =>
-          h('label.check.rp-check', h('input', { type: 'checkbox', value: x.id, checked: chosen.has(x.id) }), h('span.truncate', x.name), x.active === false ? h('span.subtle', ' (inactive)') : null),
+          h('label.check.rp-check', h('input', { type: 'checkbox', value: x.id, checked: chosen.has(x.id) }), h('span.truncate', x.name), x.active === false ? h('span.subtle', '（已停用）') : null),
         );
         const apply = () => {
           const ids = boxes.map((b) => b.querySelector('input')).filter((i) => i.checked).map((i) => i.value);
@@ -259,17 +259,17 @@ function propertyFilter(p, onChange) {
         };
         return h(
           'div.rp-pop',
-          h('div.rp-pop-list', boxes.length ? boxes : h('p.subtle', 'No properties yet.')),
+          h('div.rp-pop-list', boxes.length ? boxes : h('p.subtle', '暂无房产。')),
           h(
             'div.rp-pop-foot',
-            h('button.btn.sm.ghost', { type: 'button', onClick: () => boxes.forEach((b) => (b.querySelector('input').checked = false)) }, 'Clear'),
+            h('button.btn.sm.ghost', { type: 'button', onClick: () => boxes.forEach((b) => (b.querySelector('input').checked = false)) }, '清空'),
             h('div.spacer'),
-            h('button.btn.sm.primary', { type: 'button', onClick: apply }, icon('check', 14), 'Apply'),
+            h('button.btn.sm.primary', { type: 'button', onClick: apply }, icon('check', 14), '应用'),
           ),
         );
       },
-      { label: 'Choose properties', width: 280 },
+      { label: '选择房产', width: 280 },
     );
   });
-  return h('div.rp-field', h('label', { for: id }, 'Properties'), btn);
+  return h('div.rp-field', h('label', { for: id }, '房产'), btn);
 }

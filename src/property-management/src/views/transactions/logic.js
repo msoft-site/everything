@@ -8,10 +8,10 @@ import { diffDays, addDays, parseISODate } from '../../core/dates.js';
 import { computeIndex, leaseEffect } from '../../core/ledger.js';
 
 export const AGING_BUCKETS = [
-  { id: 'current', label: '0 to 30 days', max: 30 },
-  { id: 'd31', label: '31 to 60 days', max: 60 },
-  { id: 'd61', label: '61 to 90 days', max: 90 },
-  { id: 'd90', label: 'Over 90 days', max: Infinity },
+  { id: 'current', label: '0–30 天', max: 30 },
+  { id: 'd31', label: '31–60 天', max: 60 },
+  { id: 'd61', label: '61–90 天', max: 90 },
+  { id: 'd90', label: '90 天以上', max: Infinity },
 ];
 
 /**
@@ -153,22 +153,22 @@ export function journalDifference(rows) {
  * more prepaid rent used than the tenant has, or (for an edited charge)
  * payments already applied to it adding up to more than its new amount.
  */
-export function changeProblem(transactions, next, { action = 'This change' } = {}) {
+export function changeProblem(transactions, next, { action = '此更改' } = {}) {
   const old = transactions.find((t) => t.id === next.id) || null;
   const before = computeIndex(transactions);
   const ix = computeIndex(transactions.map((t) => (t.id === next.id ? next : t)));
   const billIds = new Set([...(next.allocations || []), ...(old?.allocations || [])].map((a) => a.billId));
   if (next.kind === 'bill') billIds.add(next.id);
-  for (const id of billIds) if (ix.bill(id).balance < 0) return `${action} would pay that bill more than it is for. Void the newer payment first.`;
+  for (const id of billIds) if (ix.bill(id).balance < 0) return `${action}将导致该账单的已付金额超过应付总额，请先作废较新的付款记录。`;
   const leaseIds = new Set([...(next.lines || []), ...(old?.lines || [])].map((l) => l.leaseId).filter(Boolean));
   for (const id of leaseIds) {
     const l = ix.lease(id);
     const was = before.lease(id);
     const unpaidDeposit = Math.max(0, l.byAccount.get(ACC.depositsHeld) || 0);
-    if (l.depositsCharged - unpaidDeposit < 0) return `${action} would use more deposit than the tenant paid. Void the deposit refund or application first.`;
-    if (l.prepaid < 0 && l.prepaid < was.prepaid) return `${action} would use more prepaid rent than the tenant has. It was already applied to charges or refunded; void that first.`;
+    if (l.depositsCharged - unpaidDeposit < 0) return `${action}将导致押金使用金额超过租户已付押金，请先作废押金退还或抵扣记录。`;
+    if (l.prepaid < 0 && l.prepaid < was.prepaid) return `${action}将导致预付租金使用金额超过租户余额（此前已用于冲抵费用或退款），请先作废相关记录。`;
     if (next.kind === 'charge' && !next.voided) {
-      for (const [acc, v] of l.byAccount) if (v < 0 && v < (was.byAccount.get(acc) || 0)) return `${action} would make the charge smaller than what was already paid on it. Edit or void the payment first.`;
+      for (const [acc, v] of l.byAccount) if (v < 0 && v < (was.byAccount.get(acc) || 0)) return `${action}将导致费用金额小于已支付金额，请先修改或作废对应的付款记录。`;
     }
   }
   return null;
@@ -176,5 +176,5 @@ export function changeProblem(transactions, next, { action = 'This change' } = {
 
 /** Why a voided transaction cannot be restored, or null when it can. */
 export function restoreProblem(transactions, tx) {
-  return changeProblem(transactions, { ...tx, voided: false }, { action: 'Restoring it' });
+  return changeProblem(transactions, { ...tx, voided: false }, { action: '恢复该交易' });
 }

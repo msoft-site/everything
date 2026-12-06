@@ -16,7 +16,7 @@ function types(store) {
   return [
     {
       coll: 'properties',
-      label: 'Properties',
+      label: '房产物业',
       icon: 'building',
       text: (r) => [r.name, formatAddress(r.address)].join(' '),
       title: (r) => r.name,
@@ -25,7 +25,7 @@ function types(store) {
     },
     {
       coll: 'units',
-      label: 'Units',
+      label: '房源单元',
       icon: 'door',
       text: (r) => [prop(r.propertyId)?.name, r.name, `unit ${r.name}`].join(' '),
       title: (r) => unitLabel(prop(r.propertyId), r),
@@ -34,7 +34,7 @@ function types(store) {
     },
     {
       coll: 'tenants',
-      label: 'Tenants',
+      label: '租户',
       icon: 'user',
       text: (r) => [personName(r), r.company, ...(r.emails || []), ...phones(r.phones)].join(' '),
       title: (r) => personName(r),
@@ -46,16 +46,16 @@ function types(store) {
     },
     {
       coll: 'leases',
-      label: 'Leases',
+      label: '租约',
       icon: 'file-signature',
       text: (r) => [`lease ${r.number || ''}`, tenants(r), prop(r.propertyId)?.name, unit(r.unitId)?.name].join(' '),
       title: (r) => `${unitLabel(prop(r.propertyId), unit(r.unitId))}`,
-      sub: (r) => [tenants(r), r.number ? `Lease ${r.number}` : ''].filter(Boolean).join(' · '),
+      sub: (r) => [tenants(r), r.number ? `租约 #${r.number}` : ''].filter(Boolean).join(' · '),
       href: (r) => `#/leases/${r.id}`,
     },
     {
       coll: 'owners',
-      label: 'Rental owners',
+      label: '房产业主',
       icon: 'briefcase',
       text: (r) => [displayName(r), personName(r), ...(r.emails || []), ...phones(r.phones)].join(' '),
       title: (r) => displayName(r),
@@ -64,7 +64,7 @@ function types(store) {
     },
     {
       coll: 'vendors',
-      label: 'Vendors',
+      label: '供应商',
       icon: 'truck',
       text: (r) => [displayName(r), personName(r), r.category, ...(r.emails || []), ...phones(r.phones)].join(' '),
       title: (r) => displayName(r),
@@ -73,7 +73,7 @@ function types(store) {
     },
     {
       coll: 'workOrders',
-      label: 'Work orders',
+      label: '报修工单',
       icon: 'wrench',
       text: (r) => [`wo-${r.number} work order ${r.number}`, r.title, prop(r.propertyId)?.name, unit(r.unitId)?.name].join(' '),
       title: (r) => `WO-${r.number}: ${r.title}`,
@@ -82,16 +82,16 @@ function types(store) {
     },
     {
       coll: 'tasks',
-      label: 'Tasks',
+      label: '待办任务',
       icon: 'list-checks',
       text: (r) => [`tk-${r.number} task ${r.number}`, r.title, prop(r.propertyId)?.name].join(' '),
       title: (r) => r.title,
-      sub: (r) => (r.propertyId ? unitLabel(prop(r.propertyId), unit(r.unitId)) : `Task ${r.number}`),
+      sub: (r) => (r.propertyId ? unitLabel(prop(r.propertyId), unit(r.unitId)) : `任务 #${r.number}`),
       href: (r) => `#/tasks/${r.id}`,
     },
     {
       coll: 'applicants',
-      label: 'Applicants',
+      label: '租房申请人',
       icon: 'user-plus',
       text: (r) => [personName(r), r.email, ...phones([r.phone])].join(' '),
       title: (r) => personName(r),

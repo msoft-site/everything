@@ -41,7 +41,7 @@ import { reconciledIds } from '../../core/financials.js';
 
 const store = () => app.store;
 const accountsById = () => lookup.accountsById();
-const accName = (id) => lookup.account(id)?.name || 'Unknown account';
+const accName = (id) => lookup.account(id)?.name || '未知科目';
 
 // ---- Dialog scaffold -------------------------------------------------------------
 
@@ -50,7 +50,7 @@ const accName = (id) => lookup.account(id)?.name || 'Unknown account';
  * submit() returns the saved record, or false to stay open (after calling
  * error(message)). Resolves with the record, or null when cancelled.
  */
-function txDialog({ title, size = '', submitLabel = 'Save', body, submit, secondary }) {
+function txDialog({ title, size = '', submitLabel = '保存', body, submit, secondary }) {
   return new Promise((resolve) => {
     let result = null;
     const formId = uniqueId('txf');
@@ -74,7 +74,7 @@ function txDialog({ title, size = '', submitLabel = 'Save', body, submit, second
           if (missing) {
             missing.setAttribute('aria-invalid', 'true');
             missing.focus();
-            error('Fill in the required fields.');
+            error('请填写所有必填项。');
             return;
           }
           try {
@@ -84,12 +84,12 @@ function txDialog({ title, size = '', submitLabel = 'Save', body, submit, second
             api.close();
           } catch (err) {
             console.error(err);
-            error(err?.message || 'This could not be saved.');
+            error(err?.message || '保存失败，请稍后重试。');
           }
         });
         return form;
       },
-      footer: ({ close }) => [secondary ? secondary({ close }) : null, h('div.spacer'), h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'), submitBtn],
+      footer: ({ close }) => [secondary ? secondary({ close }) : null, h('div.spacer'), h('button.btn', { type: 'button', onClick: () => close() }, '取消'), submitBtn],
       onClose: () => resolve(result),
     });
   });
@@ -101,7 +101,7 @@ const methodSelect = (value = 'check') => select({ value, options: PAYMENT_METHO
 /** Keep createdAt and attachments when replacing an existing transaction. */
 /** Why saving an edited transaction would leave the books impossible, or null. */
 function editProblem(old, tx) {
-  return old ? changeProblem(store().all('transactions'), tx, { action: 'Saving this change' }) : null;
+  return old ? changeProblem(store().all('transactions'), tx, { action: '保存此更改' }) : null;
 }
 
 function keep(old, tx) {
@@ -111,7 +111,7 @@ function keep(old, tx) {
 
 function savedToast(message, tx, { receipt = false } = {}) {
   toast(message, {
-    action: receipt ? { label: 'Print receipt', run: () => printReceipt(tx.id) } : { label: 'View', run: () => navigate(`/transactions/${tx.id}`) },
+    action: receipt ? { label: '打印收据', run: () => printReceipt(tx.id) } : { label: '查看', run: () => navigate(`/transactions/${tx.id}`) },
   });
 }
 
@@ -132,8 +132,8 @@ function leaseSection(lease, onLease) {
       h(
         'div.tx-lease-summary',
         icon('file-signature', 18),
-        h('div.grow', h('div.tx-lease-title', lookup.leaseLabel(l)), h('div.subtle', lookup.tenantNames(l) || 'No tenants')),
-        h('div.tx-lease-balance', h('span.subtle', info.balance < 0 ? 'Credit' : 'Balance due'), h(`strong.num${info.balance > 0 ? '.owed' : ''}`, money(Math.abs(info.balance)))),
+        h('div.grow', h('div.tx-lease-title', lookup.leaseLabel(l)), h('div.subtle', lookup.tenantNames(l) || '暂无租户')),
+        h('div.tx-lease-balance', h('span.subtle', info.balance < 0 ? '预付抵扣' : '当前欠款'), h(`strong.num${info.balance > 0 ? '.owed' : ''}`, money(Math.abs(info.balance)))),
       ),
     );
   };
@@ -146,7 +146,7 @@ function leaseSection(lease, onLease) {
       },
     });
     picker.input.required = true;
-    wrap.append(field('Lease', picker, { required: true }));
+    wrap.append(field('租约', picker, { required: true }));
   }
   return wrap;
 }
@@ -157,19 +157,19 @@ function leaseSection(lease, onLease) {
  * Editable rows of { accountId, amount, memo } (charges, credits). Returns
  * a node with `.items` (non-zero rows) and `.total`.
  */
-function amountRows({ items = [], accounts, addLabel = 'Add line', onChange } = {}) {
+function amountRows({ items = [], accounts, addLabel = '添加一行', onChange } = {}) {
   const list = h('div.tx-rows');
   const rows = [];
   const total = h('strong.num');
-  const totalRow = h('div.tx-rows-total', h('span.grow', 'Total'), total);
+  const totalRow = h('div.tx-rows-total', h('span.grow', '合计'), total);
   const recalc = () => {
     total.textContent = money(rows.reduce((s, r) => s + r.amount.cents, 0));
     onChange?.();
   };
   const add = (it = {}) => {
-    const acc = accountSelect({ value: it.accountId || accounts[0]?.id, filter: (a) => accounts.some((x) => x.id === a.id), 'aria-label': 'Account' });
-    const amount = moneyInput({ cents: it.amount || 0, 'aria-label': 'Amount' });
-    const memo = textInput({ value: it.memo || '', placeholder: 'Description (optional)', 'aria-label': 'Description' });
+    const acc = accountSelect({ value: it.accountId || accounts[0]?.id, filter: (a) => accounts.some((x) => x.id === a.id), 'aria-label': '科目' });
+    const amount = moneyInput({ cents: it.amount || 0, 'aria-label': '金额' });
+    const memo = textInput({ value: it.memo || '', placeholder: '说明（选填）', 'aria-label': '说明' });
     const row = { acc, amount, memo };
     const node = h(
       'div.tx-row',
@@ -178,7 +178,7 @@ function amountRows({ items = [], accounts, addLabel = 'Add line', onChange } = 
       amount,
       h('button.icon-btn', {
         type: 'button',
-        'aria-label': 'Remove line',
+        'aria-label': '移除此行',
         onClick: () => {
           if (rows.length === 1) return;
           rows.splice(rows.indexOf(row), 1);
@@ -194,7 +194,7 @@ function amountRows({ items = [], accounts, addLabel = 'Add line', onChange } = 
     return row;
   };
   (items.length ? items : [{}]).forEach(add);
-  const wrap = h('div.tx-lines', h('div.tx-row.tx-row-head', { 'aria-hidden': 'true' }, h('span', 'Account'), h('span', 'Description'), h('span.r', 'Amount'), h('span')), list, h('div.row', h('button.btn.ghost.sm', { type: 'button', onClick: () => add().acc.focus() }, icon('plus', 14), addLabel)), totalRow);
+  const wrap = h('div.tx-lines', h('div.tx-row.tx-row-head', { 'aria-hidden': 'true' }, h('span', '科目'), h('span', '说明'), h('span.r', '金额'), h('span')), list, h('div.row', h('button.btn.ghost.sm', { type: 'button', onClick: () => add().acc.focus() }, icon('plus', 14), addLabel)), totalRow);
   Object.defineProperty(wrap, 'items', { get: () => rows.map((r) => ({ accountId: r.acc.value, amount: r.amount.cents, memo: r.memo.value.trim() })).filter((r) => r.amount > 0) });
   Object.defineProperty(wrap, 'total', { get: () => rows.reduce((s, r) => s + r.amount.cents, 0) });
   return wrap;
@@ -204,12 +204,12 @@ function amountRows({ items = [], accounts, addLabel = 'Add line', onChange } = 
  * Editable "apply to" table: one row per account with money owed. Returns a
  * node with `.allocations`, `.suggest(amount)`, `.manual` (user edited).
  */
-function applyTable({ owed, label = 'Apply to', onChange, kept = new Map() }) {
+function applyTable({ owed, label = '核销明细', onChange, kept = new Map() }) {
   const body = h('tbody');
   const inputs = [];
   let manual = false;
   for (const [accountId, due] of owed) {
-    const input = moneyInput({ cents: 0, 'aria-label': `Amount applied to ${accName(accountId)}`, cls: 'sm' });
+    const input = moneyInput({ cents: 0, 'aria-label': `核销至 ${accName(accountId)} 的金额`, cls: 'sm' });
     input.addEventListener('input', () => {
       manual = true;
       onChange?.();
@@ -221,8 +221,8 @@ function applyTable({ owed, label = 'Apply to', onChange, kept = new Map() }) {
     'div.tx-apply',
     h('div.tx-apply-head', h('span.field-label', label)),
     owed.length
-      ? h('div.table-wrap', h('table.table.tx-apply-table', h('thead', h('tr', h('th', { scope: 'col' }, 'Account'), h('th.r', { scope: 'col' }, 'Owed'), h('th.r', { scope: 'col' }, 'Applied'))), body))
-      : h('p.subtle.tx-apply-empty', 'Nothing is owed right now. The full amount will be held as a prepayment.'),
+      ? h('div.table-wrap', h('table.table.tx-apply-table', h('thead', h('tr', h('th', { scope: 'col' }, '科目'), h('th.r', { scope: 'col' }, '应收金额'), h('th.r', { scope: 'col' }, '本次核销'))), body))
+      : h('p.subtle.tx-apply-empty', '当前无欠款，全额将作为预付租金留存。'),
   );
   Object.defineProperty(node, 'allocations', { get: () => inputs.map((i) => ({ accountId: i.accountId, amount: i.input.cents })).filter((a) => a.amount > 0) });
   Object.defineProperty(node, 'manual', { get: () => manual, set: (v) => (manual = v) });
@@ -235,7 +235,7 @@ function applyTable({ owed, label = 'Apply to', onChange, kept = new Map() }) {
     if (!row) return null;
     row.input.setAttribute('aria-invalid', 'true');
     row.input.focus();
-    return `${accName(row.accountId)} is owed ${money(row.due)}, so no more than that can be applied to it.`;
+    return `${accName(row.accountId)} 当前应收 ${money(row.due)}，核销金额不能超过此数。`;
   };
   node.suggest = (amount) => {
     const map = new Map(owed);
@@ -264,17 +264,17 @@ export function receivePaymentDialog({ leaseId = null, txId = null } = {}) {
   const old = txId ? store().get('transactions', txId) : null;
   let lease = lookup.lease(old?.leaseId || leaseId);
   const today = app.today();
-  const amount = moneyInput({ cents: 0, required: true, 'aria-label': 'Amount' });
+  const amount = moneyInput({ cents: 0, required: true, 'aria-label': '金额' });
   const when = dateInput(old?.date || today, { required: true });
   const method = methodSelect(old?.method || 'check');
-  const ref = textInput({ value: old?.ref || '', placeholder: 'Check or confirmation number' });
-  const memo = textInput({ value: old?.memo || '', placeholder: 'Shown on the receipt' });
+  const ref = textInput({ value: old?.ref || '', placeholder: '支票号或流水号' });
+  const memo = textInput({ value: old?.memo || '', placeholder: '将显示在收据上' });
   const payer = textInput({ value: old?.payer || '' });
   const bank = bankSelect({ value: old?.bankAccountId || '' });
   const applyWrap = h('div');
   const summary = h('div.tx-summary', { 'aria-live': 'polite' });
   let apply = null;
-  const after = h('label.check', h('input', { type: 'checkbox', name: 'printAfter' }), 'Print a receipt after saving');
+  const after = h('label.check', h('input', { type: 'checkbox', name: 'printAfter' }), '保存后打印收据');
 
   const refreshSummary = () => {
     if (!apply) return summary.replaceChildren();
@@ -283,10 +283,10 @@ export function receivePaymentDialog({ leaseId = null, txId = null } = {}) {
     summary.className = 'tx-summary';
     if (used > total) {
       summary.classList.add('bad');
-      summary.replaceChildren(icon('alert', 16), h('span', `Applied amounts are ${money(used - total)} more than the payment.`));
+      summary.replaceChildren(icon('alert', 16), h('span', `核销总额超出本次收款 ${money(used - total)}。`));
     } else if (total > used) {
-      summary.replaceChildren(icon('info', 16), h('span', `${money(used)} applied. ${money(total - used)} will be held as a prepayment and used for future charges.`));
-    } else summary.replaceChildren(icon('check', 16), h('span', `${money(used)} applied in full.`));
+      summary.replaceChildren(icon('info', 16), h('span', `已核销 ${money(used)}，余下 ${money(total - used)} 将作为预付租金留存，用于抵扣后续费用。`));
+    } else summary.replaceChildren(icon('check', 16), h('span', `已全额核销 ${money(used)}。`));
   };
 
   const setLease = (l) => {
@@ -305,7 +305,7 @@ export function receivePaymentDialog({ leaseId = null, txId = null } = {}) {
       amount.cents = Math.max(0, info.balance);
       bank.value = leaseBank(l);
       const names = lookup.tenants(l.tenantIds).map(tenantName);
-      payer.value = names.join(', ');
+      payer.value = names.join('、');
     } else amount.cents = txTotal(old);
     if (old) apply.fill(old.lines.filter((x) => x.accountId === ACC.ar).map((x) => ({ accountId: x.forAccountId, amount: -x.amount })));
     else apply.suggest(amount.cents);
@@ -317,36 +317,36 @@ export function receivePaymentDialog({ leaseId = null, txId = null } = {}) {
   });
 
   return txDialog({
-    title: old ? 'Edit payment' : 'Receive payment',
+    title: old ? '编辑收款' : '收取款项',
     size: 'wide',
-    submitLabel: old ? 'Save changes' : 'Save payment',
+    submitLabel: old ? '保存更改' : '保存收款',
     body: () => {
       const node = h(
         'div.stack',
         leaseSection(lease, setLease),
-        h('div.form-grid.three', field('Amount', amount, { required: true }), field('Date received', when, { required: true }), field('Payment method', method)),
-        h('div.form-grid.three', field('Reference', ref), field('Received from', payer), field('Deposit to', bank)),
-        field('Memo', memo),
+        h('div.form-grid.three', field('收款金额', amount, { required: true }), field('收款日期', when, { required: true }), field('支付方式', method)),
+        h('div.form-grid.three', field('参考号', ref), field('付款人', payer), field('存入账户', bank)),
+        field('备注', memo),
         applyWrap,
-        h('div.row.tx-apply-foot', summary, h('div.grow'), h('button.btn.ghost.sm', { type: 'button', onClick: () => apply?.suggest(amount.cents) }, icon('refresh', 14), 'Apply automatically')),
+        h('div.row.tx-apply-foot', summary, h('div.grow'), h('button.btn.ghost.sm', { type: 'button', onClick: () => apply?.suggest(amount.cents) }, icon('refresh', 14), '自动分配')),
         old ? null : after,
       );
       if (lease) setLease(lease);
       return node;
     },
     submit: async ({ error, form }) => {
-      if (!lease) return error('Choose a lease.'), false;
+      if (!lease) return error('请选择租约。'), false;
       const total = amount.cents;
-      if (!(total > 0)) return error('Enter an amount greater than zero.'), false;
-      if (allocated(apply.allocations) > total) return error('The amounts applied add up to more than the payment.'), false;
+      if (!(total > 0)) return error('请输入大于 0 的金额。'), false;
+      if (allocated(apply.allocations) > total) return error('核销金额合计不能大于收款金额。'), false;
       const over = apply.overApplied();
-      if (over) return error(`${over} Anything not applied is held as prepaid rent.`), false;
+      if (over) return error(`${over} 未核销部分将自动计为预付租金。`), false;
       const tx = keep(old, buildPayment({ lease, date: when.value, amount: total, allocations: apply.allocations, bankAccountId: bank.value, method: method.value, ref: ref.value, memo: memo.value, payer: payer.value.trim() }));
       const problem = editProblem(old, tx);
       if (problem) return error(problem), false;
       const saved = store().put('transactions', tx);
       if (form.querySelector('[name=printAfter]')?.checked) setTimeout(() => printReceipt(saved.id), 50);
-      savedToast(old ? 'Payment updated' : `Payment of ${money(total)} recorded`, saved, { receipt: true });
+      savedToast(old ? '收款已更新' : `已记录收款 ${money(total)}`, saved, { receipt: true });
       return saved;
     },
   });
@@ -360,9 +360,9 @@ export function chargeDialog({ leaseId = null, txId = null, items = [] } = {}) {
   const when = dateInput(old?.date, { required: true });
   const due = dateInput(old?.dueDate || old?.date);
   const ref = textInput({ value: old?.ref || '' });
-  const memo = textInput({ value: old?.memo || '', placeholder: 'e.g. Utility reimbursement for September' });
+  const memo = textInput({ value: old?.memo || '', placeholder: '例如：9 月水电费分摊' });
   const oldItems = old ? old.lines.filter((l) => l.accountId === ACC.ar).map((l) => ({ accountId: l.forAccountId, amount: l.amount, memo: l.memo })) : items;
-  const rows = amountRows({ items: oldItems.length ? oldItems : [{ accountId: ACC.rent }], accounts, addLabel: 'Add another charge' });
+  const rows = amountRows({ items: oldItems.length ? oldItems : [{ accountId: ACC.rent }], accounts, addLabel: '再添加一项费用' });
   // A due date set apart from the charge date stays put when the date moves.
   if (old?.dueDate && old.dueDate !== old.date) due.dataset.touched = '1';
   when.addEventListener('change', () => {
@@ -370,18 +370,18 @@ export function chargeDialog({ leaseId = null, txId = null, items = [] } = {}) {
   });
   due.addEventListener('input', () => (due.dataset.touched = '1'));
   return txDialog({
-    title: old ? 'Edit charge' : 'Enter a charge',
+    title: old ? '编辑费用' : '录入费用',
     size: 'wide',
-    submitLabel: old ? 'Save changes' : 'Save charge',
-    body: () => h('div.stack', leaseSection(lease, (l) => (lease = l)), h('div.form-grid.three', field('Date', when, { required: true }), field('Due date', due), field('Reference', ref)), field('Memo', memo), rows),
+    submitLabel: old ? '保存更改' : '保存费用',
+    body: () => h('div.stack', leaseSection(lease, (l) => (lease = l)), h('div.form-grid.three', field('日期', when, { required: true }), field('到期日', due), field('参考号', ref)), field('备注', memo), rows),
     submit: ({ error }) => {
-      if (!lease) return error('Choose a lease.'), false;
-      if (!rows.items.length) return error('Enter an amount for at least one line.'), false;
-      const tx = keep(old, buildCharge({ lease, date: when.value, dueDate: due.value || when.value, items: rows.items, memo: memo.value || rows.items.map((i) => i.memo || accName(i.accountId)).join(', '), ref: ref.value }));
+      if (!lease) return error('请选择租约。'), false;
+      if (!rows.items.length) return error('请至少为一行输入金额。'), false;
+      const tx = keep(old, buildCharge({ lease, date: when.value, dueDate: due.value || when.value, items: rows.items, memo: memo.value || rows.items.map((i) => i.memo || accName(i.accountId)).join('、'), ref: ref.value }));
       const problem = editProblem(old, tx);
       if (problem) return error(problem), false;
       const saved = store().put('transactions', tx);
-      savedToast(old ? 'Charge updated' : `Charged ${money(rows.total)}`, saved);
+      savedToast(old ? '费用已更新' : `已录入费用 ${money(rows.total)}`, saved);
       return saved;
     },
   });
@@ -393,29 +393,29 @@ export function creditDialog({ leaseId = null, txId = null } = {}) {
   let lease = lookup.lease(old?.leaseId || leaseId);
   const accounts = chargeableAccounts(store().all('accounts')).filter((a) => a.type === 'income');
   const when = dateInput(old?.date, { required: true });
-  const memo = textInput({ value: old?.memo || '', placeholder: 'Reason, e.g. Rent concession for repairs', required: true });
+  const memo = textInput({ value: old?.memo || '', placeholder: '原因，例如：维修补偿减免租金', required: true });
   let rows;
   const rowsWrap = h('div');
   const build = (l) => {
     const owed = l ? [...app.ledger().lease(l.id).byAccount.entries()].filter(([id, v]) => v > 0 && accounts.some((a) => a.id === id)) : [];
     const items = old ? old.lines.filter((x) => x.accountId === ACC.ar).map((x) => ({ accountId: x.forAccountId, amount: -x.amount })) : owed.length ? owed.slice(0, 1).map(([accountId]) => ({ accountId })) : [{ accountId: ACC.rent }];
-    rows = amountRows({ items, accounts, addLabel: 'Add another line' });
+    rows = amountRows({ items, accounts, addLabel: '再添加一行' });
     rowsWrap.replaceChildren(rows);
   };
   build(lease);
   return txDialog({
-    title: old ? 'Edit credit' : 'Issue a credit',
+    title: old ? '编辑抵扣' : '发放抵扣',
     size: 'wide',
-    submitLabel: old ? 'Save changes' : 'Save credit',
-    body: () => h('div.stack', leaseSection(lease, (l) => ((lease = l), build(l))), h('p.subtle', 'A credit lowers what the tenant owes without recording money received.'), h('div.form-grid', field('Date', when, { required: true }), field('Reason', memo, { required: true })), rowsWrap),
+    submitLabel: old ? '保存更改' : '保存抵扣',
+    body: () => h('div.stack', leaseSection(lease, (l) => ((lease = l), build(l))), h('p.subtle', '抵扣/减免可直接冲减租户应收款项，而无需记录实际收款。'), h('div.form-grid', field('日期', when, { required: true }), field('原因', memo, { required: true })), rowsWrap),
     submit: ({ error }) => {
-      if (!lease) return error('Choose a lease.'), false;
-      if (!rows.items.length) return error('Enter an amount for at least one line.'), false;
+      if (!lease) return error('请选择租约。'), false;
+      if (!rows.items.length) return error('请至少为一行输入金额。'), false;
       const tx = keep(old, buildCredit({ lease, date: when.value, items: rows.items, memo: memo.value }));
       const problem = editProblem(old, tx);
       if (problem) return error(problem), false;
       const saved = store().put('transactions', tx);
-      savedToast(old ? 'Credit updated' : `Credit of ${money(rows.total)} issued`, saved);
+      savedToast(old ? '抵扣已更新' : `已发放抵扣 ${money(rows.total)}`, saved);
       return saved;
     },
   });
@@ -427,10 +427,10 @@ export function refundDialog({ leaseId = null, txId = null } = {}) {
   let lease = lookup.lease(old?.leaseId || leaseId);
   const oldFrom = old?.lines?.find((l) => l.amount > 0)?.accountId || null;
   let from = oldFrom || ACC.prepaid;
-  const amount = moneyInput({ cents: 0, required: true, 'aria-label': 'Amount' });
+  const amount = moneyInput({ cents: 0, required: true, 'aria-label': '金额' });
   const when = dateInput(old?.date, { required: true });
   const method = methodSelect(old?.method || 'check');
-  const ref = textInput({ value: old?.ref || '', placeholder: 'Check number' });
+  const ref = textInput({ value: old?.ref || '', placeholder: '支票号或流水号' });
   const payee = textInput({ value: old?.payee || '' });
   const memo = textInput({ value: old?.memo || '' });
   const bank = bankSelect({ value: old?.bankAccountId || '' });
@@ -443,14 +443,14 @@ export function refundDialog({ leaseId = null, txId = null } = {}) {
     return base + (old && from === oldFrom ? txTotal(old) : 0);
   };
   const refresh = () => {
-    avail.textContent = lease ? `${money(available())} available to refund from ${from === ACC.depositsHeld ? 'the security deposit' : 'prepaid credit'}.` : '';
+    avail.textContent = lease ? `当前可从${from === ACC.depositsHeld ? '押金' : '预付余额'}退还 ${money(available())}。` : '';
   };
   const fromCtl = segmented({
-    label: 'Refund from',
+    label: '退款来源',
     value: from,
     items: [
-      { value: ACC.prepaid, label: 'Credit balance' },
-      { value: ACC.depositsHeld, label: 'Security deposit' },
+      { value: ACC.prepaid, label: '预付余额' },
+      { value: ACC.depositsHeld, label: '押金' },
     ],
     onChange: (v) => {
       from = v;
@@ -467,30 +467,30 @@ export function refundDialog({ leaseId = null, txId = null } = {}) {
       const info = app.ledger().lease(l.id);
       if (!info.prepaid && info.deposits) from = ACC.depositsHeld;
       amount.cents = available();
-      payee.value = lookup.tenants(l.tenantIds).map(tenantName).join(', ');
+      payee.value = lookup.tenants(l.tenantIds).map(tenantName).join('、');
       bank.value = from === ACC.depositsHeld ? usableBank(app.settings().accounting?.depositBankId, leaseBank(l)) : leaseBank(l);
       fromCtl.querySelectorAll('[role=radio]').forEach((b, i) => b.setAttribute('aria-checked', String((i === 0 ? ACC.prepaid : ACC.depositsHeld) === from)));
     } else amount.cents = txTotal(old);
     refresh();
   };
   return txDialog({
-    title: old ? 'Edit refund' : 'Refund a tenant',
+    title: old ? '编辑退款' : '向租户退款',
     size: 'wide',
-    submitLabel: old ? 'Save changes' : 'Save refund',
+    submitLabel: old ? '保存更改' : '保存退款',
     body: () => {
-      const node = h('div.stack', leaseSection(lease, setLease), h('div.field', h('span.field-label', 'Refund from'), fromCtl), avail, h('div.form-grid.three', field('Amount', amount, { required: true }), field('Date', when, { required: true }), field('Pay from', bank)), h('div.form-grid.three', field('Payment method', method), field('Check or reference', ref), field('Pay to', payee)), field('Memo', memo));
+      const node = h('div.stack', leaseSection(lease, setLease), h('div.field', h('span.field-label', '退款来源'), fromCtl), avail, h('div.form-grid.three', field('退款金额', amount, { required: true }), field('日期', when, { required: true }), field('付款账户', bank)), h('div.form-grid.three', field('支付方式', method), field('支票或参考号', ref), field('收款人', payee)), field('备注', memo));
       if (lease) setLease(lease);
       return node;
     },
     submit: ({ error }) => {
-      if (!lease) return error('Choose a lease.'), false;
-      if (!(amount.cents > 0)) return error('Enter an amount greater than zero.'), false;
-      if (amount.cents > available()) return error(`Only ${money(available())} is available to refund.`), false;
-      const tx = keep(old, buildRefund({ lease, date: when.value, amount: amount.cents, fromAccountId: from, bankAccountId: bank.value, method: method.value, ref: ref.value, memo: memo.value || (from === ACC.depositsHeld ? 'Security deposit refund' : 'Refund of credit balance'), payee: payee.value }));
+      if (!lease) return error('请选择租约。'), false;
+      if (!(amount.cents > 0)) return error('请输入大于 0 的金额。'), false;
+      if (amount.cents > available()) return error(`最多可退还 ${money(available())}。`), false;
+      const tx = keep(old, buildRefund({ lease, date: when.value, amount: amount.cents, fromAccountId: from, bankAccountId: bank.value, method: method.value, ref: ref.value, memo: memo.value || (from === ACC.depositsHeld ? '退还押金' : '退还预付余额'), payee: payee.value }));
       const problem = editProblem(old, tx);
       if (problem) return error(problem), false;
       const saved = store().put('transactions', tx);
-      savedToast(old ? 'Refund updated' : `Refund of ${money(amount.cents)} recorded`, saved);
+      savedToast(old ? '退款已更新' : `已记录退款 ${money(amount.cents)}`, saved);
       return saved;
     },
   });
@@ -501,14 +501,14 @@ export function applyDepositDialog({ leaseId = null, txId = null } = {}) {
   const old = txId ? store().get('transactions', txId) : null;
   let lease = lookup.lease(old?.leaseId || leaseId);
   const when = dateInput(old?.date, { required: true });
-  const memo = textInput({ value: old?.memo || 'Security deposit applied' });
+  const memo = textInput({ value: old?.memo || '押金抵扣欠款' });
   const tableWrap = h('div');
   const summary = h('p.subtle', { 'aria-live': 'polite' });
   let apply = null;
   let cap = 0;
   const refresh = () => {
     const used = apply ? allocated(apply.allocations) : 0;
-    summary.textContent = `${money(cap)} held. Applying ${money(used)}, leaving ${money(Math.max(0, cap - used))} to refund or keep.`;
+    summary.textContent = `在押押金 ${money(cap)}，本次抵扣 ${money(used)}，剩余 ${money(Math.max(0, cap - used))} 可退还或继续留存。`;
   };
   const setLease = (l) => {
     lease = l;
@@ -519,34 +519,34 @@ export function applyDepositDialog({ leaseId = null, txId = null } = {}) {
     cap = info.deposits + (old ? txTotal(old) : 0);
     const kept = keptBy(old);
     const rows = [...owed.entries()].filter(([id, v]) => v > 0 || kept.has(id));
-    apply = applyTable({ owed: rows, label: 'Apply to charges', onChange: refresh, kept });
+    apply = applyTable({ owed: rows, label: '抵扣费用项目', onChange: refresh, kept });
     tableWrap.replaceChildren(apply);
     if (old) apply.fill(old.lines.filter((x) => x.accountId === ACC.ar).map((x) => ({ accountId: x.forAccountId, amount: -x.amount })));
     else apply.suggest(Math.min(cap, rows.reduce((s, [, v]) => s + v, 0)));
     refresh();
   };
   return txDialog({
-    title: old ? 'Edit deposit application' : 'Apply security deposit',
+    title: old ? '编辑押金抵扣' : '押金抵扣欠款',
     size: 'wide',
-    submitLabel: old ? 'Save changes' : 'Apply deposit',
+    submitLabel: old ? '保存更改' : '确认抵扣',
     body: () => {
-      const node = h('div.stack', leaseSection(lease, setLease), h('div.form-grid', field('Date', when, { required: true }), field('Memo', memo)), tableWrap, summary);
+      const node = h('div.stack', leaseSection(lease, setLease), h('div.form-grid', field('日期', when, { required: true }), field('备注', memo)), tableWrap, summary);
       if (lease) setLease(lease);
       return node;
     },
     submit: ({ error }) => {
-      if (!lease) return error('Choose a lease.'), false;
+      if (!lease) return error('请选择租约。'), false;
       const items = apply.allocations;
       const used = allocated(items);
-      if (!used) return error('Enter an amount to apply.'), false;
-      if (used > cap) return error(`Only ${money(cap)} of deposit is held.`), false;
+      if (!used) return error('请输入抵扣金额。'), false;
+      if (used > cap) return error(`当前在押押金仅剩 ${money(cap)}。`), false;
       const over = apply.overApplied();
       if (over) return error(over), false;
       const tx = keep(old, buildApplyDeposit({ lease, date: when.value, items, memo: memo.value }));
       const problem = editProblem(old, tx);
       if (problem) return error(problem), false;
       const saved = store().put('transactions', tx);
-      savedToast(`Applied ${money(used)} of the deposit`, saved);
+      savedToast(`已使用押金抵扣 ${money(used)}`, saved);
       return saved;
     },
   });
@@ -568,17 +568,17 @@ function expenseRows({ items = [], defaultAccount = ACC.repairs, onChange } = {}
     onChange?.();
   };
   const add = (it = {}) => {
-    const prop = propertySelect({ value: it.propertyId || '', empty: 'No property', 'aria-label': 'Property' });
-    let unit = unitSelect({ propertyId: it.propertyId, value: it.unitId || '', empty: 'All units', 'aria-label': 'Unit' });
+    const prop = propertySelect({ value: it.propertyId || '', empty: '不关联房产', 'aria-label': '房产' });
+    let unit = unitSelect({ propertyId: it.propertyId, value: it.unitId || '', empty: '全部单元', 'aria-label': '单元' });
     const unitCell = h('div.tx-cell-unit', unit);
     prop.addEventListener('change', () => {
-      unit = unitSelect({ propertyId: prop.value, value: '', empty: 'All units', 'aria-label': 'Unit' });
+      unit = unitSelect({ propertyId: prop.value, value: '', empty: '全部单元', 'aria-label': '单元' });
       unitCell.replaceChildren(unit);
       row.unit = unit;
     });
-    const acc = accountSelect({ value: it.accountId || defaultAccount, filter: (a) => accounts.some((x) => x.id === a.id), 'aria-label': 'Expense account' });
-    const memo = textInput({ value: it.memo || '', placeholder: 'Description', 'aria-label': 'Description' });
-    const amount = moneyInput({ cents: it.amount || 0, 'aria-label': 'Amount' });
+    const acc = accountSelect({ value: it.accountId || defaultAccount, filter: (a) => accounts.some((x) => x.id === a.id), 'aria-label': '费用科目' });
+    const memo = textInput({ value: it.memo || '', placeholder: '说明', 'aria-label': '说明' });
+    const amount = moneyInput({ cents: it.amount || 0, 'aria-label': '金额' });
     amount.addEventListener('input', recalc);
     const row = { prop, unit, acc, memo, amount };
     const node = h(
@@ -590,7 +590,7 @@ function expenseRows({ items = [], defaultAccount = ACC.repairs, onChange } = {}
       amount,
       h('button.icon-btn', {
         type: 'button',
-        'aria-label': 'Remove line',
+        'aria-label': '移除此行',
         onClick: () => {
           if (rows.length === 1) return;
           rows.splice(rows.indexOf(row), 1);
@@ -607,10 +607,10 @@ function expenseRows({ items = [], defaultAccount = ACC.repairs, onChange } = {}
   (items.length ? items : [{}]).forEach(add);
   const wrap = h(
     'div.tx-lines',
-    h('div.tx-row.tx-row-expense.tx-row-head', { 'aria-hidden': 'true' }, h('span', 'Property'), h('span', 'Unit'), h('span', 'Account'), h('span', 'Description'), h('span.r', 'Amount'), h('span')),
+    h('div.tx-row.tx-row-expense.tx-row-head', { 'aria-hidden': 'true' }, h('span', '房产'), h('span', '单元'), h('span', '科目'), h('span', '说明'), h('span.r', '金额'), h('span')),
     list,
-    h('div.row', h('button.btn.ghost.sm', { type: 'button', onClick: () => add({ propertyId: rows[rows.length - 1]?.prop.value, accountId: rows[rows.length - 1]?.acc.value }).memo.focus() }, icon('plus', 14), 'Add line')),
-    h('div.tx-rows-total', h('span.grow', 'Total'), total),
+    h('div.row', h('button.btn.ghost.sm', { type: 'button', onClick: () => add({ propertyId: rows[rows.length - 1]?.prop.value, accountId: rows[rows.length - 1]?.acc.value }).memo.focus() }, icon('plus', 14), '添加一行')),
+    h('div.tx-rows-total', h('span.grow', '合计'), total),
   );
   Object.defineProperty(wrap, 'items', {
     get: () => rows.map((r) => ({ propertyId: r.prop.value || null, unitId: r.unit.value || null, accountId: r.acc.value, memo: r.memo.value.trim(), amount: r.amount.cents })).filter((r) => r.amount > 0),
@@ -629,8 +629,8 @@ export function billDialog({ billId = null, vendorId = null, propertyId = null, 
   const vendor = vendorSelect({ value: old?.vendorId || vendorId || '', required: true });
   const billDate = dateInput(old?.date, { required: true });
   const due = dateInput(old?.dueDate || addDays(old?.date || app.today(), 30));
-  const ref = textInput({ value: old?.ref || '', placeholder: 'Vendor invoice number' });
-  const memo = textInput({ value: old?.memo || memoText, placeholder: 'What the bill is for' });
+  const ref = textInput({ value: old?.ref || '', placeholder: '供应商发票号/单号' });
+  const memo = textInput({ value: old?.memo || memoText, placeholder: '账单用途说明' });
   const vAcc = lookup.vendor(old?.vendorId || vendorId)?.accountId;
   const startItems = old
     ? old.lines.filter((l) => l.accountId !== ACC.ap).map((l) => ({ propertyId: l.propertyId, unitId: l.unitId, accountId: l.accountId, memo: l.memo, amount: l.amount }))
@@ -645,26 +645,26 @@ export function billDialog({ billId = null, vendorId = null, propertyId = null, 
   due.addEventListener('input', () => (due.dataset.touched = '1'));
   const woId = old?.workOrderId || workOrderId;
   return txDialog({
-    title: old ? 'Edit bill' : 'Record a bill',
+    title: old ? '编辑账单' : '录入账单',
     size: 'wide',
-    submitLabel: old ? 'Save changes' : 'Save bill',
+    submitLabel: old ? '保存更改' : '保存账单',
     body: () =>
       h(
         'div.stack',
-        paid ? h('div.notice.warning', icon('warning', 16), h('span', `${money(paid)} has been paid on this bill, so its amounts cannot change. Void the payments first to edit it.`)) : null,
-        h('div.form-grid', field('Vendor', vendor, { required: true }), field('Reference', ref)),
-        h('div.form-grid.three', field('Bill date', billDate, { required: true }), field('Due date', due), field('Memo', memo)),
-        woId ? h('p.subtle', icon('wrench', 14), ` Linked to work order ${store().get('workOrders', woId)?.number || ''}`) : null,
+        paid ? h('div.notice.warning', icon('warning', 16), h('span', `该账单已支付 ${money(paid)}，因此无法修改金额。请先作废相关付款后再编辑。`)) : null,
+        h('div.form-grid', field('供应商', vendor, { required: true }), field('单号/参考号', ref)),
+        h('div.form-grid.three', field('账单日期', billDate, { required: true }), field('到期日', due), field('备注', memo)),
+        woId ? h('p.subtle', icon('wrench', 14), ` 关联维修工单 WO-${store().get('workOrders', woId)?.number || ''}`) : null,
         rows,
       ),
     submit: ({ error }) => {
-      if (paid) return error('This bill has payments. Void them before changing it.'), false;
-      if (!vendor.value) return error('Choose a vendor.'), false;
-      if (!rows.items.length) return error('Enter an amount for at least one line.'), false;
+      if (paid) return error('该账单已有付款记录，请先作废付款后再修改。'), false;
+      if (!vendor.value) return error('请选择供应商。'), false;
+      if (!rows.items.length) return error('请至少为一行输入金额。'), false;
       const tx = keep(old, buildBill({ vendorId: vendor.value, date: billDate.value, dueDate: due.value || billDate.value, items: rows.items, memo: memo.value, ref: ref.value, workOrderId: woId || undefined }));
       const saved = store().put('transactions', tx);
       if (woId && store().get('workOrders', woId)) store().patch('workOrders', woId, { billId: saved.id });
-      toast(old ? 'Bill updated' : `Bill for ${money(rows.total)} recorded`, { action: { label: 'View', run: () => navigate(`/bills/${saved.id}`) } });
+      toast(old ? '账单已更新' : `已录入账单 ${money(rows.total)}`, { action: { label: '查看', run: () => navigate(`/bills/${saved.id}`) } });
       return saved;
     },
   });
@@ -679,16 +679,16 @@ export function payBillsDialog({ vendorId = null, billIds = null } = {}) {
     .filter((t) => t.kind === 'bill' && !t.voided && ledger.bill(t.id).balance > 0)
     .sort((a, b) => (a.dueDate < b.dueDate ? -1 : 1));
   const byId = new Map(all.map((b) => [b.id, b]));
-  const vendorFilter = vendorSelect({ value: vendorId || '', empty: 'All vendors', 'aria-label': 'Vendor' });
+  const vendorFilter = vendorSelect({ value: vendorId || '', empty: '全部供应商', 'aria-label': '供应商' });
   const when = dateInput(today, { required: true });
   const bank = bankSelect();
   const method = methodSelect('check');
-  const ref = textInput({ placeholder: 'First check number' });
-  const memo = textInput({ placeholder: 'Optional' });
+  const ref = textInput({ placeholder: '起始支票号或流水号' });
+  const memo = textInput({ placeholder: '选填' });
   const listWrap = h('div');
   const totalEl = h('strong.num');
   const state = new Map(); // billId -> { checked, input }
-  for (const b of all) state.set(b.id, { checked: billIds ? billIds.includes(b.id) : !!vendorId && b.vendorId === vendorId, input: moneyInput({ cents: ledger.bill(b.id).balance, 'aria-label': 'Amount to pay', cls: 'sm' }) });
+  for (const b of all) state.set(b.id, { checked: billIds ? billIds.includes(b.id) : !!vendorId && b.vendorId === vendorId, input: moneyInput({ cents: ledger.bill(b.id).balance, 'aria-label': '本次付款金额', cls: 'sm' }) });
   // Only the bills on screen are paid; ones a vendor filter hides stay
   // ticked for when they are shown again, but are not part of this payment.
   const visible = () => all.filter((b) => !vendorFilter.value || b.vendorId === vendorFilter.value);
@@ -696,10 +696,10 @@ export function payBillsDialog({ vendorId = null, billIds = null } = {}) {
   const draw = () => {
     const shown = visible();
     if (!shown.length) {
-      listWrap.replaceChildren(h('p.subtle.tx-apply-empty', 'There are no unpaid bills to pay.'));
+      listWrap.replaceChildren(h('p.subtle.tx-apply-empty', '当前没有待付账单。'));
       return recalc();
     }
-    const allBox = h('input', { type: 'checkbox', 'aria-label': 'Select all bills', checked: shown.every((b) => state.get(b.id).checked) });
+    const allBox = h('input', { type: 'checkbox', 'aria-label': '全选账单', checked: shown.every((b) => state.get(b.id).checked) });
     allBox.addEventListener('change', () => {
       for (const b of shown) state.get(b.id).checked = allBox.checked;
       draw();
@@ -709,12 +709,12 @@ export function payBillsDialog({ vendorId = null, billIds = null } = {}) {
         'div.table-wrap.tx-bills',
         h(
           'table.table',
-          h('thead', h('tr', h('th.check-col', allBox), h('th', { scope: 'col' }, 'Vendor'), h('th', { scope: 'col' }, 'Due'), h('th', { scope: 'col' }, 'Reference'), h('th.r', { scope: 'col' }, 'Balance'), h('th.r', { scope: 'col' }, 'Pay'))),
+          h('thead', h('tr', h('th.check-col', allBox), h('th', { scope: 'col' }, '供应商'), h('th', { scope: 'col' }, '到期日'), h('th', { scope: 'col' }, '单号'), h('th.r', { scope: 'col' }, '未付余额'), h('th.r', { scope: 'col' }, '本次付款'))),
           h(
             'tbody',
             shown.map((b) => {
               const s = state.get(b.id);
-              const box = h('input', { type: 'checkbox', checked: s.checked, 'aria-label': `Pay bill ${b.ref || ''} from ${displayName(lookup.vendor(b.vendorId))}` });
+              const box = h('input', { type: 'checkbox', checked: s.checked, 'aria-label': `支付 ${displayName(lookup.vendor(b.vendorId))} 的账单 ${b.ref || ''}` });
               box.addEventListener('change', () => {
                 s.checked = box.checked;
                 recalc();
@@ -746,17 +746,17 @@ export function payBillsDialog({ vendorId = null, billIds = null } = {}) {
   vendorFilter.addEventListener('change', draw);
   draw();
   return txDialog({
-    title: 'Pay bills',
+    title: '支付账单',
     size: 'wide',
-    submitLabel: 'Record payments',
-    body: () => h('div.stack', field('Show bills from', vendorFilter), listWrap, h('div.tx-rows-total', h('span.grow', 'Total to pay'), totalEl), h('div.form-grid.three', field('Payment date', when, { required: true }), field('Pay from', bank), field('Method', method)), h('div.form-grid', field('Check or reference', ref, { hint: 'Numbers count up for each vendor paid' }), field('Memo', memo))),
+    submitLabel: '确认付款',
+    body: () => h('div.stack', field('筛选供应商', vendorFilter), listWrap, h('div.tx-rows-total', h('span.grow', '本次付款合计'), totalEl), h('div.form-grid.three', field('付款日期', when, { required: true }), field('付款账户', bank), field('支付方式', method)), h('div.form-grid', field('支票或参考号', ref, { hint: '向多个供应商付款时编号自动递增' }), field('备注', memo))),
     submit: ({ error }) => {
       const selections = visible()
         .map((b) => [b.id, state.get(b.id)])
         .filter(([, s]) => s.checked)
         .map(([billId, s]) => ({ billId, amount: s.input.cents }));
-      if (!selections.some((s) => s.amount > 0)) return error('Select at least one bill to pay.'), false;
-      for (const s of selections) if (s.amount > ledger.bill(s.billId).balance) return error('A payment is larger than what is owed on its bill.'), false;
+      if (!selections.some((s) => s.amount > 0)) return error('请至少选择一笔要支付的账单。'), false;
+      for (const s of selections) if (s.amount > ledger.bill(s.billId).balance) return error('某笔付款金额大于该账单的未付余额。'), false;
       const groups = groupByVendor(selections, byId);
       const startNo = /^\d+$/.test(ref.value.trim()) ? Number(ref.value.trim()) : null;
       const saved = [];
@@ -767,7 +767,7 @@ export function payBillsDialog({ vendorId = null, billIds = null } = {}) {
         saved.push(store().put('transactions', buildBillPayment({ vendorId: vid, date: when.value, bankAccountId: bank.value, method: method.value, ref: r, memo: memo.value, allocations, bills: byId, previous: [...new Set(allocations.flatMap((x) => ledger.bill(x.billId).payments))] })));
       }
       const total = saved.reduce((s, t) => s + t.allocations.reduce((a, x) => a + x.amount, 0), 0);
-      toast(`Paid ${money(total)} to ${saved.length} ${saved.length === 1 ? 'vendor' : 'vendors'}`);
+      toast(`已向 ${saved.length} 家供应商支付 ${money(total)}`);
       return saved.length === 1 ? saved[0] : saved;
     },
   });
@@ -776,8 +776,8 @@ export function payBillsDialog({ vendorId = null, billIds = null } = {}) {
 /** Pay an expense directly from a bank account. */
 export function expenseDialog({ txId = null, vendorId = null, propertyId = null } = {}) {
   const old = txId ? store().get('transactions', txId) : null;
-  const vendor = vendorSelect({ value: old?.vendorId || vendorId || '', empty: 'No vendor (enter a payee)' });
-  const payee = textInput({ value: old?.payee || '', placeholder: 'e.g. Hardware store' });
+  const vendor = vendorSelect({ value: old?.vendorId || vendorId || '', empty: '不选供应商（手动输入收款方）' });
+  const payee = textInput({ value: old?.payee || '', placeholder: '例如：五金建材店' });
   const when = dateInput(old?.date, { required: true });
   const bank = bankSelect({ value: old?.bankAccountId || '' });
   const method = methodSelect(old?.method || 'card');
@@ -790,15 +790,15 @@ export function expenseDialog({ txId = null, vendorId = null, propertyId = null 
   });
   vendor.addEventListener('change', () => rows.setDefaultAccount(lookup.vendor(vendor.value)?.accountId));
   return txDialog({
-    title: old ? 'Edit expense' : 'Record an expense',
+    title: old ? '编辑支出' : '录入直接支出',
     size: 'wide',
-    submitLabel: old ? 'Save changes' : 'Save expense',
-    body: () => h('div.stack', h('p.subtle', 'For money already paid without a bill, such as a card purchase.'), h('div.form-grid', field('Vendor', vendor), field('Payee', payee)), h('div.form-grid.three', field('Date', when, { required: true }), field('Paid from', bank), field('Method', method)), h('div.form-grid', field('Reference', ref), field('Memo', memo)), rows),
+    submitLabel: old ? '保存更改' : '保存支出',
+    body: () => h('div.stack', h('p.subtle', '适用于无需先开账单、已直接付款的支出（如刷卡采购）。'), h('div.form-grid', field('供应商', vendor), field('收款方', payee)), h('div.form-grid.three', field('日期', when, { required: true }), field('付款账户', bank), field('支付方式', method)), h('div.form-grid', field('参考号', ref), field('备注', memo)), rows),
     submit: ({ error }) => {
-      if (!vendor.value && !payee.value.trim()) return error('Choose a vendor or enter a payee.'), false;
-      if (!rows.items.length) return error('Enter an amount for at least one line.'), false;
+      if (!vendor.value && !payee.value.trim()) return error('请选择供应商或输入收款方。'), false;
+      if (!rows.items.length) return error('请至少为一行输入金额。'), false;
       const saved = store().put('transactions', keep(old, buildExpense({ vendorId: vendor.value || null, payee: payee.value.trim() || displayName(lookup.vendor(vendor.value)), date: when.value, bankAccountId: bank.value, method: method.value, items: rows.items, memo: memo.value, ref: ref.value })));
-      savedToast(old ? 'Expense updated' : `Expense of ${money(rows.total)} recorded`, saved);
+      savedToast(old ? '支出已更新' : `已录入支出 ${money(rows.total)}`, saved);
       return saved;
     },
   });
@@ -811,17 +811,17 @@ export function transferDialog({ txId = null } = {}) {
   const toBank = bankSelect({ value: old?.lines?.find((l) => l.amount > 0)?.accountId || app.settings().accounting?.depositBankId || '' });
   const amount = moneyInput({ cents: old ? txTotal(old) : 0, required: true });
   const when = dateInput(old?.date, { required: true });
-  const prop = propertySelect({ value: old?.propertyId || '', empty: 'No property' });
+  const prop = propertySelect({ value: old?.propertyId || '', empty: '不关联房产' });
   const memo = textInput({ value: old?.memo || '' });
   return txDialog({
-    title: old ? 'Edit transfer' : 'Transfer between accounts',
-    submitLabel: old ? 'Save changes' : 'Save transfer',
-    body: () => h('div.stack', h('div.form-grid', field('From', fromBank), field('To', toBank)), h('div.form-grid', field('Amount', amount, { required: true }), field('Date', when, { required: true })), h('div.form-grid', field('Property', prop), field('Memo', memo))),
+    title: old ? '编辑转账' : '账户间转账',
+    submitLabel: old ? '保存更改' : '保存转账',
+    body: () => h('div.stack', h('div.form-grid', field('转出账户', fromBank), field('转入账户', toBank)), h('div.form-grid', field('金额', amount, { required: true }), field('日期', when, { required: true })), h('div.form-grid', field('关联房产', prop), field('备注', memo))),
     submit: ({ error }) => {
-      if (fromBank.value === toBank.value) return error('Choose two different accounts.'), false;
-      if (!(amount.cents > 0)) return error('Enter an amount greater than zero.'), false;
+      if (fromBank.value === toBank.value) return error('请选择两个不同的银行账户。'), false;
+      if (!(amount.cents > 0)) return error('请输入大于 0 的金额。'), false;
       const saved = store().put('transactions', keep(old, buildTransfer({ date: when.value, fromAccountId: fromBank.value, toAccountId: toBank.value, amount: amount.cents, propertyId: prop.value || null, memo: memo.value })));
-      savedToast(old ? 'Transfer updated' : `Transferred ${money(amount.cents)}`, saved);
+      savedToast(old ? '转账已更新' : `已转账 ${money(amount.cents)}`, saved);
       return saved;
     },
   });
@@ -831,7 +831,7 @@ export function transferDialog({ txId = null } = {}) {
 export function journalDialog({ txId = null } = {}) {
   const old = txId ? store().get('transactions', txId) : null;
   const when = dateInput(old?.date, { required: true });
-  const memo = textInput({ value: old?.memo || '', required: true, placeholder: 'What this entry records' });
+  const memo = textInput({ value: old?.memo || '', required: true, placeholder: '该分录的业务说明' });
   const ref = textInput({ value: old?.ref || '' });
   const list = h('div.tx-rows');
   const rows = [];
@@ -842,21 +842,21 @@ export function journalDialog({ txId = null } = {}) {
     const debits = totals().reduce((s, r) => s + r.debit, 0);
     const credits = totals().reduce((s, r) => s + r.credit, 0);
     diffEl.className = `tx-journal-diff${d ? ' bad' : ''}`;
-    diffEl.replaceChildren(h('span.grow', d ? `Out of balance by ${money(Math.abs(d))}` : 'Balanced'), h('span.num', `Debits ${money(debits)}`), h('span.num', `Credits ${money(credits)}`));
+    diffEl.replaceChildren(h('span.grow', d ? `借贷差额 ${money(Math.abs(d))}` : '借贷平衡'), h('span.num', `借方 ${money(debits)}`), h('span.num', `贷方 ${money(credits)}`));
   };
   const add = (l = {}) => {
-    const acc = accountSelect({ value: l.accountId || '', empty: 'Account', 'aria-label': 'Account' });
-    const prop = propertySelect({ value: l.propertyId || '', empty: 'No property', 'aria-label': 'Property' });
-    const memoIn = textInput({ value: l.memo || '', placeholder: 'Description', 'aria-label': 'Description' });
+    const acc = accountSelect({ value: l.accountId || '', empty: '选择科目', 'aria-label': '科目' });
+    const prop = propertySelect({ value: l.propertyId || '', empty: '不关联房产', 'aria-label': '房产' });
+    const memoIn = textInput({ value: l.memo || '', placeholder: '摘要', 'aria-label': '摘要' });
     // Named in the field too: on phones the column headings are hidden.
-    const debit = moneyInput({ cents: l.amount > 0 ? l.amount : 0, 'aria-label': 'Debit', placeholder: 'Debit' });
-    const credit = moneyInput({ cents: l.amount < 0 ? -l.amount : 0, 'aria-label': 'Credit', placeholder: 'Credit' });
+    const debit = moneyInput({ cents: l.amount > 0 ? l.amount : 0, 'aria-label': '借方', placeholder: '借方' });
+    const credit = moneyInput({ cents: l.amount < 0 ? -l.amount : 0, 'aria-label': '贷方', placeholder: '贷方' });
     debit.addEventListener('input', () => (debit.cents && (credit.value = ''), recalc()));
     credit.addEventListener('input', () => (credit.cents && (debit.value = ''), recalc()));
     // Links the editor does not show (lease, unit, what a receivable is for)
     // ride along so editing an entry keeps them.
     const row = { acc, prop, memo: memoIn, debit, credit, links: { leaseId: l.leaseId, unitId: l.unitId, forAccountId: l.forAccountId, vendorId: l.vendorId, ownerId: l.ownerId } };
-    const node = h('div.tx-row.tx-row-journal', acc, prop, memoIn, debit, credit, h('button.icon-btn', { type: 'button', 'aria-label': 'Remove line', onClick: () => (rows.length > 2 ? (rows.splice(rows.indexOf(row), 1), node.remove(), recalc()) : null) }, icon('x', 16)));
+    const node = h('div.tx-row.tx-row-journal', acc, prop, memoIn, debit, credit, h('button.icon-btn', { type: 'button', 'aria-label': '移除此行', onClick: () => (rows.length > 2 ? (rows.splice(rows.indexOf(row), 1), node.remove(), recalc()) : null) }, icon('x', 16)));
     rows.push(row);
     list.append(node);
     recalc();
@@ -864,26 +864,26 @@ export function journalDialog({ txId = null } = {}) {
   };
   (old?.lines?.length ? old.lines : [{}, {}]).forEach(add);
   return txDialog({
-    title: old ? 'Edit journal entry' : 'Journal entry',
+    title: old ? '编辑日记账分录' : '录入日记账分录',
     size: 'wide',
-    submitLabel: old ? 'Save changes' : 'Save entry',
+    submitLabel: old ? '保存更改' : '保存分录',
     body: () =>
       h(
         'div.stack',
-        h('div.form-grid.three', field('Date', when, { required: true }), field('Memo', memo, { required: true }), field('Reference', ref)),
-        h('div.tx-lines', h('div.tx-row.tx-row-journal.tx-row-head', { 'aria-hidden': 'true' }, h('span', 'Account'), h('span', 'Property'), h('span', 'Description'), h('span.r', 'Debit'), h('span.r', 'Credit'), h('span')), list, h('div.row', h('button.btn.ghost.sm', { type: 'button', onClick: () => add().acc.focus() }, icon('plus', 14), 'Add line')), diffEl),
+        h('div.form-grid.three', field('日期', when, { required: true }), field('摘要', memo, { required: true }), field('参考号', ref)),
+        h('div.tx-lines', h('div.tx-row.tx-row-journal.tx-row-head', { 'aria-hidden': 'true' }, h('span', '科目'), h('span', '房产'), h('span', '说明'), h('span.r', '借方'), h('span.r', '贷方'), h('span')), list, h('div.row', h('button.btn.ghost.sm', { type: 'button', onClick: () => add().acc.focus() }, icon('plus', 14), '添加一行')), diffEl),
       ),
     submit: ({ error }) => {
       const lines = rows.filter((r) => r.acc.value && (r.debit.cents || r.credit.cents)).map((r) => ({ ...r.links, accountId: r.acc.value, propertyId: r.prop.value || null, memo: r.memo.value.trim(), debit: r.debit.cents, credit: r.credit.cents }));
-      if (lines.length < 2) return error('Enter at least two lines with an account and an amount.'), false;
-      if (journalDifference(lines)) return error('Debits and credits must be equal.'), false;
+      if (lines.length < 2) return error('请至少输入两行包含科目与金额的分录。'), false;
+      if (journalDifference(lines)) return error('借方合计与贷方合计必须相等。'), false;
       const tx = keep(old, buildJournal({ date: when.value, lines, memo: memo.value, ref: ref.value }));
       // An entry made for a lease (a deposit moved to a renewal) stays linked to it.
       if (old?.leaseId && tx.lines.some((l) => l.leaseId === old.leaseId)) Object.assign(tx, { leaseId: old.leaseId, propertyId: old.propertyId ?? null });
       const problem = editProblem(old, tx);
       if (problem) return error(problem), false;
       const saved = store().put('transactions', tx);
-      savedToast(old ? 'Journal entry updated' : 'Journal entry saved', saved);
+      savedToast(old ? '日记账分录已更新' : '日记账分录已保存', saved);
       return saved;
     },
   });
@@ -900,10 +900,10 @@ export function ownerTransactionDialog({ kind = 'distribution', ownerId = null, 
     return owned.length ? owned : store().all('properties');
   };
   let prop = select({ value: old?.propertyId || propertyId || '', options: propOptions().map((p) => ({ value: p.id, label: p.name })) });
-  const propCell = h('div', field('Property', prop));
+  const propCell = h('div', field('房产', prop));
   owner.addEventListener('change', () => {
     const next = select({ value: '', options: propOptions().map((p) => ({ value: p.id, label: p.name })) });
-    propCell.replaceChildren(field('Property', next));
+    propCell.replaceChildren(field('房产', next));
     prop = next;
   });
   const amount = moneyInput({ cents: old ? txTotal(old) : 0, required: true });
@@ -913,23 +913,23 @@ export function ownerTransactionDialog({ kind = 'distribution', ownerId = null, 
   const ref = textInput({ value: old?.ref || '' });
   const memo = textInput({ value: old?.memo || '' });
   const kindCtl = segmented({
-    label: 'Type',
+    label: '类型',
     value: k,
     items: [
-      { value: 'distribution', label: 'Distribution (pay owner)' },
-      { value: 'contribution', label: 'Contribution (owner pays in)' },
+      { value: 'distribution', label: '业主分红（向业主付款）' },
+      { value: 'contribution', label: '业主注资（业主转入）' },
     ],
     onChange: (v) => (k = v),
   });
   return txDialog({
-    title: old ? 'Edit owner transaction' : 'Owner contribution or distribution',
-    submitLabel: old ? 'Save changes' : 'Save',
-    body: () => h('div.stack', owners.length ? null : h('div.notice.warning', icon('warning', 16), h('span', 'Add a rental owner first.')), h('div.field', h('span.field-label', 'Type'), kindCtl), h('div.form-grid', field('Owner', owner, { required: true }), propCell), h('div.form-grid.three', field('Amount', amount, { required: true }), field('Date', when, { required: true }), field('Bank account', bank)), h('div.form-grid.three', field('Method', method), field('Reference', ref), field('Memo', memo))),
+    title: old ? '编辑业主资金往来' : '业主注资或分红',
+    submitLabel: old ? '保存更改' : '保存',
+    body: () => h('div.stack', owners.length ? null : h('div.notice.warning', icon('warning', 16), h('span', '请先添加业主。')), h('div.field', h('span.field-label', '类型'), kindCtl), h('div.form-grid', field('业主', owner, { required: true }), propCell), h('div.form-grid.three', field('金额', amount, { required: true }), field('日期', when, { required: true }), field('银行账户', bank)), h('div.form-grid.three', field('支付方式', method), field('参考号', ref), field('备注', memo))),
     submit: ({ error }) => {
-      if (!owner.value) return error('Choose an owner.'), false;
-      if (!(amount.cents > 0)) return error('Enter an amount greater than zero.'), false;
-      const saved = store().put('transactions', keep(old, buildOwnerTransaction({ kind: k, ownerId: owner.value, propertyId: prop.value || null, date: when.value, amount: amount.cents, bankAccountId: bank.value, method: method.value, memo: memo.value || (k === 'contribution' ? 'Owner contribution' : 'Owner distribution'), ref: ref.value })));
-      savedToast(`${k === 'contribution' ? 'Contribution' : 'Distribution'} of ${money(amount.cents)} recorded`, saved);
+      if (!owner.value) return error('请选择业主。'), false;
+      if (!(amount.cents > 0)) return error('请输入大于 0 的金额。'), false;
+      const saved = store().put('transactions', keep(old, buildOwnerTransaction({ kind: k, ownerId: owner.value, propertyId: prop.value || null, date: when.value, amount: amount.cents, bankAccountId: bank.value, method: method.value, memo: memo.value || (k === 'contribution' ? '业主注资' : '业主分红'), ref: ref.value })));
+      savedToast(`已记录${k === 'contribution' ? '业主注资' : '业主分红'} ${money(amount.cents)}`, saved);
       return saved;
     },
   });
@@ -941,8 +941,8 @@ function detailsDialog(tx) {
   const ref = textInput({ value: tx.ref || '' });
   const memo = textarea({ value: tx.memo || '', rows: 2 });
   return txDialog({
-    title: `Edit ${kindLabel(tx.kind).toLowerCase()}`,
-    body: () => h('div.stack', h('p.subtle', 'Amounts on this transaction cannot be edited. To change them, void it and record it again.'), h('div.form-grid', field('Date', when, { required: true }), field('Reference', ref)), field('Memo', memo)),
+    title: `编辑${kindLabel(tx.kind)}`,
+    body: () => h('div.stack', h('p.subtle', '此交易的金额无法直接修改。如需更改金额，请先作废后重新录入。'), h('div.form-grid', field('日期', when, { required: true }), field('参考号', ref)), field('备注', memo)),
     submit: () => store().patch('transactions', tx.id, { date: when.value, ref: ref.value.trim(), memo: memo.value.trim() }),
   });
 }
@@ -958,14 +958,14 @@ function reconciledIn(tx) {
 }
 
 function reconciledNotice(bank) {
-  toast(`This transaction is part of a finished reconciliation of ${bank?.name || 'a bank account'}. Undo that reconciliation before changing it.`, { type: 'error' });
+  toast(`该交易已包含在「${bank?.name || '银行账户'}」已完成的对账记录中，请先撤销该次对账后再修改。`, { type: 'error' });
 }
 
 export function editTransaction(txId) {
   const tx = store().get('transactions', txId);
   if (!tx) return Promise.resolve(null);
   if (tx.voided) {
-    toast('Restore this transaction before editing it.', { type: 'error' });
+    toast('请先恢复该交易后再进行编辑。', { type: 'error' });
     return Promise.resolve(null);
   }
   const bank = reconciledIn(tx);
@@ -1011,24 +1011,24 @@ export async function voidTransaction(txId) {
     return null;
   }
   if (tx.kind === 'bill' && app.ledger().bill(tx.id).paid > 0) {
-    await confirmDialog({ title: 'This bill has payments', message: 'Void the payments made on this bill first, then void the bill.', confirmLabel: 'OK', cancelLabel: 'Close' });
+    await confirmDialog({ title: '该账单已有付款记录', message: '请先作废该账单对应的付款记录，再作废此账单。', confirmLabel: '知道了', cancelLabel: '关闭' });
     return null;
   }
   // A payment whose prepaid rent or deposit was already used elsewhere.
-  const problem = changeProblem(store().all('transactions'), { ...tx, voided: true }, { action: 'Voiding it' });
+  const problem = changeProblem(store().all('transactions'), { ...tx, voided: true }, { action: '作废该交易' });
   if (problem) {
-    await confirmDialog({ title: `This ${kindLabel(tx.kind).toLowerCase()} can't be voided yet`, message: problem, confirmLabel: 'OK', cancelLabel: 'Close' });
+    await confirmDialog({ title: `暂无法作废此${kindLabel(tx.kind)}`, message: problem, confirmLabel: '知道了', cancelLabel: '关闭' });
     return null;
   }
   const ok = await confirmDialog({
-    title: `Void this ${kindLabel(tx.kind).toLowerCase()}?`,
-    message: `${money(txTotal(tx))} on ${fmtDate(tx.date)}. It stays in the history marked as void but no longer affects any balance.`,
-    confirmLabel: 'Void',
+    title: `确认作废此${kindLabel(tx.kind)}？`,
+    message: `${fmtDate(tx.date)}，金额 ${money(txTotal(tx))}。作废后仍会保留历史记录，但不再影响任何余额。`,
+    confirmLabel: '作废',
     danger: true,
   });
   if (!ok) return null;
   const saved = store().patch('transactions', txId, { voided: true, voidedAt: new Date().toISOString() });
-  toast(`${kindLabel(tx.kind)} voided`, { action: { label: 'Undo', run: () => restoreTransaction(store().get('transactions', txId)) } });
+  toast(`已作废${kindLabel(tx.kind)}`, { action: { label: '撤销', run: () => restoreTransaction(store().get('transactions', txId)) } });
   return saved;
 }
 
@@ -1040,7 +1040,7 @@ function restoreTransaction(tx) {
     return null;
   }
   const saved = store().patch('transactions', tx.id, { voided: false, voidedAt: null });
-  toast(`${kindLabel(tx.kind)} restored`);
+  toast(`已恢复${kindLabel(tx.kind)}`);
   return saved;
 }
 
@@ -1056,35 +1056,35 @@ export function receiptNode(tx) {
     'article.receipt',
     h(
       'header.receipt-head',
-      h('div', h('div.receipt-company', s.company?.name || 'Property Management'), s.company?.address ? h('div.receipt-small', { style: { whiteSpace: 'pre-line' } }, s.company.address) : null, [s.company?.phone, s.company?.email].filter(Boolean).length ? h('div.receipt-small', [s.company.phone, s.company.email].filter(Boolean).join(' · ')) : null),
-      h('div.receipt-title', h('div', 'Payment receipt'), h('div.receipt-small', `Receipt ${tx.ref ? 'for reference ' + tx.ref : tx.id.slice(-8).toUpperCase()}`)),
+      h('div', h('div.receipt-company', s.company?.name || '物业管理'), s.company?.address ? h('div.receipt-small', { style: { whiteSpace: 'pre-line' } }, s.company.address) : null, [s.company?.phone, s.company?.email].filter(Boolean).length ? h('div.receipt-small', [s.company.phone, s.company.email].filter(Boolean).join(' · ')) : null),
+      h('div.receipt-title', h('div', '收款收据'), h('div.receipt-small', `单据号 ${tx.ref ? tx.ref : tx.id.slice(-8).toUpperCase()}`)),
     ),
     h(
       'dl.receipt-meta',
-      h('dt', 'Received from'),
+      h('dt', '付款人'),
       h('dd', tx.payer || lookup.tenantNames(lease) || ''),
-      h('dt', 'Property'),
+      h('dt', '房产/单元'),
       h('dd', lease ? lookup.leaseLabel(lease) : property?.name || ''),
-      property?.address ? [h('dt', 'Address'), h('dd', formatAddress(property.address))] : null,
-      h('dt', 'Date'),
+      property?.address ? [h('dt', '地址'), h('dd', formatAddress(property.address))] : null,
+      h('dt', '日期'),
       h('dd', fmtDate(tx.date, { month: 'long', day: 'numeric', year: 'numeric' })),
-      h('dt', 'Payment method'),
-      h('dd', [methodLabel(tx.method), tx.ref ? `#${tx.ref}` : ''].filter(Boolean).join(' ') || 'Not recorded'),
+      h('dt', '支付方式'),
+      h('dd', [methodLabel(tx.method), tx.ref ? `#${tx.ref}` : ''].filter(Boolean).join(' ') || '未记录'),
     ),
-    h('div.receipt-amount', h('span', 'Amount received'), h('strong', money(txTotal(tx)))),
+    h('div.receipt-amount', h('span', '实收金额'), h('strong', money(txTotal(tx)))),
     applied.length || held
       ? h(
           'table.receipt-lines',
-          h('thead', h('tr', h('th', 'Applied to'), h('th.r', 'Amount'))),
+          h('thead', h('tr', h('th', '核销项目'), h('th.r', '金额'))),
           h(
             'tbody',
             applied.map((l) => h('tr', h('td', accName(l.forAccountId)), h('td.r', money(-l.amount)))),
-            held ? h('tr', h('td', 'Held as prepayment'), h('td.r', money(held))) : null,
+            held ? h('tr', h('td', '留作预付租金'), h('td.r', money(held))) : null,
           ),
         )
       : null,
     tx.memo ? h('p.receipt-memo', tx.memo) : null,
-    lease ? h('p.receipt-balance', balance > 0 ? `Balance remaining on the account: ${money(balance)}` : balance < 0 ? `Credit on the account: ${money(-balance)}` : 'The account is paid in full.') : null,
+    lease ? h('p.receipt-balance', balance > 0 ? `账户当前剩余欠款：${money(balance)}` : balance < 0 ? `账户当前预付余额：${money(-balance)}` : '账户款项已全部结清。') : null,
     s.receipts?.footer ? h('footer.receipt-foot', s.receipts.footer) : null,
   );
 }
@@ -1093,7 +1093,7 @@ export function receiptNode(tx) {
 export function printReceipt(txId) {
   const tx = store().get('transactions', txId);
   if (!tx) return;
-  printNode(receiptNode(tx), `Receipt ${fmtDate(tx.date)}`);
+  printNode(receiptNode(tx), `收款收据 ${fmtDate(tx.date)}`);
 }
 
 /** Print any node through the shared #print-root container. */
@@ -1127,14 +1127,14 @@ export function printNode(node, title) {
 export function receiptText(tx) {
   const lease = lookup.lease(tx.leaseId);
   const lines = [
-    `Hello ${lookup.tenants(lease?.tenantIds || [])[0]?.firstName || ''},`.replace(' ,', ','),
+    `您好${lookup.tenants(lease?.tenantIds || [])[0]?.firstName ? ` ${lookup.tenants(lease?.tenantIds || [])[0]?.firstName}` : ''}：`,
     '',
-    `We received your payment of ${money(txTotal(tx))} on ${fmtDate(tx.date)}${tx.method ? ` by ${methodLabel(tx.method).toLowerCase()}` : ''}${tx.ref ? ` (reference ${tx.ref})` : ''}.`,
+    `我们已于 ${fmtDate(tx.date)} 收到您支付的款项 ${money(txTotal(tx))}${tx.method ? `（支付方式：${methodLabel(tx.method)}）` : ''}${tx.ref ? `，参考号：${tx.ref}` : ''}。`,
   ];
-  for (const l of (tx.lines || []).filter((x) => x.accountId === ACC.ar && x.amount < 0)) lines.push(`  ${accName(l.forAccountId)}: ${money(-l.amount)}`);
+  for (const l of (tx.lines || []).filter((x) => x.accountId === ACC.ar && x.amount < 0)) lines.push(`  ${accName(l.forAccountId)}：${money(-l.amount)}`);
   if (lease) {
     const bal = app.ledger().lease(lease.id).balance;
-    lines.push('', bal > 0 ? `Remaining balance: ${money(bal)}` : bal < 0 ? `Credit on your account: ${money(-bal)}` : 'Your account is paid in full.');
+    lines.push('', bal > 0 ? `账户剩余欠款：${money(bal)}` : bal < 0 ? `账户预付余额：${money(-bal)}` : '您的账户款项已全部结清。');
   }
   const s = app.settings();
   if (s.receipts?.footer) lines.push('', s.receipts.footer);
@@ -1150,10 +1150,10 @@ export async function emailReceipt(txId) {
   const to = lookup.tenants(lease?.tenantIds || []).filter((t) => t.emails?.[0]).map((t) => ({ name: tenantName(t), email: t.emails[0], tenantId: t.id }));
   try {
     const m = await import('../compose.js');
-    return m.composeEmail({ to, subject: `Payment receipt, ${fmtDate(tx.date)}`, body: receiptText(tx), related: { leaseId: lease?.id, propertyId: lease?.propertyId } });
+    return m.composeEmail({ to, subject: `收款收据，${fmtDate(tx.date)}`, body: receiptText(tx), related: { leaseId: lease?.id, propertyId: lease?.propertyId } });
   } catch (err) {
     console.error(err);
-    toast('Email is not available right now. Print the receipt instead.', { type: 'error' });
+    toast('邮件功能暂不可用，请改为打印收据。', { type: 'error' });
   }
 }
 

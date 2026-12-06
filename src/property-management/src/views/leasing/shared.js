@@ -89,10 +89,10 @@ export function ratioTone(ratio) {
 }
 
 export const SCREENING_ITEMS = [
-  { id: 'creditChecked', label: 'Credit check' },
-  { id: 'backgroundChecked', label: 'Background check' },
-  { id: 'incomeVerified', label: 'Income verified' },
-  { id: 'referencesChecked', label: 'References checked' },
+  { id: 'creditChecked', label: '信用审查' },
+  { id: 'backgroundChecked', label: '背景调查' },
+  { id: 'incomeVerified', label: '收入核验' },
+  { id: 'referencesChecked', label: '推荐人核实' },
 ];
 
 export function screeningProgress(applicant) {
@@ -150,15 +150,15 @@ export function raiseRent(cents, pct) {
 export function listingText({ unit, property, rent, availableFrom }, { money, date }) {
   const a = property.address || {};
   const lines = [
-    `${property.name}${property.singleUnit ? '' : `, unit ${unit.name}`}`,
+    `${property.name}${property.singleUnit ? '' : `，单元 ${unit.name}`}`,
     [a.street, a.city, a.state].filter(Boolean).join(', '),
     '',
-    [unit.beds ? `${unit.beds} bed` : unit.beds === 0 ? 'Studio or open plan' : '', unit.baths ? `${unit.baths} bath` : '', unit.sqft ? `${unit.sqft} sq ft` : ''].filter(Boolean).join(' · '),
-    `Rent: ${money(rent)} per month`,
-    `Available: ${availableFrom ? date(availableFrom) : 'Now'}`,
+    [unit.beds ? `${unit.beds} 室` : unit.beds === 0 ? '开间/开放式户型' : '', unit.baths ? `${unit.baths} 卫` : '', unit.sqft ? `${unit.sqft.toLocaleString('zh-CN')} 平方英尺` : ''].filter(Boolean).join(' · '),
+    `租金：${money(rent)} / 月`,
+    `可入住日期：${availableFrom ? date(availableFrom) : '随时可入住'}`,
   ];
   const desc = unit.listing?.description || property.description;
   if (desc) lines.push('', desc);
-  if (property.amenities?.length) lines.push('', `Amenities: ${property.amenities.join(', ')}`);
+  if (property.amenities?.length) lines.push('', `配套设施：${property.amenities.join('、')}`);
   return lines.join('\n');
 }

@@ -11,7 +11,7 @@
 export function personName(p) {
   if (!p) return '';
   const name = [p.firstName, p.lastName].filter(Boolean).join(' ').trim();
-  return name || p.company || 'Unnamed';
+  return name || p.company || '未命名';
 }
 
 /** Owners and vendors: the company first, unless the record is a person. */

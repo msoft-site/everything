@@ -10,10 +10,10 @@ import { balanceCell, money, rememberSort, saveSort, exportCSV, csvMoney, person
 import { tenantStatus, primaryLease, TENANT_STATUS, tonePill } from '../properties/shared.js';
 
 const FILTERS = [
-  { id: 'current', label: 'Current', match: (s) => s === 'current' },
-  { id: 'future', label: 'Future', match: (s) => s === 'future' },
-  { id: 'past', label: 'Past', match: (s) => s === 'past' || s === 'none' },
-  { id: 'all', label: 'All', match: () => true },
+  { id: 'current', label: '在租', match: (s) => s === 'current' },
+  { id: 'future', label: '待入住', match: (s) => s === 'future' },
+  { id: 'past', label: '往期', match: (s) => s === 'past' || s === 'none' },
+  { id: 'all', label: '全部', match: () => true },
 ];
 
 export function render(ctx) {
@@ -36,17 +36,17 @@ export function render(ctx) {
   };
 
   const header = pageHeader({
-    title: 'Tenants',
+    title: '租户',
     actions: [
-      moreButton((btn) => openMenu(btn, [{ label: 'Export to CSV', icon: 'download', run: exportAll }, { label: 'Outstanding balances', icon: 'scale', href: '#/balances' }])),
-      h('a.btn.primary', { href: '#/tenants/new' }, icon('plus', 16), 'New tenant'),
+      moreButton((btn) => openMenu(btn, [{ label: '导出为 CSV', icon: 'download', run: exportAll }, { label: '应收欠款', icon: 'scale', href: '#/balances' }])),
+      h('a.btn.primary', { href: '#/tenants/new' }, icon('plus', 16), '新建租户'),
     ],
   });
 
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search by name, email, phone or unit',
-    label: 'Search tenants',
+    placeholder: '按姓名、邮箱、电话或单元搜索',
+    label: '搜索租户',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -58,7 +58,7 @@ export function render(ctx) {
     cache = new Map();
     const all = store.all('tenants');
     return chips({
-      label: 'Show',
+      label: '显示',
       selected: state.filter,
       onSelect: (id) => {
         state.filter = id;
@@ -75,15 +75,15 @@ export function render(ctx) {
   const columns = [
     {
       id: 'name',
-      label: 'Name',
+      label: '姓名',
       sort: (t) => `${t.lastName || ''} ${t.firstName || ''}`.trim() || t.company || '',
       render: (t) => h('span.rn-person', personAvatar(t, { size: 'sm' }), h('span', h('span.primary-cell', personName(t)), t.company && (t.firstName || t.lastName) ? h('span.sub', ` ${t.company}`) : null)),
     },
-    { id: 'unit', label: 'Unit', sort: unitText, render: (t) => (info(t).lease ? h('a', { href: `#/leases/${info(t).lease.id}` }, unitText(t)) : h('span.subtle', 'No lease')) },
-    { id: 'phone', label: 'Phone', render: (t) => (primaryPhone(t) ? h('a', { href: telHref(primaryPhone(t)) }, primaryPhone(t)) : '') },
-    { id: 'email', label: 'Email', sort: primaryEmail, render: (t) => (primaryEmail(t) ? h('a.truncate.rn-email', { href: `mailto:${primaryEmail(t)}` }, primaryEmail(t)) : '') },
-    { id: 'balance', label: 'Balance', align: 'r', sort: (t) => info(t).balance, render: (t) => (info(t).lease ? balanceCell(info(t).balance) : '') },
-    { id: 'status', label: 'Status', sort: (t) => info(t).status, render: (t) => tonePill(TENANT_STATUS[info(t).status].label, TENANT_STATUS[info(t).status].tone) },
+    { id: 'unit', label: '单元', sort: unitText, render: (t) => (info(t).lease ? h('a', { href: `#/leases/${info(t).lease.id}` }, unitText(t)) : h('span.subtle', '无租约')) },
+    { id: 'phone', label: '电话', render: (t) => (primaryPhone(t) ? h('a', { href: telHref(primaryPhone(t)) }, primaryPhone(t)) : '') },
+    { id: 'email', label: '电子邮箱', sort: primaryEmail, render: (t) => (primaryEmail(t) ? h('a.truncate.rn-email', { href: `mailto:${primaryEmail(t)}` }, primaryEmail(t)) : '') },
+    { id: 'balance', label: '余额', align: 'r', sort: (t) => info(t).balance, render: (t) => (info(t).lease ? balanceCell(info(t).balance) : '') },
+    { id: 'status', label: '状态', sort: (t) => info(t).status, render: (t) => tonePill(TENANT_STATUS[info(t).status].label, TENANT_STATUS[info(t).status].tone) },
   ];
 
   const rows = () => {
@@ -94,9 +94,9 @@ export function render(ctx) {
   const results = ctx.live(() => {
     const list = rows();
     return [
-      h('div.sr-only', { role: 'status' }, `${list.length} tenants`),
+      h('div.sr-only', { role: 'status' }, `共 ${list.length} 位租户`),
       dataTable({
-        caption: 'Tenants',
+        caption: '租户列表',
         rows: list,
         sort: state.sort,
         onSort: (s) => {
@@ -111,12 +111,12 @@ export function render(ctx) {
             'a.mobile-row',
             { href: `#/tenants/${t.id}` },
             personAvatar(t),
-            h('div.grow', h('div.m-title', personName(t)), h('div.m-sub', unitText(t) || primaryPhone(t) || primaryEmail(t) || 'No lease')),
+            h('div.grow', h('div.m-title', personName(t)), h('div.m-sub', unitText(t) || primaryPhone(t) || primaryEmail(t) || '无租约')),
             h('div.m-end', info(t).balance > 0 ? h('span.num.owed', money(info(t).balance)) : null),
           ),
         empty: store.all('tenants').length
-          ? emptyState({ compact: true, icon: 'search', title: 'No matching tenants', text: 'Try a different search or filter.', headingLevel: 3 })
-          : emptyState({ icon: 'users', title: 'No tenants yet', text: 'Tenants are added when you create a lease, or you can add them here first.', headingLevel: 3, actions: [h('a.btn.primary', { href: '#/tenants/new' }, icon('plus', 16), 'New tenant')] }),
+          ? emptyState({ compact: true, icon: 'search', title: '没有匹配的租户', text: '请尝试其他搜索或筛选条件。', headingLevel: 3 })
+          : emptyState({ icon: 'users', title: '暂无租户', text: '创建租约时可添加租户，也可以先在此处录入租户资料。', headingLevel: 3, actions: [h('a.btn.primary', { href: '#/tenants/new' }, icon('plus', 16), '新建租户')] }),
       }),
     ];
   }, ['tenants', 'leases', 'transactions', 'units', 'properties']);
@@ -125,21 +125,21 @@ export function render(ctx) {
     exportCSV(
       'tenants',
       [
-        { label: 'First name', value: (t) => t.firstName },
-        { label: 'Last name', value: (t) => t.lastName },
-        { label: 'Company', value: (t) => t.company },
-        { label: 'Email', value: (t) => (t.emails || []).join('; ') },
-        { label: 'Phone', value: (t) => (t.phones || []).join('; ') },
-        { label: 'Unit', value: unitText },
-        { label: 'Status', value: (t) => TENANT_STATUS[info(t).status].label },
-        { label: 'Balance', value: (t) => csvMoney(info(t).balance) },
+        { label: '名', value: (t) => t.firstName },
+        { label: '姓', value: (t) => t.lastName },
+        { label: '公司', value: (t) => t.company },
+        { label: '电子邮箱', value: (t) => (t.emails || []).join('; ') },
+        { label: '电话', value: (t) => (t.phones || []).join('; ') },
+        { label: '单元', value: unitText },
+        { label: '状态', value: (t) => TENANT_STATUS[info(t).status].label },
+        { label: '余额', value: (t) => csvMoney(info(t).balance) },
       ],
       rows(),
     );
   }
 
   return {
-    node: h('div.page', header, h('section.card.list-card', { 'aria-label': 'Tenant list' }, h('div.toolbar', search, h('div.grow'), filterNode), results)),
-    title: 'Tenants',
+    node: h('div.page', header, h('section.card.list-card', { 'aria-label': '租户列表' }, h('div.toolbar', search, h('div.grow'), filterNode), results)),
+    title: '租户',
   };
 }

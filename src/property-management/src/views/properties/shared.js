@@ -26,22 +26,22 @@ export function recordsUsing({ propertyId = null, unitId = null }) {
   const onTx = (t) => on(t) || t.lines.some(on);
   const uses = [];
   const check = (coll, label, pred = on) => store.all(coll).some(pred) && uses.push(label);
-  check('leases', 'leases');
-  check('transactions', 'transactions', onTx);
-  check('workOrders', 'work orders');
-  check('tasks', 'tasks');
-  check('inspections', 'inspections');
-  check('applicants', 'applicants');
+  check('leases', '租约');
+  check('transactions', '交易流水', onTx);
+  check('workOrders', '报修工单');
+  check('tasks', '待办任务');
+  check('inspections', '房屋巡检');
+  check('applicants', '租房申请');
   if (!unitId) {
-    check('budgets', 'budgets');
-    check('events', 'calendar events');
+    check('budgets', '财务预算');
+    check('events', '日历日程');
   }
   return uses;
 }
 
-/** "leases, tasks and inspections" */
+/** "租约、待办任务和房屋巡检" */
 export function listWords(words) {
-  return words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0] || '';
+  return words.length > 1 ? `${words.slice(0, -1).join('、')}和${words[words.length - 1]}` : words[0] || '';
 }
 
 export function propertyFigures(propertyId) {
@@ -103,10 +103,10 @@ export function tenantStatus(tenantId, today = app.today()) {
 }
 
 export const TENANT_STATUS = {
-  current: { label: 'Current', tone: 'success' },
-  future: { label: 'Future', tone: 'info' },
-  past: { label: 'Past', tone: 'neutral' },
-  none: { label: 'No lease', tone: 'neutral' },
+  current: { label: '在租', tone: 'success' },
+  future: { label: '待入住', tone: 'info' },
+  past: { label: '历史租户', tone: 'neutral' },
+  none: { label: '无租约', tone: 'neutral' },
 };
 
 export function tonePill(label, tone) {
@@ -137,14 +137,14 @@ export function occupancyBar(occupied, total) {
   return h(
     'span.rn-occ',
     h('span.rn-occ-text', `${occupied}/${total}`),
-    h('span.rn-occ-bar', { role: 'img', 'aria-label': `${pct}% occupied` }, h('span', { style: { width: `${pct}%` } })),
+    h('span.rn-occ-bar', { role: 'img', 'aria-label': `出租率 ${pct}%` }, h('span', { style: { width: `${pct}%` } })),
   );
 }
 
 // ---- Editors --------------------------------------------------------------------------
 
 /** Chips editor for a list of strings (amenities). Mutates `list`. */
-export function chipsEditor(list, { label = 'Add', placeholder = 'Type and press Enter' } = {}) {
+export function chipsEditor(list, { label = '添加', placeholder = '输入后按回车确认' } = {}) {
   const wrap = h('div.rn-chips-editor');
   const input = h('input.rn-chip-input', { type: 'text', placeholder, 'aria-label': label });
   const draw = () => {
@@ -157,7 +157,7 @@ export function chipsEditor(list, { label = 'Add', placeholder = 'Type and press
             'button.rn-chip-x',
             {
               type: 'button',
-              'aria-label': `Remove ${t}`,
+              'aria-label': `移除 ${t}`,
               onClick: () => {
                 list.splice(i, 1);
                 draw();
@@ -214,22 +214,22 @@ export async function unitDialog(propertyId, unit = null) {
   const rent = moneyInput({ name: 'marketRent', cents: unit?.marketRent || 0 });
   let saved = null;
   await formDialog({
-    title: unit ? `Edit unit ${unit.name}` : 'Add unit',
-    submitLabel: unit ? 'Save unit' : 'Add unit',
+    title: unit ? `编辑单元 ${unit.name}` : '添加房源单元',
+    submitLabel: unit ? '保存单元' : '添加单元',
     body: h(
       'div.form-grid',
-      field('Unit name or number', textInput({ name: 'name', value: unit?.name || '', placeholder: 'e.g. 2B' }), { required: true }),
-      field('Market rent', rent),
-      field('Bedrooms', textInput({ name: 'beds', type: 'number', min: 0, step: 1, value: unit?.beds ?? '' })),
-      field('Bathrooms', textInput({ name: 'baths', type: 'number', min: 0, step: 0.5, value: unit?.baths ?? '' })),
-      field('Size (sq ft)', textInput({ name: 'sqft', type: 'number', min: 0, step: 1, value: unit?.sqft ?? '' })),
-      field('Description', textarea({ name: 'description', value: unit?.description || '', rows: 2 }), { span2: true }),
+      field('单元名称或房号', textInput({ name: 'name', value: unit?.name || '', placeholder: '例如：2B' }), { required: true }),
+      field('市场租金', rent),
+      field('卧室数', textInput({ name: 'beds', type: 'number', min: 0, step: 1, value: unit?.beds ?? '' })),
+      field('卫生间数', textInput({ name: 'baths', type: 'number', min: 0, step: 0.5, value: unit?.baths ?? '' })),
+      field('面积（平方英尺）', textInput({ name: 'sqft', type: 'number', min: 0, step: 1, value: unit?.sqft ?? '' })),
+      field('描述', textarea({ name: 'description', value: unit?.description || '', rows: 2 }), { span2: true }),
     ),
     onSubmit: (fd) => {
       const name = String(fd.get('name') || '').trim();
       const clash = lookup.unitsOf(propertyId).some((u) => u.id !== unit?.id && u.name.toLowerCase() === name.toLowerCase());
       if (clash) {
-        toast(`This property already has a unit named ${name}.`, { type: 'error' });
+        toast(`该房产下已存在名为“${name}”的单元。`, { type: 'error' });
         return false;
       }
       saved = app.store.put('units', {
@@ -242,7 +242,7 @@ export async function unitDialog(propertyId, unit = null) {
         description: String(fd.get('description') || '').trim(),
       });
       if (!unit) unitsAdded(propertyId);
-      toast(unit ? 'Unit saved' : `Unit ${name} added`);
+      toast(unit ? '单元已保存' : `已添加单元 ${name}`);
       return saved;
     },
   });
@@ -286,20 +286,20 @@ export async function bulkUnitsDialog(propertyId) {
   let added = 0;
   const update = (form) => {
     const names = generateUnitNames(form.querySelector('[name=start]').value, form.querySelector('[name=count]').value);
-    preview.textContent = names.length ? `Creates ${names.slice(0, 6).join(', ')}${names.length > 6 ? `, and ${names.length - 6} more` : ''}` : '';
+    preview.textContent = names.length ? `将创建：${names.slice(0, 6).join('、')}${names.length > 6 ? ` 等共 ${names.length} 个单元` : ''}` : '';
   };
   await formDialog({
-    title: 'Add several units',
-    submitLabel: 'Add units',
+    title: '批量添加房源单元',
+    submitLabel: '添加单元',
     body: () => {
       const g = h(
         'div.form-grid',
-        field('First unit name', textInput({ name: 'start', value: '101', onInput: (e) => update(e.target.form) }), { required: true, hint: 'Numbers and letters count up: 101, 102 or A, B' }),
-        field('How many', textInput({ name: 'count', type: 'number', min: 1, max: 200, value: 4, onInput: (e) => update(e.target.form) }), { required: true }),
-        field('Bedrooms', textInput({ name: 'beds', type: 'number', min: 0 })),
-        field('Bathrooms', textInput({ name: 'baths', type: 'number', min: 0, step: 0.5 })),
-        field('Size (sq ft)', textInput({ name: 'sqft', type: 'number', min: 0 })),
-        field('Market rent', rent),
+        field('起始单元号', textInput({ name: 'start', value: '101', onInput: (e) => update(e.target.form) }), { required: true, hint: '支持数字或字母自动递增，如 101、102 或 A、B' }),
+        field('添加数量', textInput({ name: 'count', type: 'number', min: 1, max: 200, value: 4, onInput: (e) => update(e.target.form) }), { required: true }),
+        field('卧室数', textInput({ name: 'beds', type: 'number', min: 0 })),
+        field('卫生间数', textInput({ name: 'baths', type: 'number', min: 0, step: 0.5 })),
+        field('面积（平方英尺）', textInput({ name: 'sqft', type: 'number', min: 0 })),
+        field('市场租金', rent),
         h('div.span-2', preview),
       );
       queueMicrotask(() => g.closest('form') && update(g.closest('form')));
@@ -309,7 +309,7 @@ export async function bulkUnitsDialog(propertyId) {
       const existing = new Set(lookup.unitsOf(propertyId).map((u) => u.name.toLowerCase()));
       const names = generateUnitNames(fd.get('start'), fd.get('count')).filter((n) => !existing.has(n.toLowerCase()));
       if (!names.length) {
-        toast('Those units already exist.', { type: 'error' });
+        toast('这些单元均已存在。', { type: 'error' });
         return false;
       }
       app.store.bulkPut(
@@ -318,7 +318,7 @@ export async function bulkUnitsDialog(propertyId) {
       );
       added = names.length;
       unitsAdded(propertyId);
-      toast(`${added} units added`);
+      toast(`已添加 ${added} 个单元`);
       return true;
     },
   });
@@ -331,23 +331,23 @@ export async function listingDialog(unit) {
   const rent = moneyInput({ name: 'rent', cents: l.rent || unit.marketRent || 0 });
   let saved = null;
   await formDialog({
-    title: l.listed ? `Edit listing for ${lookup.unitLabel(unit.id)}` : `List ${lookup.unitLabel(unit.id)} for rent`,
-    submitLabel: l.listed ? 'Save listing' : 'List unit',
+    title: l.listed ? `编辑 ${lookup.unitLabel(unit.id)} 招租信息` : `上架招租：${lookup.unitLabel(unit.id)}`,
+    submitLabel: l.listed ? '保存招租信息' : '发布招租',
     body: h(
       'div.form-grid',
-      field('Asking rent', rent, { required: true }),
-      field('Available from', textInput({ name: 'available', type: 'date', value: l.available || app.today() })),
-      field('Listing description', textarea({ name: 'description', rows: 4, value: l.description || unit.description || '', placeholder: 'What makes this unit a good home' }), { span2: true }),
+      field('挂牌租金', rent, { required: true }),
+      field('可入住日期', textInput({ name: 'available', type: 'date', value: l.available || app.today() })),
+      field('房源描述', textarea({ name: 'description', rows: 4, value: l.description || unit.description || '', placeholder: '介绍该房源的亮点与优势' }), { span2: true }),
     ),
     onSubmit: (fd) => {
       if (!rent.cents) {
-        toast('Enter the asking rent.', { type: 'error' });
+        toast('请输入挂牌租金。', { type: 'error' });
         return false;
       }
       saved = app.store.patch('units', unit.id, {
         listing: { listed: true, rent: rent.cents, available: String(fd.get('available') || ''), description: String(fd.get('description') || '').trim(), listedOn: (l.listed && l.listedOn) || app.today() },
       });
-      toast(l.listed ? 'Listing updated' : 'Unit listed for rent');
+      toast(l.listed ? '招租信息已更新' : '房源已上架招租');
       return saved;
     },
   });
@@ -356,7 +356,7 @@ export async function listingDialog(unit) {
 
 export function unlistUnit(unit) {
   app.store.patch('units', unit.id, { listing: { ...(unit.listing || {}), listed: false } });
-  toast('Listing removed');
+  toast('已下架招租信息');
 }
 
 /** Lazy loader for the transaction dialogs. */

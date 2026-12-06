@@ -21,14 +21,14 @@ export function applicantRent(a) {
 }
 
 export function applicantUnitLabel(a) {
-  return a.unitId ? lookup.unitLabel(a.unitId) : lookup.property(a.propertyId)?.name || 'No unit chosen';
+  return a.unitId ? lookup.unitLabel(a.unitId) : lookup.property(a.propertyId)?.name || '未选择单元';
 }
 
 export function ratioBadge(a) {
   const r = incomeRatio(a.income, applicantRent(a));
   if (r === null) return null;
   const tone = ratioTone(r);
-  return h(`span.ratio.ratio-${tone}`, { title: 'Monthly income compared to monthly rent' }, `${r}x rent`);
+  return h(`span.ratio.ratio-${tone}`, { title: '月收入与月租金之比' }, `${r}倍租金`);
 }
 
 /** Status changes allowed from a given status, as menu items. */
@@ -36,14 +36,14 @@ export function statusActions(a) {
   const set = (status, msg) => () => {
     const prev = a.status;
     app.store.patch('applicants', a.id, { status, decidedOn: ['approved', 'rejected'].includes(status) ? app.today() : a.decidedOn || null });
-    toast(msg, { action: { label: 'Undo', run: () => app.store.patch('applicants', a.id, { status: prev }) } });
+    toast(msg, { action: { label: '撤销', run: () => app.store.patch('applicants', a.id, { status: prev }) } });
   };
   return [
-    a.status === 'new' ? { label: 'Start screening', icon: 'clipboard-check', run: set('screening', 'Screening started') } : null,
-    ['new', 'screening'].includes(a.status) ? { label: 'Approve', icon: 'check', run: set('approved', 'Applicant approved') } : null,
-    ['new', 'screening', 'approved'].includes(a.status) ? { label: 'Decline', icon: 'x', run: set('rejected', 'Applicant declined') } : null,
-    ['new', 'screening', 'approved'].includes(a.status) ? { label: 'Mark withdrawn', icon: 'user-x', run: set('withdrawn', 'Marked as withdrawn') } : null,
-    ['rejected', 'withdrawn'].includes(a.status) ? { label: 'Reopen', icon: 'undo', run: set('new', 'Applicant reopened') } : null,
+    a.status === 'new' ? { label: '开始审核', icon: 'clipboard-check', run: set('screening', '已开始审核') } : null,
+    ['new', 'screening'].includes(a.status) ? { label: '批准申请', icon: 'check', run: set('approved', '已批准申请') } : null,
+    ['new', 'screening', 'approved'].includes(a.status) ? { label: '拒绝申请', icon: 'x', run: set('rejected', '已拒绝申请') } : null,
+    ['new', 'screening', 'approved'].includes(a.status) ? { label: '标记为已撤回', icon: 'user-x', run: set('withdrawn', '已标记为撤回') } : null,
+    ['rejected', 'withdrawn'].includes(a.status) ? { label: '重新开启', icon: 'undo', run: set('new', '已重新开启申请') } : null,
   ].filter(Boolean);
 }
 
@@ -66,8 +66,8 @@ export function render(ctx) {
 
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search name, email or phone',
-    label: 'Search applicants',
+    placeholder: '搜索姓名、邮箱或电话',
+    label: '搜索申请人',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -83,7 +83,7 @@ export function render(ctx) {
       'div.toolbar',
       search,
       filterSelect({
-        label: 'Property',
+        label: '房产',
         value: state.property,
         options: propertyOptions(),
         onChange: (v) => {
@@ -93,14 +93,14 @@ export function render(ctx) {
           body.redraw();
         },
       }),
-      unit ? h('button.chip', { type: 'button', 'aria-pressed': 'true', onClick: () => ((state.unit = ''), setQuery({ unit: '' }), body.redraw()) }, `Unit: ${lookup.unitLabel(unit.id)}`, icon('x', 13)) : null,
+      unit ? h('button.chip', { type: 'button', 'aria-pressed': 'true', onClick: () => ((state.unit = ''), setQuery({ unit: '' }), body.redraw()) }, `单元：${lookup.unitLabel(unit.id)}`, icon('x', 13)) : null,
       h('div.grow'),
       viewToggle({
-        label: 'Layout',
+        label: '视图布局',
         value: state.view,
         items: [
-          { value: 'board', label: 'Board', icon: 'grid' },
-          { value: 'list', label: 'List', icon: 'list' },
+          { value: 'board', label: '看板', icon: 'grid' },
+          { value: 'list', label: '列表', icon: 'list' },
         ],
         onChange: (v) => {
           state.view = v;
@@ -114,27 +114,27 @@ export function render(ctx) {
     if (!all.length) {
       return h(
         'section.card',
-        emptyState({ icon: 'contact', title: 'No applicants yet', text: 'Track rental applications from first contact to signed lease.', headingLevel: 2, actions: [h('a.btn.primary', { href: '#/applicants/new' }, icon('plus', 16), 'New applicant')] }),
+        emptyState({ icon: 'contact', title: '暂无租房申请人', text: '跟踪租房申请从首次咨询到签约入住的全流程。', headingLevel: 2, actions: [h('a.btn.primary', { href: '#/applicants/new' }, icon('plus', 16), '新建申请人')] }),
       );
     }
-    if (state.view === 'board') return h('div', h('section.card.list-card', { 'aria-label': 'Filters' }, toolbar), board(base));
+    if (state.view === 'board') return h('div', h('section.card.list-card', { 'aria-label': '筛选条件' }, toolbar), board(base));
     const filters = [
-      { id: 'active', label: 'Active', match: (a) => ACTIVE.includes(a.status) },
-      { id: 'rejected', label: 'Declined', match: (a) => a.status === 'rejected' },
-      { id: 'withdrawn', label: 'Withdrawn', match: (a) => a.status === 'withdrawn' },
-      { id: 'converted', label: 'Lease created', match: (a) => a.status === 'converted' },
-      { id: 'all', label: 'All', match: () => true },
+      { id: 'active', label: '处理中', match: (a) => ACTIVE.includes(a.status) },
+      { id: 'rejected', label: '已拒绝', match: (a) => a.status === 'rejected' },
+      { id: 'withdrawn', label: '已撤回', match: (a) => a.status === 'withdrawn' },
+      { id: 'converted', label: '已签约', match: (a) => a.status === 'converted' },
+      { id: 'all', label: '全部', match: () => true },
     ];
     const f = filters.find((x) => x.id === state.filter) || filters[0];
     const rows = base.filter(f.match);
     return h(
       'section.card.list-card',
-      { 'aria-label': 'Applicants' },
+      { 'aria-label': '租房申请人' },
       toolbar,
       h(
         'div.toolbar.sub-toolbar',
         chips({
-          label: 'Status',
+          label: '状态',
           selected: f.id,
           onSelect: (id) => {
             state.filter = id;
@@ -145,7 +145,7 @@ export function render(ctx) {
         }),
       ),
       dataTable({
-        caption: 'Applicants',
+        caption: '租房申请人',
         rows,
         sort: state.sort,
         onSort: (s) => {
@@ -155,35 +155,35 @@ export function render(ctx) {
         },
         rowHref: (a) => `#/applicants/${a.id}`,
         columns: [
-          { id: 'name', label: 'Name', cls: 'primary-cell', sort: (a) => personName(a).toLowerCase(), render: (a) => h('span', personName(a), h('span.sub', { style: { display: 'block' } }, a.email || a.phone || '')) },
-          { id: 'unit', label: 'Unit', sort: (a) => applicantUnitLabel(a), render: (a) => applicantUnitLabel(a) },
-          { id: 'applied', label: 'Applied', sort: (a) => a.appliedOn || '', render: (a) => h('span.nowrap', date(a.appliedOn)) },
-          { id: 'income', label: 'Monthly income', align: 'r', sort: (a) => a.income || 0, render: (a) => h('span.ratio-cell', a.income ? h('span.num', money(a.income)) : h('span.subtle', 'Not given'), ratioBadge(a)) },
-          { id: 'status', label: 'Status', sort: (a) => a.status, render: (a) => statusPill(a.status) },
+          { id: 'name', label: '姓名', cls: 'primary-cell', sort: (a) => personName(a).toLowerCase(), render: (a) => h('span', personName(a), h('span.sub', { style: { display: 'block' } }, a.email || a.phone || '')) },
+          { id: 'unit', label: '意向单元', sort: (a) => applicantUnitLabel(a), render: (a) => applicantUnitLabel(a) },
+          { id: 'applied', label: '申请日期', sort: (a) => a.appliedOn || '', render: (a) => h('span.nowrap', date(a.appliedOn)) },
+          { id: 'income', label: '月收入', align: 'r', sort: (a) => a.income || 0, render: (a) => h('span.ratio-cell', a.income ? h('span.num', money(a.income)) : h('span.subtle', '未填写'), ratioBadge(a)) },
+          { id: 'status', label: '状态', sort: (a) => a.status, render: (a) => statusPill(a.status) },
         ],
         mobile: (a) => h('a.mobile-row', { href: `#/applicants/${a.id}` }, h('div.grow', { style: { minWidth: '0' } }, h('div.m-title', personName(a)), h('div.m-sub', `${applicantUnitLabel(a)} · ${date(a.appliedOn)}`)), h('div.m-end', statusPill(a.status), ratioBadge(a))),
-        empty: emptyState({ compact: true, icon: 'search', title: 'No matching applicants', text: 'Try a different search or filter.', headingLevel: 3 }),
+        empty: emptyState({ compact: true, icon: 'search', title: '无匹配申请人', text: '请尝试更换搜索关键词或筛选条件。', headingLevel: 3 }),
       }),
     );
   }, ['applicants', 'units', 'properties']);
 
   return {
-    node: h('div.page', pageHeader({ title: 'Applicants', actions: [h('a.btn.primary', { href: `#/applicants/new${state.unit ? `?unitId=${state.unit}` : ''}` }, icon('plus', 16), 'New applicant')] }), body),
-    title: 'Applicants',
+    node: h('div.page', pageHeader({ title: '租房申请人', actions: [h('a.btn.primary', { href: `#/applicants/new${state.unit ? `?unitId=${state.unit}` : ''}` }, icon('plus', 16), '新建申请人')] }), body),
+    title: '租房申请人',
   };
 }
 
 function board(list) {
   return h(
     'div.board',
-    { role: 'list', 'aria-label': 'Applicants by status' },
+    { role: 'list', 'aria-label': '按状态分组的申请人' },
     BOARD_STATUSES.map((status) => {
       const items = list.filter((a) => a.status === status).sort((a, b) => ((a.appliedOn || '') < (b.appliedOn || '') ? 1 : -1));
       return h(
         'section.board-col',
-        { role: 'listitem', 'aria-label': `${statusLabel(status)}, ${items.length}` },
+        { role: 'listitem', 'aria-label': `${statusLabel(status)}，${items.length}` },
         h('header.board-head', statusPill(status), h('span.board-count', String(items.length))),
-        items.length ? h('ul.board-list', items.map((a) => h('li', applicantCard(a)))) : h('p.board-empty', 'None'),
+        items.length ? h('ul.board-list', items.map((a) => h('li', applicantCard(a)))) : h('p.board-empty', '暂无'),
       );
     }),
   );
@@ -197,16 +197,16 @@ function applicantCard(a) {
       'div.board-card-top',
       h('a.board-card-title', { href: `#/applicants/${a.id}` }, personName(a)),
       statusActions(a).length
-        ? h('button.icon-btn.sm', { type: 'button', 'aria-label': `Change status for ${personName(a)}`, onClick: (e) => openMenu(e.currentTarget, statusActions(a)) }, icon('more', 16))
+        ? h('button.icon-btn.sm', { type: 'button', 'aria-label': `更改 ${personName(a)} 的状态`, onClick: (e) => openMenu(e.currentTarget, statusActions(a)) }, icon('more', 16))
         : null,
     ),
     h('div.board-card-sub', applicantUnitLabel(a)),
     h(
       'div.board-card-meta',
-      h('span', { title: 'Applied' }, icon('calendar', 13), date(a.appliedOn, { month: 'short', day: 'numeric' })),
-      a.income ? h('span', { title: 'Monthly income' }, icon('wallet', 13), money(a.income)) : null,
+      h('span', { title: '申请日期' }, icon('calendar', 13), date(a.appliedOn, { month: 'short', day: 'numeric' })),
+      a.income ? h('span', { title: '月收入' }, icon('wallet', 13), money(a.income)) : null,
       ratioBadge(a),
-      a.status === 'screening' ? h('span', { title: 'Screening checks done' }, icon('clipboard-check', 13), `${prog.done}/${prog.total}`) : null,
+      a.status === 'screening' ? h('span', { title: '已完成背景审查项' }, icon('clipboard-check', 13), `${prog.done}/${prog.total}`) : null,
     ),
   );
 }

@@ -28,12 +28,12 @@ export function navCounts(store, today, ledger) {
   const incoming = store.all('tasks').filter((t) => t.status === 'new' && INCOMING_KINDS.has(t.kind)).length;
 
   return {
-    balances: { n: owing, label: `${pluralize(owing, 'lease')} with a balance due` },
-    renewals: { n: expiring, label: `${pluralize(expiring, 'lease')} expiring without a renewal started` },
-    bills: { n: overdueBills, label: `${pluralize(overdueBills, 'bill')} overdue` },
-    applicants: { n: newApplicants, label: `${pluralize(newApplicants, 'new applicant')}` },
-    workOrders: { n: newWorkOrders, label: `${pluralize(newWorkOrders, 'new work order')}` },
-    tasks: { n: incoming, label: `${pluralize(incoming, 'new request')}` },
+    balances: { n: owing, label: `${owing} 份租约存在未结欠款` },
+    renewals: { n: expiring, label: `${expiring} 份租约即将到期且尚未发起续租` },
+    bills: { n: overdueBills, label: `${overdueBills} 笔账单已逾期` },
+    applicants: { n: newApplicants, label: `${newApplicants} 位新租房申请人` },
+    workOrders: { n: newWorkOrders, label: `${newWorkOrders} 个新报修工单` },
+    tasks: { n: incoming, label: `${incoming} 条新请求` },
   };
 }
 

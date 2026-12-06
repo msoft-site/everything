@@ -43,7 +43,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol ==
 }
 
 async function boot() {
-  mount(root, h('div.boot', { role: 'status', 'aria-label': 'Loading' }, h('img', { src: './icons/icon-192.png', alt: '' })));
+  mount(root, h('div.boot', { role: 'status', 'aria-label': '正在加载' }, h('img', { src: './icons/icon-192.png', alt: '' })));
   app.env = platform.puterEnv();
   if (await platform.isSignedIn()) {
     await startSignedIn();
@@ -64,7 +64,7 @@ async function handleSignIn() {
   } catch (err) {
     const code = err?.error || err?.code || err?.message;
     if (code === 'auth_window_closed') return;
-    toast(code === 'popup_blocked' ? 'Allow pop-ups for this site to sign in.' : 'Sign in did not complete. Please try again.', { type: 'error' });
+    toast(code === 'popup_blocked' ? '请允许此网站弹出窗口以完成登录。' : '登录未完成，请重试。', { type: 'error' });
   }
 }
 
@@ -74,7 +74,7 @@ async function startSignedIn() {
     user = await platform.getUser();
   } catch (err) {
     console.error(err);
-    showWelcome('We could not reach your local account. Check your connection and try again.');
+    showWelcome('无法连接到您的本地账户，请检查网络连接后重试。');
     return;
   }
   app.user = { username: user.username, uuid: user.uuid };
@@ -87,7 +87,7 @@ async function startSignedIn() {
     ws = await team.loadWorkspaces(kv);
   } catch (err) {
     console.error('[property-management] could not read workspaces', err);
-    showWelcome('We could not load your companies from your local account. Check your connection and try again.');
+    showWelcome('无法从您的本地账户加载公司数据，请检查网络连接后重试。');
     return;
   }
   const join = location.hash.startsWith('#/join') ? team.parseJoin(Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''))) : null;
@@ -119,7 +119,7 @@ async function startSignedIn() {
   if (app.team?.role === 'owner') team.updateWorkerIfNeeded(ws.own);
   window.addEventListener('propertymgmt:removed', () => {
     if (!app.team || app.team.role === 'owner') return;
-    toast('You no longer have access to this company. Switching back to your own.', { type: 'error', duration: 8000 });
+    toast('您已不再拥有该公司的访问权限，正在切换回您自己的工作区。', { type: 'error', duration: 8000 });
     setTimeout(() => team.leaveWorkspace(app.team.url), 2500);
   });
   if (!app.team || app.team.role === 'owner') maybeOnboard();
@@ -142,22 +142,22 @@ async function acceptInvite(kv, ws, { url, token }) {
     // Joining sends your local session to that business's server, so ask first.
     const host = new URL(url).hostname;
     const ok = await confirmDialog({
-      title: 'Join a company?',
-      message: `You opened an invitation to a company whose team server is ${host}. Its owner will see your Local username, and what you add there is stored in their account. While you work in it, their server acts with your local session, so a dishonest owner could use it to read this app's data in your own account or use up your Puter allowance. Only accept invitations from people you trust.`,
-      confirmLabel: 'Join company',
+      title: '加入公司？',
+      message: `您打开了一个团队服务器位于 ${host} 的公司邀请链接。该公司所有者将看到您的本地用户名，您在此添加的数据也将保存在对方的账户中。在您使用期间，对方的服务器将以您的本地会话身份运行，因此请仅接受您信任之人的邀请。`,
+      confirmLabel: '加入公司',
     });
     if (!ok) return ws;
   }
   try {
     const res = await team.call(url, 'join', { token });
-    const entry = { url, business: res.business || 'Team company', role: res.role };
+    const entry = { url, business: res.business || '团队公司', role: res.role };
     const joined = [...ws.joined.filter((j) => j.url !== url), entry];
     const next = { ...ws, joined, current: url };
     await team.saveWorkspaces(kv, next);
-    setTimeout(() => toast(res.already ? `You are already a member of ${entry.business}.` : `Welcome to ${entry.business}. You joined as ${res.role === 'admin' ? 'an admin' : 'a team member'}.`), 600);
+    setTimeout(() => toast(res.already ? `您已是“${entry.business}”的成员。` : `欢迎加入“${entry.business}”。您的身份为${res.role === 'admin' ? '管理员' : '团队成员'}。`), 600);
     return next;
   } catch (err) {
-    setTimeout(() => toast(err.message || 'This invitation could not be used.', { type: 'error' }), 600);
+    setTimeout(() => toast(err.message || '无法使用此邀请链接。', { type: 'error' }), 600);
     return ws;
   }
 }
@@ -183,7 +183,7 @@ function startApp() {
 function startBookkeeping() {
   startPosting(app.store, {
     today: () => app.today(),
-    onPosted: (n) => app.demo || toast(`Posted ${n} recurring ${n === 1 ? 'charge' : 'charges'} that came due.`),
+    onPosted: (n) => app.demo || toast(`已自动入账 ${n} 笔到期的周期性费用。`),
   });
 }
 
@@ -193,18 +193,18 @@ function showWelcome(error) {
     'button.btn.primary.lg',
     { type: 'button', disabled: !available || null, onClick: handleSignIn },
     icon('log-in', 18),
-    'Sign in',
+    '登录',
   );
   const demoBtn = h(
     'button.btn.lg',
     {
       type: 'button',
       onClick: async () => {
-        mount(root, h('div.boot', { role: 'status', 'aria-label': 'Loading demo' }, h('img', { src: './icons/icon-192.png', alt: '' })));
+        mount(root, h('div.boot', { role: 'status', 'aria-label': '正在加载演示数据' }, h('img', { src: './icons/icon-192.png', alt: '' })));
         await startDemo();
       },
     },
-    'Explore a sample portfolio',
+    '浏览示例物业组合',
   );
   mount(
     root,
@@ -212,32 +212,32 @@ function showWelcome(error) {
       'div.welcome',
       h(
         'main.welcome-main',
-        h('div.brand', h('img', { src: './icons/icon-192.png', alt: '' }), 'Property Management'),
-        h('h1', 'Every property, lease and dollar in one place.'),
-        h('p.lead', 'Collect rent, track leases and renewals, handle maintenance, pay bills, and keep owner-ready books. Free and open source.'),
+        h('div.brand', h('img', { src: './icons/icon-192.png', alt: '' }), '物业房产管理'),
+        h('h1', '房产、租约与每一笔账目，尽在一处掌控。'),
+        h('p.lead', '轻松收租、跟踪租约与续租、处理维修工单、支付账单，并保持业主就绪的规范账簿。免费且开源。'),
         error ? h('div.notice.danger', { role: 'alert' }, icon('alert'), h('span', error)) : null,
-        location.hash.startsWith('#/join') ? h('div.notice.accent', icon('users'), h('span', 'You have been invited to join a company. Sign in to accept the invitation.')) : null,
-        !available ? h('div.notice.warning', { role: 'alert' }, icon('warning'), h('span', 'Storage service could not be loaded, so signing in is unavailable right now. You can still explore the sample portfolio.')) : null,
+        location.hash.startsWith('#/join') ? h('div.notice.accent', icon('users'), h('span', '您受邀加入一家公司，请登录后接受邀请。')) : null,
+        !available ? h('div.notice.warning', { role: 'alert' }, icon('warning'), h('span', '存储服务未能加载，暂时无法登录。您仍可浏览示例物业组合。')) : null,
         h('div.cta', signInBtn, demoBtn),
         h(
           'ul.welcome-points',
           [
-            ['building', 'Properties, units, tenants and owners, with full history'],
-            ['hand-coins', 'Rent roll, automatic monthly charges, late fees and receipts'],
-            ['landmark', 'Double-entry accounting: bills, banking, owner statements'],
-            ['wrench', 'Work orders, vendors, inspections and resident requests'],
+            ['building', '房产、房源单元、租户与业主，完整历史记录可查'],
+            ['hand-coins', '租金台账、每月自动出账、滞纳金与收据管理'],
+            ['landmark', '复式记账：应付账单、银行流水、业主结算单'],
+            ['wrench', '报修工单、供应商管理、房屋巡检与住户请求'],
           ].map(([ic, text]) => h('li', icon(ic), h('span', text))),
         ),
         h(
           'div.welcome-foot',
-          h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'Source on GitHub'),
-          h('span', 'Your data is stored locally.'),
+          h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'GitHub 开源代码'),
+          h('span', '您的数据安全存储在本地。'),
         ),
       ),
       h('div.welcome-art', { 'aria-hidden': 'true', html: WELCOME_ART }),
     ),
   );
-  document.title = 'Property Management';
+  document.title = '物业房产管理';
 }
 
 // Illustration: a simplified rent roll beside a building. Uses theme tokens

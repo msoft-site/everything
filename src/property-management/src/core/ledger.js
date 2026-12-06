@@ -20,24 +20,24 @@ import { ACC } from './accounts.js';
 import { newId } from './ids.js';
 
 export const TX_KINDS = {
-  charge: 'Charge',
-  payment: 'Payment',
-  credit: 'Credit',
-  refund: 'Refund',
-  'apply-deposit': 'Deposit applied',
-  'apply-prepayment': 'Prepayment applied',
-  bill: 'Bill',
-  'bill-payment': 'Bill payment',
-  expense: 'Expense',
-  transfer: 'Transfer',
-  journal: 'Journal entry',
-  contribution: 'Owner contribution',
-  distribution: 'Owner distribution',
-  deposit: 'Bank deposit',
+  charge: '应收费用',
+  payment: '收款',
+  credit: '费用减免',
+  refund: '退款',
+  'apply-deposit': '押金抵扣',
+  'apply-prepayment': '预收款抵扣',
+  bill: '应付账单',
+  'bill-payment': '账单付款',
+  expense: '费用支出',
+  transfer: '账户转账',
+  journal: '记账凭证',
+  contribution: '业主注资',
+  distribution: '业主分红/提现',
+  deposit: '银行存款',
 };
 
 export function kindLabel(kind) {
-  return TX_KINDS[kind] || 'Transaction';
+  return TX_KINDS[kind] || '交易';
 }
 
 const int = (v) => Math.round(Number(v) || 0);
@@ -91,7 +91,7 @@ export function buildPayment({ lease, date, amount, allocations = [], bankAccoun
   const total = int(amount);
   const allocs = positive(allocations);
   const applied = sum(allocs, (a) => a.amount);
-  if (applied > total) throw new Error('The amounts applied add up to more than the payment.');
+  if (applied > total) throw new Error('核销金额合计不能超过实收金额。');
   const lines = [{ accountId: bankAccountId, amount: total, propertyId: r.propertyId, unitId: r.unitId }];
   for (const a of allocs) lines.push({ accountId: ACC.ar, amount: -a.amount, ...r, forAccountId: a.accountId });
   if (total > applied) lines.push({ accountId: ACC.prepaid, amount: -(total - applied), ...r });
@@ -136,7 +136,7 @@ export function buildApplyDeposit({ lease, date, items, memo, id }) {
   const total = sum(its, (i) => i.amount);
   const lines = [{ accountId: ACC.depositsHeld, amount: total, ...r }];
   for (const it of its) lines.push({ accountId: ACC.ar, amount: -it.amount, ...r, forAccountId: it.accountId });
-  return { ...base('apply-deposit', { id, date, memo: memo || 'Security deposit applied' }), ...r, lines };
+  return { ...base('apply-deposit', { id, date, memo: memo || '押金抵扣费用' }), ...r, lines };
 }
 
 /** Move prepaid rent onto charges. */
@@ -146,7 +146,7 @@ export function buildApplyPrepayment({ lease, date, items, id }) {
   const total = sum(its, (i) => i.amount);
   const lines = [{ accountId: ACC.prepaid, amount: total, ...r }];
   for (const it of its) lines.push({ accountId: ACC.ar, amount: -it.amount, ...r, forAccountId: it.accountId });
-  return { ...base('apply-prepayment', { id, date, memo: 'Prepayment applied' }), ...r, lines, auto: true };
+  return { ...base('apply-prepayment', { id, date, memo: '预收租金抵扣' }), ...r, lines, auto: true };
 }
 
 // ---- Vendor and company transactions ------------------------------------------
@@ -259,7 +259,7 @@ export function buildJournal({ date, lines, memo, ref, id }) {
     })
     .filter((l) => l.accountId && l.amount);
   const tx = { ...base('journal', { id, date, memo, ref }), lines: out };
-  if (!isBalanced(tx)) throw new Error('Debits and credits must be equal.');
+  if (!isBalanced(tx)) throw new Error('借方与贷方金额必须相等。');
   return tx;
 }
 

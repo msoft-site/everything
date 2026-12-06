@@ -25,8 +25,8 @@ export function render(ctx) {
         {
           type: 'button',
           'aria-pressed': String(on),
-          'aria-label': on ? `Remove ${r.title} from favorites` : `Add ${r.title} to favorites`,
-          title: on ? 'Remove from favorites' : 'Add to favorites',
+          'aria-label': on ? `从收藏移除 ${r.title}` : `将 ${r.title} 添加到收藏`,
+          title: on ? '取消收藏' : '添加收藏',
           onClick: () => {
             toggleFavorite(r.id);
             draw();
@@ -51,22 +51,22 @@ export function render(ctx) {
     const visible = REPORTS.filter((r) => (state.category === 'all' || r.category === state.category) && (!state.q || matches(`${r.title} ${r.description}`, state.q)));
     const parts = [];
     const favList = visible.filter((r) => favs.has(r.id));
-    if (favList.length && !state.q) parts.push(group('Favorites', 'star', favList, favs, 'rg-fav'));
+    if (favList.length && !state.q) parts.push(group('常用收藏', 'star', favList, favs, 'rg-fav'));
     for (const c of CATEGORIES) {
       const list = visible.filter((r) => r.category === c.id);
       if (list.length) parts.push(group(c.label, c.icon, list, favs, `rg-${c.id}`));
     }
-    results.replaceChildren(...(parts.length ? parts : [emptyState({ compact: true, icon: 'search', title: 'No matching reports', text: 'Try a different word, such as rent, owner or bills.', headingLevel: 2 })]));
-    live.textContent = state.q ? `${visible.length} reports found` : '';
+    results.replaceChildren(...(parts.length ? parts : [emptyState({ compact: true, icon: 'search', title: '没有匹配的报表', text: '请尝试其他关键词，例如租金、业主或账单。', headingLevel: 2 })]));
+    live.textContent = state.q ? `找到 ${visible.length} 份报表` : '';
   }
 
   const filters = h('div');
   const drawFilters = () =>
     filters.replaceChildren(
       chips({
-        label: 'Category',
+        label: '分类',
         selected: state.category,
-        items: [{ id: 'all', label: 'All' }, ...CATEGORIES.map((c) => ({ id: c.id, label: c.label }))],
+        items: [{ id: 'all', label: '全部' }, ...CATEGORIES.map((c) => ({ id: c.id, label: c.label }))],
         onSelect: (id) => {
           state.category = id;
           setQuery({ category: id === 'all' ? '' : id });
@@ -80,8 +80,8 @@ export function render(ctx) {
 
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search reports',
-    label: 'Search reports',
+    placeholder: '搜索报表',
+    label: '搜索报表',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -90,7 +90,7 @@ export function render(ctx) {
   });
 
   return {
-    node: h('div.page.reports-page', pageHeader({ title: 'Reports', subtitle: 'Financial statements, rent roll, delinquency, maintenance and owner reports. Print any report or export it to CSV.' }), h('div.toolbar.report-toolbar', search, filters), live, results),
-    title: 'Reports',
+    node: h('div.page.reports-page', pageHeader({ title: '报表', subtitle: '财务报表、租金花名册、欠费统计、维修与业主报表。所有报表均支持打印或导出 CSV。' }), h('div.toolbar.report-toolbar', search, filters), live, results),
+    title: '报表',
   };
 }

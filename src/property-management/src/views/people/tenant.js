@@ -15,25 +15,25 @@ import { tenantLeases, tenantStatus, primaryLease, TENANT_STATUS, tonePill, tx }
 export function render(ctx) {
   const store = app.store;
   const id = ctx.params.id;
-  let title = 'Tenant';
+  let title = '租户';
 
   const body = ctx.live(draw, ['tenants', 'leases', 'transactions', 'units', 'properties', 'messages']);
 
   function draw() {
     const t = store.get('tenants', id);
-    if (!t) return emptyState({ icon: 'users', title: 'Tenant not found', text: 'This tenant may have been deleted.', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/tenants' }, 'Back to tenants')] });
+    if (!t) return emptyState({ icon: 'users', title: '未找到该租户', text: '该租户可能已被删除。', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/tenants' }, '返回租户列表')] });
     title = personName(t);
     const status = tenantStatus(t.id);
     const lease = primaryLease(t.id);
     const header = pageHeader({
       title: h('span.row.rn-title', personAvatar(t, { size: 'lg' }), personName(t), tonePill(TENANT_STATUS[status].label, TENANT_STATUS[status].tone)),
-      crumbs: [{ label: 'Tenants', href: '#/tenants' }],
+      crumbs: [{ label: '租户', href: '#/tenants' }],
       subtitle: lease ? h('span', h('a', { href: `#/leases/${lease.id}` }, lookup.leaseLabel(lease)), t.company && (t.firstName || t.lastName) ? ` · ${t.company}` : null) : t.company || null,
       actions: [
         moreButton((btn) => moreMenu(btn, t)),
-        h('a.btn.hide-mobile', { href: `#/tenants/${t.id}/edit` }, icon('pencil', 16), 'Edit'),
-        primaryEmail(t) ? h('button.btn', { type: 'button', onClick: () => email(t, lease) }, icon('mail', 16), 'Email') : null,
-        lease ? h('button.btn.primary', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({ leaseId: lease.id })) }, icon('hand-coins', 16), 'Receive payment') : null,
+        h('a.btn.hide-mobile', { href: `#/tenants/${t.id}/edit` }, icon('pencil', 16), '编辑'),
+        primaryEmail(t) ? h('button.btn', { type: 'button', onClick: () => email(t, lease) }, icon('mail', 16), '发送邮件') : null,
+        lease ? h('button.btn.primary', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({ leaseId: lease.id })) }, icon('hand-coins', 16), '收取款项') : null,
       ],
     });
     return [header, h('div.detail', h('div.detail-main', lease ? ledgerCard(lease) : null, leasesCard(t), messagesCard(t), attachmentsCard('tenants', t, { folder: `files/tenants/${t.id}` })), h('div.detail-aside', contactCard(t), extrasCard(t), notesCard('tenants', t)))];
@@ -54,15 +54,15 @@ export function render(ctx) {
       .slice(0, 5);
     return h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Account'), h('a.btn.sm.ghost', { href: `#/leases/${lease.id}?tab=ledger` }, 'Full ledger')),
+      h('div.card-head', h('h2.grow', '账户概览'), h('a.btn.sm.ghost', { href: `#/leases/${lease.id}?tab=ledger` }, '完整账本')),
       h(
         'div.card-body.stack',
         h(
           'div.rn-lease-summary',
-          h('div', h('div.section-title', 'Balance'), h('div.rn-big', balanceCell(info.balance))),
-          h('div', h('div.section-title', 'Rent'), h('div.rn-big.num', money(monthlyRent(lease, app.today())))),
-          h('div', h('div.section-title', 'Deposits held'), h('div.rn-big.num', money(info.deposits))),
-          h('div', h('div.section-title', 'Last payment'), h('div.rn-big', info.lastPayment ? date(info.lastPayment.date) : 'None')),
+          h('div', h('div.section-title', '当前余额'), h('div.rn-big', balanceCell(info.balance))),
+          h('div', h('div.section-title', '月租金'), h('div.rn-big.num', money(monthlyRent(lease, app.today())))),
+          h('div', h('div.section-title', '在押押金'), h('div.rn-big.num', money(info.deposits))),
+          h('div', h('div.section-title', '最近收款'), h('div.rn-big', info.lastPayment ? date(info.lastPayment.date) : '无')),
         ),
       ),
       recent.length
@@ -82,12 +82,12 @@ export function render(ctx) {
               );
             }),
           )
-        : sectionEmpty('No transactions yet.'),
+        : sectionEmpty('暂无交易记录。'),
       h(
         'div.rn-card-actions',
-        h('button.btn.sm.primary', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({ leaseId: lease.id })) }, 'Receive payment'),
-        h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.chargeDialog({ leaseId: lease.id })) }, 'Enter charge'),
-        h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.creditDialog({ leaseId: lease.id })) }, 'Issue credit'),
+        h('button.btn.sm.primary', { type: 'button', onClick: () => tx().then((m) => m.receivePaymentDialog({ leaseId: lease.id })) }, '收取款项'),
+        h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.chargeDialog({ leaseId: lease.id })) }, '录入费用'),
+        h('button.btn.sm', { type: 'button', onClick: () => tx().then((m) => m.creditDialog({ leaseId: lease.id })) }, '发放抵扣'),
       ),
     );
   }
@@ -98,7 +98,7 @@ export function render(ctx) {
     const ledger = app.ledger();
     return h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Leases', leases.length ? h('span.count', ` ${leases.length}`) : null), h('a.btn.sm.ghost', { href: `#/leases/new?tenantId=${t.id}` }, icon('plus', 14), 'New lease')),
+      h('div.card-head', h('h2.grow', '租约', leases.length ? h('span.count', ` ${leases.length}`) : null), h('a.btn.sm.ghost', { href: `#/leases/new?tenantId=${t.id}` }, icon('plus', 14), '新建租约')),
       leases.length
         ? h(
             'ul.list',
@@ -109,14 +109,14 @@ export function render(ctx) {
                 h(
                   'a.list-item',
                   { href: `#/leases/${l.id}` },
-                  h('div.grow', h('div.title', lookup.leaseLabel(l)), h('div.meta', `${date(l.start)}${end ? ` to ${date(end)}` : ', month-to-month'} · ${money(monthlyRent(l, app.today()))}/mo`)),
+                  h('div.grow', h('div.title', lookup.leaseLabel(l)), h('div.meta', `${date(l.start)}${end ? ` 至 ${date(end)}` : '，按月续租'} · ${money(monthlyRent(l, app.today()))}/月`)),
                   ledger.lease(l.id).balance ? balanceCell(ledger.lease(l.id).balance) : null,
                   statusPill(leaseStatus(l, today)),
                 ),
               );
             }),
           )
-        : sectionEmpty('Not on any lease yet.', h('a.btn.sm', { href: `#/leases/new?tenantId=${t.id}` }, 'Create lease')),
+        : sectionEmpty('尚未关联任何租约。', h('a.btn.sm', { href: `#/leases/new?tenantId=${t.id}` }, '创建租约')),
     );
   }
 
@@ -128,7 +128,7 @@ export function render(ctx) {
       .slice(0, 8);
     return h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Messages', msgs.length ? h('span.count', ` ${msgs.length}`) : null), primaryEmail(t) ? h('button.btn.sm.ghost', { type: 'button', onClick: () => email(t, primaryLease(t.id)) }, icon('mail', 14), 'Email') : null),
+      h('div.card-head', h('h2.grow', '消息记录', msgs.length ? h('span.count', ` ${msgs.length}`) : null), primaryEmail(t) ? h('button.btn.sm.ghost', { type: 'button', onClick: () => email(t, primaryLease(t.id)) }, icon('mail', 14), '发送邮件') : null),
       msgs.length
         ? h(
             'ul.list',
@@ -137,14 +137,14 @@ export function render(ctx) {
                 'li',
                 h(
                   'div.list-item',
-                  h('div.grow', h('div.title', m.subject || '(No subject)'), h('div.meta.truncate', (m.body || '').slice(0, 140))),
+                  h('div.grow', h('div.title', m.subject || '（无主题）'), h('div.meta.truncate', (m.body || '').slice(0, 140))),
                   h('span.rn-when', m.at ? date(m.at) : ''),
                   m.status ? statusPill(m.status) : null,
                 ),
               ),
             ),
           )
-        : sectionEmpty('No messages yet.'),
+        : sectionEmpty('暂无消息记录。'),
     );
   }
 
@@ -153,14 +153,14 @@ export function render(ctx) {
     const phones = t.phones || [];
     return h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Contact')),
+      h('div.card-head', h('h2.grow', '联系方式')),
       h(
         'div.card-body',
         kvList([
-          ['Email', emails.length ? h('div.stack.sm', emails.map((e) => h('a', { href: `mailto:${e}` }, e))) : h('span.subtle', 'None')],
-          ['Phone', phones.length ? h('div.stack.sm', phones.map((p) => h('a', { href: telHref(p) }, p))) : h('span.subtle', 'None')],
-          ['Company', t.company || ''],
-          ['Date of birth', t.dob ? date(t.dob) : ''],
+          ['电子邮箱', emails.length ? h('div.stack.sm', emails.map((e) => h('a', { href: `mailto:${e}` }, e))) : h('span.subtle', '无')],
+          ['电话', phones.length ? h('div.stack.sm', phones.map((p) => h('a', { href: telHref(p) }, p))) : h('span.subtle', '无')],
+          ['公司', t.company || ''],
+          ['出生日期', t.dob ? date(t.dob) : ''],
         ]),
       ),
     );
@@ -172,12 +172,12 @@ export function render(ctx) {
     const pets = t.pets || [];
     return h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Household'), h('a.btn.sm.ghost', { href: `#/tenants/${t.id}/edit` }, 'Edit')),
+      h('div.card-head', h('h2.grow', '住户附加信息'), h('a.btn.sm.ghost', { href: `#/tenants/${t.id}/edit` }, '编辑')),
       h(
         'div.card-body.stack',
-        h('div', h('div.section-title', 'Emergency contact'), e.name || e.phone ? h('div.rn-line', [e.name, e.relation ? `(${e.relation})` : '', e.phone ? h('a', { href: telHref(e.phone) }, e.phone) : ''].filter(Boolean).flatMap((x, i) => (i ? [' ', x] : [x]))) : h('div.subtle', 'None')),
-        h('div', h('div.section-title', 'Vehicles'), vehicles.length ? h('ul.rn-plain', vehicles.map((v) => h('li', [v.color, v.make, v.model].filter(Boolean).join(' ') || 'Vehicle', v.plate ? h('span.subtle', ` · ${v.plate}`) : null))) : h('div.subtle', 'None')),
-        h('div', h('div.section-title', 'Pets'), pets.length ? h('ul.rn-plain', pets.map((p) => h('li', [p.name, p.type ? `(${p.type})` : ''].filter(Boolean).join(' ') || 'Pet', p.notes ? h('span.subtle', ` · ${p.notes}`) : null))) : h('div.subtle', 'None')),
+        h('div', h('div.section-title', '紧急联系人'), e.name || e.phone ? h('div.rn-line', [e.name, e.relation ? `（${e.relation}）` : '', e.phone ? h('a', { href: telHref(e.phone) }, e.phone) : ''].filter(Boolean).flatMap((x, i) => (i ? [' ', x] : [x]))) : h('div.subtle', '无')),
+        h('div', h('div.section-title', '车辆'), vehicles.length ? h('ul.rn-plain', vehicles.map((v) => h('li', [v.color, v.make, v.model].filter(Boolean).join(' ') || '车辆', v.plate ? h('span.subtle', ` · ${v.plate}`) : null))) : h('div.subtle', '无')),
+        h('div', h('div.section-title', '宠物'), pets.length ? h('ul.rn-plain', pets.map((p) => h('li', [p.name, p.type ? `（${p.type}）` : ''].filter(Boolean).join(' ') || '宠物', p.notes ? h('span.subtle', ` · ${p.notes}`) : null))) : h('div.subtle', '无')),
       ),
     );
   }
@@ -185,17 +185,17 @@ export function render(ctx) {
   function moreMenu(btn, t) {
     const onLease = tenantLeases(t.id).length > 0;
     openMenu(btn, [
-      { label: 'Edit tenant', icon: 'pencil', href: `#/tenants/${t.id}/edit` },
-      { label: 'New lease', icon: 'file-signature', href: `#/leases/new?tenantId=${t.id}` },
-      { label: 'New task', icon: 'list-checks', href: `#/tasks/new?tenantId=${t.id}` },
+      { label: '编辑租户', icon: 'pencil', href: `#/tenants/${t.id}/edit` },
+      { label: '新建租约', icon: 'file-signature', href: `#/leases/new?tenantId=${t.id}` },
+      { label: '新建任务', icon: 'list-checks', href: `#/tasks/new?tenantId=${t.id}` },
       { separator: true },
       {
-        label: 'Delete tenant',
+        label: '删除租户',
         icon: 'trash',
         danger: true,
         disabled: onLease,
-        description: onLease ? 'Tenants on a lease cannot be deleted' : null,
-        run: () => deleteWithUndo('tenants', t, { title: `Delete ${personName(t)}?`, label: 'Tenant deleted', after: () => navigate('/tenants') }),
+        description: onLease ? '已关联租约的租户无法删除' : null,
+        run: () => deleteWithUndo('tenants', t, { title: `删除租户 ${personName(t)}？`, label: '已删除租户', after: () => navigate('/tenants') }),
       },
     ]);
   }

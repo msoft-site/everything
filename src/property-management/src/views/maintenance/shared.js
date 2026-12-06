@@ -17,7 +17,7 @@ const composeModules = import.meta.glob('../compose.js');
 export async function openCompose(options) {
   const load = composeModules['../compose.js'];
   if (!load) {
-    toast('Email is not available yet.', { type: 'error' });
+    toast('邮件功能暂不可用。', { type: 'error' });
     return null;
   }
   const mod = await load();
@@ -54,7 +54,7 @@ export function printHeader(title, sub) {
   const c = app.settings().company || {};
   return h(
     'header.print-head',
-    h('div', h('div.print-company', c.name || 'Property Management'), h('div.print-contact', [c.phone, c.email].filter(Boolean).join(' · '))),
+    h('div', h('div.print-company', c.name || '物业管理'), h('div.print-contact', [c.phone, c.email].filter(Boolean).join(' · '))),
     h('div.print-title', h('h1', title), sub ? h('div.print-sub', sub) : null),
   );
 }
@@ -66,9 +66,9 @@ export function workOrderTotal(wo) {
 }
 
 export const ENTRY_LABEL = {
-  allowed: 'Entry allowed',
-  call: 'Call before entering',
-  'not-allowed': 'Do not enter without the tenant',
+  allowed: '允许入户',
+  call: '入户前请先致电',
+  'not-allowed': '租户不在时请勿入户',
 };
 
 /** <select> used in list toolbars; calls onChange(value). */
@@ -82,20 +82,20 @@ export function filterSelect({ label, value, options, onChange }) {
   return s;
 }
 
-export function propertyOptions(all = 'All properties') {
+export function propertyOptions(all = '全部房产') {
   return [{ value: '', label: all }, ...app.store.all('properties').slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ value: p.id, label: p.name }))];
 }
 
-export function vendorOptions(all = 'All vendors') {
+export function vendorOptions(all = '全部供应商') {
   return [{ value: '', label: all }, ...app.store.all('vendors').slice().sort((a, b) => displayName(a).localeCompare(displayName(b))).map((v) => ({ value: v.id, label: displayName(v) }))];
 }
 
-export function memberOptions(all = 'Anyone') {
+export function memberOptions(all = '不限负责人') {
   return [{ value: '', label: all }, ...app.store.all('team').map((m) => ({ value: m.id, label: m.name }))];
 }
 
 /** Two-button list/board (or grid) toggle. */
-export function viewToggle({ value, items, onChange, label = 'View' }) {
+export function viewToggle({ value, items, onChange, label = '视图' }) {
   return h(
     'div.btn-group.view-toggle',
     { role: 'group', 'aria-label': label },
@@ -117,13 +117,13 @@ export function insuranceState(vendor, today) {
   return vendor.insuranceExpires <= addDays(today, 30) ? 'soon' : null;
 }
 
-export const STANDARD_AREAS = ['Living room', 'Kitchen', 'Bedrooms', 'Bathrooms', 'Exterior'];
+export const STANDARD_AREAS = ['客厅', '厨房', '卧室', '卫生间', '外部区域'];
 
 export const CONDITIONS = [
-  { value: 'good', label: 'Good' },
-  { value: 'fair', label: 'Fair' },
-  { value: 'poor', label: 'Poor' },
-  { value: 'damaged', label: 'Damaged' },
+  { value: 'good', label: '良好' },
+  { value: 'fair', label: '一般' },
+  { value: 'poor', label: '较差' },
+  { value: 'damaged', label: '损坏' },
 ];
 
 const RANK = { good: 0, fair: 1, poor: 2, damaged: 3 };
@@ -144,11 +144,11 @@ export function compareInspections(previous, current) {
 }
 
 export const INSPECTION_TYPES = [
-  { value: 'move-in', label: 'Move-in' },
-  { value: 'move-out', label: 'Move-out' },
-  { value: 'routine', label: 'Routine' },
+  { value: 'move-in', label: '入住验房' },
+  { value: 'move-out', label: '退房验房' },
+  { value: 'routine', label: '日常巡检' },
 ];
 
 export function inspectionTypeLabel(t) {
-  return INSPECTION_TYPES.find((x) => x.value === t)?.label || 'Inspection';
+  return INSPECTION_TYPES.find((x) => x.value === t)?.label || '验房巡检';
 }

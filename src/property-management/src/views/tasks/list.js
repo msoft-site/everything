@@ -30,11 +30,11 @@ export function currentMember(store = app.store) {
 }
 
 export const TASK_VIEWS = [
-  { id: 'incoming', label: 'Incoming requests', match: (t) => INCOMING_KINDS.has(t.kind) && t.status === 'new' },
-  { id: 'mine', label: 'My tasks', match: (t, me) => !DONE.has(t.status) && (!me || t.assigneeId === me.id) },
-  { id: 'open', label: 'All open', match: (t) => !DONE.has(t.status) },
-  { id: 'done', label: 'Completed', match: (t) => DONE.has(t.status) },
-  { id: 'all', label: 'All', match: () => true },
+  { id: 'incoming', label: '待处理请求', match: (t) => INCOMING_KINDS.has(t.kind) && t.status === 'new' },
+  { id: 'mine', label: '我的任务', match: (t, me) => !DONE.has(t.status) && (!me || t.assigneeId === me.id) },
+  { id: 'open', label: '全部进行中', match: (t) => !DONE.has(t.status) },
+  { id: 'done', label: '已完成', match: (t) => DONE.has(t.status) },
+  { id: 'all', label: '全部', match: () => true },
 ];
 
 /** "Maple Court · 2C · Maya Alvarez", whatever the task is about. */
@@ -67,18 +67,18 @@ export function render(ctx) {
   };
 
   const header = pageHeader({
-    title: 'Tasks',
-    subtitle: 'Requests from residents and owners, and your team to-dos',
+    title: '任务',
+    subtitle: '住户与业主请求以及团队待办事项',
     actions: [
-      h('button.icon-btn.bordered', { type: 'button', 'aria-label': 'Export tasks as CSV', title: 'Export CSV', onClick: () => doExport() }, icon('download')),
-      h('a.btn.primary', { href: '#/tasks/new' }, icon('plus', 16), 'New task'),
+      h('button.icon-btn.bordered', { type: 'button', 'aria-label': '导出任务为 CSV', title: '导出 CSV', onClick: () => doExport() }, icon('download')),
+      h('a.btn.primary', { href: '#/tasks/new' }, icon('plus', 16), '新建任务'),
     ],
   });
 
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search tasks',
-    label: 'Search tasks',
+    placeholder: '搜索任务',
+    label: '搜索任务',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -96,10 +96,10 @@ export function render(ctx) {
   };
   const filters = h(
     'div.task-filters',
-    bind(propertySelect({ value: state.propertyId, empty: 'All properties', 'aria-label': 'Property' }), 'propertyId', 'property'),
-    bind(memberSelect({ value: state.assigneeId, empty: 'Anyone', 'aria-label': 'Assigned to' }), 'assigneeId', 'assignee'),
-    bind(select({ value: state.category, 'aria-label': 'Category', options: [{ value: '', label: 'All categories' }, ...(app.settings().lists?.taskCategories || []).map((c) => ({ value: c, label: c }))] }), 'category', 'category'),
-    bind(select({ value: state.priority, 'aria-label': 'Priority', options: [{ value: '', label: 'Any priority' }, ...PRIORITIES.map((p) => ({ value: p, label: statusLabel(p) }))] }), 'priority', 'priority'),
+    bind(propertySelect({ value: state.propertyId, empty: '全部房产', 'aria-label': '房产' }), 'propertyId', 'property'),
+    bind(memberSelect({ value: state.assigneeId, empty: '不限负责人', 'aria-label': '负责人' }), 'assigneeId', 'assignee'),
+    bind(select({ value: state.category, 'aria-label': '分类', options: [{ value: '', label: '全部分类' }, ...(app.settings().lists?.taskCategories || []).map((c) => ({ value: c, label: c }))] }), 'category', 'category'),
+    bind(select({ value: state.priority, 'aria-label': '优先级', options: [{ value: '', label: '不限优先级' }, ...PRIORITIES.map((p) => ({ value: p, label: statusLabel(p) }))] }), 'priority', 'priority'),
   );
 
   const viewChips = h('div');
@@ -118,29 +118,29 @@ export function render(ctx) {
 
   function accept(t) {
     store.patch('tasks', t.id, { status: 'in-progress', assigneeId: t.assigneeId || me?.id || null });
-    toast(`Task ${t.number} accepted`);
+    toast(`已受理任务 TK-${t.number}`);
   }
 
   const results = ctx.live(() => {
     const all = store.all('tasks');
     viewChips.replaceChildren(
       chips({
-        label: 'Show',
+        label: '显示',
         selected: state.view,
         onSelect: (id) => {
           state.view = id;
           setQuery({ view: id });
           results.redraw();
         },
-        items: TASK_VIEWS.map((v) => ({ id: v.id, label: v.id === 'mine' && !me ? 'Assigned' : v.label, count: all.filter((t) => v.match(t, me)).length })),
+        items: TASK_VIEWS.map((v) => ({ id: v.id, label: v.id === 'mine' && !me ? '已指派' : v.label, count: all.filter((t) => v.match(t, me)).length })),
       }),
     );
     const rows = visible();
     const today = app.today();
     return [
-      h('div.sr-only', { role: 'status' }, pluralize(rows.length, 'task')),
+      h('div.sr-only', { role: 'status' }, pluralize(rows.length, '项任务')),
       dataTable({
-        caption: 'Tasks',
+        caption: '任务列表',
         rows,
         sort: state.sort,
         onSort: (s) => {
@@ -150,38 +150,38 @@ export function render(ctx) {
         },
         rowHref: (t) => `#/tasks/${t.id}`,
         columns: [
-          { id: 'number', label: 'Task', sort: (t) => t.number || 0, render: (t) => h('span.subtle.nowrap', `TK-${t.number || ''}`) },
+          { id: 'number', label: '编号', sort: (t) => t.number || 0, render: (t) => h('span.subtle.nowrap', `TK-${t.number || ''}`) },
           {
             id: 'title',
-            label: 'Title',
+            label: '标题',
             sort: (t) => t.title || '',
-            render: (t) => h('span.task-title-cell', h('span.primary-link', t.title || 'Untitled task'), t.category ? h('span.subtle', t.category) : null),
+            render: (t) => h('span.task-title-cell', h('span.primary-link', t.title || '未命名任务'), t.category ? h('span.subtle', t.category) : null),
           },
-          { id: 'kind', label: 'Type', sort: (t) => t.kind, render: (t) => taskKindLabel(t.kind) },
-          { id: 'related', label: 'Related to', render: (t) => h('span.truncate.related-cell', relatedText(t) || h('span.subtle', 'General')) },
+          { id: 'kind', label: '类型', sort: (t) => t.kind, render: (t) => taskKindLabel(t.kind) },
+          { id: 'related', label: '关联对象', render: (t) => h('span.truncate.related-cell', relatedText(t) || h('span.subtle', '常规')) },
           {
             id: 'assignee',
-            label: 'Assigned to',
+            label: '负责人',
             sort: (t) => lookup.member(t.assigneeId)?.name || '',
             render: (t) => {
               const m = lookup.member(t.assigneeId);
-              return m ? h('span.row.nowrap', { style: { gap: '6px' } }, avatar(m.name, { color: m.color, size: 'sm' }), m.name) : h('span.subtle', 'Unassigned');
+              return m ? h('span.row.nowrap', { style: { gap: '6px' } }, avatar(m.name, { color: m.color, size: 'sm' }), m.name) : h('span.subtle', '未指派');
             },
           },
           {
             id: 'due',
-            label: 'Due',
+            label: '截止日期',
             sort: (t) => t.dueDate || '9999',
-            render: (t) => (t.dueDate ? h(`span.nowrap${isOverdue(t, today) ? '.overdue' : ''}`, { title: formatDate(t.dueDate) }, isOverdue(t, today) ? icon('alert', 14) : null, relativeDay(t.dueDate, today)) : h('span.subtle', 'None')),
+            render: (t) => (t.dueDate ? h(`span.nowrap${isOverdue(t, today) ? '.overdue' : ''}`, { title: formatDate(t.dueDate) }, isOverdue(t, today) ? icon('alert', 14) : null, relativeDay(t.dueDate, today)) : h('span.subtle', '无')),
           },
-          { id: 'priority', label: 'Priority', sort: (t) => PRIORITY_RANK[t.priority] ?? 2, render: (t) => (t.priority && t.priority !== 'normal' ? statusPill(t.priority) : h('span.subtle', 'Normal')) },
+          { id: 'priority', label: '优先级', sort: (t) => PRIORITY_RANK[t.priority] ?? 2, render: (t) => (t.priority && t.priority !== 'normal' ? statusPill(t.priority) : h('span.subtle', '普通')) },
           {
             id: 'status',
-            label: 'Status',
+            label: '状态',
             sort: (t) => t.status,
             render: (t) =>
               state.view === 'incoming' && t.status === 'new'
-                ? h('span.row.nowrap', { style: { gap: '8px' } }, statusPill(t.status), h('button.btn.sm', { type: 'button', onClick: () => accept(t) }, 'Accept'))
+                ? h('span.row.nowrap', { style: { gap: '8px' } }, statusPill(t.status), h('button.btn.sm', { type: 'button', onClick: () => accept(t) }, '受理'))
                 : statusPill(t.status),
           },
         ],
@@ -192,18 +192,18 @@ export function render(ctx) {
             h(
               'div.grow',
               { style: { minWidth: '0' } },
-              h('div.m-title', t.title || 'Untitled task'),
+              h('div.m-title', t.title || '未命名任务'),
               h('div.m-sub', [taskKindLabel(t.kind), relatedText(t)].filter(Boolean).join(' · ')),
             ),
             h('div.m-end', statusPill(t.status), t.dueDate ? h(`span.nowrap${isOverdue(t, today) ? '.overdue' : '.subtle'}`, { style: { fontSize: '12px' } }, relativeDay(t.dueDate, today)) : null),
           ),
         empty: all.length
-          ? emptyState({ compact: true, icon: 'check-check', title: state.view === 'incoming' ? 'No new requests' : 'No matching tasks', text: state.view === 'incoming' ? 'New requests from residents and owners appear here.' : 'Try a different filter.', headingLevel: 3 })
+          ? emptyState({ compact: true, icon: 'check-check', title: state.view === 'incoming' ? '暂无新请求' : '没有匹配的任务', text: state.view === 'incoming' ? '住户和业主的新请求将显示在此处。' : '请尝试调整筛选条件。', headingLevel: 3 })
           : emptyState({
               icon: 'list-checks',
-              title: 'No tasks yet',
-              text: 'Track resident requests, owner questions and your own to-dos in one place.',
-              actions: [h('a.btn.primary', { href: '#/tasks/new' }, icon('plus', 16), 'New task')],
+              title: '暂无任务',
+              text: '在一处集中跟踪住户请求、业主咨询以及团队待办事项。',
+              actions: [h('a.btn.primary', { href: '#/tasks/new' }, icon('plus', 16), '新建任务')],
               headingLevel: 3,
             }),
       }),
@@ -213,21 +213,21 @@ export function render(ctx) {
   function doExport() {
     const rows = visible();
     exportCSV(`tasks-${app.today()}`, [
-      { label: 'Number', value: (t) => `TK-${t.number}` },
-      { label: 'Title', value: (t) => t.title },
-      { label: 'Type', value: (t) => taskKindLabel(t.kind) },
-      { label: 'Status', value: (t) => statusLabel(t.status) },
-      { label: 'Priority', value: (t) => statusLabel(t.priority || 'normal') },
-      { label: 'Due', value: (t) => t.dueDate || '' },
-      { label: 'Assigned to', value: (t) => lookup.member(t.assigneeId)?.name || '' },
-      { label: 'Category', value: (t) => t.category || '' },
-      { label: 'Related to', value: (t) => relatedText(t) },
+      { label: '编号', value: (t) => `TK-${t.number}` },
+      { label: '标题', value: (t) => t.title },
+      { label: '类型', value: (t) => taskKindLabel(t.kind) },
+      { label: '状态', value: (t) => statusLabel(t.status) },
+      { label: '优先级', value: (t) => statusLabel(t.priority || 'normal') },
+      { label: '截止日期', value: (t) => t.dueDate || '' },
+      { label: '负责人', value: (t) => lookup.member(t.assigneeId)?.name || '' },
+      { label: '分类', value: (t) => t.category || '' },
+      { label: '关联对象', value: (t) => relatedText(t) },
     ], rows);
   }
 
   return {
-    node: h('div.page', header, h('section.card.list-card', { 'aria-label': 'Task list' }, h('div.toolbar.task-toolbar', viewChips), h('div.toolbar', search, filters), results)),
-    title: 'Tasks',
+    node: h('div.page', header, h('section.card.list-card', { 'aria-label': '任务列表' }, h('div.toolbar.task-toolbar', viewChips), h('div.toolbar', search, filters), results)),
+    title: '任务',
   };
 }
 

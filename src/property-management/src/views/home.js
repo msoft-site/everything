@@ -1,5 +1,5 @@
 /** Dashboard: rent this month, what is owed, occupancy, and everything that needs attention. */
-import { h } from '../ui/dom.js';
+import { h, uniqueId } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { monthlyIncomeExpense } from '../core/financials.js';
 import { app, lookup, occupancyMap, derived } from '../app.js';
@@ -55,9 +55,9 @@ export function render(ctx) {
   const store = app.store;
   const today = app.today();
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const greeting = hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好';
   const me = currentMember();
-  const who = (me?.name || store.all('team').find((m) => /owner/i.test(m.role || ''))?.name || app.user?.username || '').split(' ')[0];
+  const who = (me?.name || store.all('team').find((m) => /owner|所有者/i.test(m.role || ''))?.name || app.user?.username || '').split(' ')[0];
 
   const pay = async (leaseId) => {
     const m = await import('./transactions/dialogs.js');
@@ -66,12 +66,12 @@ export function render(ctx) {
 
   const header = h(
     'header.page-header',
-    h('div.titles', h('div.subtle.home-date', formatDate(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })), h('h1', `${greeting}${who ? ', ' + who : ''}`)),
+    h('div.titles', h('div.subtle.home-date', formatDate(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })), h('h1', `${greeting}${who ? '，' + who : ''}`)),
     h(
       'div.actions.home-actions',
-      h('button.btn', { type: 'button', onClick: () => pay() }, icon('hand-coins', 16), 'Receive payment'),
-      h('a.btn', { href: '#/work-orders/new' }, icon('wrench', 16), h('span.hide-mobile', 'New work order'), h('span.show-mobile', 'Work order')),
-      h('a.btn.primary', { href: '#/leases/new' }, icon('file-signature', 16), 'New lease'),
+      h('button.btn', { type: 'button', onClick: () => pay() }, icon('hand-coins', 16), '记录收款'),
+      h('a.btn', { href: '#/work-orders/new' }, icon('wrench', 16), h('span.hide-mobile', '新建工单'), h('span.show-mobile', '工单')),
+      h('a.btn.primary', { href: '#/leases/new' }, icon('file-signature', 16), '新建租约'),
     ),
   );
 
@@ -100,12 +100,12 @@ export function render(ctx) {
         ),
       ),
     ),
-    title: 'Dashboard',
+    title: '仪表盘',
   };
 }
 
-function homeCard({ title, icon: ic, href, linkLabel = 'View all', body, extra, count }) {
-  const id = `hc-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+function homeCard({ title, icon: ic, href, linkLabel = '查看全部', body, extra, count }) {
+  const id = uniqueId('hc');
   return h(
     'section.card.home-card',
     { 'aria-labelledby': id },
@@ -143,19 +143,19 @@ function kpis() {
   const collectedTile = h(
     'a.stat.kpi-collected',
     { href: '#/leases' },
-    h('span.stat-label', `Collected in ${formatDate(today, { month: 'long' })}`),
+    h('span.stat-label', `${formatDate(today, { month: 'long' })}实收`),
     h('span.stat-value', money(collected)),
-    h('span.stat-sub', charged ? `${pct}% of ${money(charged)} charged` : 'No charges posted yet'),
-    h('span.kpi-progress', { role: 'progressbar', 'aria-label': 'Share of this month’s charges collected', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('span', { style: { width: `${pct}%` } })),
+    h('span.stat-sub', charged ? `应收 ${money(charged)}，已收 ${pct}%` : '本月暂无应收账款'),
+    h('span.kpi-progress', { role: 'progressbar', 'aria-label': '本月应收款项回收比例', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('span', { style: { width: `${pct}%` } })),
   );
 
   return h(
     'section.stats.home-kpis',
-    { 'aria-label': 'Key figures' },
+    { 'aria-label': '关键指标' },
     collectedTile,
-    stat({ label: 'Outstanding balances', value: money(owed), sub: owing ? `${pluralize(owing, 'lease')} owe rent` : 'Everyone is paid up', tone: owing ? 'danger' : 'success', href: '#/balances' }),
-    stat({ label: 'Occupancy', value: `${Math.round(occ.rate * 100)}%`, sub: `${occ.occupied} of ${pluralize(occ.units, 'unit')} occupied`, href: '#/properties' }),
-    stat({ label: 'Open work orders', value: String(wos.length), sub: urgent ? `${urgent} urgent` : 'None urgent', tone: urgent ? 'warning' : null, href: '#/work-orders' }),
+    stat({ label: '未结欠款', value: money(owed), sub: owing ? `${owing} 份租约有欠款` : '所有租户均已结清', tone: owing ? 'danger' : 'success', href: '#/balances' }),
+    stat({ label: '出租率', value: `${Math.round(occ.rate * 100)}%`, sub: `已租 ${occ.occupied} / 共 ${occ.units} 套单元`, href: '#/properties' }),
+    stat({ label: '待处理工单', value: String(wos.length), sub: urgent ? `其中 ${urgent} 个紧急` : '暂无紧急工单', tone: urgent ? 'warning' : null, href: '#/work-orders' }),
   );
 }
 
@@ -182,20 +182,20 @@ function balancesCard(pay) {
               'a.home-row-main',
               { href: `#/leases/${lease.id}?tab=ledger` },
               h('span.home-row-title', lookup.leaseLabel(lease)),
-              h('span.home-row-sub', [lookup.tenantNames(lease), leaseStatus(lease, today) === 'past' ? 'Former tenant' : ''].filter(Boolean).join(' · ') || 'No tenants'),
+              h('span.home-row-sub', [lookup.tenantNames(lease), leaseStatus(lease, today) === 'past' ? '历史租户' : ''].filter(Boolean).join(' · ') || '无租户'),
             ),
-            h('span.home-row-end', h('span.num.owed', money(info.balance)), late ? h(`span.home-late${late > 30 ? '.bad' : ''}`, `${late} day${late === 1 ? '' : 's'} late`) : h('span.subtle', 'Due')),
-            h('button.btn.sm.home-row-action', { type: 'button', 'aria-label': `Receive payment for ${lookup.leaseLabel(lease)}`, onClick: () => pay(lease.id) }, icon('hand-coins', 14), h('span.hide-mobile', 'Receive')),
+            h('span.home-row-end', h('span.num.owed', money(info.balance)), late ? h(`span.home-late${late > 30 ? '.bad' : ''}`, `逾期 ${late} 天`) : h('span.subtle', '待缴')),
+            h('button.btn.sm.home-row-action', { type: 'button', 'aria-label': `为 ${lookup.leaseLabel(lease)} 记录收款`, onClick: () => pay(lease.id) }, icon('hand-coins', 14), h('span.hide-mobile', '收款')),
           );
         }),
       )
-    : emptyState({ compact: true, icon: 'circle-check', title: 'No outstanding balances', text: 'Every tenant is paid up.', headingLevel: 3 });
+    : emptyState({ compact: true, icon: 'circle-check', title: '暂无未结欠款', text: '所有租户均已结清款项。', headingLevel: 3 });
   return homeCard({
-    title: 'Outstanding balances',
+    title: '未结欠款',
     icon: 'hand-coins',
     href: '#/balances',
     extra: rows.length ? h('span.home-total', money(total)) : null,
-    body: [body, rows.length > 5 ? h('p.home-foot.subtle', `Showing 5 of ${rows.length}`) : null],
+    body: [body, rows.length > 5 ? h('p.home-foot.subtle', `显示前 5 条，共 ${rows.length} 条`) : null],
   });
 }
 
@@ -210,24 +210,24 @@ function chartCard() {
         'div.card-body',
         h(
           'div.home-chart-summary',
-          h('span', 'Income ', h('strong', money(totalIncome))),
-          h('span', 'Expenses ', h('strong', money(totalExpense))),
-          h('span', 'Net ', h(`strong${totalIncome - totalExpense < 0 ? '.owed' : ''}`, money(totalIncome - totalExpense))),
+          h('span', '总收入 ', h('strong', money(totalIncome))),
+          h('span', '总支出 ', h('strong', money(totalExpense))),
+          h('span', '净收益 ', h(`strong${totalIncome - totalExpense < 0 ? '.owed' : ''}`, money(totalIncome - totalExpense))),
         ),
         columnChart({
-          title: 'Income and expenses by month, last 12 months',
+          title: '近 12 个月月度收支趋势',
           categories: data.map((d) => ({ label: formatDate(`${d.month}-01`, { month: 'short' }), values: [Math.max(0, d.income), Math.max(0, d.expense)] })),
           series: [
-            { name: 'Income', color: 'var(--series-1)' },
-            { name: 'Expenses', color: 'var(--series-2)' },
+            { name: '收入', color: 'var(--series-1)' },
+            { name: '支出', color: 'var(--series-2)' },
           ],
           format: money,
           short: (c) => formatMoneyShort(c),
           height: 220,
         }),
       )
-    : emptyState({ compact: true, icon: 'chart', title: 'No income or expenses yet', text: 'Rent charges, bills and expenses show up here month by month.', headingLevel: 3 });
-  return homeCard({ title: 'Income and expenses', icon: 'chart', href: '#/financials', linkLabel: 'Financials', body });
+    : emptyState({ compact: true, icon: 'chart', title: '暂无收支数据', text: '租金应收、应付账单与费用支出将按月统计显示在此处。', headingLevel: 3 });
+  return homeCard({ title: '收支趋势', icon: 'chart', href: '#/financials', linkLabel: '财务概览', body });
 }
 
 let expiringBucket = '30';
@@ -241,9 +241,9 @@ function expiringCard() {
     .filter((x) => x.d !== null && x.d <= 90)
     .sort((a, b) => a.d - b.d);
   const buckets = [
-    { id: '30', label: '0 to 30 days', match: (d) => d <= 30 },
-    { id: '60', label: '31 to 60', match: (d) => d > 30 && d <= 60 },
-    { id: '90', label: '61 to 90', match: (d) => d > 60 },
+    { id: '30', label: '0 至 30 天', match: (d) => d <= 30 },
+    { id: '60', label: '31 至 60 天', match: (d) => d > 30 && d <= 60 },
+    { id: '90', label: '61 至 90 天', match: (d) => d > 60 },
   ];
   const wrap = h('div');
   const draw = () => {
@@ -253,7 +253,7 @@ function expiringCard() {
       h(
         'div.home-chips',
         chips({
-          label: 'Ending within',
+          label: '到期时间范围',
           selected: expiringBucket,
           onSelect: (id) => {
             expiringBucket = id;
@@ -268,16 +268,16 @@ function expiringCard() {
             rows.slice(0, 6).map(({ l, d }) =>
               h(
                 'li.home-row',
-                h('a.home-row-main', { href: `#/leases/${l.id}` }, h('span.home-row-title', lookup.leaseLabel(l)), h('span.home-row-sub', `${lookup.tenantNames(l) || 'No tenants'} · ends ${formatDate(l.end)}`)),
-                h('span.home-row-end', statusPill(renewalStatus(l)), h('span.subtle', d === 0 ? 'Today' : `${d} day${d === 1 ? '' : 's'}`)),
+                h('a.home-row-main', { href: `#/leases/${l.id}` }, h('span.home-row-title', lookup.leaseLabel(l)), h('span.home-row-sub', `${lookup.tenantNames(l) || '无租户'} · ${formatDate(l.end)} 到期`)),
+                h('span.home-row-end', statusPill(renewalStatus(l)), h('span.subtle', d === 0 ? '今天' : `${d} 天`)),
               ),
             ),
           )
-        : h('p.home-empty', 'No leases end in this window.'),
+        : h('p.home-empty', '该时间段内暂无到期租约。'),
     );
   };
   draw();
-  return homeCard({ title: 'Expiring leases', icon: 'calendar-clock', href: '#/renewals', linkLabel: 'Renewals', body: leases.length ? wrap : emptyState({ compact: true, icon: 'calendar-check', title: 'No leases ending soon', text: 'Fixed-term leases ending in the next 90 days appear here.', headingLevel: 3 }) });
+  return homeCard({ title: '即将到期租约', icon: 'calendar-clock', href: '#/renewals', linkLabel: '续租管理', body: leases.length ? wrap : emptyState({ compact: true, icon: 'calendar-check', title: '暂无即将到期的租约', text: '未来 90 天内到期的固定租期租约将显示在此处。', headingLevel: 3 }) });
 }
 
 function upcomingCard() {
@@ -291,8 +291,8 @@ function upcomingCard() {
           return h('li.home-row', it.href ? h('a.home-row-link', { href: it.href }, content) : h('a.home-row-link', { href: '#/calendar' }, content));
         }),
       )
-    : emptyState({ compact: true, icon: 'calendar-days', title: 'A quiet week', text: 'No move-ins, move-outs, inspections or events in the next 7 days.', headingLevel: 3 });
-  return homeCard({ title: 'This week', icon: 'calendar-days', href: '#/calendar', linkLabel: 'Calendar', body });
+    : emptyState({ compact: true, icon: 'calendar-days', title: '本周暂无安排', text: '未来 7 天内暂无入住、退房、巡检或日程安排。', headingLevel: 3 });
+  return homeCard({ title: '本周日程', icon: 'calendar-days', href: '#/calendar', linkLabel: '日程日历', body });
 }
 
 function requestsCard(me) {
@@ -303,7 +303,7 @@ function requestsCard(me) {
     .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   const accept = (t) => {
     store.patch('tasks', t.id, { status: 'in-progress', assigneeId: t.assigneeId || me?.id || null });
-    toast(`Accepted: ${t.title}`, { action: { label: 'Undo', run: () => store.patch('tasks', t.id, { status: 'new', assigneeId: t.assigneeId || null }) } });
+    toast(`已接单：${t.title}`, { action: { label: '撤销', run: () => store.patch('tasks', t.id, { status: 'new', assigneeId: t.assigneeId || null }) } });
   };
   const body = list.length
     ? h(
@@ -312,12 +312,12 @@ function requestsCard(me) {
           h(
             'li.home-row',
             h('a.home-row-main', { href: `#/tasks/${t.id}` }, h('span.home-row-title', t.title), h('span.home-row-sub', [taskKindLabel(t.kind), relatedText(t)].filter(Boolean).join(' · '))),
-            h('button.btn.sm.home-row-action', { type: 'button', 'aria-label': `Accept ${t.title}`, onClick: () => accept(t) }, icon('check', 14), 'Accept'),
+            h('button.btn.sm.home-row-action', { type: 'button', 'aria-label': `受理 ${t.title}`, onClick: () => accept(t) }, icon('check', 14), '受理'),
           ),
         ),
       )
-    : emptyState({ compact: true, icon: 'inbox', title: 'No new requests', text: 'Requests from residents and owners land here.', headingLevel: 3 });
-  return homeCard({ title: 'Incoming requests', icon: 'inbox', href: '#/tasks?view=incoming', count: list.length || undefined, body });
+    : emptyState({ compact: true, icon: 'inbox', title: '暂无新请求', text: '来自住户和业主的新请求将显示在此处。', headingLevel: 3 });
+  return homeCard({ title: '待受理请求', icon: 'inbox', href: '#/tasks?view=incoming', count: list.length || undefined, body });
 }
 
 function overdueTasksCard() {
@@ -333,13 +333,13 @@ function overdueTasksCard() {
         list.slice(0, 5).map((t) =>
           h(
             'li.home-row',
-            h('a.home-row-main', { href: `#/tasks/${t.id}` }, h('span.home-row-title', t.title), h('span.home-row-sub', [lookup.member(t.assigneeId)?.name || 'Unassigned', relatedText(t)].filter(Boolean).join(' · '))),
+            h('a.home-row-main', { href: `#/tasks/${t.id}` }, h('span.home-row-title', t.title), h('span.home-row-sub', [lookup.member(t.assigneeId)?.name || '未指派', relatedText(t)].filter(Boolean).join(' · '))),
             h('span.home-row-end', h('span.overdue.nowrap', relativeDay(t.dueDate, today))),
           ),
         ),
       )
-    : emptyState({ compact: true, icon: 'check-check', title: 'Nothing overdue', text: 'Tasks past their due date show up here.', headingLevel: 3 });
-  return homeCard({ title: 'Overdue tasks', icon: 'clock', href: '#/tasks?view=open', count: list.length || undefined, body });
+    : emptyState({ compact: true, icon: 'check-check', title: '暂无逾期任务', text: '超过截止日期的待办任务将显示在此处。', headingLevel: 3 });
+  return homeCard({ title: '逾期任务', icon: 'clock', href: '#/tasks?view=open', count: list.length || undefined, body });
 }
 
 function applicationsCard() {
@@ -355,13 +355,13 @@ function applicationsCard() {
         list.slice(0, 5).map((a) =>
           h(
             'li.home-row',
-            h('a.home-row-main', { href: `#/applicants/${a.id}` }, h('span.home-row-title', personName(a)), h('span.home-row-sub', a.unitId ? lookup.unitLabel(a.unitId) : 'No unit selected')),
+            h('a.home-row-main', { href: `#/applicants/${a.id}` }, h('span.home-row-title', personName(a)), h('span.home-row-sub', a.unitId ? lookup.unitLabel(a.unitId) : '未选择单元')),
             h('span.home-row-end', statusPill(a.status), a.appliedOn ? h('span.subtle.nowrap', relativeDay(a.appliedOn, today)) : null),
           ),
         ),
       )
-    : emptyState({ compact: true, icon: 'contact', title: 'No applications to review', text: 'New and undecided rental applications appear here.', headingLevel: 3 });
-  return homeCard({ title: 'Rental applications', icon: 'contact', href: '#/applicants', count: list.length || undefined, body });
+    : emptyState({ compact: true, icon: 'contact', title: '暂无待审核申请', text: '新提交和审核中的租房申请将显示在此处。', headingLevel: 3 });
+  return homeCard({ title: '租房申请', icon: 'contact', href: '#/applicants', count: list.length || undefined, body });
 }
 
 function vacancyCard() {
@@ -376,31 +376,31 @@ function vacancyCard() {
     ? [
         h(
           'div.home-split',
-          h('a.home-split-item', { href: '#/listings' }, h('span.home-split-num', String(listed.length)), h('span', 'Listed')),
-          h('a.home-split-item', { href: '#/listings' }, h('span.home-split-num', String(vacant.length - listed.length)), h('span', 'Not listed')),
+          h('a.home-split-item', { href: '#/listings' }, h('span.home-split-num', String(listed.length)), h('span', '招租中')),
+          h('a.home-split-item', { href: '#/listings' }, h('span.home-split-num', String(vacant.length - listed.length)), h('span', '未挂牌')),
         ),
         h(
           'ul.home-list',
           vacant.slice(0, 5).map((u) =>
             h(
               'li.home-row',
-              h('a.home-row-main', { href: `#/units/${u.id}` }, h('span.home-row-title', lookup.unitLabel(u.id)), h('span.home-row-sub', upcoming.get(u.id) ? `Leased from ${formatDate(upcoming.get(u.id).start)}` : u.marketRent ? `${money(u.marketRent)} market rent` : 'Vacant')),
+              h('a.home-row-main', { href: `#/units/${u.id}` }, h('span.home-row-title', lookup.unitLabel(u.id)), h('span.home-row-sub', upcoming.get(u.id) ? `${formatDate(upcoming.get(u.id).start)} 起租` : u.marketRent ? `市场租金 ${money(u.marketRent)}` : '空置')),
               h('span.home-row-end', statusPill(upcoming.get(u.id) ? 'future' : u.listing?.listed ? 'listed' : 'vacant')),
             ),
           ),
         ),
       ]
-    : emptyState({ compact: true, icon: 'home', title: 'Fully occupied', text: 'Every unit has an active lease.', headingLevel: 3 });
-  return homeCard({ title: 'Vacant units', icon: 'door', href: '#/listings', linkLabel: 'Listings', count: vacant.length || undefined, body });
+    : emptyState({ compact: true, icon: 'home', title: '全部已满租', text: '当前所有房源单元均在租约期内。', headingLevel: 3 });
+  return homeCard({ title: '空置单元', icon: 'door', href: '#/listings', linkLabel: '招租房源', count: vacant.length || undefined, body });
 }
 
-/** "Due today", "Due tomorrow", "Due Oct 20", "6 days overdue". */
+/** "今天到期", "明天到期", "10月20日到期", "已逾期 6 天". */
 export function dueText(due, today) {
   const n = diffDays(today, due);
-  if (n < 0) return `${-n} day${n === -1 ? '' : 's'} overdue`;
-  if (n === 0) return 'Due today';
-  if (n === 1) return 'Due tomorrow';
-  return `Due ${formatDate(due, { month: 'short', day: 'numeric' })}`;
+  if (n < 0) return `已逾期 ${-n} 天`;
+  if (n === 0) return '今天到期';
+  if (n === 1) return '明天到期';
+  return `${formatDate(due, { month: 'short', day: 'numeric' })} 到期`;
 }
 
 function billsCard() {
@@ -417,7 +417,7 @@ function billsCard() {
   const overdueTotal = list.filter((x) => x.t.dueDate < today).reduce((s, x) => s + x.info.balance, 0);
   const body = list.length
     ? [
-        overdueTotal ? h('p.home-alert', icon('alert', 14), `${money(overdueTotal)} overdue`) : null,
+        overdueTotal ? h('p.home-alert', icon('alert', 14), `已逾期 ${money(overdueTotal)}`) : null,
         h(
           'ul.home-list',
           list.slice(0, 5).map(({ t, info }) => {
@@ -425,13 +425,13 @@ function billsCard() {
             const vendor = store.get('vendors', t.vendorId);
             return h(
               'li.home-row',
-              h('a.home-row-main', { href: `#/bills/${t.id}` }, h('span.home-row-title', vendor ? displayName(vendor) : 'Vendor'), h('span.home-row-sub', t.memo || t.ref || 'Bill')),
+              h('a.home-row-main', { href: `#/bills/${t.id}` }, h('span.home-row-title', vendor ? displayName(vendor) : '供应商'), h('span.home-row-sub', t.memo || t.ref || '应付账单')),
               h('span.home-row-end', h('span.num', money(info.balance)), h(`span.nowrap${st === 'overdue' ? '.overdue' : '.subtle'}`, dueText(t.dueDate, today))),
             );
           }),
         ),
       ]
-    : emptyState({ compact: true, icon: 'receipt', title: 'No bills due soon', text: 'Unpaid bills due in the next two weeks appear here.', headingLevel: 3 });
-  return homeCard({ title: 'Bills to pay', icon: 'receipt', href: '#/bills', count: list.length || undefined, body });
+    : emptyState({ compact: true, icon: 'receipt', title: '近期无待付账单', text: '未来两周内到期的未付账单将显示在此处。', headingLevel: 3 });
+  return homeCard({ title: '待付账单', icon: 'receipt', href: '#/bills', count: list.length || undefined, body });
 }
 

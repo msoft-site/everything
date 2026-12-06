@@ -28,23 +28,23 @@ export function exportBackup(store, { now = new Date().toISOString() } = {}) {
  * byCollection maps logical collection -> records.
  */
 export function validateBackup(data) {
-  if (!data || typeof data !== 'object') return { ok: false, error: 'That file is not a backup.' };
-  if (data.format !== BACKUP_FORMAT) return { ok: false, error: 'That file is not a Property Management backup.' };
-  if (Number(data.version) > BACKUP_VERSION) return { ok: false, error: 'This backup was made by a newer version of the app.' };
-  if (!data.collections || typeof data.collections !== 'object') return { ok: false, error: 'The backup has no records.' };
+  if (!data || typeof data !== 'object') return { ok: false, error: '该文件不是有效的备份文件。' };
+  if (data.format !== BACKUP_FORMAT) return { ok: false, error: '该文件不是物业房产管理系统的备份文件。' };
+  if (Number(data.version) > BACKUP_VERSION) return { ok: false, error: '此备份由更新版本的应用创建，当前版本无法读取。' };
+  if (!data.collections || typeof data.collections !== 'object') return { ok: false, error: '该备份文件中没有包含任何记录。' };
   const byCollection = {};
   let count = 0;
   for (const [name, records] of Object.entries(data.collections)) {
     const coll = COLLECTIONS.includes(name) ? name : logicalName(name);
     if (!coll || !COLLECTIONS.includes(coll)) continue;
-    if (!Array.isArray(records)) return { ok: false, error: `The "${name}" section of the backup is damaged.` };
+    if (!Array.isArray(records)) return { ok: false, error: `备份文件中的“${name}”部分已损坏。` };
     const good = records.filter((r) => r && typeof r === 'object' && typeof r.id === 'string' && r.id);
     // Everything is checked before anything is replaced: a record the store
     // or the team server would refuse must not stop a restore halfway.
     const badId = good.find((r) => !ID.test(r.id));
-    if (badId) return { ok: false, error: `The backup has a record this app cannot store (id "${badId.id.slice(0, 40)}").` };
+    if (badId) return { ok: false, error: `备份中包含本应用无法存储的记录（ID“${badId.id.slice(0, 40)}”）。` };
     if (coll === 'transactions' && good.some((t) => !Array.isArray(t.lines) || !DATE.test(String(t.date || '').slice(0, 10)))) {
-      return { ok: false, error: 'Some transactions in the backup are damaged.' };
+      return { ok: false, error: '备份中的部分交易记录已损坏。' };
     }
     (byCollection[coll] ||= []).push(...good);
     count += good.length;
