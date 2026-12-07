@@ -26,7 +26,9 @@ echo "==> [第 1 步] 正在执行本地 DMG 与 App 编译打包..."
 APP_BUNDLE=$(find "$DIR/release-dmg/mac-arm64" -maxdepth 1 -name "*.app" 2>/dev/null | head -n 1 || true)
 
 TARGET_APP="/Applications/Everything.app"
-if [ "$APP_NAME" != "all-in-one" ]; then
+if [ -n "$APP_BUNDLE" ]; then
+  TARGET_APP="/Applications/$(basename "$APP_BUNDLE")"
+elif [ "$APP_NAME" != "all-in-one" ]; then
   TARGET_APP="/Applications/${APP_NAME}.app"
 fi
 

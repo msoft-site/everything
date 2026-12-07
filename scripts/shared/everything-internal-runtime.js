@@ -426,8 +426,50 @@
     });
   }
 
+  const hostFileRegistry = new Map();
+
+  function parseHostPath(filePath) {
+    const clean = String(filePath || '').replace(/^\/+/, '');
+    if (!clean.startsWith('__host__/')) return null;
+    const rest = clean.slice('__host__/'.length);
+    const slashIdx = rest.indexOf('/');
+    const token = slashIdx === -1 ? rest : rest.slice(0, slashIdx);
+    const name = slashIdx === -1 ? (hostFileRegistry.get(token)?.name || 'file') : rest.slice(slashIdx + 1);
+    return { token, name, virtualPath: `/__host__/${token}/${name}` };
+  }
+
+  function registerHostDescriptor(desc) {
+    if (!desc || !desc.token) return null;
+    hostFileRegistry.set(desc.token, desc);
+    return `/__host__/${desc.token}/${desc.name || 'file'}`;
+  }
+
+  async function toUint8Array(content) {
+    if (content instanceof Uint8Array) return content;
+    if (content instanceof ArrayBuffer) return new Uint8Array(content);
+    if (ArrayBuffer.isView(content)) return new Uint8Array(content.buffer, content.byteOffset, content.byteLength);
+    if (content instanceof Blob) {
+      const ab = await content.arrayBuffer();
+      return new Uint8Array(ab);
+    }
+    const str = typeof content === 'string' ? content : JSON.stringify(content ?? '');
+    return new TextEncoder().encode(str);
+  }
+
   const internalFS = {
     async write(filePath, content, options = {}) {
+      const hostInfo = parseHostPath(filePath);
+      if (hostInfo && typeof window !== 'undefined' && window.everythingDesktop?.writeHostFile) {
+        const bytes = await toUint8Array(content);
+        const updated = await window.everythingDesktop.writeHostFile(hostInfo.token, bytes);
+        if (updated) hostFileRegistry.set(hostInfo.token, updated);
+        return {
+          name: updated?.name || hostInfo.name,
+          path: hostInfo.virtualPath,
+          size: updated?.size ?? bytes.byteLength,
+          mtime: updated?.mtime ?? Date.now()
+        };
+      }
       try {
         const db = await openVFS();
         const cleanPath = String(filePath || '').replace(/^\/+/, '');
@@ -458,6 +500,12 @@
       }
     },
     async read(filePath) {
+      const hostInfo = parseHostPath(filePath);
+      if (hostInfo && typeof window !== 'undefined' && window.everythingDesktop?.readHostFile) {
+        const bytes = await window.everythingDesktop.readHostFile(hostInfo.token);
+        const desc = hostFileRegistry.get(hostInfo.token);
+        return new Blob([bytes], { type: desc?.mimeType || 'application/octet-stream' });
+      }
       try {
         const db = await openVFS();
         const cleanPath = String(filePath || '').replace(/^\/+/, '');
@@ -487,6 +535,18 @@
       }
     },
     async stat(filePath) {
+      const hostInfo = parseHostPath(filePath);
+      if (hostInfo && typeof window !== 'undefined' && window.everythingDesktop?.statHostFile) {
+        const updated = await window.everythingDesktop.statHostFile(hostInfo.token);
+        return {
+          isFile: () => true,
+          isDirectory: () => false,
+          is_dir: false,
+          isDir: false,
+          size: updated?.size || 0,
+          mtime: updated?.mtime || Date.now()
+        };
+      }
       const cleanPath = String(filePath || '').replace(/^\/+/, '');
       // 常见目录路径直接判定为目录，保证各应用启动探测正常
       if (cleanPath === '' || cleanPath.endsWith('/') || ['notes', 'whiteboard', 'Mail', 'mail', '.mail', 'objects', 'notebooks', 'AppData'].some(p => cleanPath === p || cleanPath.endsWith('/' + p))) {
@@ -651,6 +711,27 @@
       else if (/\.(json|wb|whiteboard)$/i.test(cleanFilename)) defaultDir = 'Whiteboards';
 
       const taskPromise = (async () => {
+        // Desktop native save dialog integration
+        if (typeof window !== 'undefined' && window.everythingDesktop?.showSaveDialog && !window.__AUTO_CONFIRM_SAVE_PICKER__) {
+          const res = await window.everythingDesktop.showSaveDialog({ suggestedName: cleanFilename });
+          if (!res || res.canceled) return null;
+          const vPath = registerHostDescriptor(res);
+          if (blob && vPath) {
+            await internalFS.write(vPath, blob, { overwrite: true });
+          }
+          return {
+            name: res.name || cleanFilename,
+            path: vPath,
+            size: blob ? blob.size : (res.size || 0),
+            modified: res.mtime || Date.now(),
+            mtime: res.mtime || Date.now(),
+            async write(content) {
+              const b = content instanceof Blob ? content : new Blob([content]);
+              await internalFS.write(vPath, b, { overwrite: true });
+            }
+          };
+        }
+
         // Automated test bypass (headless test runner flag or script automation)
         if (typeof window !== 'undefined' && window.__AUTO_CONFIRM_SAVE_PICKER__) {
           const fullPath = `${defaultDir}/${cleanFilename}`;
@@ -882,10 +963,162 @@
     launchApp() { return null; },
     onUpgraded_() { return { off: () => {}, unsubscribe: () => {} }; },
     onLauncherOpened_() { return { off: () => {}, unsubscribe: () => {} }; },
-    onItemsOpened() { return { off: () => {}, unsubscribe: () => {} }; },
-    onLaunchedWithItems() { return { off: () => {}, unsubscribe: () => {} }; },
+    onItemsOpened(handler) {
+      if (typeof handler !== 'function') return { off: () => {}, unsubscribe: () => {} };
+      desktopLaunchState.itemsOpenedHandlers.add(handler);
+      if (desktopLaunchState.pendingBatches.length > 0) {
+        desktopLaunchState.consumedByHandler = true;
+        for (const batch of desktopLaunchState.pendingBatches) {
+          try { handler(batch); } catch (e) { console.error(e); }
+        }
+      }
+      const off = () => desktopLaunchState.itemsOpenedHandlers.delete(handler);
+      return { off, unsubscribe: off };
+    },
+    onLaunchedWithItems(handler) {
+      if (typeof handler !== 'function') return { off: () => {}, unsubscribe: () => {} };
+      desktopLaunchState.launchedWithItemsHandlers.add(handler);
+      if (desktopLaunchState.pendingBatches.length > 0) {
+        desktopLaunchState.consumedByHandler = true;
+        for (const batch of desktopLaunchState.pendingBatches) {
+          try { handler(batch); } catch (e) { console.error(e); }
+        }
+      }
+      const off = () => desktopLaunchState.launchedWithItemsHandlers.delete(handler);
+      return { off, unsubscribe: off };
+    },
     onWindowClose() { return { off: () => {}, unsubscribe: () => {} }; }
   };
+
+  const desktopLaunchState = {
+    launchedWithItemsHandlers: new Set(),
+    itemsOpenedHandlers: new Set(),
+    launchQueueConsumers: new Set(),
+    pendingBatches: [],
+    pendingLaunchParams: [],
+    consumedByHandler: false
+  };
+
+  function makeDriveItemFromDescriptor(desc) {
+    const vPath = registerHostDescriptor(desc);
+    return {
+      path: vPath,
+      name: desc.name,
+      size: desc.size || 0,
+      type: desc.mimeType || 'application/octet-stream',
+      mimeType: desc.mimeType || 'application/octet-stream',
+      is_dir: false,
+      isDir: false,
+      isDirectory: false,
+      fsentry_is_dir: false,
+      writable: desc.writable !== false,
+      modified: desc.mtime || Date.now(),
+      mtime: desc.mtime || Date.now(),
+      read: () => internalFS.read(vPath),
+      write: (content) => internalFS.write(vPath, content)
+    };
+  }
+
+  function makeFileHandleFromItem(item) {
+    return {
+      kind: 'file',
+      name: item.name,
+      async getFile() {
+        const blob = await item.read();
+        return new File([blob], item.name, { type: blob.type || item.type || 'application/octet-stream', lastModified: item.mtime || Date.now() });
+      },
+      async createWritable() {
+        const chunks = [];
+        return {
+          async write(data) {
+            if (data && typeof data === 'object' && 'data' in data) chunks.push(data.data);
+            else chunks.push(data);
+          },
+          async close() {
+            const blob = new Blob(chunks);
+            await item.write(blob);
+          }
+        };
+      }
+    };
+  }
+
+  function installDesktopLaunchQueue() {
+    if (typeof window === 'undefined') return;
+    if (!window.launchQueue || typeof window.launchQueue.setConsumer !== 'function') {
+      window.launchQueue = {
+        setConsumer(consumer) {
+          if (typeof consumer !== 'function') return;
+          desktopLaunchState.launchQueueConsumers.add(consumer);
+          if (desktopLaunchState.pendingLaunchParams.length > 0) {
+            desktopLaunchState.consumedByHandler = true;
+            for (const params of desktopLaunchState.pendingLaunchParams) {
+              try { consumer(params); } catch (e) { console.error(e); }
+            }
+          }
+        }
+      };
+    }
+  }
+  installDesktopLaunchQueue();
+
+  async function dispatchFallbackDrop(items) {
+    if (typeof document === 'undefined' || typeof DataTransfer === 'undefined') return;
+    try {
+      const dt = new DataTransfer();
+      for (const item of items) {
+        const blob = await item.read();
+        const file = new File([blob], item.name, { type: blob.type || item.type || 'application/octet-stream', lastModified: item.mtime || Date.now() });
+        dt.items.add(file);
+      }
+      if (!dt.files || dt.files.length === 0) return;
+      const target = document.body || document.documentElement || window;
+      const dropEvent = new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt });
+      target.dispatchEvent(dropEvent);
+    } catch (e) {
+      console.warn('Fallback drop dispatch failed:', e);
+    }
+  }
+
+  function deliverDesktopFiles(descriptors) {
+    if (!Array.isArray(descriptors) || descriptors.length === 0) return;
+    const driveItems = descriptors.map(makeDriveItemFromDescriptor);
+    desktopLaunchState.pendingBatches.push(driveItems);
+    const launchParams = { files: driveItems.map(makeFileHandleFromItem) };
+    desktopLaunchState.pendingLaunchParams.push(launchParams);
+
+    let delivered = false;
+    if (desktopLaunchState.launchedWithItemsHandlers.size > 0) {
+      delivered = true;
+      for (const fn of desktopLaunchState.launchedWithItemsHandlers) {
+        try { fn(driveItems); } catch (e) { console.error(e); }
+      }
+    }
+    if (desktopLaunchState.itemsOpenedHandlers.size > 0) {
+      delivered = true;
+      for (const fn of desktopLaunchState.itemsOpenedHandlers) {
+        try { fn(driveItems); } catch (e) { console.error(e); }
+      }
+    }
+    if (desktopLaunchState.launchQueueConsumers.size > 0) {
+      delivered = true;
+      for (const fn of desktopLaunchState.launchQueueConsumers) {
+        try { fn(launchParams); } catch (e) { console.error(e); }
+      }
+    }
+    if (delivered) {
+      desktopLaunchState.consumedByHandler = true;
+    } else {
+      setTimeout(() => {
+        if (!desktopLaunchState.consumedByHandler &&
+            desktopLaunchState.launchedWithItemsHandlers.size === 0 &&
+            desktopLaunchState.itemsOpenedHandlers.size === 0 &&
+            desktopLaunchState.launchQueueConsumers.size === 0) {
+          dispatchFallbackDrop(driveItems);
+        }
+      }, 800);
+    }
+  }
 
   // =========================================================================
   // 6. 内置本地 AI 智能响应
@@ -10580,6 +10813,35 @@
         setTimeout(() => window.__everythingSyncSidebarDock(), 50);
       }
     });
+
+    if (typeof window !== 'undefined' && window.everythingDesktop) {
+      try {
+        window.everythingDesktop.onOpenFiles((descriptors) => {
+          deliverDesktopFiles(descriptors);
+        });
+        window.everythingDesktop.onMenuAction((action) => {
+          if (action === 'save' || action === 'save-as') {
+            const ev = new KeyboardEvent('keydown', {
+              key: 's',
+              code: 'KeyS',
+              ctrlKey: window.everythingDesktop.platform !== 'darwin',
+              metaKey: window.everythingDesktop.platform === 'darwin',
+              shiftKey: action === 'save-as',
+              bubbles: true,
+              cancelable: true
+            });
+            document.dispatchEvent(ev);
+          }
+        });
+        window.everythingDesktop.signalReady();
+      } catch (e) {
+        console.warn('Desktop bridge init failed:', e);
+      }
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.__everythingDeliverDesktopFiles = deliverDesktopFiles;
   }
 
   if (document.readyState === 'loading') {

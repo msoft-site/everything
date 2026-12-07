@@ -248,6 +248,12 @@
           const card = document.createElement("a");
           card.className = "app-card";
           card.href = `/app/${app.id}/`;
+          card.addEventListener("click", (e) => {
+            if (window.everythingDesktop && typeof window.everythingDesktop.openAppWindow === "function") {
+              e.preventDefault();
+              window.everythingDesktop.openAppWindow(app.id);
+            }
+          });
           card.innerHTML = `
             <img class="app-icon" src="${app.icon}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'44\\' height=\\'44\\' viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'%2338bdf8\\' stroke-width=\\'2\\'><rect x=\\'3\\' y=\\'3\\' width=\\'18\\' height=\\'18\\' rx=\\'2\\' ry=\\'2\\'/></svg>'" alt="" />
             <div class="app-info">

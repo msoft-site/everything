@@ -7,17 +7,38 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release Tag (e.g. v0.0.1)'
+        description: 'Release Tag (e.g. v0.1.0)'
         required: false
-        default: 'v0.0.1'
+        default: 'v0.1.0'
 
 permissions:
   contents: write
   packages: write
 
 jobs:
+  resolve-version:
+    name: Resolve Release Version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.ver.outputs.tag }}
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - name: Determine Tag and Version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag || 'v0.1.0' }}"
+          else
+            TAG="${GITHUB_REF_NAME:-v0.1.0}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved TAG=$TAG VERSION=$VERSION"
+
   build-docker:
     name: Build & Push Docker Image
+    needs: resolve-version
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -43,7 +64,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=raw,value=latest
-            type=raw,value=0.0.1
+            type=raw,value=${{ needs.resolve-version.outputs.version }}
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
@@ -56,18 +77,20 @@ jobs:
 
       - name: Export Docker Image Tar for NAS
         run: |
-          docker build -t everything-suite:0.0.1 -f Dockerfile .
-          docker save everything-suite:0.0.1 | gzip > everything-suite-0.0.1-docker-nas.tar.gz
+          VER="${{ needs.resolve-version.outputs.version }}"
+          docker build -t everything-suite:${VER} -f Dockerfile .
+          docker save everything-suite:${VER} | gzip > everything-suite-${VER}-docker-nas.tar.gz
 
       - name: Upload Docker Image Tar
         uses: actions/upload-artifact@v4
         with:
           name: everything-suite-docker-nas
-          path: everything-suite-0.0.1-docker-nas.tar.gz
+          path: everything-suite-${{ needs.resolve-version.outputs.version }}-docker-nas.tar.gz
           retention-days: 7
 
   build-macos:
-    name: Build macOS DMG (arm64)
+    name: Build macOS DMG & ZIP (arm64, 51 Apps)
+    needs: resolve-version
     runs-on: macos-latest
     steps:
       - name: Checkout Code
@@ -78,21 +101,24 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build macOS DMG
+      - name: Build macOS Suite DMG & ZIP
         run: |
-          chmod +x scripts/desktop/build-dmg.sh
-          ./scripts/desktop/build-dmg.sh all-in-one
-          mv release-dmg/*.dmg release-dmg/Everything-0.0.1-macOS-arm64.dmg
+          VER="${{ needs.resolve-version.outputs.version }}"
+          node scripts/desktop/package-mac-suite.mjs --version "$VER"
+          ls -lh release-dmg/
 
-      - name: Upload macOS DMG
+      - name: Upload macOS DMG & ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: everything-macos-arm64-dmg
-          path: release-dmg/Everything-0.0.1-macOS-arm64.dmg
+          name: everything-macos-arm64
+          path: |
+            release-dmg/Everything-*-macOS-arm64.dmg
+            release-dmg/Everything-*-macOS-arm64.zip
           retention-days: 7
 
   build-windows:
-    name: Build Windows EXE (x64)
+    name: Build Windows EXE & ZIP (x64, 51 Apps)
+    needs: resolve-version
     runs-on: windows-latest
     steps:
       - name: Checkout Code
@@ -103,23 +129,30 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build Windows EXE
+      - name: Build Windows EXE & ZIP
         shell: bash
         run: |
-          chmod +x scripts/desktop/build-exe.sh
-          ./scripts/desktop/build-exe.sh all-in-one
-          mv release-exe/*.exe release-exe/Everything-0.0.1-Windows-Setup-x64.exe
+          VER="${{ needs.resolve-version.outputs.version }}"
+          node scripts/desktop/build-app.mjs --app all-in-one --platform win
+          ls -lh release-exe/
+          EXE_SRC=$(find release-exe -maxdepth 1 -name "*.exe" | head -n 1)
+          ZIP_SRC=$(find release-exe -maxdepth 1 -name "*.zip" | head -n 1)
+          if [ -n "$EXE_SRC" ]; then mv "$EXE_SRC" "release-exe/Everything-${VER}-Windows-x64-Setup.exe"; fi
+          if [ -n "$ZIP_SRC" ]; then mv "$ZIP_SRC" "release-exe/Everything-${VER}-Windows-x64.zip"; fi
+          ls -lh release-exe/
 
-      - name: Upload Windows EXE
+      - name: Upload Windows EXE & ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: everything-windows-x64-exe
-          path: release-exe/Everything-0.0.1-Windows-Setup-x64.exe
+          name: everything-windows-x64
+          path: |
+            release-exe/Everything-*-Windows-x64-Setup.exe
+            release-exe/Everything-*-Windows-x64.zip
           retention-days: 7
 
   publish-release:
     name: Create GitHub Release
-    needs: [build-docker, build-macos, build-windows]
+    needs: [resolve-version, build-docker, build-macos, build-windows]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -139,9 +172,14 @@ jobs:
       - name: Create GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: v0.0.1
+          TAG_NAME: ${{ needs.resolve-version.outputs.tag }}
+          VERSION: ${{ needs.resolve-version.outputs.version }}
         run: |
           gh release delete "$TAG_NAME" -y 2>/dev/null || true
           gh release create "$TAG_NAME" ./release-dist/* \
             --title "Everything 全套开源软件中文版 $TAG_NAME" \
-            --notes "### 🎉 Everything 全开源软件中文版 $TAG_NAME 发布！"
+            --notes "### 🎉 Everything 全开源软件中文版 $TAG_NAME 发布！
+
+- **macOS (Apple Silicon arm64)**: \`Everything-${VERSION}-macOS-arm64.dmg\` / \`.zip\`（包含 \`Everything.app\` 与全部 51 款独立原生 \`.app\` 应用及文件类型关联）
+- **Windows (x64)**: \`Everything-${VERSION}-Windows-x64-Setup.exe\` / \`.zip\`（安装后提供全部 51 款独立应用入口与文件类型关联）
+- **Docker / NAS**: \`everything-suite-${VERSION}-docker-nas.tar.gz\`"

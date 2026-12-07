@@ -1,35 +1,278 @@
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
+const crypto = require('crypto');
 
-let mainWindow;
+// ============================================================================
+// 1. 运行配置加载 (由 build-app.mjs 在打包时生成 desktop-config.json)
+// ============================================================================
+function loadDesktopConfig() {
+  const cfgPath = path.join(__dirname, 'desktop-config.json');
+  try {
+    if (fs.existsSync(cfgPath)) {
+      return JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    }
+  } catch (e) {
+    console.error('Failed to load desktop-config.json:', e);
+  }
+  return {
+    mode: 'standalone',
+    appName: 'everything',
+    productName: 'Everything',
+    apps: {},
+    extensionRouting: {}
+  };
+}
+
+const DESKTOP_CONFIG = loadDesktopConfig();
+
+// ============================================================================
+// 2. 单实例锁与全局状态
+// ============================================================================
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+  app.quit();
+  process.exit(0);
+}
+
 let server;
 let serverUrl = '';
+let isAppReady = false;
+const preReadyFiles = [];
+const preReadyUrls = [];
 
-// 启动极简内嵌 HTTP 本地服务器，用于提供静态资源，确保 WASM、Web Worker 及 ESM 模块正常加载
-function startLocalServer(callback) {
-  const mimeTypes = {
-    '.html': 'text/html; charset=utf-8',
-    '.js': 'text/javascript; charset=utf-8',
-    '.mjs': 'text/javascript; charset=utf-8',
-    '.css': 'text/css; charset=utf-8',
-    '.json': 'application/json',
-    '.png': 'image/png',
-    '.jpg': 'image/jpeg',
-    '.jpeg': 'image/jpeg',
-    '.gif': 'image/gif',
-    '.svg': 'image/svg+xml',
-    '.wasm': 'application/wasm',
-    '.ico': 'image/x-icon',
-    '.woff': 'font/woff',
-    '.woff2': 'font/woff2'
+// 已授权的本地文件句柄表: token -> { token, path, name, size, mimeType, mtime, writable }
+const authorizedFiles = new Map();
+
+// 窗口注册表: webContents.id -> { win, appId, ready, pendingTokens }
+const windowRegistry = new Map();
+
+const MIME_BY_EXT = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.wasm': 'application/wasm',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.pdf': 'application/pdf',
+  '.csv': 'text/csv; charset=utf-8',
+  '.tsv': 'text/tab-separated-values; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.vcf': 'text/vcard',
+  '.ics': 'text/calendar',
+  '.eml': 'message/rfc822'
+};
+
+function getMimeType(filePath) {
+  const ext = path.extname(filePath || '').toLowerCase();
+  return MIME_BY_EXT[ext] || 'application/octet-stream';
+}
+
+function registerHostFile(filePath, writable = true) {
+  try {
+    const resolved = path.resolve(filePath);
+    const stat = fs.statSync(resolved);
+    if (!stat.isFile()) return null;
+
+    // 复用已授权的同路径句柄
+    for (const entry of authorizedFiles.values()) {
+      if (entry.path === resolved) {
+        entry.size = stat.size;
+        entry.mtime = stat.mtimeMs;
+        entry.writable = entry.writable || writable;
+        return entry;
+      }
+    }
+
+    const token = crypto.randomUUID();
+    const descriptor = {
+      token,
+      path: resolved,
+      name: path.basename(resolved),
+      size: stat.size,
+      mtime: stat.mtimeMs,
+      mimeType: getMimeType(resolved),
+      writable
+    };
+    authorizedFiles.set(token, descriptor);
+    return descriptor;
+  } catch (e) {
+    console.error('registerHostFile error:', filePath, e.message);
+    return null;
+  }
+}
+
+function serializeDescriptor(desc) {
+  return {
+    token: desc.token,
+    name: desc.name,
+    size: desc.size,
+    mtime: desc.mtime,
+    mimeType: desc.mimeType,
+    writable: desc.writable,
+    hostPath: desc.path
   };
+}
 
+// ============================================================================
+// 3. 命令行 / URL 参数解析与路由
+// ============================================================================
+function extractArgsFilesAndUrls(argv) {
+  let appId = null;
+  const files = [];
+  const urls = [];
+  if (!Array.isArray(argv)) return { appId, files, urls };
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (!arg || typeof arg !== 'string') continue;
+    if (arg.startsWith('--app=')) {
+      appId = arg.slice('--app='.length).trim() || null;
+      continue;
+    }
+    if (arg === '--app' && i + 1 < argv.length) {
+      appId = String(argv[++i] || '').trim() || null;
+      continue;
+    }
+    if (arg.startsWith('-')) continue;
+    if (arg === '.' || arg.endsWith('electron') || arg.endsWith('electron.exe') || arg.endsWith('main.js')) continue;
+    if (arg.startsWith('everything://')) {
+      urls.push(arg);
+      continue;
+    }
+    try {
+      if (fs.existsSync(arg) && fs.statSync(arg).isFile()) {
+        files.push(path.resolve(arg));
+      }
+    } catch {}
+  }
+  return { appId, files, urls };
+}
+
+function resolveTargetAppForFile(filePath) {
+  if (DESKTOP_CONFIG.mode !== 'all-in-one') {
+    return DESKTOP_CONFIG.appName || null;
+  }
+  const ext = path.extname(filePath || '').replace(/^\./, '').toLowerCase();
+  if (ext && DESKTOP_CONFIG.extensionRouting && DESKTOP_CONFIG.extensionRouting[ext]) {
+    return DESKTOP_CONFIG.extensionRouting[ext];
+  }
+  return null;
+}
+
+function findWindowByAppId(appId) {
+  for (const meta of windowRegistry.values()) {
+    if (!meta.win.isDestroyed() && meta.appId === appId) {
+      return meta;
+    }
+  }
+  return null;
+}
+
+function dispatchFilesToWindow(meta, tokens) {
+  if (!meta || meta.win.isDestroyed() || !tokens.length) return;
+  if (!meta.ready) {
+    meta.pendingTokens.push(...tokens);
+    return;
+  }
+  const payloads = tokens
+    .map((t) => authorizedFiles.get(t))
+    .filter(Boolean)
+    .map(serializeDescriptor);
+  if (payloads.length > 0) {
+    meta.win.webContents.send('desktop:open-files', payloads);
+  }
+}
+
+function handleOpenFilePaths(filePaths, forcedAppId = null) {
+  if (!Array.isArray(filePaths) || filePaths.length === 0) return;
+
+  // 按目标应用分组
+  const grouped = new Map();
+  for (const fp of filePaths) {
+    const desc = registerHostFile(fp, true);
+    if (!desc) continue;
+    const targetApp = forcedAppId || resolveTargetAppForFile(fp) || (DESKTOP_CONFIG.mode === 'all-in-one' ? '__portal__' : DESKTOP_CONFIG.appName);
+    if (!grouped.has(targetApp)) grouped.set(targetApp, []);
+    grouped.get(targetApp).push(desc.token);
+  }
+
+  for (const [targetApp, tokens] of grouped.entries()) {
+    const appId = targetApp === '__portal__' ? null : targetApp;
+    let meta = findWindowByAppId(appId);
+    if (!meta) {
+      meta = createWindow({ appId, initialTokens: tokens });
+    } else {
+      if (meta.win.isMinimized()) meta.win.restore();
+      meta.win.focus();
+      dispatchFilesToWindow(meta, tokens);
+    }
+  }
+}
+
+function handleDeepLink(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== 'everything:') return;
+    const appId = (u.hostname || u.pathname.replace(/^\/+/, '')).trim();
+    const fileParam = u.searchParams.get('file');
+    const tokens = [];
+    if (fileParam && fs.existsSync(fileParam)) {
+      const desc = registerHostFile(fileParam, true);
+      if (desc) tokens.push(desc.token);
+    }
+    if (DESKTOP_CONFIG.mode === 'all-in-one' && appId && appId !== 'portal') {
+      let meta = findWindowByAppId(appId);
+      if (!meta) {
+        createWindow({ appId, initialTokens: tokens });
+      } else {
+        if (meta.win.isMinimized()) meta.win.restore();
+        meta.win.focus();
+        if (tokens.length) dispatchFilesToWindow(meta, tokens);
+      }
+    } else if (tokens.length) {
+      const first = windowRegistry.values().next().value;
+      if (first) dispatchFilesToWindow(first, tokens);
+    }
+  } catch (e) {
+    console.error('Invalid deep link:', rawUrl, e.message);
+  }
+}
+
+// ============================================================================
+// 4. 内嵌静态 HTTP 服务器 (支持 WASM / COOP / COEP / Web Worker)
+// ============================================================================
+function startLocalServer(callback) {
   const appDistDir = path.join(__dirname, 'dist');
 
   server = http.createServer((req, res) => {
-    let reqPath = decodeURI(req.url.split('?')[0]);
+    let reqPath = '/';
+    try {
+      reqPath = decodeURI((req.url || '/').split('?')[0]);
+    } catch {
+      reqPath = (req.url || '/').split('?')[0];
+    }
     if (reqPath === '/' || reqPath === '') reqPath = '/index.html';
     let targetPath = path.join(appDistDir, reqPath);
 
@@ -46,11 +289,22 @@ function startLocalServer(callback) {
             res.writeHead(404, { 'Content-Type': 'text/plain' });
             return res.end('404 Not Found: ' + reqPath);
           }
-          finalFile = path.join(appDistDir, 'index.html');
+          // SPA fallback: 若在 /app/<id>/ 子路径下回退到对应应用的 index.html
+          const appMatch = reqPath.match(/^\/app\/([^/]+)\//);
+          if (appMatch) {
+            const subIndex = path.join(appDistDir, 'app', appMatch[1], 'index.html');
+            if (fs.existsSync(subIndex)) {
+              finalFile = subIndex;
+            } else {
+              finalFile = path.join(appDistDir, 'index.html');
+            }
+          } else {
+            finalFile = path.join(appDistDir, 'index.html');
+          }
         }
 
         const ext = path.extname(finalFile).toLowerCase();
-        const contentType = mimeTypes[ext] || 'application/octet-stream';
+        const contentType = MIME_BY_EXT[ext] || 'application/octet-stream';
 
         fs.readFile(finalFile, (readErr, content) => {
           if (readErr) {
@@ -73,7 +327,6 @@ function startLocalServer(callback) {
     console.error('Local server error:', e);
   });
 
-  // 使用端口 0 让系统动态分配可用端口，杜绝端口冲突
   server.listen(0, '127.0.0.1', () => {
     const assignedPort = server.address().port;
     serverUrl = `http://127.0.0.1:${assignedPort}`;
@@ -81,21 +334,75 @@ function startLocalServer(callback) {
   });
 }
 
+// ============================================================================
+// 5. 原生菜单与窗口管理
+// ============================================================================
 function setupMenu() {
   const isMac = process.platform === 'darwin';
+  const displayName = DESKTOP_CONFIG.productName || app.name || 'Everything';
+
+  const sendMenuAction = (action) => {
+    const focused = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+    if (focused && !focused.isDestroyed()) {
+      focused.webContents.send('desktop:menu-action', action);
+    }
+  };
+
   const template = [
     ...(isMac ? [{
-      label: app.name,
+      label: displayName,
       submenu: [
-        { role: 'about', label: `关于 ${app.name}` },
+        { role: 'about', label: `关于 ${displayName}` },
         { type: 'separator' },
-        { role: 'hide', label: `隐藏 ${app.name}` },
+        { role: 'hide', label: `隐藏 ${displayName}` },
         { role: 'hideOthers', label: '隐藏其他' },
         { role: 'unhide', label: '全部显示' },
         { type: 'separator' },
-        { role: 'quit', label: `退出 ${app.name}` }
+        { role: 'quit', label: `退出 ${displayName}` }
       ]
     }] : []),
+    {
+      label: '文件',
+      submenu: [
+        {
+          label: '打开文件...',
+          accelerator: 'CmdOrCtrl+O',
+          click: async () => {
+            const focused = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+            const result = await dialog.showOpenDialog(focused || undefined, {
+              properties: ['openFile', 'multiSelections']
+            });
+            if (!result.canceled && result.filePaths.length > 0) {
+              handleOpenFilePaths(result.filePaths);
+            }
+          }
+        },
+        { type: 'separator' },
+        ...(DESKTOP_CONFIG.mode === 'all-in-one' ? [{
+          label: '打开软件中心主页',
+          accelerator: 'CmdOrCtrl+Shift+H',
+          click: () => {
+            const portal = findWindowByAppId(null);
+            if (portal) {
+              portal.win.focus();
+            } else {
+              createWindow({ appId: null });
+            }
+          }
+        }, { type: 'separator' }] : []),
+        {
+          label: '保存',
+          accelerator: 'CmdOrCtrl+S',
+          click: () => sendMenuAction('save')
+        },
+        {
+          label: '另存为...',
+          accelerator: 'CmdOrCtrl+Shift+S',
+          click: () => sendMenuAction('save-as')
+        },
+        ...(isMac ? [] : [{ type: 'separator' }, { role: 'quit', label: '退出' }])
+      ]
+    },
     {
       label: '编辑',
       submenu: [
@@ -141,76 +448,282 @@ function setupMenu() {
   Menu.setApplicationMenu(menu);
 }
 
-function createWindow(url) {
-  mainWindow = new BrowserWindow({
+function resolveWindowIcon(appId) {
+  const candidates = [];
+  if (appId && DESKTOP_CONFIG.mode === 'all-in-one') {
+    candidates.push(
+      path.join(__dirname, 'dist', 'app', appId, 'icon-512.png'),
+      path.join(__dirname, 'dist', 'app', appId, 'icon-128.png'),
+      path.join(__dirname, 'dist', 'app', appId, 'icon.png')
+    );
+  }
+  candidates.push(path.join(__dirname, 'icon.png'));
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return undefined;
+}
+
+function createWindow({ appId = null, initialTokens = [] } = {}) {
+  const appMeta = (appId && DESKTOP_CONFIG.apps && DESKTOP_CONFIG.apps[appId]) || null;
+  const windowTitle = appMeta
+    ? appMeta.productName
+    : (DESKTOP_CONFIG.productName || 'Everything');
+
+  const iconPath = resolveWindowIcon(appId);
+  const win = new BrowserWindow({
     width: 1280,
     height: 850,
     minWidth: 800,
     minHeight: 600,
     show: false,
-    title: 'Everything',
+    title: windowTitle,
+    ...(iconPath ? { icon: iconPath } : {}),
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true
     }
   });
 
-  mainWindow.loadURL(url);
+  const effectiveAppId = DESKTOP_CONFIG.mode === 'all-in-one' ? appId : (DESKTOP_CONFIG.appName || null);
+  const wcId = win.webContents.id;
+  const meta = {
+    win,
+    appId: effectiveAppId,
+    ready: false,
+    pendingTokens: [...initialTokens]
+  };
+  windowRegistry.set(wcId, meta);
 
-  // 正常准备就绪时显示
-  mainWindow.once('ready-to-show', () => {
-    mainWindow.show();
+  const targetUrl = (DESKTOP_CONFIG.mode === 'all-in-one' && appId)
+    ? `${serverUrl}/app/${appId}/`
+    : `${serverUrl}/`;
+
+  win.loadURL(targetUrl);
+
+  win.once('ready-to-show', () => {
+    win.show();
   });
 
-  // 兜底超时显示，避免白屏或不弹出
   setTimeout(() => {
-    if (mainWindow && !mainWindow.isVisible()) {
-      mainWindow.show();
+    if (!win.isDestroyed() && !win.isVisible()) {
+      win.show();
     }
-  }, 1000);
+  }, 1200);
 
-  mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
+  win.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
     console.error('页面加载异常:', errorCode, errorDescription);
-    if (mainWindow && !mainWindow.isVisible()) {
-      mainWindow.show();
+    if (!win.isDestroyed() && !win.isVisible()) {
+      win.show();
     }
   });
 
-  // 外部链接在默认系统浏览器打开
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+  win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http:') || url.startsWith('https:')) {
       shell.openExternal(url);
     }
     return { action: 'deny' };
   });
 
-  mainWindow.on('closed', () => {
-    mainWindow = null;
+  win.on('closed', () => {
+    windowRegistry.delete(wcId);
+  });
+
+  return meta;
+}
+
+// ============================================================================
+// 6. IPC 处理器 (受控本地文件读写与多窗口唤醒)
+// ============================================================================
+function setupIpc() {
+  ipcMain.handle('desktop:get-app-info', (event) => {
+    const meta = windowRegistry.get(event.sender.id);
+    return {
+      mode: DESKTOP_CONFIG.mode,
+      appName: meta?.appId || DESKTOP_CONFIG.appName,
+      productName: DESKTOP_CONFIG.productName,
+      platform: process.platform
+    };
+  });
+
+  ipcMain.on('desktop:renderer-ready', (event) => {
+    const meta = windowRegistry.get(event.sender.id);
+    if (!meta) return;
+    meta.ready = true;
+    if (meta.pendingTokens.length > 0) {
+      const tokens = meta.pendingTokens.splice(0, meta.pendingTokens.length);
+      dispatchFilesToWindow(meta, tokens);
+    }
+  });
+
+  ipcMain.handle('desktop:read-host-file', async (_event, token) => {
+    const entry = authorizedFiles.get(token);
+    if (!entry) throw new Error('Unauthorized or unknown host file token');
+    const buf = await fs.promises.readFile(entry.path);
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+  });
+
+  ipcMain.handle('desktop:write-host-file', async (_event, token, data) => {
+    const entry = authorizedFiles.get(token);
+    if (!entry) throw new Error('Unauthorized or unknown host file token');
+    if (!entry.writable) throw new Error('Host file is read-only');
+    const buf = Buffer.from(data instanceof ArrayBuffer ? new Uint8Array(data) : data);
+    await fs.promises.writeFile(entry.path, buf);
+    const stat = await fs.promises.stat(entry.path);
+    entry.size = stat.size;
+    entry.mtime = stat.mtimeMs;
+    return serializeDescriptor(entry);
+  });
+
+  ipcMain.handle('desktop:stat-host-file', async (_event, token) => {
+    const entry = authorizedFiles.get(token);
+    if (!entry) throw new Error('Unauthorized or unknown host file token');
+    const stat = await fs.promises.stat(entry.path);
+    entry.size = stat.size;
+    entry.mtime = stat.mtimeMs;
+    return serializeDescriptor(entry);
+  });
+
+  ipcMain.handle('desktop:show-open-dialog', async (event, options = {}) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const props = ['openFile'];
+    if (options.multiple) props.push('multiSelections');
+    const result = await dialog.showOpenDialog(win || undefined, {
+      properties: props,
+      filters: Array.isArray(options.filters) ? options.filters : undefined
+    });
+    if (result.canceled) return [];
+    return result.filePaths
+      .map((fp) => registerHostFile(fp, true))
+      .filter(Boolean)
+      .map(serializeDescriptor);
+  });
+
+  ipcMain.handle('desktop:show-save-dialog', async (event, options = {}) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const result = await dialog.showSaveDialog(win || undefined, {
+      defaultPath: options.suggestedName || undefined,
+      filters: Array.isArray(options.filters) ? options.filters : undefined
+    });
+    if (result.canceled || !result.filePath) {
+      return { canceled: true };
+    }
+    const targetPath = path.resolve(result.filePath);
+    if (!fs.existsSync(targetPath)) {
+      await fs.promises.writeFile(targetPath, Buffer.alloc(0));
+    }
+    const desc = registerHostFile(targetPath, true);
+    return {
+      canceled: false,
+      ...(desc ? serializeDescriptor(desc) : { name: path.basename(targetPath), hostPath: targetPath })
+    };
+  });
+
+  ipcMain.handle('desktop:open-app-window', (_event, appId, fileTokens = []) => {
+    if (!appId) return false;
+    const existing = findWindowByAppId(appId);
+    if (existing) {
+      if (existing.win.isMinimized()) existing.win.restore();
+      existing.win.focus();
+      if (Array.isArray(fileTokens) && fileTokens.length > 0) {
+        dispatchFilesToWindow(existing, fileTokens);
+      }
+      return true;
+    }
+    createWindow({ appId, initialTokens: Array.isArray(fileTokens) ? fileTokens : [] });
+    return true;
   });
 }
 
+// ============================================================================
+// 7. OS 生命周期与文件关联事件监听
+// ============================================================================
+app.on('open-file', (event, filePath) => {
+  event.preventDefault();
+  if (!isAppReady) {
+    preReadyFiles.push(filePath);
+  } else {
+    handleOpenFilePaths([filePath]);
+  }
+});
+
+app.on('open-url', (event, url) => {
+  event.preventDefault();
+  if (!isAppReady) {
+    preReadyUrls.push(url);
+  } else {
+    handleDeepLink(url);
+  }
+});
+
+app.on('second-instance', (_event, commandLine) => {
+  const { appId, files, urls } = extractArgsFilesAndUrls(commandLine.slice(1));
+  if (files.length > 0) {
+    handleOpenFilePaths(files, appId);
+  } else if (urls.length > 0) {
+    urls.forEach(handleDeepLink);
+  } else if (appId && DESKTOP_CONFIG.mode === 'all-in-one') {
+    const existing = findWindowByAppId(appId);
+    if (existing && !existing.win.isDestroyed()) {
+      if (existing.win.isMinimized()) existing.win.restore();
+      existing.win.focus();
+    } else {
+      createWindow({ appId });
+    }
+  } else {
+    const first = windowRegistry.values().next().value;
+    if (first && !first.win.isDestroyed()) {
+      if (first.win.isMinimized()) first.win.restore();
+      first.win.focus();
+    }
+  }
+});
+
 app.whenReady().then(() => {
+  isAppReady = true;
+  if (DESKTOP_CONFIG.mode === 'all-in-one') {
+    app.setAsDefaultProtocolClient('everything');
+  }
+  setupIpc();
   setupMenu();
-  startLocalServer((url) => {
-    createWindow(url);
+
+  const { appId: argvAppId, files: argvFiles, urls: argvUrls } = extractArgsFilesAndUrls(process.argv.slice(1));
+  const initialFiles = [...preReadyFiles, ...argvFiles];
+  const initialUrls = [...preReadyUrls, ...argvUrls];
+
+  startLocalServer(() => {
+    if (initialFiles.length > 0) {
+      handleOpenFilePaths(initialFiles, argvAppId);
+    } else if (initialUrls.length > 0) {
+      initialUrls.forEach(handleDeepLink);
+    } else if (argvAppId && DESKTOP_CONFIG.mode === 'all-in-one') {
+      createWindow({ appId: argvAppId });
+    } else {
+      createWindow({ appId: null });
+    }
   });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       if (serverUrl) {
-        createWindow(serverUrl);
+        createWindow({ appId: null });
       } else {
-        startLocalServer((url) => createWindow(url));
+        startLocalServer(() => createWindow({ appId: null }));
       }
     }
   });
 });
 
 app.on('window-all-closed', () => {
-  if (server) server.close();
   if (process.platform !== 'darwin') {
+    if (server) server.close();
     app.quit();
   }
+});
+
+app.on('before-quit', () => {
+  if (server) server.close();
 });
