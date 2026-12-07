@@ -234,7 +234,7 @@ async function main() {
     execSync(`node "${BUILD_APP_SCRIPT}" --app all-in-one --platform mac --dir-only ${signArg}`, {
       cwd: ROOT_DIR,
       stdio: 'inherit',
-      timeout: 600000
+      timeout: 1800000
     });
   }
 

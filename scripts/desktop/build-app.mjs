@@ -420,7 +420,7 @@ async function main() {
     execSync(`npx electron-builder ${targetFlag} --arm64 ${signArg} --config.directories.output="${outputDir}"`, {
       cwd: buildDir,
       stdio: 'inherit',
-      timeout: 300000
+      timeout: 1200000
     });
     if (!args.dirOnly && process.platform !== 'darwin') {
       const macArmDir = path.join(outputDir, 'mac-arm64');
