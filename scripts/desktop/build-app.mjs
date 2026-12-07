@@ -349,7 +349,11 @@ async function main() {
     hasWinSuiteNsis = true;
   }
 
-  const signIdentity = args.platform === 'mac' ? detectMacSignIdentity(args.sign) : '';
+  const rawSignIdentity = args.platform === 'mac' ? detectMacSignIdentity(args.sign) : '';
+  const signIdentity = rawSignIdentity.replace(
+    /^(?:Developer ID Application|Apple Development|Mac Developer|3rd Party Mac Developer Application):\s*/,
+    ''
+  );
   const pkgJson = {
     name: args.app === 'all-in-one' ? 'everything-suite' : `everything-${args.app}`,
     version: registry.version || '0.1.0',
