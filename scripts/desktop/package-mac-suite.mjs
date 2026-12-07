@@ -259,6 +259,7 @@ async function main() {
   execSync(`ditto "${coreApp}" "${path.join(suiteFolder, 'Everything.app')}"`);
 
   const signIdentity = args.sign || '-';
+  const isRealSign = signIdentity !== '-';
   for (const appEntry of registry.apps) {
     const appBundle = path.join(suiteFolder, `${appEntry.productName}.app`);
     const macosDir = path.join(appBundle, 'Contents', 'MacOS');
@@ -277,7 +278,20 @@ async function main() {
       pngToIcns(iconSrc, path.join(resDir, 'AppIcon.icns'), tmpDir);
     }
 
-    execSync(`codesign --force --deep --sign "${signIdentity}" "${appBundle}" 2>/dev/null || true`);
+    if (isRealSign) {
+      execSync(`codesign --force --deep --options runtime --timestamp --sign "${signIdentity}" "${appBundle}"`, { stdio: 'inherit' });
+    } else {
+      execSync(`codesign --force --deep --sign "-" "${appBundle}" 2>/dev/null || true`);
+    }
+  }
+
+  if (isRealSign) {
+    console.log('==> 验证核心应用与全部独立启动器签名...');
+    execSync(`codesign --verify --deep --strict "${path.join(suiteFolder, 'Everything.app')}"`, { stdio: 'inherit' });
+    for (const appEntry of registry.apps) {
+      const appBundle = path.join(suiteFolder, `${appEntry.productName}.app`);
+      execSync(`codesign --verify --deep --strict "${appBundle}"`, { stdio: 'inherit' });
+    }
   }
 
   // 创建 /Applications 快捷替身，拖拽 Everything 文件夹即可一次性安装全部 51 款应用
@@ -290,6 +304,9 @@ async function main() {
   fs.rmSync(zipPath, { force: true });
 
   execSync(`hdiutil create -volname "Everything ${version}" -srcfolder "${stageRoot}" -ov -format UDZO "${dmgPath}"`, { stdio: 'inherit' });
+  if (isRealSign) {
+    execSync(`codesign --force --sign "${signIdentity}" --timestamp "${dmgPath}"`, { stdio: 'inherit' });
+  }
   execSync(`ditto -c -k --sequesterRsrc --keepParent "${suiteFolder}" "${zipPath}"`, { stdio: 'inherit' });
 
   fs.rmSync(tmpDir, { recursive: true, force: true });

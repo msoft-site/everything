@@ -101,11 +101,116 @@ jobs:
         with:
           node-version: 22
 
+      - name: Import Apple Signing Certificate
+        id: import_cert
+        env:
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$MACOS_CERTIFICATE_P12_BASE64" ]; then
+            echo "⚠️ MACOS_CERTIFICATE_P12_BASE64 is not set; skipping Apple code signing."
+            echo "sign_identity=" >> "$GITHUB_OUTPUT"
+            echo "team_id=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CERT_PATH="$RUNNER_TEMP/apple-signing.p12"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+
+          echo "$MACOS_CERTIFICATE_P12_BASE64" | base64 --decode > "$CERT_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          EXISTING_KEYCHAINS=$(security list-keychains -d user | tr -d '"' | tr '\n' ' ')
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $EXISTING_KEYCHAINS
+
+          IDENTITIES=$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" || true)
+          echo "$IDENTITIES"
+
+          SIGN_IDENTITY=$(echo "$IDENTITIES" | grep -E 'Developer ID Application:' | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/' || true)
+          if [ -z "$SIGN_IDENTITY" ]; then
+            SIGN_IDENTITY=$(echo "$IDENTITIES" | grep -E 'Apple Development:' | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/' || true)
+          fi
+          if [ -z "$SIGN_IDENTITY" ]; then
+            SIGN_IDENTITY=$(echo "$IDENTITIES" | grep -E 'Mac Developer:' | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/' || true)
+          fi
+          if [ -z "$SIGN_IDENTITY" ]; then
+            SIGN_IDENTITY=$(echo "$IDENTITIES" | grep -E '^\s*[0-9]+\)' | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/' || true)
+          fi
+
+          if [ -z "$SIGN_IDENTITY" ]; then
+            echo "❌ No valid code signing identity found in imported certificate."
+            exit 1
+          fi
+
+          TEAM_ID=$(echo "$SIGN_IDENTITY" | sed -nE 's/.*\(([A-Z0-9]{10})\).*/\1/p')
+          if [ -z "$TEAM_ID" ]; then
+            TEAM_ID=$(openssl pkcs12 -in "$CERT_PATH" -nokeys -clcerts -passin env:MACOS_CERTIFICATE_PASSWORD 2>/dev/null \
+              | openssl x509 -noout -subject 2>/dev/null \
+              | sed -nE 's/.*OU\s*=\s*([A-Z0-9]{10}).*/\1/p' | head -n 1 || true)
+          fi
+
+          echo "Selected signing identity: $SIGN_IDENTITY"
+          echo "Detected Team ID: ${TEAM_ID:-<none>}"
+          echo "sign_identity=$SIGN_IDENTITY" >> "$GITHUB_OUTPUT"
+          echo "team_id=$TEAM_ID" >> "$GITHUB_OUTPUT"
+
       - name: Build macOS Suite DMG & ZIP
         run: |
           VER="${{ needs.resolve-version.outputs.version }}"
-          node scripts/desktop/package-mac-suite.mjs --version "$VER"
+          SIGN_ID="${{ steps.import_cert.outputs.sign_identity }}"
+          if [ -n "$SIGN_ID" ]; then
+            node scripts/desktop/package-mac-suite.mjs --version "$VER" --sign "$SIGN_ID"
+          else
+            node scripts/desktop/package-mac-suite.mjs --version "$VER"
+          fi
           ls -lh release-dmg/
+
+      - name: Notarize & Staple macOS DMG
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          SIGN_ID: ${{ steps.import_cert.outputs.sign_identity }}
+          TEAM_ID: ${{ steps.import_cert.outputs.team_id }}
+        run: |
+          if [ -z "$SIGN_ID" ]; then
+            echo "⚠️ Skipping notarization: no signing identity."
+            exit 0
+          fi
+          if [[ "$SIGN_ID" != *"Developer ID Application"* ]]; then
+            echo "⚠️ Skipping notarization: certificate '$SIGN_ID' is not a Developer ID Application certificate."
+            exit 0
+          fi
+          if [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_PASSWORD" ] || [ -z "$TEAM_ID" ]; then
+            echo "⚠️ Skipping notarization: APPLE_ID, APPLE_APP_PASSWORD, or Team ID is missing."
+            exit 0
+          fi
+
+          VER="${{ needs.resolve-version.outputs.version }}"
+          DMG_PATH="release-dmg/Everything-${VER}-macOS-arm64.dmg"
+
+          echo "Submitting $DMG_PATH for Apple notarization..."
+          xcrun notarytool submit "$DMG_PATH" \
+            --apple-id "$APPLE_ID" \
+            --password "$APPLE_APP_PASSWORD" \
+            --team-id "$TEAM_ID" \
+            --wait
+
+          echo "Stapling notarization ticket to $DMG_PATH..."
+          xcrun stapler staple "$DMG_PATH"
+          xcrun stapler validate "$DMG_PATH"
+
+      - name: Clean Up Signing Keychain
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/apple-signing.p12"
 
       - name: Upload macOS DMG & ZIP
         uses: actions/upload-artifact@v4
