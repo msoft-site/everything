@@ -273,28 +273,28 @@ const OPS = {
 /** join is the one operation open to signed-in non-members. */
 async function join(ctx, c, body) {
   const token = String(body.token || '');
-  if (!/^[A-Za-z0-9]{12,64}$/.test(token)) return fail(400, 'bad_invite', 'This invitation link is not valid.');
+  if (!/^[A-Za-z0-9]{12,64}$/.test(token)) return fail(400, 'bad_invite', '此邀请链接无效。');
   if (c.role) return json({ ok: true, role: c.role, already: true });
   const kv = kvOf(ctx);
   const hash = await sha256Hex(token);
   const key = inviteKey(hash);
   const invite = await kv.get(key);
-  if (!invite || invite.expiresAt < Date.now()) return fail(410, 'invite_expired', 'This invitation has expired or was already used. Ask for a new link.');
+  if (!invite || invite.expiresAt < Date.now()) return fail(410, 'invite_expired', '此邀请已过期或已被使用，请重新获取邀请链接。');
   // The person who sent it must still be allowed to invite. Without the
   // owner's identity an invitation they made looks like a stranger's, so
   // ask to try again rather than throw a good one away.
   const owner = await ownerIdentity(ctx);
-  if (!owner) return fail(503, 'unavailable', 'This invitation could not be checked right now. Try again in a moment.');
+  if (!owner) return fail(503, 'unavailable', '暂时无法验证此邀请，请稍后再试。');
   const creator = owner && invite.createdBy === owner.uuid ? { role: 'owner' } : await kv.get(memberKey(invite.createdBy));
   if (!creator || (creator.role !== 'owner' && creator.role !== 'admin')) {
     await kv.del(key);
-    return fail(410, 'invite_expired', 'This invitation is no longer valid. Ask for a new link.');
+    return fail(410, 'invite_expired', '此邀请已失效，请重新获取邀请链接。');
   }
   // Claim the invitation atomically: of several people opening the same
   // link at once, only the first one gets in.
   const claimKey = `fst:iu:${hash}`;
   const claimed = await kv.incr(claimKey, { n: 1 });
-  if (Number(claimed && typeof claimed === 'object' ? claimed.n : claimed) !== 1) return fail(410, 'invite_expired', 'This invitation has expired or was already used. Ask for a new link.');
+  if (Number(claimed && typeof claimed === 'object' ? claimed.n : claimed) !== 1) return fail(410, 'invite_expired', '此邀请已过期或已被使用，请重新获取邀请链接。');
   try {
     await kv.expire(claimKey, INVITE_TTL);
   } catch {
@@ -319,23 +319,23 @@ router.post('/api', async (ctx) => {
   try {
     body = await ctx.request.json();
   } catch {
-    return fail(400, 'bad_json', 'The request could not be read.');
+    return fail(400, 'bad_json', '无法解析请求内容。');
   }
   const op = body && typeof body.op === 'string' ? body.op : '';
   const c = await caller(ctx);
-  if (!c) return fail(401, 'sign_in_required', 'Sign in to continue.');
+  if (!c) return fail(401, 'sign_in_required', '请先登录以继续。');
   if (op === 'join') return join(ctx, c, body);
-  if (!c.role) return fail(403, 'not_a_member', 'You are not a member of this business.');
+  if (!c.role) return fail(403, 'not_a_member', '您不是此企业的成员。');
   const fn = Object.prototype.hasOwnProperty.call(OPS, op) ? OPS[op] : null;
-  if (!fn) return fail(400, 'unknown_op', 'Unknown operation.');
-  if (MANAGE.has(op) && !canManage(c)) return fail(403, 'forbidden', 'Only the owner or an admin can manage the team.');
+  if (!fn) return fail(400, 'unknown_op', '未知操作。');
+  if (MANAGE.has(op) && !canManage(c)) return fail(403, 'forbidden', '仅所有者或管理员可管理团队。');
   try {
     return json({ ok: true, ...(await fn(ctx, c, body)) });
   } catch (err) {
-    if (err && err.status) return fail(err.status, err.code, 'The request was not valid.');
-    return fail(500, 'server_error', 'Something went wrong on the team server.');
+    if (err && err.status) return fail(err.status, err.code, '请求参数无效。');
+    return fail(500, 'server_error', '团队服务器发生错误，请稍后重试。');
   }
 });
 
-router.get('/*path', async () => fail(404, 'not_found', 'Not found.'));
-router.post('/*path', async () => fail(404, 'not_found', 'Not found.'));
+router.get('/*path', async () => fail(404, 'not_found', '未找到请求的资源。'));
+router.post('/*path', async () => fail(404, 'not_found', '未找到请求的资源。'));

@@ -14,7 +14,7 @@ import { navigate } from '../ui/router.js';
 export const money = (c) => formatMoney(c, app.settings().currency);
 
 export function clientLink(client, { sub = true } = {}) {
-  if (!client) return h('span.subtle', 'No client');
+  if (!client) return h('span.subtle', '无客户');
   return h(
     'span.row',
     { style: { gap: '10px', minWidth: '0' } },
@@ -33,11 +33,11 @@ export function teamAvatars(ids) {
 
 export function teamNames(ids) {
   const m = lookup.members(ids);
-  return m.length ? m.map((x) => x.name).join(', ') : 'Unassigned';
+  return m.length ? m.map((x) => x.name).join('、') : '未指派';
 }
 
 /** Card with the client's contact details and the job site. */
-export function clientCard(client, propertyId, { title = 'Client' } = {}) {
+export function clientCard(client, propertyId, { title = '客户' } = {}) {
   if (!client) return null;
   const property = lookup.property(client, propertyId);
   const phone = primaryPhone(client);
@@ -63,7 +63,7 @@ export function clientCard(client, propertyId, { title = 'Client' } = {}) {
             { style: { alignItems: 'flex-start' } },
             icon('pin', 16, 'subtle'),
             h('div.grow', { style: { whiteSpace: 'pre-line' } }, formatAddress(property, { multiline: true })),
-            dir ? h('a.btn.sm', { href: dir, target: '_blank', rel: 'noopener noreferrer' }, icon('navigation', 14), 'Directions') : null,
+            dir ? h('a.btn.sm', { href: dir, target: '_blank', rel: 'noopener noreferrer' }, icon('navigation', 14), '导航') : null,
           )
         : null,
       phone ? h('div.row', icon('phone', 16, 'subtle'), h('a', { href: telHref(phone) }, phone)) : null,
@@ -89,7 +89,7 @@ export function clientPicker({ value, onChange, autofocus = false }) {
           h(
             'div.grow',
             h('div', { style: { fontWeight: '600' } }, clientName(client)),
-            h('div.subtle', { style: { fontSize: '13px' } }, [primaryEmail(client), primaryPhone(client)].filter(Boolean).join(' · ') || 'No contact details'),
+            h('div.subtle', { style: { fontSize: '13px' } }, [primaryEmail(client), primaryPhone(client)].filter(Boolean).join(' · ') || '无联系方式'),
           ),
           h(
             'button.btn.sm',
@@ -101,15 +101,15 @@ export function clientPicker({ value, onChange, autofocus = false }) {
                 wrap.querySelector('input')?.focus();
               },
             },
-            'Change',
+            '更换',
           ),
         ),
       );
       return;
     }
     const cb = combobox({
-      placeholder: 'Search clients by name, email, phone or address',
-      label: 'Client',
+      placeholder: '按姓名、邮箱、电话或地址搜索客户',
+      label: '客户',
       items: () => app.store.all('clients').filter((c) => !c.archived),
       filter: (c, q) => matches([clientName(c), c.company, primaryEmail(c), primaryPhone(c), ...(c.properties || []).map((p) => formatAddress(p))].join(' '), q),
       renderItem: (c) => [
@@ -121,7 +121,7 @@ export function clientPicker({ value, onChange, autofocus = false }) {
         draw(c.id);
       },
       footerAction: {
-        label: (q) => (q ? `Create client "${q}"` : 'Create new client'),
+        label: (q) => (q ? `新建客户“${q}”` : '新建客户'),
         run: async (q) => {
           const { quickClientDialog } = await import('./client-form.js');
           const c = await quickClientDialog(q);
@@ -145,7 +145,7 @@ export function propertySelect(client, value, onChange) {
   const sel = h(
     'select.select',
     { onChange: (e) => onChange(e.target.value) },
-    props.map((p) => h('option', { value: p.id }, formatAddress(p) || 'Unnamed property')),
+    props.map((p) => h('option', { value: p.id }, formatAddress(p) || '未命名服务地点')),
   );
   sel.value = value || props[0].id;
   return sel;
@@ -166,11 +166,11 @@ export function lineItemsEditor(doc, { onChange, allowOptional = false, showCost
   const products = () => app.store.all('products').filter((p) => p.active !== false);
 
   function rowFor(item, index) {
-    const nameInput = textInput({ value: item.name, placeholder: 'Name', 'aria-label': `Item ${index + 1} name`, cls: 'item-name' });
-    const descInput = textarea({ value: item.description, placeholder: 'Description', rows: 2, 'aria-label': `Item ${index + 1} description` });
-    const qtyInput = textInput({ value: String(item.qty ?? 1), inputmode: 'decimal', 'aria-label': `Item ${index + 1} quantity`, cls: 'num' });
-    const priceInput = moneyInput({ cents: item.unitPrice, 'aria-label': `Item ${index + 1} unit price` });
-    const costInput = moneyInput({ cents: item.unitCost, 'aria-label': `Item ${index + 1} unit cost` });
+    const nameInput = textInput({ value: item.name, placeholder: '名称', 'aria-label': `第 ${index + 1} 项名称`, cls: 'item-name' });
+    const descInput = textarea({ value: item.description, placeholder: '说明', rows: 2, 'aria-label': `第 ${index + 1} 项说明` });
+    const qtyInput = textInput({ value: String(item.qty ?? 1), inputmode: 'decimal', 'aria-label': `第 ${index + 1} 项数量`, cls: 'num' });
+    const priceInput = moneyInput({ cents: item.unitPrice, 'aria-label': `第 ${index + 1} 项单价` });
+    const costInput = moneyInput({ cents: item.unitCost, 'aria-label': `第 ${index + 1} 项成本` });
     const total = h('div.item-total.money', money(lineTotal(item)));
 
     const sync = () => {
@@ -185,7 +185,7 @@ export function lineItemsEditor(doc, { onChange, allowOptional = false, showCost
     for (const el of [nameInput, descInput, qtyInput, priceInput, costInput]) el.addEventListener('input', sync);
 
     // Product suggestions under the name field.
-    const suggest = h('ul.combo-list', { id: uniqueId('products'), role: 'listbox', 'aria-label': 'Products and services', hidden: true });
+    const suggest = h('ul.combo-list', { id: uniqueId('products'), role: 'listbox', 'aria-label': '产品与服务', hidden: true });
     nameInput.setAttribute('role', 'combobox');
     nameInput.setAttribute('aria-controls', suggest.id);
     nameInput.setAttribute('aria-autocomplete', 'list');
@@ -280,7 +280,7 @@ export function lineItemsEditor(doc, { onChange, allowOptional = false, showCost
                 keepFocus(body, redraw);
               },
             }),
-            'Optional',
+            '可选项',
           )
         : null,
       allowOptional && item.optional
@@ -294,18 +294,18 @@ export function lineItemsEditor(doc, { onChange, allowOptional = false, showCost
                 onChange();
               },
             }),
-            'Include in total',
+            '计入总计',
           )
         : null,
-      h('label.check', taxableBox, 'Taxable'),
+      h('label.check', taxableBox, '应税'),
     );
 
     const remove = h(
       'button.icon-btn.sm.remove-item',
       {
         type: 'button',
-        'aria-label': `Remove item ${index + 1}`,
-        title: 'Remove item',
+        'aria-label': `移除第 ${index + 1} 项`,
+        title: '移除此项',
         onClick: () => {
           const i = doc.items.indexOf(item);
           doc.items.splice(i, 1);
@@ -342,15 +342,15 @@ export function lineItemsEditor(doc, { onChange, allowOptional = false, showCost
       ),
       h(
         'div.item-nums',
-        h('div.field', h('label.field-label', { for: qtyInput.id || (qtyInput.id = `q-${item.id}`) }, 'Qty'), qtyInput),
-        h('div.field', h('label.field-label', { for: priceInput.id || (priceInput.id = `p-${item.id}`) }, 'Unit price'), priceInput),
-        showCost ? h('div.field.cost-field', h('label.field-label', { for: costInput.id || (costInput.id = `c-${item.id}`) }, 'Unit cost'), costInput) : null,
-        h('div.field', h('span.field-label', 'Total'), total),
+        h('div.field', h('label.field-label', { for: qtyInput.id || (qtyInput.id = `q-${item.id}`) }, '数量'), qtyInput),
+        h('div.field', h('label.field-label', { for: priceInput.id || (priceInput.id = `p-${item.id}`) }, '单价'), priceInput),
+        showCost ? h('div.field.cost-field', h('label.field-label', { for: costInput.id || (costInput.id = `c-${item.id}`) }, '单位成本'), costInput) : null,
+        h('div.field', h('span.field-label', '小计'), total),
       ),
       h(
         'div.item-tools',
-        h('button.icon-btn.sm.move-up', { type: 'button', 'aria-label': `Move item ${index + 1} up`, title: 'Move up', disabled: index === 0 || null, onClick: () => move(-1) }, icon('chevron-up', 16)),
-        h('button.icon-btn.sm.move-down', { type: 'button', 'aria-label': `Move item ${index + 1} down`, title: 'Move down', disabled: index === doc.items.length - 1 || null, onClick: () => move(1) }, icon('chevron-down', 16)),
+        h('button.icon-btn.sm.move-up', { type: 'button', 'aria-label': `上移第 ${index + 1} 项`, title: '上移', disabled: index === 0 || null, onClick: () => move(-1) }, icon('chevron-up', 16)),
+        h('button.icon-btn.sm.move-down', { type: 'button', 'aria-label': `下移第 ${index + 1} 项`, title: '下移', disabled: index === doc.items.length - 1 || null, onClick: () => move(1) }, icon('chevron-down', 16)),
         remove,
       ),
     );
@@ -358,7 +358,7 @@ export function lineItemsEditor(doc, { onChange, allowOptional = false, showCost
 
   function redraw() {
     body.replaceChildren(...doc.items.map((it, i) => rowFor(it, i)));
-    if (!doc.items.length) body.append(h('p.subtle.items-empty', 'No line items yet. Add a product or service below.'));
+    if (!doc.items.length) body.append(h('p.subtle.items-empty', '暂无明细项，请在下方添加产品或服务。'));
   }
 
   const addBtn = h(
@@ -373,7 +373,7 @@ export function lineItemsEditor(doc, { onChange, allowOptional = false, showCost
       },
     },
     icon('plus', 16),
-    'Add line item',
+    '添加明细项',
   );
   const addProductBtn = h(
     'button.btn.ghost',
@@ -397,12 +397,12 @@ export function lineItemsEditor(doc, { onChange, allowOptional = false, showCost
               redraw();
             },
           })),
-          { label: 'Add from products and services' },
+          { label: '从产品与服务目录添加' },
         );
       },
     },
     icon('package', 16),
-    'Add from catalog',
+    '从目录添加',
   );
 
   redraw();
@@ -419,24 +419,24 @@ export function totalsBlock(doc, { editable = false, onChange, showDeposit = fal
     wrap.replaceChildren();
     const row = (label, value, cls = '', control = null) =>
       h(`div.totals-row${cls ? '.' + cls : ''}`, h('span.grow', label, control), h('span.money', value));
-    wrap.append(row('Subtotal', money(t.subtotal)));
+    wrap.append(row('小计', money(t.subtotal)));
     if (editable) {
       wrap.append(
-        row('Discount', t.discount ? `-${money(t.discount)}` : money(0), '', discountControl()),
-        row('Tax', money(t.tax), '', taxControl()),
+        row('折扣', t.discount ? `-${money(t.discount)}` : money(0), '', discountControl()),
+        row('税费', money(t.tax), '', taxControl()),
       );
     } else {
-      if (t.discount) wrap.append(row(doc.discount?.type === 'pct' ? `Discount (${doc.discount.value}%)` : 'Discount', `-${money(t.discount)}`));
-      if (t.tax || doc.taxRate) wrap.append(row(`Tax (${Number(doc.taxRate) || 0}%)`, money(t.tax)));
+      if (t.discount) wrap.append(row(doc.discount?.type === 'pct' ? `折扣 (${doc.discount.value}%)` : '折扣', `-${money(t.discount)}`));
+      if (t.tax || doc.taxRate) wrap.append(row(`税费 (${Number(doc.taxRate) || 0}%)`, money(t.tax)));
     }
-    wrap.append(row('Total', money(t.total), 'grand'));
+    wrap.append(row('合计', money(t.total), 'grand'));
     if (showDeposit) {
-      if (editable) wrap.append(row('Required deposit', money(t.deposit), '', depositControl()));
-      else if (t.deposit) wrap.append(row('Required deposit', money(t.deposit)));
+      if (editable) wrap.append(row('应付定金', money(t.deposit), '', depositControl()));
+      else if (t.deposit) wrap.append(row('应付定金', money(t.deposit)));
     }
     if (paid !== null) {
-      if (paid > 0) wrap.append(row('Paid', `-${money(paid)}`));
-      wrap.append(row('Balance due', money(Math.max(0, t.total - paid)), 'grand'));
+      if (paid > 0) wrap.append(row('已付金额', `-${money(paid)}`));
+      wrap.append(row('待付余额', money(Math.max(0, t.total - paid)), 'grand'));
     }
   }
 
@@ -446,10 +446,10 @@ export function totalsBlock(doc, { editable = false, onChange, showDeposit = fal
       value: obj?.value ? (type === 'pct' ? String(obj.value) : centsToInput(obj.value)) : '',
       placeholder: '0',
       inputmode: 'decimal',
-      'aria-label': `${label} amount`,
+      'aria-label': `${label}数值`,
       style: { width: '84px' },
     });
-    const sel = h('select.select.sm', { 'aria-label': `${label} type`, style: { width: '76px', paddingRight: '22px', backgroundPosition: 'right 4px center' } }, h('option', { value: 'pct' }, '%'), h('option', { value: 'amt' }, app.settings().currency === 'USD' ? '$' : app.settings().currency));
+    const sel = h('select.select.sm', { 'aria-label': `${label}类型`, style: { width: '76px', paddingRight: '22px', backgroundPosition: 'right 4px center' } }, h('option', { value: 'pct' }, '%'), h('option', { value: 'amt' }, app.settings().currency === 'USD' ? '$' : app.settings().currency));
     sel.value = type;
     const apply = () => {
       const t = sel.value;
@@ -465,25 +465,25 @@ export function totalsBlock(doc, { editable = false, onChange, showDeposit = fal
   }
 
   function discountControl() {
-    return pctOrAmt(doc.discount, (v) => (doc.discount = v), 'Discount');
+    return pctOrAmt(doc.discount, (v) => (doc.discount = v), '折扣');
   }
 
   function depositControl() {
-    return pctOrAmt(doc.deposit, (v) => (doc.deposit = v), 'Deposit');
+    return pctOrAmt(doc.deposit, (v) => (doc.deposit = v), '定金');
   }
 
   function taxControl() {
     const taxes = app.settings().taxes || [];
     const sel = h(
       'select.select.sm',
-      { 'aria-label': 'Tax rate', style: { width: 'auto', maxWidth: '180px' } },
-      h('option', { value: '0' }, 'No tax'),
+      { 'aria-label': '税率', style: { width: 'auto', maxWidth: '180px' } },
+      h('option', { value: '0' }, '免税'),
       taxes.map((t) => h('option', { value: String(t.rate) }, `${t.name} (${t.rate}%)`)),
-      h('option', { value: 'custom' }, 'Custom rate'),
+      h('option', { value: 'custom' }, '自定义税率'),
     );
     const known = ['0', ...taxes.map((t) => String(t.rate))];
     const current = String(Number(doc.taxRate) || 0);
-    const custom = h('input.input.sm.num', { value: current, inputmode: 'decimal', 'aria-label': 'Custom tax rate percent', style: { width: '70px' } });
+    const custom = h('input.input.sm.num', { value: current, inputmode: 'decimal', 'aria-label': '自定义税率百分比', style: { width: '70px' } });
     sel.value = known.includes(current) ? current : 'custom';
     const pct = h('span.subtle', '%');
     custom.hidden = pct.hidden = sel.value !== 'custom';
@@ -528,21 +528,21 @@ export function totalsBlock(doc, { editable = false, onChange, showDeposit = fal
 /** Read-only line items for detail pages and print. */
 export function lineItemsTable(items, { showCost = false, showOptional = true } = {}) {
   const visible = (items || []).filter((it) => showOptional || isIncluded(it));
-  if (!visible.length) return h('p.subtle', { style: { padding: '16px 18px' } }, 'No line items.');
+  if (!visible.length) return h('p.subtle', { style: { padding: '16px 18px' } }, '暂无明细项。');
   return h(
     'div.table-wrap',
-    { tabindex: '0', role: 'region', 'aria-label': 'Line items' },
+    { tabindex: '0', role: 'region', 'aria-label': '明细项' },
     h(
       'table.table.items-table',
       h(
         'thead',
         h(
           'tr',
-          h('th', { scope: 'col' }, 'Product or service'),
-          h('th.r', { scope: 'col' }, 'Qty'),
-          h('th.r', { scope: 'col' }, 'Unit price'),
-          showCost ? h('th.r.hide-print', { scope: 'col' }, 'Unit cost') : null,
-          h('th.r', { scope: 'col' }, 'Total'),
+          h('th', { scope: 'col' }, '产品或服务'),
+          h('th.r', { scope: 'col' }, '数量'),
+          h('th.r', { scope: 'col' }, '单价'),
+          showCost ? h('th.r.hide-print', { scope: 'col' }, '单位成本') : null,
+          h('th.r', { scope: 'col' }, '小计'),
         ),
       ),
       h(
@@ -552,7 +552,7 @@ export function lineItemsTable(items, { showCost = false, showOptional = true } 
             `tr${it.optional && !it.selected ? '.excluded' : ''}`,
             h(
               'td',
-              h('div', { style: { fontWeight: '600' } }, it.name || 'Untitled item', it.optional ? h('span.pill.plain', { style: { marginLeft: '8px', height: '20px' } }, it.selected ? 'Optional, included' : 'Optional') : null),
+              h('div', { style: { fontWeight: '600' } }, it.name || '未命名项目', it.optional ? h('span.pill.plain', { style: { marginLeft: '8px', height: '20px' } }, it.selected ? '可选，已计入' : '可选项') : null),
               it.description ? h('div.sub', { style: { whiteSpace: 'pre-line' } }, it.description) : null,
             ),
             h('td.r.num', String(it.qty ?? 0)),
@@ -567,13 +567,13 @@ export function lineItemsTable(items, { showCost = false, showOptional = true } 
 }
 
 /** Multi-select team assignment as a button + popover with checkboxes. */
-export function assigneePicker(selected, onChange, { label = 'Assign team' } = {}) {
+export function assigneePicker(selected, onChange, { label = '指派团队' } = {}) {
   const btn = h('button.btn.assign-btn', { type: 'button', 'aria-haspopup': 'dialog' });
   const draw = () => {
     const members = lookup.members(selected);
     btn.replaceChildren(
       members.length ? avatarStack(members, { max: 4 }) : icon('user-plus', 16),
-      h('span.truncate', members.length ? members.map((m) => m.name.split(' ')[0]).join(', ') : label),
+      h('span.truncate', members.length ? members.map((m) => m.name.split(' ')[0]).join('、') : label),
       icon('chevron-down', 14),
     );
   };
@@ -587,7 +587,7 @@ export function assigneePicker(selected, onChange, { label = 'Assign team' } = {
         h(
           'div',
           { role: 'group', 'aria-label': label },
-          h('div.menu-label', 'Team members'),
+          h('div.menu-label', '团队成员'),
           team.length
             ? team.map((m) =>
                 h(
@@ -603,12 +603,12 @@ export function assigneePicker(selected, onChange, { label = 'Assign team' } = {
                     },
                   }),
                   avatar(m.name, { color: m.color, size: 'sm' }),
-                  h('span.grow', m.name, m.active === false ? h('span.subtle', ' (inactive)') : null),
+                  h('span.grow', m.name, m.active === false ? h('span.subtle', '（已停用）') : null),
                 ),
               )
-            : h('p.subtle', { style: { padding: '8px 10px' } }, 'No team members yet.'),
+            : h('p.subtle', { style: { padding: '8px 10px' } }, '暂无团队成员。'),
           h('div.menu-sep'),
-          h('a.menu-item', { href: '#/settings/team', onClick: () => close() }, icon('user-plus', 16), 'Manage team'),
+          h('a.menu-item', { href: '#/settings/team', onClick: () => close() }, icon('user-plus', 16), '管理团队'),
         ),
       { label },
     );
@@ -618,15 +618,15 @@ export function assigneePicker(selected, onChange, { label = 'Assign team' } = {
 }
 
 /** Notes card that saves on blur. */
-export function notesCard(coll, record, { title = 'Internal notes', hint = 'Only visible to your team' } = {}) {
-  const ta = textarea({ value: record.notes || '', placeholder: 'Add a note for yourself or your team', rows: 4, 'aria-label': title });
+export function notesCard(coll, record, { title = '内部备注', hint = '仅团队内部可见' } = {}) {
+  const ta = textarea({ value: record.notes || '', placeholder: '为您自己或团队添加备注', rows: 4, 'aria-label': title });
   const status = h('span.subtle', { style: { fontSize: '12px' }, 'aria-live': 'polite' });
   // On blur rather than change: text carried over by a redraw (see
   // ctx.live) does not fire change, but must still be saved.
   ta.addEventListener('blur', () => {
     if (ta.value === (app.store.get(coll, record.id)?.notes || '')) return;
     app.store.patch(coll, record.id, { notes: ta.value });
-    status.textContent = 'Saved';
+    status.textContent = '已保存';
     setTimeout(() => (status.textContent = ''), 1800);
   });
   return h(
@@ -658,12 +658,12 @@ export function saveSort(key, sort) {
 export { field, openDialog };
 
 /** Simple checklist on a record (job steps, things to bring). */
-export function checklistCard(coll, record, { title = 'Checklist' } = {}) {
+export function checklistCard(coll, record, { title = '检查清单' } = {}) {
   const store = app.store;
   const items = record.checklist || [];
   const done = items.filter((i) => i.done).length;
   const save = (fn) => store.patch(coll, record.id, (r) => ((r.checklist = fn([...(r.checklist || [])])), r));
-  const input = h('input.input', { type: 'text', placeholder: 'Add an item and press Enter', 'aria-label': `Add to ${title.toLowerCase()}` });
+  const input = h('input.input', { type: 'text', placeholder: '输入事项后按回车添加', 'aria-label': `添加到${title}` });
   input.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
@@ -676,7 +676,7 @@ export function checklistCard(coll, record, { title = 'Checklist' } = {}) {
   });
   return h(
     'section.card.checklist-card',
-    h('div.card-head', h('h2.grow', title, items.length ? h('span.count', ` ${done} of ${items.length}`) : null)),
+    h('div.card-head', h('h2.grow', title, items.length ? h('span.count', ` 已完成 ${done} / ${items.length}`) : null)),
     h(
       'div.card-body.stack',
       items.length
@@ -686,7 +686,7 @@ export function checklistCard(coll, record, { title = 'Checklist' } = {}) {
               h(
                 'li',
                 h('label.check.grow', h('input', { type: 'checkbox', checked: !!it.done, onChange: (e) => save((l) => l.map((x) => (x.id === it.id ? { ...x, done: e.target.checked } : x))) }), h(`span${it.done ? '.done-text' : ''}`, it.text)),
-                h('button.icon-btn.sm', { type: 'button', 'aria-label': `Remove ${it.text}`, onClick: () => save((l) => l.filter((x) => x.id !== it.id)) }, icon('x', 14)),
+                h('button.icon-btn.sm', { type: 'button', 'aria-label': `移除 ${it.text}`, onClick: () => save((l) => l.filter((x) => x.id !== it.id)) }, icon('x', 14)),
               ),
             ),
           )

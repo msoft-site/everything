@@ -22,7 +22,7 @@ export function render(ctx) {
 
   const body = ctx.live(() => {
     const q = store.get('quotes', id);
-    if (!q) return emptyState({ icon: 'file-pen', title: 'Quote not found', headingLevel: 1, text: 'It may have been deleted.', actions: [h('a.btn.primary', { href: '#/quotes' }, 'Back to quotes')] });
+    if (!q) return emptyState({ icon: 'file-pen', title: '未找到该报价单', headingLevel: 1, text: '该报价单可能已被删除。', actions: [h('a.btn.primary', { href: '#/quotes' }, '返回报价单列表')] });
     const status = quoteStatus(q);
     const client = lookup.client(q.clientId);
     const t = computeTotals(q);
@@ -32,59 +32,59 @@ export function render(ctx) {
     const markSent = () => store.patch('quotes', q.id, { status: !q.status || q.status === 'draft' || q.status === 'changes_requested' ? 'awaiting_response' : q.status, sentAt: q.sentAt || new Date().toISOString() });
     const approve = () => {
       store.patch('quotes', q.id, { status: 'approved', approvedAt: new Date().toISOString() });
-      toast('Quote approved', { action: { label: 'Convert to job', run: convert } });
+      toast('报价单已批准', { action: { label: '转为工单', run: convert } });
     };
     const convert = async () => {
       const j = await quoteToJob(store, q.id);
       // Deleted meanwhile (here or on another device), e.g. from the toast's
       // Convert to job after leaving the page.
-      if (!j) return toast('This quote no longer exists', { type: 'error' });
-      toast(`Job #${j.number} created. Schedule it next.`);
+      if (!j) return toast('该报价单已不存在', { type: 'error' });
+      toast(`已创建工单 #${j.number}，请继续安排日程。`);
       navigate(`/jobs/${j.id}/edit?schedule=1`);
     };
 
     let primary;
-    if (status === 'draft') primary = h('button.btn.primary', { type: 'button', onClick: () => sendDialog('quotes', q, { onSent: () => (markSent(), toast('Quote marked as sent')) }) }, icon('send', 16), 'Send quote');
-    else if (status === 'awaiting_response' || status === 'changes_requested') primary = h('button.btn.primary', { type: 'button', onClick: approve }, icon('check', 16), 'Mark approved');
-    else if (status === 'approved') primary = h('button.btn.primary', { type: 'button', onClick: convert }, icon('hammer', 16), 'Convert to job');
-    else if (job) primary = h('a.btn.primary', { href: `#/jobs/${job.id}` }, icon('hammer', 16), `View job #${job.number}`);
+    if (status === 'draft') primary = h('button.btn.primary', { type: 'button', onClick: () => sendDialog('quotes', q, { onSent: () => (markSent(), toast('报价单已标记为已发送')) }) }, icon('send', 16), '发送报价单');
+    else if (status === 'awaiting_response' || status === 'changes_requested') primary = h('button.btn.primary', { type: 'button', onClick: approve }, icon('check', 16), '标记已批准');
+    else if (status === 'approved') primary = h('button.btn.primary', { type: 'button', onClick: convert }, icon('hammer', 16), '转为工单');
+    else if (job) primary = h('a.btn.primary', { href: `#/jobs/${job.id}` }, icon('hammer', 16), `查看工单 #${job.number}`);
 
     const more = moreButton((btn) =>
       openMenu(
         btn,
         [
-          { label: 'Print or save as PDF', icon: 'printer', run: () => printDocument('quotes', q) },
-          status !== 'draft' ? { label: 'Send again', icon: 'send', run: () => sendDialog('quotes', q, { onSent: markSent }) } : null,
+          { label: '打印或保存为 PDF', icon: 'printer', run: () => printDocument('quotes', q) },
+          status !== 'draft' ? { label: '再次发送', icon: 'send', run: () => sendDialog('quotes', q, { onSent: markSent }) } : null,
           { separator: true },
-          { heading: 'Status' },
+          { heading: '状态' },
           // Once a job is made from it (archived or not) the quote stays approved.
-          { label: 'Draft', checked: status === 'draft', run: () => store.patch('quotes', q.id, { status: 'draft' }), disabled: !!q.jobId },
-          { label: 'Awaiting response', checked: status === 'awaiting_response', run: () => store.patch('quotes', q.id, { status: 'awaiting_response', sentAt: q.sentAt || new Date().toISOString() }), disabled: !!q.jobId },
-          { label: 'Changes requested', checked: status === 'changes_requested', run: () => store.patch('quotes', q.id, { status: 'changes_requested' }), disabled: !!q.jobId },
-          { label: 'Approved', checked: status === 'approved' || !!q.jobId, run: approve, disabled: !!q.jobId },
+          { label: '草稿', checked: status === 'draft', run: () => store.patch('quotes', q.id, { status: 'draft' }), disabled: !!q.jobId },
+          { label: '待回复', checked: status === 'awaiting_response', run: () => store.patch('quotes', q.id, { status: 'awaiting_response', sentAt: q.sentAt || new Date().toISOString() }), disabled: !!q.jobId },
+          { label: '需修改', checked: status === 'changes_requested', run: () => store.patch('quotes', q.id, { status: 'changes_requested' }), disabled: !!q.jobId },
+          { label: '已批准', checked: status === 'approved' || !!q.jobId, run: approve, disabled: !!q.jobId },
           { separator: true },
-          !q.jobId && status !== 'approved' ? { label: 'Convert to job', icon: 'hammer', run: convert } : null,
+          !q.jobId && status !== 'approved' ? { label: '转为工单', icon: 'hammer', run: convert } : null,
           {
-            label: 'Duplicate',
+            label: '复制一份',
             icon: 'copy',
             run: async () => {
               const c = await duplicateDoc(store, 'quotes', q.id, app.today());
-              toast(`Quote #${c.number} created`);
+              toast(`已创建报价单 #${c.number}`);
               navigate(`/quotes/${c.id}/edit`);
             },
           },
           q.archived
-            ? { label: 'Unarchive', icon: 'unarchive', run: () => store.patch('quotes', q.id, { archived: false }) }
-            : { label: 'Archive', icon: 'archive', run: () => (store.patch('quotes', q.id, { archived: true }), toast('Quote archived', { action: { label: 'Undo', run: () => store.patch('quotes', q.id, { archived: false }) } })) },
+            ? { label: '取消归档', icon: 'unarchive', run: () => store.patch('quotes', q.id, { archived: false }) }
+            : { label: '归档', icon: 'archive', run: () => (store.patch('quotes', q.id, { archived: true }), toast('报价单已归档', { action: { label: '撤销', run: () => store.patch('quotes', q.id, { archived: false }) } })) },
           {
-            label: 'Delete',
+            label: '删除',
             icon: 'trash',
             danger: true,
             run: async () => {
-              if (!(await confirmDialog({ title: `Delete quote #${q.number}?`, message: 'This permanently deletes the quote. The client and any job made from it stay.', confirmLabel: 'Delete quote', danger: true }))) return;
+              if (!(await confirmDialog({ title: `删除报价单 #${q.number}？`, message: '此操作将永久删除该报价单，客户及已转换的工单不受影响。', confirmLabel: '删除报价单', danger: true }))) return;
               const undo = removeDoc(store, 'quotes', q.id);
               navigate('/quotes');
-              toast('Quote deleted', { action: { label: 'Undo', run: undo }, onDismiss: () => !store.get('quotes', q.id) && deleteAttachments([q]) });
+              toast('报价单已删除', { action: { label: '撤销', run: undo }, onDismiss: () => !store.get('quotes', q.id) && deleteAttachments([q]) });
             },
           },
         ],
@@ -93,23 +93,23 @@ export function render(ctx) {
     );
 
     const header = pageHeader({
-      title: h('span.row', { style: { gap: '12px', flexWrap: 'wrap' } }, `Quote #${q.number}`, statusPill(status)),
-      crumbs: [{ label: 'Quotes', href: '#/quotes' }],
-      subtitle: [q.title || 'Untitled quote', ' for ', h('a', { href: `#/clients/${q.clientId}` }, clientName(client))],
-      actions: [more, h('a.btn', { href: `#/quotes/${q.id}/edit` }, icon('pencil', 16), 'Edit'), primary],
+      title: h('span.row', { style: { gap: '12px', flexWrap: 'wrap' } }, `报价单 #${q.number}`, statusPill(status)),
+      crumbs: [{ label: '报价单', href: '#/quotes' }],
+      subtitle: [q.title || '未命名报价单', ' · 客户：', h('a', { href: `#/clients/${q.clientId}` }, clientName(client))],
+      actions: [more, h('a.btn', { href: `#/quotes/${q.id}/edit` }, icon('pencil', 16), '编辑'), primary],
     });
 
     const optionalCount = (q.items || []).filter((i) => i.optional).length;
     return [
       header,
-      status === 'changes_requested' ? h('div.notice.danger', { style: { marginBottom: '16px' } }, icon('alert'), h('span', 'The client asked for changes. Edit the quote and send it again.')) : null,
+      status === 'changes_requested' ? h('div.notice.danger', { style: { marginBottom: '16px' } }, icon('alert'), h('span', '客户提出了修改意见，请编辑报价单后重新发送。')) : null,
       h(
         'div.detail',
         h(
           'div.detail-main',
           h('section.card.sheet-card', documentSheet('quotes', q)),
           attachmentsCard('quotes', q),
-          optionalCount ? h('div.notice', icon('info'), h('span', `${optionalCount} optional item${optionalCount === 1 ? '' : 's'}. Tick "Include in total" when the client picks one, and only those carry over to the job.`)) : null,
+          optionalCount ? h('div.notice', icon('info'), h('span', `包含 ${optionalCount} 个可选项。客户选中某项后请勾选“计入总计”，转为工单时仅会带入已选中的项目。`)) : null,
         ),
         h(
           'div.detail-aside',
@@ -119,21 +119,21 @@ export function render(ctx) {
               'div.card-body',
               h(
                 'div.doc-meta',
-                h('div', h('div.meta-label', 'Total'), h('div.meta-value.big-number', { style: { fontSize: '22px' } }, money(t.total))),
-                h('div', h('div.meta-label', 'Est. profit'), h('div.meta-value', { style: { fontSize: '18px', color: t.profit >= 0 ? 'var(--success)' : 'var(--danger)' } }, money(t.profit)), h('div.subtle', { style: { fontSize: '12px' } }, t.subtotal ? `${Math.round((t.profit / Math.max(1, t.subtotal - t.discount)) * 100)}% margin` : '')),
+                h('div', h('div.meta-label', '合计'), h('div.meta-value.big-number', { style: { fontSize: '22px' } }, money(t.total))),
+                h('div', h('div.meta-label', '预估利润'), h('div.meta-value', { style: { fontSize: '18px', color: t.profit >= 0 ? 'var(--success)' : 'var(--danger)' } }, money(t.profit)), h('div.subtle', { style: { fontSize: '12px' } }, t.subtotal ? `利润率 ${Math.round((t.profit / Math.max(1, t.subtotal - t.discount)) * 100)}%` : '')),
               ),
             ),
           ),
           clientCard(client, q.propertyId),
           h(
             'section.card',
-            h('div.card-head', h('h2.grow', 'Activity')),
+            h('div.card-head', h('h2.grow', '动态记录')),
             timeline([
-              { at: q.createdAt, label: 'Quote created', icon: 'file-pen' },
-              { at: q.sentAt, label: 'Sent to client', icon: 'send', tone: 'accent' },
-              ...(q.emails || []).map((e) => ({ at: e.at, label: `Emailed to ${(e.to || []).join(', ')}`, icon: 'mail', tone: 'accent' })),
-              { at: q.approvedAt, label: 'Approved', icon: 'check', tone: 'success' },
-              job ? { at: job.createdAt, label: `Converted to job #${job.number}`, icon: 'hammer', tone: 'success' } : null,
+              { at: q.createdAt, label: '创建报价单', icon: 'file-pen' },
+              { at: q.sentAt, label: '已发送给客户', icon: 'send', tone: 'accent' },
+              ...(q.emails || []).map((e) => ({ at: e.at, label: `已发邮件至 ${(e.to || []).join('、')}`, icon: 'mail', tone: 'accent' })),
+              { at: q.approvedAt, label: '已批准', icon: 'check', tone: 'success' },
+              job ? { at: job.createdAt, label: `已转为工单 #${job.number}`, icon: 'hammer', tone: 'success' } : null,
             ]),
           ),
           notesCard('quotes', q),
@@ -143,5 +143,5 @@ export function render(ctx) {
   }, ['quotes', 'clients', 'jobs', 'settings', 'team']);
 
   const q = store.get('quotes', id);
-  return { node: h('div.page', body), title: q ? `Quote #${q.number}` : 'Quote' };
+  return { node: h('div.page', body), title: q ? `报价单 #${q.number}` : '报价单' };
 }

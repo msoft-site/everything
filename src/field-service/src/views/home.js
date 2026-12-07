@@ -18,13 +18,13 @@ export function render(ctx) {
 
   const now = new Date();
   const hour = now.getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const greeting = hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好';
   const who = store.all('team').find((m) => m.role === 'owner')?.name?.split(' ')[0] || app.user?.username || '';
 
   page.append(
     h(
       'header.page-header',
-      h('div.titles', h('div.subtle.home-date', formatDate(app.today(), { weekday: 'long', month: 'long', day: 'numeric' })), h('h1', `${greeting}${who ? ', ' + who : ''}`)),
+      h('div.titles', h('div.subtle.home-date', formatDate(app.today(), { weekday: 'long', month: 'long', day: 'numeric' })), h('h1', `${greeting}${who ? '，' + who : ''}`)),
     ),
     ctx.live(() => setupChecklist(), ['clients', 'quotes', 'products', 'settings', 'team']),
     ctx.live(() => pipeline(), ['requests', 'quotes', 'jobs', 'invoices', 'payments']),
@@ -34,7 +34,7 @@ export function render(ctx) {
       h('div.home-side', ctx.live(() => [performanceCard(), attentionCard()], ['invoices', 'payments', 'jobs', 'quotes', 'clients'])),
     ),
   );
-  return { node: page, title: 'Home' };
+  return { node: page, title: '首页' };
 }
 
 function pipeline() {
@@ -81,22 +81,22 @@ function pipeline() {
 
   return h(
     'section.pipeline',
-    { 'aria-label': 'Workflow' },
-    stage('requests', 'Requests', 'inbox', '#/requests', { n: newReqs, label: 'New' }, [
-      { label: 'Assessments today', value: assessToday },
-      overdueReq ? { label: 'Overdue', value: overdueReq, tone: 'danger' } : null,
+    { 'aria-label': '业务流程概览' },
+    stage('requests', '服务请求', 'inbox', '#/requests', { n: newReqs, label: '新请求' }, [
+      { label: '今日勘查', value: assessToday },
+      overdueReq ? { label: '已逾期', value: overdueReq, tone: 'danger' } : null,
     ]),
-    stage('quotes', 'Quotes', 'file-pen', '#/quotes', { n: approved.length, label: 'Approved' }, [
-      { label: `Awaiting response`, value: `${awaiting.length} · ${formatMoneyShort(sum(awaiting))}` },
-      changes.length ? { label: 'Changes requested', value: changes.length, tone: 'danger' } : { label: 'Drafts', value: draftQ.length },
+    stage('quotes', '报价单', 'file-pen', '#/quotes', { n: approved.length, label: '已批准' }, [
+      { label: '待回复', value: `${awaiting.length} · ${formatMoneyShort(sum(awaiting))}` },
+      changes.length ? { label: '需修改', value: changes.length, tone: 'danger' } : { label: '草稿', value: draftQ.length },
     ]),
-    stage('jobs', 'Jobs', 'hammer', '#/jobs', { n: toInvoice.length, label: 'Requires invoicing' }, [
-      { label: 'Active', value: active.length },
-      late.length ? { label: 'Late', value: late.length, tone: 'danger' } : null,
+    stage('jobs', '工单', 'hammer', '#/jobs', { n: toInvoice.length, label: '待开票' }, [
+      { label: '进行中', value: active.length },
+      late.length ? { label: '已逾期', value: late.length, tone: 'danger' } : null,
     ]),
-    stage('invoices', 'Invoices', 'receipt-text', '#/invoices', { n: awaitingPay.length, label: 'Awaiting payment' }, [
-      { label: 'Owed to you', value: money(owed) },
-      pastDue.length ? { label: 'Past due', value: pastDue.length, tone: 'danger' } : { label: 'Drafts', value: drafts.length },
+    stage('invoices', '发票', 'receipt-text', '#/invoices', { n: awaitingPay.length, label: '待收款' }, [
+      { label: '应收余额', value: money(owed) },
+      pastDue.length ? { label: '已逾期', value: pastDue.length, tone: 'danger' } : { label: '草稿', value: drafts.length },
     ]),
   );
 }
@@ -118,9 +118,9 @@ function todayCard() {
 
   const head = h(
     'div.card-head',
-    h('h2.grow', "Today's appointments"),
-    items.length ? h('span.subtle.hide-mobile', `${done} of ${items.length} done`) : null,
-    h('a.btn.sm', { href: '#/schedule' }, icon('calendar-days', 15), 'Schedule'),
+    h('h2.grow', '今日日程'),
+    items.length ? h('span.subtle.hide-mobile', `已完成 ${done} / ${items.length}`) : null,
+    h('a.btn.sm', { href: '#/schedule' }, icon('calendar-days', 15), '日程排班'),
   );
 
   let body;
@@ -128,16 +128,16 @@ function todayCard() {
     body = emptyState({
       compact: true,
       icon: 'calendar-check',
-      title: 'Nothing scheduled today',
-      text: tomorrow.length ? `Tomorrow has ${tomorrow.length} appointment${tomorrow.length === 1 ? '' : 's'}.` : 'Schedule a job or add a task to plan your day.',
-      actions: [h('a.btn', { href: '#/jobs/new' }, icon('plus', 16), 'New job')],
+      title: '今日暂无排班',
+      text: tomorrow.length ? `明天有 ${tomorrow.length} 项日程安排。` : '安排一个工单或添加任务来规划您的工作日程。',
+      actions: [h('a.btn', { href: '#/jobs/new' }, icon('plus', 16), '新建工单')],
       headingLevel: 3,
     });
   } else {
-    const progress = h('div.progress', { role: 'progressbar', 'aria-label': 'Appointments completed', 'aria-valuemin': '0', 'aria-valuemax': String(items.length), 'aria-valuenow': String(done) }, h('span', { style: { width: `${(done / items.length) * 100}%` } }));
+    const progress = h('div.progress', { role: 'progressbar', 'aria-label': '日程完成进度', 'aria-valuemin': '0', 'aria-valuemax': String(items.length), 'aria-valuenow': String(done) }, h('span', { style: { width: `${(done / items.length) * 100}%` } }));
     body = h(
       'div',
-      h('div.today-summary', progress, visitValue ? h('span.subtle', `${money(visitValue)} in per-visit work today`) : null),
+      h('div.today-summary', progress, visitValue ? h('span.subtle', `今日按次计费工单总额 ${money(visitValue)}`) : null),
       h('ul.list.agenda-list', items.map((it) => h('li', agendaRow(it)))),
     );
   }
@@ -152,17 +152,17 @@ export function agendaRow(it) {
   const check = h('input.agenda-check', {
     type: 'checkbox',
     checked: it.completed,
-    'aria-label': `Mark ${it.title} ${it.completed ? 'not done' : 'done'}`,
+    'aria-label': `将“${it.title}”标记为${it.completed ? '未完成' : '已完成'}`,
     onChange: (e) => {
       setAgendaComplete(store, it, e.target.checked);
-      if (e.target.checked) toast(`${it.kind === 'visit' ? 'Visit' : it.kind === 'assessment' ? 'Assessment' : 'Item'} marked complete`);
+      if (e.target.checked) toast(`${it.kind === 'visit' ? '上门任务' : it.kind === 'assessment' ? '现场勘查' : '日程事项'}已标记为完成`);
     },
   });
-  const kindLabel = { visit: 'Visit', assessment: 'Assessment', task: 'Task', event: 'Event' }[it.kind];
+  const kindLabel = { visit: '上门服务', assessment: '现场勘查', task: '任务', event: '日程' }[it.kind];
   const titleNode = href ? h('a.agenda-title', { href }, it.title) : h('span.agenda-title', it.title);
   return h(
     `div.agenda-row${it.completed ? '.done' : ''}`,
-    h('div.agenda-time', h('span', it.start ? formatTimeRange(it.start, it.end).split(' - ')[0] : 'Anytime'), it.end ? h('span.subtle', formatTimeRange(it.end)) : null),
+    h('div.agenda-time', h('span', it.start ? formatTimeRange(it.start, it.end).split(' - ')[0] : '全天随时'), it.end ? h('span.subtle', formatTimeRange(it.end)) : null),
     h('span.agenda-bar', { 'data-kind': it.kind }),
     h(
       'div.grow.agenda-body',
@@ -175,7 +175,7 @@ export function agendaRow(it) {
       ),
     ),
     teamAvatars(it.assignees),
-    h('label.agenda-check-wrap', { title: it.completed ? 'Mark not done' : 'Mark done' }, check),
+    h('label.agenda-check-wrap', { title: it.completed ? '标记为未完成' : '标记为已完成' }, check),
   );
 }
 
@@ -201,12 +201,12 @@ function performanceCard() {
     'div.mini-chart',
     {
       role: 'img',
-      'aria-label': `Payments received by month: ${months.map((m) => `${m.label} ${money(m.total)}`).join(', ')}`,
+      'aria-label': `按月收款统计：${months.map((m) => `${m.label} ${money(m.total)}`).join('，')}`,
     },
     months.map((m, i) =>
       h(
         'div.mini-bar',
-        { title: `${m.label}: ${money(m.total)}` },
+        { title: `${m.label}：${money(m.total)}` },
         h('span.mini-bar-track', h('span.mini-bar-fill', { style: { height: `${Math.max(2, (Math.max(0, m.total) / max) * 100)}%`, background: i === 5 ? 'var(--accent)' : 'var(--accent-soft-2)' } })),
         h('span.mini-bar-label', m.label),
       ),
@@ -215,17 +215,17 @@ function performanceCard() {
 
   return h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Revenue'), h('a.btn.sm.ghost', { href: '#/reports' }, 'Reports', icon('arrow-right', 14))),
+    h('div.card-head', h('h2.grow', '营收概览'), h('a.btn.sm.ghost', { href: '#/reports' }, '报表', icon('arrow-right', 14))),
     h(
       'div.card-body.stack',
       h(
         'div',
-        h('div.subtle', { style: { fontSize: '13px' } }, `Collected in ${monthLabel(today)}`),
+        h('div.subtle', { style: { fontSize: '13px' } }, `${monthLabel(today)} 实收`),
         h(
           'div.row',
           { style: { alignItems: 'baseline', gap: '10px' } },
           h('span.big-number', money(thisMonth)),
-          change !== null ? h(`span.delta${change >= 0 ? '.up' : '.down'}`, icon(change >= 0 ? 'trending-up' : 'trending-down', 14), `${Math.abs(change)}% vs last month`) : null,
+          change !== null ? h(`span.delta${change >= 0 ? '.up' : '.down'}`, icon(change >= 0 ? 'trending-up' : 'trending-down', 14), `较上月 ${Math.abs(change)}%`) : null,
         ),
       ),
       chart,
@@ -240,21 +240,21 @@ function attentionCard() {
   const invoices = store.all('invoices');
   const rows = [];
   for (const inv of invoices) {
-    if (invoiceStatus(inv, today, payments) === 'past_due') rows.push({ href: `#/invoices/${inv.id}`, title: `Invoice #${inv.number}`, sub: clientName(lookup.client(inv.clientId)), status: 'past_due', amount: invoiceBalance(inv, payments), sort: 0 });
+    if (invoiceStatus(inv, today, payments) === 'past_due') rows.push({ href: `#/invoices/${inv.id}`, title: `发票 #${inv.number}`, sub: clientName(lookup.client(inv.clientId)), status: 'past_due', amount: invoiceBalance(inv, payments), sort: 0 });
   }
   for (const job of store.all('jobs')) {
     const s = jobStatus(job, today, invoices);
-    if (s === 'requires_invoicing') rows.push({ href: `#/jobs/${job.id}`, title: `Job #${job.number}: ${job.title || 'Untitled'}`, sub: clientName(lookup.client(job.clientId)), status: s, amount: amountToInvoice(job), sort: 1 });
-    if (s === 'late') rows.push({ href: `#/jobs/${job.id}`, title: `Job #${job.number}: ${job.title || 'Untitled'}`, sub: clientName(lookup.client(job.clientId)), status: s, sort: 2 });
+    if (s === 'requires_invoicing') rows.push({ href: `#/jobs/${job.id}`, title: `工单 #${job.number}：${job.title || '未命名'}`, sub: clientName(lookup.client(job.clientId)), status: s, amount: amountToInvoice(job), sort: 1 });
+    if (s === 'late') rows.push({ href: `#/jobs/${job.id}`, title: `工单 #${job.number}：${job.title || '未命名'}`, sub: clientName(lookup.client(job.clientId)), status: s, sort: 2 });
   }
   for (const q of store.all('quotes')) {
     const s = quoteStatus(q);
-    if (s === 'changes_requested' || s === 'approved') rows.push({ href: `#/quotes/${q.id}`, title: `Quote #${q.number}: ${q.title || 'Untitled'}`, sub: clientName(lookup.client(q.clientId)), status: s, amount: computeTotals(q).total, sort: 3 });
+    if (s === 'changes_requested' || s === 'approved') rows.push({ href: `#/quotes/${q.id}`, title: `报价单 #${q.number}：${q.title || '未命名'}`, sub: clientName(lookup.client(q.clientId)), status: s, amount: computeTotals(q).total, sort: 3 });
   }
   rows.sort((a, b) => a.sort - b.sort);
   return h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Needs attention'), rows.length ? h('span.count.subtle', String(rows.length)) : null),
+    h('div.card-head', h('h2.grow', '待办提醒'), rows.length ? h('span.count.subtle', String(rows.length)) : null),
     h(
       'div.card-body.flush',
       rows.length
@@ -272,7 +272,7 @@ function attentionCard() {
               ),
             ),
           )
-        : emptyState({ compact: true, icon: 'circle-check', title: 'All caught up', text: 'Nothing is overdue or waiting on you.', headingLevel: 3 }),
+        : emptyState({ compact: true, icon: 'circle-check', title: '全部已处理', text: '目前没有逾期或待处理的事项。', headingLevel: 3 }),
     ),
   );
 }
@@ -282,11 +282,11 @@ function setupChecklist() {
   const s = store.state.settings;
   if (s.setupDismissed || app.demo) return null;
   const steps = [
-    { done: !!s.company.name, label: 'Add your business details', href: '#/settings', icon: 'building' },
-    { done: store.all('products').length > 0, label: 'Add the services you offer', href: '#/settings/products', icon: 'package' },
-    { done: store.all('team').length > 1, label: 'Add your team', href: '#/settings/team', icon: 'users' },
-    { done: store.all('clients').length > 0, label: 'Add your first client', href: '#/clients/new', icon: 'user-plus' },
-    { done: store.all('quotes').length > 0, label: 'Send your first quote', href: '#/quotes/new', icon: 'file-pen' },
+    { done: !!s.company.name, label: '完善企业基本信息', href: '#/settings', icon: 'building' },
+    { done: store.all('products').length > 0, label: '添加您提供的产品与服务', href: '#/settings/products', icon: 'package' },
+    { done: store.all('team').length > 1, label: '添加团队成员', href: '#/settings/team', icon: 'users' },
+    { done: store.all('clients').length > 0, label: '添加第一位客户', href: '#/clients/new', icon: 'user-plus' },
+    { done: store.all('quotes').length > 0, label: '发送第一份报价单', href: '#/quotes/new', icon: 'file-pen' },
   ];
   const remaining = steps.filter((x) => !x.done).length;
   if (!remaining) return null;
@@ -295,8 +295,8 @@ function setupChecklist() {
     { 'aria-labelledby': 'setup-title' },
     h(
       'div.card-head',
-      h('h2.grow#setup-title', 'Get set up', h('span.count', ` ${steps.length - remaining} of ${steps.length}`)),
-      h('button.btn.sm.ghost', { type: 'button', onClick: () => store.saveSettings({ setupDismissed: true }) }, 'Dismiss'),
+      h('h2.grow#setup-title', '快速上手', h('span.count', ` 已完成 ${steps.length - remaining} / ${steps.length}`)),
+      h('button.btn.sm.ghost', { type: 'button', onClick: () => store.saveSettings({ setupDismissed: true }) }, '忽略'),
     ),
     h(
       'ol.setup-steps',
@@ -308,7 +308,7 @@ function setupChecklist() {
             { href: st.href },
             h('span.step-icon', icon(st.done ? 'check' : st.icon, 16)),
             h('span', st.label),
-            st.done ? h('span.sr-only', '(done)') : null,
+            st.done ? h('span.sr-only', '（已完成）') : null,
           ),
         ),
       ),

@@ -25,15 +25,15 @@ export function render(ctx) {
   };
 
   const header = pageHeader({
-    title: 'Clients',
+    title: '客户',
     actions: [
       moreButton((btn) =>
         openMenu(btn, [
-          { label: 'Import clients from CSV', icon: 'file-up', run: importCSV },
-          { label: 'Export clients to CSV', icon: 'file-down', run: exportCSV },
+          { label: '从 CSV 导入客户', icon: 'file-up', run: importCSV },
+          { label: '导出客户为 CSV', icon: 'file-down', run: exportCSV },
         ]),
       ),
-      h('a.btn.primary', { href: '#/clients/new' }, icon('user-plus', 16), 'New client'),
+      h('a.btn.primary', { href: '#/clients/new' }, icon('user-plus', 16), '新建客户'),
     ],
   });
 
@@ -49,17 +49,17 @@ export function render(ctx) {
     const owed = clients.reduce((s, c) => s + clientBalance(store, c.id), 0);
     return h(
       'div.stats.list-stats',
-      stat({ label: 'New leads', value: String(leads), sub: 'Past 30 days', onClick: () => setFilter('lead') }),
-      stat({ label: 'New clients', value: String(recent.length), sub: 'Past 30 days' }),
-      stat({ label: 'Active clients', value: String(active), sub: 'With jobs or invoices', onClick: () => setFilter('active') }),
-      stat({ label: 'Outstanding balance', value: money(owed), sub: 'Across all clients', href: '#/invoices?status=open' }),
+      stat({ label: '新增潜在客户', value: String(leads), sub: '近 30 天', onClick: () => setFilter('lead') }),
+      stat({ label: '新增客户', value: String(recent.length), sub: '近 30 天' }),
+      stat({ label: '活跃客户', value: String(active), sub: '有工单或发票', onClick: () => setFilter('active') }),
+      stat({ label: '未结余额', value: money(owed), sub: '所有客户合计', href: '#/invoices?status=open' }),
     );
   }, ['clients', 'jobs', 'invoices', 'payments']);
 
   const search = searchBox({
     value: state.q,
-    placeholder: 'Search name, email, phone or address',
-    label: 'Search clients',
+    placeholder: '搜索姓名、邮箱、电话或地址',
+    label: '搜索客户',
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -97,8 +97,8 @@ export function render(ctx) {
           name: 'tag',
           value: state.tag,
           cls: 'sm',
-          'aria-label': 'Filter by tag',
-          options: [{ value: '', label: 'All tags' }, ...[...tags].sort().map((t) => ({ value: t, label: t }))],
+          'aria-label': '按标签筛选',
+          options: [{ value: '', label: '全部标签' }, ...[...tags].sort().map((t) => ({ value: t, label: t }))],
           onChange: (e) => {
             state.tag = e.target.value;
             setQuery({ tag: state.tag });
@@ -112,14 +112,14 @@ export function render(ctx) {
         'div.row',
         { style: { flexWrap: 'wrap', gap: '10px' } },
         chips({
-          label: 'Client status',
+          label: '客户状态',
           selected: state.status,
           onSelect: setFilter,
           items: [
-            { id: 'current', label: 'Leads and active', count: counts.current },
-            { id: 'lead', label: 'Leads', count: counts.lead },
-            { id: 'active', label: 'Active', count: counts.active },
-            { id: 'archived', label: 'Archived', count: counts.archived },
+            { id: 'current', label: '潜在与活跃', count: counts.current },
+            { id: 'lead', label: '潜在客户', count: counts.lead },
+            { id: 'active', label: '活跃客户', count: counts.active },
+            { id: 'archived', label: '已归档', count: counts.archived },
           ],
         }),
         tagSel,
@@ -150,10 +150,10 @@ export function render(ctx) {
     });
     const statusOf = (c) => clientStatus(c, { jobs, invoices });
     const total = store.all('clients').length;
-    count.textContent = pluralize(rows.length, 'client');
+    count.textContent = pluralize(rows.length, '位客户');
     results.node.replaceChildren(
       dataTable({
-        caption: 'Clients',
+        caption: '客户',
         rows,
         sort: state.sort,
         onSort: (s) => {
@@ -167,7 +167,7 @@ export function render(ctx) {
         columns: [
           {
             id: 'name',
-            label: 'Name',
+            label: '名称',
             sort: (c) => clientName(c).toLowerCase(),
             cls: 'primary-cell',
             render: (c) =>
@@ -178,11 +178,11 @@ export function render(ctx) {
                 h('span', clientName(c), clientSecondary(c) ? h('span.sub', { style: { display: 'block' } }, clientSecondary(c)) : null),
               ),
           },
-          { id: 'address', label: 'Address', sort: (c) => formatAddress(c.properties?.[0]), render: (c) => h('span.truncate', { style: { display: 'block', maxWidth: '320px' } }, formatAddress(c.properties?.[0]) || h('span.subtle', 'No address')) },
-          { id: 'contact', label: 'Contact', render: (c) => h('span.sub', primaryPhone(c) || primaryEmail(c) || '') },
-          { id: 'tags', label: 'Tags', render: (c) => h('span.tags', (c.tags || []).slice(0, 3).map((t) => h('span.tag', t))) },
-          { id: 'status', label: 'Status', sort: (c) => statusOf(c), render: (c) => statusPill(statusOf(c)) },
-          { id: 'activity', label: 'Last activity', sort: (c) => c.updatedAt || '', render: (c) => h('span.sub.nowrap', timeAgo(c.updatedAt)) },
+          { id: 'address', label: '地址', sort: (c) => formatAddress(c.properties?.[0]), render: (c) => h('span.truncate', { style: { display: 'block', maxWidth: '320px' } }, formatAddress(c.properties?.[0]) || h('span.subtle', '无地址')) },
+          { id: 'contact', label: '联系方式', render: (c) => h('span.sub', primaryPhone(c) || primaryEmail(c) || '') },
+          { id: 'tags', label: '标签', render: (c) => h('span.tags', (c.tags || []).slice(0, 3).map((t) => h('span.tag', t))) },
+          { id: 'status', label: '状态', sort: (c) => statusOf(c), render: (c) => statusPill(statusOf(c)) },
+          { id: 'activity', label: '最近动态', sort: (c) => c.updatedAt || '', render: (c) => h('span.sub.nowrap', timeAgo(c.updatedAt)) },
         ],
         mobile: (c) =>
           h(
@@ -193,12 +193,12 @@ export function render(ctx) {
             h('div.m-end', statusPill(statusOf(c))),
           ),
         empty: total
-          ? emptyState({ compact: true, icon: 'search', title: 'No matching clients', text: 'Try a different search or filter.', headingLevel: 3 })
+          ? emptyState({ compact: true, icon: 'search', title: '没有匹配的客户', text: '请尝试更换搜索关键词或筛选条件。', headingLevel: 3 })
           : emptyState({
               icon: 'users',
-              title: 'Add your first client',
-              text: 'Clients hold contact details, properties, and the history of every quote, job, and invoice.',
-              actions: [h('a.btn.primary', { href: '#/clients/new' }, icon('user-plus', 16), 'New client'), h('button.btn', { type: 'button', onClick: importCSV }, icon('file-up', 16), 'Import CSV')],
+              title: '添加您的第一位客户',
+              text: '客户档案集中保存联系方式、服务地点以及每份报价单、工单和发票的历史记录。',
+              actions: [h('a.btn.primary', { href: '#/clients/new' }, icon('user-plus', 16), '新建客户'), h('button.btn', { type: 'button', onClick: importCSV }, icon('file-up', 16), '导入 CSV')],
               headingLevel: 3,
             }),
       }),
@@ -225,18 +225,18 @@ export function render(ctx) {
       if (!file) return;
       const { clients, skipped } = importClientsCSV(await file.text());
       if (!clients.length) {
-        toast('No clients found in that file. Check that it has a header row.', { type: 'error' });
+        toast('该文件中未找到客户数据，请检查是否包含表头行。', { type: 'error' });
         return;
       }
       store.bulkPut('clients', clients);
-      toast(`Imported ${pluralize(clients.length, 'client')}${skipped ? `, skipped ${pluralize(skipped, 'row')} with no name or company` : ''}`);
+      toast(`已导入 ${pluralize(clients.length, '位客户')}${skipped ? `，已跳过 ${skipped} 行无姓名或公司的记录` : ''}`);
     });
     document.body.append(input);
     input.click();
   }
 
   return {
-    node: h('div.page', header, stats, h('section.card.list-card', { 'aria-label': 'Client list' }, h('div.toolbar', search, h('div.grow'), filterRow), count, results.node)),
-    title: 'Clients',
+    node: h('div.page', header, stats, h('section.card.list-card', { 'aria-label': '客户列表' }, h('div.toolbar', search, h('div.grow'), filterRow), count, results.node)),
+    title: '客户',
   };
 }

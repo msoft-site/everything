@@ -12,9 +12,9 @@ export function render(ctx) {
     coll: 'invoices',
     noun: 'invoice',
     titleKey: 'subject',
-    titleLabel: 'Subject',
-    titlePlaceholder: 'For services rendered',
-    disclaimerLabel: 'Payment terms and notes',
+    titleLabel: '主题',
+    titlePlaceholder: '已完成服务',
+    disclaimerLabel: '付款条款与备注',
     blank: (query) => {
       const s = app.settings();
       const client = query.client ? app.store.get('clients', query.client) : null;
@@ -22,7 +22,7 @@ export function render(ctx) {
       return {
         clientId: client?.id || null,
         propertyId: client?.properties?.[0]?.id || null,
-        subject: 'For services rendered',
+        subject: '已完成服务',
         items: [blankItem()],
         taxRate: defaultTaxRate(s),
         discount: null,
@@ -57,11 +57,11 @@ export function render(ctx) {
       due.addEventListener('input', () => (draft.dueDate = due.value));
       due.disabled = draft.terms !== 'custom';
       return [
-        h('dl.kv', h('dt', 'Invoice number'), h('dd', draft.number ? `#${draft.number}` : 'Assigned when saved')),
-        h('div.form-grid', field('Issue date', issue), field('Payment terms', terms), field('Due date', due, { span2: true })),
+        h('dl.kv', h('dt', '发票编号'), h('dd', draft.number ? `#${draft.number}` : '保存后自动生成')),
+        h('div.form-grid', field('开具日期', issue), field('付款条款', terms), field('到期日', due, { span2: true })),
       ];
     },
-    validate: (draft) => (draft.terms === 'custom' && draft.dueDate && draft.issueDate && draft.dueDate < draft.issueDate ? 'The due date cannot be before the issue date.' : null),
+    validate: (draft) => (draft.terms === 'custom' && draft.dueDate && draft.issueDate && draft.dueDate < draft.issueDate ? '到期日不能早于开具日期。' : null),
     create: (store, draft) => createInvoice(store, { ...draft }),
   });
 }

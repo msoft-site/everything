@@ -66,7 +66,7 @@ async function startSignedIn() {
     user = await platform.getUser();
   } catch (err) {
     console.error(err);
-    showWelcome('无法连接到您的 本地账户。请检查网络连接后重试。');
+    showWelcome('无法连接到您的本地账户。请检查网络连接后重试。');
     return;
   }
   app.user = { username: user.username, uuid: user.uuid };
@@ -269,7 +269,7 @@ function showWelcome(error) {
         h(
           'div.welcome-foot',
           h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'GitHub 源码'),
-          h('span', '您的数据存储在您自己的 本地账户中。'),
+          h('span', '您的数据存储在您自己的本地账户中。'),
         ),
       ),
       h('div.welcome-art', { 'aria-hidden': 'true', html: WELCOME_ART }),

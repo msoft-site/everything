@@ -26,15 +26,15 @@ import { deleteAttachments } from '../files.js';
 const REPO_URL = 'https://github.com/heyputer/everything';
 
 const SECTIONS = [
-  { id: 'business', label: 'Business', icon: 'building' },
-  { id: 'products', label: 'Products and services', icon: 'package' },
-  { id: 'team', label: 'Team', icon: 'users' },
-  { id: 'taxes', label: 'Taxes', icon: 'percent' },
-  { id: 'documents', label: 'Quotes and invoices', icon: 'file' },
-  { id: 'lists', label: 'Lists', icon: 'list' },
-  { id: 'appearance', label: 'Appearance', icon: 'palette' },
-  { id: 'data', label: 'Data', icon: 'database' },
-  { id: 'about', label: 'About', icon: 'info' },
+  { id: 'business', label: '企业信息', icon: 'building' },
+  { id: 'products', label: '产品与服务', icon: 'package' },
+  { id: 'team', label: '团队成员', icon: 'users' },
+  { id: 'taxes', label: '税率', icon: 'percent' },
+  { id: 'documents', label: '报价单与发票', icon: 'file' },
+  { id: 'lists', label: '选项列表', icon: 'list' },
+  { id: 'appearance', label: '外观', icon: 'palette' },
+  { id: 'data', label: '数据管理', icon: 'database' },
+  { id: 'about', label: '关于', icon: 'info' },
 ];
 
 // Set by the section on screen that has a form, to warn before its unsaved
@@ -74,13 +74,13 @@ export function render(ctx) {
   const content = ctx.live(() => RENDER[section](), WATCH[section] || []);
   const nav = h(
     'nav.settings-nav',
-    { 'aria-label': 'Settings sections' },
+    { 'aria-label': '设置分类' },
     SECTIONS.map((s) => h('a', { href: `#/settings/${s.id}`, 'aria-current': s.id === section ? 'page' : null }, icon(s.icon, 17), s.label)),
   );
   requestAnimationFrame(() => nav.querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }));
   return {
-    node: h('div.page', pageHeader({ title: 'Settings' }), h('div.settings-layout', nav, h('div.stack', { style: { gap: '16px', minWidth: '0' } }, h('h2.sr-only', meta.label), content))),
-    title: `${meta.label} settings`,
+    node: h('div.page', pageHeader({ title: '设置' }), h('div.settings-layout', nav, h('div.stack', { style: { gap: '16px', minWidth: '0' } }, h('h2.sr-only', meta.label), content))),
+    title: `${meta.label} · 设置`,
     dirty: () => !!unsaved?.(),
   };
 }
@@ -88,7 +88,7 @@ export function render(ctx) {
 // ---------------------------------------------------------------------------
 
 function saveBar(onSave) {
-  return h('div.row', { style: { justifyContent: 'flex-end' } }, h('button.btn.primary', { type: 'submit' }, 'Save changes'));
+  return h('div.row', { style: { justifyContent: 'flex-end' } }, h('button.btn.primary', { type: 'submit' }, '保存更改'));
 }
 
 function businessSection() {
@@ -100,30 +100,30 @@ function businessSection() {
     { novalidate: true, style: { gap: '16px' } },
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Company details')),
+      h('div.card-head', h('h2.grow', '企业资料')),
       h(
         'div.card-body.stack',
-        h('p.subtle', 'Shown on quotes and invoices.'),
+        h('p.subtle', '将展示在报价单与发票的抬头中。'),
         h(
           'div.form-grid',
-          f('Business name', 'name', { span2: true, ac: 'organization' }),
-          f('Phone', 'phone', { type: 'tel', ac: 'tel' }),
-          f('Email', 'email', { type: 'email', ac: 'email' }),
-          f('Website', 'website', { ac: 'url' }),
-          f('Tax or business number', 'taxId'),
-          field('Address', textarea({ name: 'address', value: c.address || '', rows: 2, autocomplete: 'street-address' }), { span2: true }),
+          f('企业名称', 'name', { span2: true, ac: 'organization' }),
+          f('联系电话', 'phone', { type: 'tel', ac: 'tel' }),
+          f('电子邮箱', 'email', { type: 'email', ac: 'email' }),
+          f('官方网站', 'website', { ac: 'url' }),
+          f('税号或营业执照号', 'taxId'),
+          field('企业地址', textarea({ name: 'address', value: c.address || '', rows: 2, autocomplete: 'street-address' }), { span2: true }),
         ),
       ),
     ),
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Regional and schedule')),
+      h('div.card-head', h('h2.grow', '地区与排班')),
       h(
         'div.card-body.form-grid',
-        field('Currency', select({ name: 'currency', value: s.currency, options: ['USD', 'CAD', 'EUR', 'GBP', 'AUD', 'NZD', 'ZAR', 'INR', 'MXN', 'BRL', 'JPY', 'CHF', 'SEK', 'NOK', 'DKK'].map((x) => ({ value: x, label: x })) })),
-        field('Week starts on', select({ name: 'weekStart', value: String(s.weekStart || 0), options: [{ value: '0', label: 'Sunday' }, { value: '1', label: 'Monday' }, { value: '6', label: 'Saturday' }] })),
-        field('Workday starts', textInput({ name: 'workStart', type: 'time', value: s.workday?.start || '07:00' })),
-        field('Workday ends', textInput({ name: 'workEnd', type: 'time', value: s.workday?.end || '18:00' })),
+        field('默认货币', select({ name: 'currency', value: s.currency, options: ['CNY', 'USD', 'CAD', 'EUR', 'GBP', 'AUD', 'NZD', 'ZAR', 'INR', 'MXN', 'BRL', 'JPY', 'CHF', 'SEK', 'NOK', 'DKK'].map((x) => ({ value: x, label: x })) })),
+        field('每周起始日', select({ name: 'weekStart', value: String(s.weekStart || 0), options: [{ value: '0', label: '星期日' }, { value: '1', label: '星期一' }, { value: '6', label: '星期六' }] })),
+        field('工作日开始时间', textInput({ name: 'workStart', type: 'time', value: s.workday?.start || '07:00' })),
+        field('工作日结束时间', textInput({ name: 'workEnd', type: 'time', value: s.workday?.end || '18:00' })),
       ),
     ),
     saveBar(),
@@ -146,7 +146,7 @@ function businessSection() {
     app.store.saveSettings(changedSettings(next, shown));
     shown = next;
     markSaved();
-    toast('Business settings saved');
+    toast('企业设置已保存');
   });
   return form;
 }
@@ -156,24 +156,24 @@ function productsSection() {
   const list = [...store.all('products')].sort((a, b) => (a.active === false) - (b.active === false) || a.name.localeCompare(b.name));
   return h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Products and services', h('span.count', ` ${list.length}`)), h('button.btn.sm.primary', { type: 'button', onClick: () => productDialog() }, icon('plus', 14), 'Add item')),
+    h('div.card-head', h('h2.grow', '产品与服务', h('span.count', ` ${list.length}`)), h('button.btn.sm.primary', { type: 'button', onClick: () => productDialog() }, icon('plus', 14), '添加项目')),
     h(
       'div.card-body.flush',
       list.length
         ? h(
             'div.table-wrap',
-            { tabindex: '0', role: 'region', 'aria-label': 'Products and services' },
+            { tabindex: '0', role: 'region', 'aria-label': '产品与服务' },
             h(
               'table.table',
-              h('caption.sr-only', 'Products and services'),
-              h('thead', h('tr', h('th', { scope: 'col' }, 'Name'), h('th', { scope: 'col' }, 'Type'), h('th.r', { scope: 'col' }, 'Price'), h('th.r', { scope: 'col' }, 'Cost'), h('th.r', { scope: 'col' }, 'Margin'), h('th.r', { scope: 'col' }, h('span.sr-only', 'Actions')))),
+              h('caption.sr-only', '产品与服务'),
+              h('thead', h('tr', h('th', { scope: 'col' }, '名称'), h('th', { scope: 'col' }, '类型'), h('th.r', { scope: 'col' }, '单价'), h('th.r', { scope: 'col' }, '成本'), h('th.r', { scope: 'col' }, '毛利率'), h('th.r', { scope: 'col' }, h('span.sr-only', '操作')))),
               h(
                 'tbody',
                 list.map((p) =>
                   h(
                     'tr',
-                    h('td', h('button.link-btn', { type: 'button', style: { color: 'var(--text)', textAlign: 'left' }, onClick: () => productDialog(p) }, p.name), p.active === false ? h('span.pill.plain', { style: { marginLeft: '8px' } }, 'Inactive') : null, p.description ? h('div.sub.truncate', { style: { maxWidth: '420px' } }, p.description) : null),
-                    h('td', p.kind === 'product' ? 'Product' : 'Service'),
+                    h('td', h('button.link-btn', { type: 'button', style: { color: 'var(--text)', textAlign: 'left' }, onClick: () => productDialog(p) }, p.name), p.active === false ? h('span.pill.plain', { style: { marginLeft: '8px' } }, '已停用') : null, p.description ? h('div.sub.truncate', { style: { maxWidth: '420px' } }, p.description) : null),
+                    h('td', p.kind === 'product' ? '产品' : '服务'),
                     h('td.r.money', money(p.unitPrice)),
                     h('td.r.money.subtle', p.unitCost ? money(p.unitCost) : '-'),
                     h('td.r', p.unitPrice ? `${Math.round(((p.unitPrice - (p.unitCost || 0)) / p.unitPrice) * 100)}%` : '-'),
@@ -184,22 +184,22 @@ function productsSection() {
                           openMenu(
                             btn,
                             [
-                              { label: 'Edit', icon: 'pencil', run: () => productDialog(p) },
-                              { label: p.active === false ? 'Mark active' : 'Mark inactive', icon: 'archive', run: () => store.patch('products', p.id, { active: p.active === false }) },
+                              { label: '编辑', icon: 'pencil', run: () => productDialog(p) },
+                              { label: p.active === false ? '启用' : '停用', icon: 'archive', run: () => store.patch('products', p.id, { active: p.active === false }) },
                               {
-                                label: 'Delete',
+                                label: '删除',
                                 icon: 'trash',
                                 danger: true,
                                 run: async () => {
-                                  if (!(await confirmDialog({ title: `Delete ${p.name}?`, message: 'Existing quotes, jobs and invoices keep their copy of this item.', confirmLabel: 'Delete', danger: true }))) return;
+                                  if (!(await confirmDialog({ title: `删除 ${p.name}？`, message: '已有报价单、工单和发票中的该项目副本不受影响。', confirmLabel: '删除', danger: true }))) return;
                                   const removed = store.remove('products', p.id);
-                                  toast('Item deleted', { action: { label: 'Undo', run: () => store.restore('products', removed) } });
+                                  toast('项目已删除', { action: { label: '撤销', run: () => store.restore('products', removed) } });
                                 },
                               },
                             ],
                             { align: 'end' },
                           ),
-                        `Actions for ${p.name}`,
+                        `${p.name} 的操作`,
                       ),
                     ),
                   ),
@@ -207,23 +207,23 @@ function productsSection() {
               ),
             ),
           )
-        : emptyState({ compact: true, icon: 'package', title: 'Build your price list', text: 'Saved items fill in names, descriptions and prices on quotes, jobs and invoices.', actions: [h('button.btn.primary', { type: 'button', onClick: () => productDialog() }, icon('plus', 16), 'Add item')], headingLevel: 3 }),
+        : emptyState({ compact: true, icon: 'package', title: '建立您的价目表', text: '保存常用项目后，在创建报价单、工单和发票时可自动填充名称、说明与单价。', actions: [h('button.btn.primary', { type: 'button', onClick: () => productDialog() }, icon('plus', 16), '添加项目')], headingLevel: 3 }),
     ),
   );
 }
 
 function productDialog(p = null) {
   return formDialog({
-    title: p ? 'Edit item' : 'New product or service',
-    submitLabel: p ? 'Save' : 'Add item',
+    title: p ? '编辑项目' : '新建产品或服务',
+    submitLabel: p ? '保存' : '添加项目',
     body: h(
       'div.form-grid',
-      field('Name', textInput({ name: 'name', value: p?.name || '', required: true }), { span2: true }),
-      field('Type', select({ name: 'kind', value: p?.kind || 'service', options: [{ value: 'service', label: 'Service' }, { value: 'product', label: 'Product' }] })),
-      h('div.field', h('span.field-label', 'Tax'), h('label.check', { style: { minHeight: '38px' } }, h('input', { type: 'checkbox', name: 'taxable', checked: p ? p.taxable !== false : true }), 'Taxable')),
-      field('Unit price', moneyInput({ name: 'price', cents: p?.unitPrice || 0 })),
-      field('Unit cost', moneyInput({ name: 'cost', cents: p?.unitCost || 0 }), { hint: 'Used for profit estimates. Never shown to clients.' }),
-      field('Description', textarea({ name: 'description', value: p?.description || '', rows: 3 }), { span2: true }),
+      field('名称', textInput({ name: 'name', value: p?.name || '', required: true }), { span2: true }),
+      field('类型', select({ name: 'kind', value: p?.kind || 'service', options: [{ value: 'service', label: '服务' }, { value: 'product', label: '产品' }] })),
+      h('div.field', h('span.field-label', '税务'), h('label.check', { style: { minHeight: '38px' } }, h('input', { type: 'checkbox', name: 'taxable', checked: p ? p.taxable !== false : true }), '应税')),
+      field('单价', moneyInput({ name: 'price', cents: p?.unitPrice || 0 })),
+      field('单位成本', moneyInput({ name: 'cost', cents: p?.unitCost || 0 }), { hint: '用于利润估算，不会向客户展示。' }),
+      field('说明', textarea({ name: 'description', value: p?.description || '', rows: 3 }), { span2: true }),
     ),
     onSubmit: (fd) => {
       const rec = {
@@ -236,7 +236,7 @@ function productDialog(p = null) {
         description: String(fd.get('description') || '').trim(),
       };
       app.store.put('products', rec);
-      toast(p ? 'Item updated' : `${rec.name} added`);
+      toast(p ? '项目已更新' : `已添加 ${rec.name}`);
     },
   });
 }
@@ -249,7 +249,7 @@ function teamSection() {
     { style: { gap: '16px' } },
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Team members', h('span.count', ` ${list.length}`)), h('button.btn.sm.primary', { type: 'button', onClick: () => memberDialog() }, icon('user-plus', 14), 'Add member')),
+      h('div.card-head', h('h2.grow', '团队成员', h('span.count', ` ${list.length}`)), h('button.btn.sm.primary', { type: 'button', onClick: () => memberDialog() }, icon('user-plus', 14), '添加成员')),
       h(
         'div.card-body.flush',
         list.length
@@ -261,34 +261,34 @@ function teamSection() {
                   h(
                     'div.list-item',
                     avatar(m.name, { color: m.color }),
-                    h('div.grow', { style: { minWidth: '0' } }, h('div.title', m.name, m.active === false ? h('span.pill.plain', { style: { marginLeft: '8px' } }, 'Inactive') : null), h('div.meta.truncate', [ROLE_LABEL[m.role] || 'Worker', m.email, m.laborRate ? `${money(m.laborRate)}/hr` : ''].filter(Boolean).join(' · '))),
-                    h('button.btn.sm', { type: 'button', onClick: () => memberDialog(m) }, 'Edit'),
+                    h('div.grow', { style: { minWidth: '0' } }, h('div.title', m.name, m.active === false ? h('span.pill.plain', { style: { marginLeft: '8px' } }, '已停用') : null), h('div.meta.truncate', [ROLE_LABEL[m.role] || '外勤人员', m.email, m.laborRate ? `${money(m.laborRate)}/小时` : ''].filter(Boolean).join(' · '))),
+                    h('button.btn.sm', { type: 'button', onClick: () => memberDialog(m) }, '编辑'),
                   ),
                 ),
               ),
             )
-          : emptyState({ compact: true, icon: 'users', title: 'Add your crew', text: 'Assign visits to people, color-code the schedule, and track their hours.', headingLevel: 3 }),
+          : emptyState({ compact: true, icon: 'users', title: '添加您的团队成员', text: '为成员指派上门任务、设置日程标识色并记录工时。', headingLevel: 3 }),
       ),
     ),
-    h('p.subtle', { style: { fontSize: '13px' } }, 'Team members are the people you schedule and track time for. To let them sign in and use the app themselves, turn on team sign-in below.'),
+    h('p.subtle', { style: { fontSize: '13px' } }, '团队成员用于日程排班与工时统计。如需让成员使用各自账户登录本应用，请在下方开启“团队登录”。'),
     teamAccessCard(),
   );
 }
 
-const ROLE_LABEL = { owner: 'Owner', admin: 'Office manager', worker: 'Field worker' };
+const ROLE_LABEL = { owner: '所有者', admin: '内勤主管', worker: '外勤人员' };
 
 function memberDialog(m = null) {
   const store = app.store;
   let color = m?.color || TEAM_COLORS[store.all('team').length % TEAM_COLORS.length];
   const swatches = h(
     'div.color-swatches',
-    { role: 'radiogroup', 'aria-label': 'Schedule color' },
+    { role: 'radiogroup', 'aria-label': '日程标识色' },
     TEAM_COLORS.map((c, i) =>
       h('button', {
         type: 'button',
         role: 'radio',
         'aria-checked': String(c === color),
-        'aria-label': `Color ${i + 1}`,
+        'aria-label': `颜色 ${i + 1}`,
         style: { '--sw': c },
         onClick: (e) => {
           color = c;
@@ -298,17 +298,17 @@ function memberDialog(m = null) {
     ),
   );
   return formDialog({
-    title: m ? `Edit ${m.name}` : 'Add team member',
-    submitLabel: m ? 'Save' : 'Add member',
+    title: m ? `编辑 ${m.name}` : '添加团队成员',
+    submitLabel: m ? '保存' : '添加成员',
     body: h(
       'div.form-grid',
-      field('Full name', textInput({ name: 'name', value: m?.name || '', required: true, autocomplete: 'name' }), { span2: true }),
-      field('Email', textInput({ name: 'email', type: 'email', value: m?.email || '' })),
-      field('Phone', textInput({ name: 'phone', type: 'tel', value: m?.phone || '' })),
-      field('Role', select({ name: 'role', value: m?.role || 'worker', options: Object.entries(ROLE_LABEL).map(([value, label]) => ({ value, label })) })),
-      field('Labour cost per hour', moneyInput({ name: 'rate', cents: m?.laborRate || 0 }), { hint: 'For job costing and timesheets' }),
-      h('div.field.span-2', h('span.field-label', 'Schedule color'), swatches),
-      m ? h('label.check.span-2', h('input', { type: 'checkbox', name: 'active', checked: m.active !== false }), 'Active (shows on the schedule and in pickers)') : null,
+      field('姓名', textInput({ name: 'name', value: m?.name || '', required: true, autocomplete: 'name' }), { span2: true }),
+      field('电子邮箱', textInput({ name: 'email', type: 'email', value: m?.email || '' })),
+      field('联系电话', textInput({ name: 'phone', type: 'tel', value: m?.phone || '' })),
+      field('角色', select({ name: 'role', value: m?.role || 'worker', options: Object.entries(ROLE_LABEL).map(([value, label]) => ({ value, label })) })),
+      field('时薪成本', moneyInput({ name: 'rate', cents: m?.laborRate || 0 }), { hint: '用于工单成本核算与工时表' }),
+      h('div.field.span-2', h('span.field-label', '日程标识色'), swatches),
+      m ? h('label.check.span-2', h('input', { type: 'checkbox', name: 'active', checked: m.active !== false }), '启用（显示在日程表与指派列表中）') : null,
     ),
     extraFooter: m
       ? ({ close }) =>
@@ -318,12 +318,12 @@ function memberDialog(m = null) {
               type: 'button',
               onClick: async () => {
                 close();
-                if (!(await confirmDialog({ title: `Remove ${m.name}?`, message: 'They are taken off upcoming visits and events, and clocked out if they are working. Past visits and time entries keep their history. To keep them in reports, mark them inactive instead.', confirmLabel: 'Remove', danger: true }))) return;
+                if (!(await confirmDialog({ title: `移除 ${m.name}？`, message: '该成员将被移出后续上门安排与日程，若正在打卡将自动签退；历史记录不受影响。如需在报表中保留其信息，建议改为取消“启用”。', confirmLabel: '移除', danger: true }))) return;
                 const undo = removeTeamMember(store, m.id, { today: app.today(), stamp: toLocalStamp(new Date()) });
-                toast(`${m.name} removed`, { action: { label: 'Undo', run: undo } });
+                toast(`已移除 ${m.name}`, { action: { label: '撤销', run: undo } });
               },
             },
-            'Remove',
+            '移除',
           )
       : null,
     onSubmit: (fd) => {
@@ -337,7 +337,7 @@ function memberDialog(m = null) {
         color,
         active: m ? fd.get('active') === 'on' : true,
       });
-      toast(m ? 'Team member updated' : 'Team member added');
+      toast(m ? '成员信息已更新' : '已添加团队成员');
     },
   });
 }
@@ -348,24 +348,24 @@ function taxesSection() {
   const taxes = s.taxes || [];
   const edit = (t = null) =>
     formDialog({
-      title: t ? 'Edit tax rate' : 'New tax rate',
-      submitLabel: t ? 'Save' : 'Add tax rate',
-      body: h('div.form-grid', field('Name', textInput({ name: 'name', value: t?.name || '', placeholder: 'e.g. State sales tax', required: true })), field('Rate (%)', textInput({ name: 'rate', value: t ? String(t.rate) : '', inputmode: 'decimal', required: true, cls: 'num' }))),
+      title: t ? '编辑税率' : '新建税率',
+      submitLabel: t ? '保存' : '添加税率',
+      body: h('div.form-grid', field('名称', textInput({ name: 'name', value: t?.name || '', placeholder: '例如：增值税', required: true })), field('税率 (%)', textInput({ name: 'rate', value: t ? String(t.rate) : '', inputmode: 'decimal', required: true, cls: 'num' }))),
       onSubmit: (fd) => {
         const rate = parseDecimal(String(fd.get('rate')));
         if (rate === null || rate < 0 || rate > 100) {
-          toast('Enter a rate between 0 and 100', { type: 'error' });
+          toast('请输入 0 至 100 之间的税率', { type: 'error' });
           return false;
         }
         const rec = { id: t?.id || newId(), name: String(fd.get('name')).trim(), rate };
         const next = t ? taxes.map((x) => (x.id === t.id ? rec : x)) : [...taxes, rec];
         store.saveSettings({ taxes: next, defaultTaxId: s.defaultTaxId || (!t && taxes.length === 0 ? rec.id : s.defaultTaxId) });
-        toast('Tax rates saved');
+        toast('税率设置已保存');
       },
     });
   return h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Tax rates'), h('button.btn.sm.primary', { type: 'button', onClick: () => edit() }, icon('plus', 14), 'Add tax rate')),
+    h('div.card-head', h('h2.grow', '税率'), h('button.btn.sm.primary', { type: 'button', onClick: () => edit() }, icon('plus', 14), '添加税率')),
     h(
       'div.card-body.flush',
       taxes.length
@@ -376,16 +376,16 @@ function taxesSection() {
                 'li',
                 h(
                   'div.list-item',
-                  h('div.grow', h('div.title', t.name, s.defaultTaxId === t.id ? h('span.pill.accent.plain', { style: { marginLeft: '8px' } }, 'Default') : null), h('div.meta', `${t.rate}%`)),
-                  s.defaultTaxId === t.id ? null : h('button.btn.sm.ghost', { type: 'button', onClick: () => store.saveSettings({ defaultTaxId: t.id }) }, 'Make default'),
-                  h('button.btn.sm', { type: 'button', onClick: () => edit(t) }, 'Edit'),
+                  h('div.grow', h('div.title', t.name, s.defaultTaxId === t.id ? h('span.pill.accent.plain', { style: { marginLeft: '8px' } }, '默认') : null), h('div.meta', `${t.rate}%`)),
+                  s.defaultTaxId === t.id ? null : h('button.btn.sm.ghost', { type: 'button', onClick: () => store.saveSettings({ defaultTaxId: t.id }) }, '设为默认'),
+                  h('button.btn.sm', { type: 'button', onClick: () => edit(t) }, '编辑'),
                   h(
                     'button.icon-btn.sm',
                     {
                       type: 'button',
-                      'aria-label': `Delete ${t.name}`,
+                      'aria-label': `删除 ${t.name}`,
                       onClick: async () => {
-                        if (!(await confirmDialog({ title: `Delete ${t.name}?`, message: 'Documents that already use this rate keep it.', confirmLabel: 'Delete', danger: true }))) return;
+                        if (!(await confirmDialog({ title: `删除 ${t.name}？`, message: '已使用该税率的单据将保留原税率。', confirmLabel: '删除', danger: true }))) return;
                         store.saveSettings({ taxes: taxes.filter((x) => x.id !== t.id), defaultTaxId: s.defaultTaxId === t.id ? null : s.defaultTaxId });
                       },
                     },
@@ -395,7 +395,7 @@ function taxesSection() {
               ),
             ),
           )
-        : emptyState({ compact: true, icon: 'percent', title: 'No tax rates', text: 'Add the sales tax you charge. The default rate is applied to new quotes, jobs and invoices.', headingLevel: 3 }),
+        : emptyState({ compact: true, icon: 'percent', title: '暂无税率', text: '添加您的常用税率，默认税率会自动应用到新建的报价单、工单和发票。', headingLevel: 3 }),
     ),
   );
 }
@@ -407,33 +407,33 @@ function documentsSection() {
     { novalidate: true, style: { gap: '16px' } },
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Quotes')),
+      h('div.card-head', h('h2.grow', '报价单')),
       h(
         'div.card-body.form-grid',
-        field('Valid for (days)', textInput({ name: 'validDays', type: 'number', min: 1, value: String(s.quotes.validDays || 30), cls: 'num' })),
-        field('Next quote number', textInput({ name: 'nQuote', type: 'number', min: 1, value: String(s.numbering?.quote || 1), cls: 'num' }), { hint: 'Used when it is higher than your last quote' }),
-        field('Default client message', textarea({ name: 'qMessage', value: s.quotes.message || '', rows: 3 }), { span2: true }),
-        field('Default terms', textarea({ name: 'qDisclaimer', value: s.quotes.disclaimer || '', rows: 3 }), { span2: true }),
+        field('默认有效期（天）', textInput({ name: 'validDays', type: 'number', min: 1, value: String(s.quotes.validDays || 30), cls: 'num' })),
+        field('下一份报价单编号', textInput({ name: 'nQuote', type: 'number', min: 1, value: String(s.numbering?.quote || 1), cls: 'num' }), { hint: '当高于现有最大编号时生效' }),
+        field('默认客户附言', textarea({ name: 'qMessage', value: s.quotes.message || '', rows: 3 }), { span2: true }),
+        field('默认服务条款', textarea({ name: 'qDisclaimer', value: s.quotes.disclaimer || '', rows: 3 }), { span2: true }),
       ),
     ),
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Invoices')),
+      h('div.card-head', h('h2.grow', '发票')),
       h(
         'div.card-body.form-grid',
-        field('Default payment terms', select({ name: 'terms', value: s.invoices.terms, options: PAYMENT_TERMS.filter((t) => t.id !== 'custom').map((t) => ({ value: t.id, label: t.label })) })),
-        field('Next invoice number', textInput({ name: 'nInvoice', type: 'number', min: 1, value: String(s.numbering?.invoice || 1), cls: 'num' })),
-        field('Default client message', textarea({ name: 'iMessage', value: s.invoices.message || '', rows: 3 }), { span2: true }),
-        field('Payment instructions and notes', textarea({ name: 'iDisclaimer', value: s.invoices.disclaimer || '', rows: 3, placeholder: 'e.g. Pay by bank transfer to...' }), { span2: true }),
+        field('默认付款条款', select({ name: 'terms', value: s.invoices.terms, options: PAYMENT_TERMS.filter((t) => t.id !== 'custom').map((t) => ({ value: t.id, label: t.label })) })),
+        field('下一张发票编号', textInput({ name: 'nInvoice', type: 'number', min: 1, value: String(s.numbering?.invoice || 1), cls: 'num' })),
+        field('默认客户附言', textarea({ name: 'iMessage', value: s.invoices.message || '', rows: 3 }), { span2: true }),
+        field('付款说明与备注', textarea({ name: 'iDisclaimer', value: s.invoices.disclaimer || '', rows: 3, placeholder: '例如：请通过银行转账至...' }), { span2: true }),
       ),
     ),
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Jobs')),
+      h('div.card-head', h('h2.grow', '工单')),
       h(
         'div.card-body.form-grid',
-        field('Default invoice reminder', select({ name: 'billing', value: s.jobs?.defaultBilling || 'on_completion', options: [{ value: 'on_completion', label: 'When the job is complete' }, { value: 'per_visit', label: 'After each visit' }, { value: 'none', label: 'Do not remind me' }] })),
-        field('Next job number', textInput({ name: 'nJob', type: 'number', min: 1, value: String(s.numbering?.job || 1), cls: 'num' })),
+        field('默认开票提醒', select({ name: 'billing', value: s.jobs?.defaultBilling || 'on_completion', options: [{ value: 'on_completion', label: '工单完成后开票' }, { value: 'per_visit', label: '每次上门后开票' }, { value: 'none', label: '不提醒开票' }] })),
+        field('下一个工单编号', textInput({ name: 'nJob', type: 'number', min: 1, value: String(s.numbering?.job || 1), cls: 'num' })),
       ),
     ),
     saveBar(),
@@ -457,7 +457,7 @@ function documentsSection() {
     app.store.saveSettings(changedSettings(next, shown));
     shown = next;
     markSaved();
-    toast('Document settings saved');
+    toast('单据设置已保存');
   });
   return form;
 }
@@ -478,24 +478,24 @@ function listsSection() {
     store.saveSettings(changedSettings(next, shown));
     shown = next;
     saved = values();
-    toast('Lists saved');
+    toast('选项列表已保存');
   };
   return h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Lists')),
-    h('div.card-body.stack', field('Lead sources', srcInput, { hint: 'Where new clients hear about you' }), field('Expense categories', catInput), h('div.row', { style: { justifyContent: 'flex-end' } }, h('button.btn.primary', { type: 'button', onClick: save }, 'Save lists'))),
+    h('div.card-head', h('h2.grow', '选项列表')),
+    h('div.card-body.stack', field('客户来源', srcInput, { hint: '新客户了解您业务的渠道' }), field('费用分类', catInput), h('div.row', { style: { justifyContent: 'flex-end' } }, h('button.btn.primary', { type: 'button', onClick: save }, '保存列表'))),
   );
 }
 
 function appearanceSection() {
   return h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Appearance')),
+    h('div.card-head', h('h2.grow', '外观')),
     h(
       'div.card-body.stack',
-      h('div.field', h('span.field-label', 'Theme'), segmented({ label: 'Theme', value: getThemeMode(), items: [{ value: 'system', label: 'System', icon: 'monitor' }, { value: 'light', label: 'Light', icon: 'sun' }, { value: 'dark', label: 'Dark', icon: 'moon' }], onChange: (v) => setThemeMode(v) })),
-      h('p.subtle', 'System follows your device setting. This preference is saved on this device.'),
-      h('div', h('button.btn', { type: 'button', onClick: () => showShortcuts() }, icon('keyboard', 16), 'Keyboard shortcuts')),
+      h('div.field', h('span.field-label', '主题'), segmented({ label: '主题', value: getThemeMode(), items: [{ value: 'system', label: '跟随系统', icon: 'monitor' }, { value: 'light', label: '浅色', icon: 'sun' }, { value: 'dark', label: '深色', icon: 'moon' }], onChange: (v) => setThemeMode(v) })),
+      h('p.subtle', '选择“跟随系统”将自动适配当前设备外观，此偏好仅保存在当前设备上。'),
+      h('div', h('button.btn', { type: 'button', onClick: () => showShortcuts() }, icon('keyboard', 16), '快捷键')),
     ),
   );
 }
@@ -510,7 +510,7 @@ function dataSection() {
   const exportJSON = () => {
     const data = { format: 'field-service-backup', version: 1, exportedAt: new Date().toISOString(), settings: s, collections: Object.fromEntries(COLLECTIONS.map((c) => [c, store.all(c)])) };
     downloadText(`field-service-backup-${app.today()}.json`, JSON.stringify(data, null, 1), 'application/json');
-    toast('Backup downloaded');
+    toast('备份已下载');
   };
 
   const importJSON = () => {
@@ -523,7 +523,7 @@ function dataSection() {
       try {
         data = JSON.parse(await file.text());
       } catch {
-        toast('That file is not valid JSON.', { type: 'error' });
+        toast('该文件不是有效的 JSON 格式。', { type: 'error' });
         return;
       }
       // Check everything first, so a damaged file cannot leave a half-replaced account.
@@ -533,14 +533,14 @@ function dataSection() {
         return;
       }
       const n = Object.values(data.collections).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0);
-      const ok = await confirmDialog({ title: 'Restore this backup?', message: `This replaces everything currently in your account (${pluralize(total, 'record')}) with the ${pluralize(n, 'record')} in the backup.`, confirmLabel: 'Replace and restore', danger: true });
+      const ok = await confirmDialog({ title: '恢复此备份？', message: `此操作将使用备份中的 ${pluralize(n, '条记录')}替换您当前账户中的全部内容（共 ${pluralize(total, '条记录')}）。`, confirmLabel: '替换并恢复', danger: true });
       if (!ok) return;
       for (const c of COLLECTIONS) {
         store.bulkRemove(c, store.all(c).map((r) => r.id));
         if (Array.isArray(data.collections[c])) store.bulkPut(c, data.collections[c]);
       }
       if (data.settings) store.saveSettings({ ...data.settings, onboarded: true });
-      toast(`Restored ${pluralize(n, 'record')}`);
+      toast(`已恢复 ${pluralize(n, '条记录')}`);
     });
     document.body.append(input);
     input.click();
@@ -552,7 +552,7 @@ function dataSection() {
     if (adding) return;
     adding = true;
     try {
-      if (total && !(await confirmDialog({ title: 'Add sample data?', message: 'Sample clients, jobs and invoices are added next to your own records. You can remove them later from here.', confirmLabel: 'Add sample data' }))) return;
+      if (total && !(await confirmDialog({ title: '添加示例数据？', message: '示例客户、工单和发票将与您现有记录并存，随时可在此处一键清除。', confirmLabel: '添加示例数据' }))) return;
       await addSample();
     } finally {
       adding = false;
@@ -568,11 +568,11 @@ function dataSection() {
       store.bulkPut(c, recs.map((r) => ({ ...r, ...(r.number ? { number: r.number + offset } : null), sample: true })));
     }
     if (!s.company.name) store.saveSettings({ company: data.settings.company });
-    toast('Sample data added');
+    toast('示例数据已添加');
   };
 
   const clearSample = async () => {
-    if (!(await confirmDialog({ title: 'Remove sample data?', message: 'Only records that came from the sample data are deleted. Your own records stay.', confirmLabel: 'Remove sample data', danger: true }))) return;
+    if (!(await confirmDialog({ title: '清除示例数据？', message: '仅删除来自示例数据的记录，您自己创建的记录将完好保留。', confirmLabel: '清除示例数据', danger: true }))) return;
     const removed = COLLECTIONS.flatMap((c) => store.all(c).filter((r) => r.sample));
     for (const c of COLLECTIONS) store.bulkRemove(c, store.all(c).filter((r) => r.sample).map((r) => r.id));
     deleteFilesOf(removed);
@@ -581,17 +581,17 @@ function dataSection() {
     const sampleCompany = buildSampleData(app.today()).settings.company;
     const company = app.settings().company;
     if (company.name === sampleCompany.name && company.email === sampleCompany.email) store.saveSettings({ company: defaultSettings().company });
-    toast('Sample data removed');
+    toast('示例数据已清除');
   };
 
   const deleteAll = async () => {
-    const ok = await confirmDialog({ title: 'Delete all data?', message: `This permanently deletes ${total === 1 ? 'the only record' : `all ${total} records`} and resets settings. Download a backup first if you might need anything.`, confirmLabel: 'Delete everything', danger: true });
+    const ok = await confirmDialog({ title: '清空所有数据？', message: `此操作将永久删除全部 ${total} 条记录并重置所有设置。如有需要，请先下载备份。`, confirmLabel: '全部删除', danger: true });
     if (!ok) return;
     const removed = COLLECTIONS.flatMap((c) => store.all(c));
     for (const c of COLLECTIONS) store.bulkRemove(c, store.all(c).map((r) => r.id));
     deleteFilesOf(removed);
     store.saveSettings({ ...defaultSettings(), onboarded: true });
-    toast('All data deleted');
+    toast('所有数据已清空');
     navigate('/');
   };
 
@@ -600,25 +600,25 @@ function dataSection() {
     { style: { gap: '16px' } },
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Your data')),
+      h('div.card-head', h('h2.grow', '您的数据')),
       h(
         'div.card-body.stack',
-        h('p.muted', app.demo ? 'This is a demo. Nothing is saved to the cloud.' : 'Your records are stored locally and cached on this device so the app works offline.'),
+        h('p.muted', app.demo ? '当前为演示模式，数据不会保存至云端。' : '您的数据保存在本地并在当前设备上缓存，支持离线使用。'),
         h('dl.kv', counts.filter(([, n]) => n).map(([c, n]) => [h('dt', LABELS[c] || c), h('dd', String(n))])),
-        h('div.row', { style: { flexWrap: 'wrap' } }, h('button.btn', { type: 'button', onClick: exportJSON }, icon('download', 16), 'Download backup'), h('button.btn', { type: 'button', onClick: importJSON }, icon('upload', 16), 'Restore from backup')),
-        h('p.subtle', { style: { fontSize: '13px' } }, 'CSV exports are available from the Clients, Invoices, Payments, Expenses, Timesheets and Reports pages.'),
+        h('div.row', { style: { flexWrap: 'wrap' } }, h('button.btn', { type: 'button', onClick: exportJSON }, icon('download', 16), '下载备份'), h('button.btn', { type: 'button', onClick: importJSON }, icon('upload', 16), '从备份恢复')),
+        h('p.subtle', { style: { fontSize: '13px' } }, '您也可以在客户、发票、收款、费用、工时表与报表页面分别导出 CSV 表格。'),
       ),
     ),
     h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Sample data')),
-      h('div.card-body.stack', h('p.muted', 'Explore with a realistic sample business, then clear it when you are ready to start.'), h('div.row', hasSample ? h('button.btn', { type: 'button', onClick: clearSample }, icon('trash', 16), 'Remove sample data') : h('button.btn', { type: 'button', onClick: loadSample }, icon('sparkles', 16), 'Add sample data'))),
+      h('div.card-head', h('h2.grow', '示例数据')),
+      h('div.card-body.stack', h('p.muted', '通过贴近真实的示例企业体验完整功能，准备正式使用时再一键清除。'), h('div.row', hasSample ? h('button.btn', { type: 'button', onClick: clearSample }, icon('trash', 16), '清除示例数据') : h('button.btn', { type: 'button', onClick: loadSample }, icon('sparkles', 16), '添加示例数据'))),
     ),
     h(
       'section.card',
       { style: { borderColor: 'color-mix(in srgb, var(--danger) 40%, var(--border))' } },
-      h('div.card-head', h('h2.grow', 'Danger zone')),
-      h('div.card-body.row', { style: { flexWrap: 'wrap' } }, h('p.grow.muted', 'Permanently delete every record and reset settings.'), h('button.btn.danger', { type: 'button', onClick: deleteAll }, 'Delete all data')),
+      h('div.card-head', h('h2.grow', '危险操作')),
+      h('div.card-body.row', { style: { flexWrap: 'wrap' } }, h('p.grow.muted', '永久删除所有业务记录并恢复默认设置。'), h('button.btn.danger', { type: 'button', onClick: deleteAll }, '清空所有数据')),
     ),
   );
 }
@@ -628,18 +628,18 @@ function deleteFilesOf(records) {
   deleteAttachments([...records, ...records.filter((r) => r.receipt).map((r) => ({ attachments: [r.receipt] }))]);
 }
 
-const LABELS = { clients: 'Clients', requests: 'Requests', quotes: 'Quotes', jobs: 'Jobs', invoices: 'Invoices', payments: 'Payments', expenses: 'Expenses', timeEntries: 'Time entries', events: 'Tasks and events', team: 'Team members', products: 'Products and services' };
+const LABELS = { clients: '客户', requests: '服务请求', quotes: '报价单', jobs: '工单', invoices: '发票', payments: '收款', expenses: '费用', timeEntries: '工时记录', events: '任务与日程', team: '团队成员', products: '产品与服务' };
 
 function aboutSection() {
   return h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'About Field Service')),
+    h('div.card-head', h('h2.grow', '关于现场服务')),
     h(
       'div.card-body.stack',
-      h('div.row', h('img', { src: './icons/icon-192.png', alt: '', width: 48, height: 48, style: { borderRadius: '12px' } }), h('div', h('div', { style: { fontWeight: '700', fontSize: '16px' } }, 'Field Service'), h('div.subtle', 'Early alpha'))),
-      h('p.muted', 'Free and open-source field service management, part of the Everything project. Built with vanilla JavaScript and Puter.'),
-      h('div.notice.warning', icon('warning'), h('span', 'This app is in early development. Features may change and data could be lost, so keep backups and do not rely on it for real business records yet.')),
-      h('div.row', { style: { flexWrap: 'wrap' } }, h('a.btn', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'Source code on GitHub'), h('a.btn.ghost', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, '', icon('external', 14))),
+      h('div.row', h('img', { src: './icons/icon-192.png', alt: '', width: 48, height: 48, style: { borderRadius: '12px' } }), h('div', h('div', { style: { fontWeight: '700', fontSize: '16px' } }, '现场服务'), h('div.subtle', '早期测试版'))),
+      h('p.muted', '免费开源的现场服务管理系统，隶属于 Everything 项目，基于原生 JavaScript 与 Puter 构建。'),
+      h('div.notice.warning', icon('warning'), h('span', '本应用目前处于早期开发阶段，功能可能调整且存在数据丢失风险，请及时做好备份，暂勿用于正式商业账务记录。')),
+      h('div.row', { style: { flexWrap: 'wrap' } }, h('a.btn', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'GitHub 源码'), h('a.btn.ghost', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, 'Puter 开发者文档', icon('external', 14))),
     ),
   );
 }

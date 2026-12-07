@@ -19,12 +19,12 @@ const io = typeof IntersectionObserver === 'function'
 // Files still uploading per record. The card is redrawn whenever the page
 // is (a sync, any edit), and the new card must still say so.
 const uploading = new Map();
-const uploadingText = (key) => (uploading.get(key) ? `Uploading ${uploading.get(key)} file${uploading.get(key) === 1 ? '' : 's'}...` : '');
+const uploadingText = (key) => (uploading.get(key) ? `正在上传 ${uploading.get(key)} 个文件...` : '');
 function showUploading(key) {
   for (const el of document.querySelectorAll('.att-status')) if (el.dataset.key === key) el.textContent = uploadingText(key);
 }
 
-export function attachmentsCard(coll, record, { title = 'Files and photos', folder } = {}) {
+export function attachmentsCard(coll, record, { title = '文件与照片', folder } = {}) {
   const store = app.store;
   const list = record.attachments || [];
   const key = `${coll}:${record.id}`;
@@ -40,7 +40,7 @@ export function attachmentsCard(coll, record, { title = 'Files and photos', fold
       try {
         added.push(await saveFile(f, folder || `files/${coll}`));
       } catch (err) {
-        toast(err?.message || `Could not upload ${f.name}`, { type: 'error' });
+        toast(err?.message || `无法上传 ${f.name}`, { type: 'error' });
       }
     }
     uploading.set(key, uploading.get(key) - files.length);
@@ -48,7 +48,7 @@ export function attachmentsCard(coll, record, { title = 'Files and photos', fold
     showUploading(key);
     if (!added.length) return;
     store.patch(coll, record.id, (r) => ((r.attachments = [...(r.attachments || []), ...added]), r));
-    toast(`${added.length} file${added.length === 1 ? '' : 's'} added`);
+    toast(`已添加 ${added.length} 个文件`);
   }
 
   input.addEventListener('change', () => {
@@ -63,8 +63,8 @@ export function attachmentsCard(coll, record, { title = 'Files and photos', fold
       'button.att-add',
       { type: 'button', onClick: () => input.click() },
       icon('upload', 20),
-      h('span', 'Add files'),
-      h('span.subtle', { style: { fontSize: '11px' } }, 'or drop them here'),
+      h('span', '添加文件'),
+      h('span.subtle', { style: { fontSize: '11px' } }, '或拖拽至此处'),
     ),
   );
 
@@ -84,18 +84,18 @@ export function attachmentsCard(coll, record, { title = 'Files and photos', fold
     }
     return h(
       'div.att-tile',
-      h('button.att-open', { type: 'button', 'aria-label': `Open ${att.name}`, onClick: () => preview(att) }, thumb, h('span.att-name.truncate', att.name), h('span.att-size', formatBytes(att.size))),
+      h('button.att-open', { type: 'button', 'aria-label': `打开 ${att.name}`, onClick: () => preview(att) }, thumb, h('span.att-name.truncate', att.name), h('span.att-size', formatBytes(att.size))),
       h(
         'button.icon-btn.sm.att-del',
         {
           type: 'button',
-          'aria-label': `Remove ${att.name}`,
-          title: 'Remove',
+          'aria-label': `移除 ${att.name}`,
+          title: '移除',
           onClick: async () => {
-            if (!(await confirmDialog({ title: `Remove ${att.name}?`, message: 'The file is deleted from your storage.', confirmLabel: 'Remove', danger: true }))) return;
+            if (!(await confirmDialog({ title: `移除 ${att.name}？`, message: '该文件将从您的存储空间中删除。', confirmLabel: '移除', danger: true }))) return;
             store.patch(coll, record.id, (r) => ((r.attachments = (r.attachments || []).filter((a) => a.id !== att.id)), r));
             // A copy made by an older version may share this file.
-            if (!filesInUse().has(att.path)) deleteFile(att).catch(() => toast('The file reference was removed, but deleting it from storage failed.', { type: 'error' }));
+            if (!filesInUse().has(att.path)) deleteFile(att).catch(() => toast('文件引用已移除，但从存储空间删除时失败。', { type: 'error' }));
           },
         },
         icon('x', 14),
@@ -105,7 +105,7 @@ export function attachmentsCard(coll, record, { title = 'Files and photos', fold
 
   const card = h(
     'section.card.att-card',
-    h('div.card-head', h('h2.grow', title, list.length ? h('span.count', ` ${list.length}`) : null), status, h('button.btn.sm', { type: 'button', onClick: () => input.click() }, icon('paperclip', 14), 'Attach')),
+    h('div.card-head', h('h2.grow', title, list.length ? h('span.count', ` ${list.length}`) : null), status, h('button.btn.sm', { type: 'button', onClick: () => input.click() }, icon('paperclip', 14), '添加附件')),
     h('div.card-body', grid, input),
   );
   card.addEventListener('dragover', (e) => {
@@ -128,7 +128,7 @@ export async function preview(att) {
   try {
     url = await fileUrl(att);
   } catch {
-    toast('This file could not be opened.', { type: 'error' });
+    toast('无法打开该文件。', { type: 'error' });
     return;
   }
   if (!isImage(att.type)) {
@@ -142,6 +142,6 @@ export async function preview(att) {
     title: att.name,
     size: 'wide',
     body: h('div.att-preview', h('img', { src: url, alt: att.name })),
-    footer: ({ close }) => [h('a.btn', { href: url, download: att.name }, icon('download', 16), 'Download'), h('div.spacer'), h('button.btn.primary', { type: 'button', onClick: () => close() }, 'Done')],
+    footer: ({ close }) => [h('a.btn', { href: url, download: att.name }, icon('download', 16), '下载'), h('div.spacer'), h('button.btn.primary', { type: 'button', onClick: () => close() }, '完成')],
   });
 }

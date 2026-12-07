@@ -54,8 +54,8 @@ export function renderList(ctx, config) {
 
   const search = searchBox({
     value: state.q,
-    placeholder: config.searchPlaceholder || 'Search',
-    label: `Search ${config.title.toLowerCase()}`,
+    placeholder: config.searchPlaceholder || '搜索',
+    label: `搜索${config.title}`,
     onInput: (v) => {
       state.q = v;
       setQuery({ q: v });
@@ -84,7 +84,7 @@ export function renderList(ctx, config) {
     const all = store.all(config.coll);
     filterNode.replaceChildren(
       chips({
-        label: 'Status',
+        label: '状态',
         selected: state.filter,
         onSelect: setFilter,
         items: config.filters.map((f) => ({ id: f.id, label: f.label, count: all.filter((r) => f.match(statusOf(r), r)).length })),
@@ -96,7 +96,7 @@ export function renderList(ctx, config) {
     const f = config.filters.find((x) => x.id === state.filter) || config.filters[0];
     const all = store.all(config.coll);
     const rows = all.filter((r) => f.match(statusOf(r), r) && (!state.q || matches(config.searchText(r), state.q)));
-    count.textContent = `${rows.length} ${config.title.toLowerCase()}`;
+    count.textContent = `共 ${rows.length} 条${config.title}`;
     results.replaceChildren(
       dataTable({
         caption: config.title,
@@ -113,7 +113,7 @@ export function renderList(ctx, config) {
         columns: config.columns(statusOf),
         mobile: (r) => config.mobile(r, statusOf(r)),
         empty: all.length
-          ? emptyState({ compact: true, icon: 'search', title: `No matching ${config.title.toLowerCase()}`, text: 'Try a different search or status filter.', headingLevel: 3 })
+          ? emptyState({ compact: true, icon: 'search', title: `没有匹配的${config.title}`, text: '请尝试更换搜索关键词或状态筛选条件。', headingLevel: 3 })
           : emptyState({
               icon: config.empty.icon,
               title: config.empty.title,
@@ -139,7 +139,7 @@ export function renderList(ctx, config) {
   ctx.onDispose(() => clearInterval(timer));
 
   return {
-    node: h('div.page', header, statsNode, h('section.card.list-card', { 'aria-label': `${config.title} list` }, h('div.toolbar', search, h('div.grow'), filterNode), count, results)),
+    node: h('div.page', header, statsNode, h('section.card.list-card', { 'aria-label': `${config.title}列表` }, h('div.toolbar', search, h('div.grow'), filterNode), count, results)),
     title: config.title,
   };
 }

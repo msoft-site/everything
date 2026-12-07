@@ -10,13 +10,13 @@ import { createJob, buildVisits, defaultTaxRate, applyEdits } from '../core/work
 import { describeSchedule, generateVisitDates } from '../core/recurrence.js';
 import { formatDate, timeToMinutes, minutesToTime, isISODate, isTime } from '../core/dates.js';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+const WEEKDAYS_LONG = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 
 export function render(ctx) {
   const store = app.store;
   const existing = ctx.params.id ? store.get('jobs', ctx.params.id) : null;
-  if (ctx.params.id && !existing) return h('div.page', emptyState({ icon: 'hammer', title: 'Job not found', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/jobs' }, 'Back to jobs')] }));
+  if (ctx.params.id && !existing) return h('div.page', emptyState({ icon: 'hammer', title: '未找到该工单', headingLevel: 1, actions: [h('a.btn.primary', { href: '#/jobs' }, '返回工单列表')] }));
 
   const s = app.settings();
   const client0 = ctx.query.client ? store.get('clients', ctx.query.client) : null;
@@ -63,9 +63,9 @@ export function render(ctx) {
   const propWrap = h('div');
   const drawProperty = () => {
     const sel = propertySelect(lookup.client(draft.clientId), draft.propertyId, (v) => (draft.propertyId = v));
-    propWrap.replaceChildren(...(sel ? [field('Property', sel)] : []));
+    propWrap.replaceChildren(...(sel ? [field('服务地点', sel)] : []));
   };
-  const clientError = h('span.error-text', { role: 'alert', hidden: true }, 'Choose the client for this job.');
+  const clientError = h('span.error-text', { role: 'alert', hidden: true }, '请选择该工单对应的客户。');
   const picker = clientPicker({
     value: draft.clientId,
     autofocus: !existing && !draft.clientId,
@@ -77,36 +77,36 @@ export function render(ctx) {
     },
   });
   drawProperty();
-  const title = textInput({ value: draft.title, placeholder: 'e.g. Weekly lawn maintenance' });
+  const title = textInput({ value: draft.title, placeholder: '例如：每周草坪养护' });
   title.addEventListener('input', () => (draft.title = title.value));
-  const instructions = textarea({ value: draft.instructions, rows: 3, placeholder: 'What the crew needs to know on site' });
+  const instructions = textarea({ value: draft.instructions, rows: 3, placeholder: '服务团队上门时需要了解的作业说明' });
   instructions.addEventListener('input', () => (draft.instructions = instructions.value));
 
   const clientCard = h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Client and job')),
-    h('div.card-body.stack', h('div.field', h('span.field-label', 'Client'), picker, clientError), propWrap, field('Job title', title), field('Instructions', instructions, { hint: 'Shown on every visit' })),
+    h('div.card-head', h('h2.grow', '客户与工单')),
+    h('div.card-body.stack', h('div.field', h('span.field-label', '客户'), picker, clientError), propWrap, field('工单标题', title), field('作业说明', instructions, { hint: '将显示在每次上门任务中' })),
   );
 
   // ---- Details -------------------------------------------------------------
   const billing = select({
     value: draft.billing,
     options: [
-      { value: 'on_completion', label: 'When the job is complete' },
-      { value: 'per_visit', label: 'After each visit' },
-      { value: 'none', label: 'Do not remind me' },
+      { value: 'on_completion', label: '工单完成后开票' },
+      { value: 'per_visit', label: '每次上门后开票' },
+      { value: 'none', label: '不提醒开票' },
     ],
   });
   billing.addEventListener('change', () => (draft.billing = billing.value));
   const team = assigneePicker(draft.assignees, () => {});
   const detailsCard = h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Job details')),
+    h('div.card-head', h('h2.grow', '工单详情')),
     h(
       'div.card-body.stack',
-      h('dl.kv', h('dt', 'Job number'), h('dd', draft.number ? `#${draft.number}` : 'Assigned when saved')),
-      h('div.field', h('span.field-label', 'Team'), team),
-      field('Invoice reminder', billing, { hint: 'Jobs show as "Requires invoicing" at this point' }),
+      h('dl.kv', h('dt', '工单编号'), h('dd', draft.number ? `#${draft.number}` : '保存后自动生成')),
+      h('div.field', h('span.field-label', '服务团队'), team),
+      field('开票提醒', billing, { hint: '到达该节点时工单将显示为“待开票”' }),
     ),
   );
 
@@ -116,22 +116,22 @@ export function render(ctx) {
 
   function updatePreview() {
     if (unscheduled) {
-      preview.textContent = 'This job will appear in the unscheduled list until you pick a date.';
+      preview.textContent = '在您选择日期前，此工单将显示在待排班列表中。';
       return;
     }
     const dates = generateVisitDates(sch);
     const kept = (existing?.visits || []).filter((v) => v.completedAt).length;
-    if (sch.repeat === 'none') preview.textContent = `One visit on ${formatDate(sch.start, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`;
-    else preview.textContent = `${describeSchedule(sch)}. ${dates.length} visit${dates.length === 1 ? '' : 's'}${dates.length ? `, ${formatDate(dates[0])} to ${formatDate(dates.at(-1))}` : ''}.${kept ? ` ${kept} completed visit${kept === 1 ? '' : 's'} stay as they are.` : ''}`;
+    if (sch.repeat === 'none') preview.textContent = `单次上门：${formatDate(sch.start, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}。`;
+    else preview.textContent = `${describeSchedule(sch)}。共 ${dates.length} 次上门${dates.length ? `（${formatDate(dates[0])} 至 ${formatDate(dates.at(-1))}）` : ''}。${kept ? ` 已完成的 ${kept} 次上门将保持不变。` : ''}`;
   }
 
   function drawSchedule() {
     const type = segmented({
-      label: 'Job type',
+      label: '工单类型',
       value: sch.repeat === 'none' ? 'one' : 'recurring',
       items: [
-        { value: 'one', label: 'One-off job', icon: 'calendar' },
-        { value: 'recurring', label: 'Recurring job', icon: 'repeat' },
+        { value: 'one', label: '单次工单', icon: 'calendar' },
+        { value: 'recurring', label: '定期工单', icon: 'repeat' },
       ],
       onChange: (v) => {
         sch.repeat = v === 'one' ? 'none' : sch.repeat === 'none' ? 'weekly' : sch.repeat;
@@ -172,26 +172,26 @@ export function render(ctx) {
         if (!unscheduled && !sch.start) sch.start = app.today();
         drawSchedule();
       });
-      nodes.push(h('label.check', later, 'Schedule later'));
+      nodes.push(h('label.check', later, '稍后排班'));
     }
     nodes.push(
       h(
         'div.form-grid.three',
-        field(sch.repeat === 'none' ? 'Date' : 'First visit', start),
-        field('Start time', startTime),
-        field('End time', endTime),
+        field(sch.repeat === 'none' ? '日期' : '首次上门', start),
+        field('开始时间', startTime),
+        field('结束时间', endTime),
       ),
-      h('label.check', anytime, 'Anytime that day (no set time)'),
+      h('label.check', anytime, '当日全天随时（不限定具体时间）'),
     );
 
     if (sch.repeat !== 'none') {
       const freq = select({
         value: sch.repeat,
         options: [
-          { value: 'daily', label: 'Daily' },
-          { value: 'weekly', label: 'Weekly' },
-          { value: 'monthly', label: 'Monthly' },
-          { value: 'yearly', label: 'Yearly' },
+          { value: 'daily', label: '每天' },
+          { value: 'weekly', label: '每周' },
+          { value: 'monthly', label: '每月' },
+          { value: 'yearly', label: '每年' },
         ],
       });
       freq.addEventListener('change', () => {
@@ -203,12 +203,12 @@ export function render(ctx) {
         sch.interval = Math.max(1, Number(interval.value) || 1);
         updatePreview();
       });
-      const unit = { daily: 'days', weekly: 'weeks', monthly: 'months', yearly: 'years' }[sch.repeat];
-      const intervalField = field('Repeat every', interval);
+      const unit = { daily: '天', weekly: '周', monthly: '月', yearly: '年' }[sch.repeat];
+      const intervalField = field('重复间隔', interval);
       const affix = h('div.input-affix.end-only');
       interval.replaceWith(affix);
       affix.append(interval, h('span.affix-end', unit));
-      nodes.push(h('div.form-grid.three', field('Repeats', freq), intervalField));
+      nodes.push(h('div.form-grid.three', field('重复频率', freq), intervalField));
 
       if (sch.repeat === 'weekly') {
         const wd = sch.weekdays.length ? sch.weekdays : sch.start ? [new Date(sch.start + 'T12:00').getDay()] : [1];
@@ -216,7 +216,7 @@ export function render(ctx) {
         nodes.push(
           h(
             'div.field',
-            h('span.field-label#wd-label', 'On these days'),
+            h('span.field-label#wd-label', '重复星期'),
             h(
               'div.weekday-picker',
               { role: 'group', 'aria-labelledby': 'wd-label' },
@@ -246,27 +246,27 @@ export function render(ctx) {
         const by = select({
           value: sch.monthlyBy,
           options: [
-            { value: 'day', label: 'On the same date each month' },
-            { value: 'weekday', label: 'On the same weekday (e.g. second Tuesday)' },
+            { value: 'day', label: '每月同一日期' },
+            { value: 'weekday', label: '每月同一星期（例如第 2 个周二）' },
           ],
         });
         by.addEventListener('change', () => {
           sch.monthlyBy = by.value;
           updatePreview();
         });
-        nodes.push(field('Monthly on', by));
+        nodes.push(field('每月重复方式', by));
       }
 
       const endType = select({
         value: sch.end.type,
         options: [
-          { value: 'count', label: 'After a number of visits' },
-          { value: 'until', label: 'On a date' },
+          { value: 'count', label: '按上门次数结束' },
+          { value: 'until', label: '按截止日期结束' },
         ],
       });
       const count = textInput({ type: 'number', min: 1, max: 400, value: String(sch.end.count || 12), cls: 'num' });
       const until = textInput({ type: 'date', value: sch.end.date || '' });
-      const endInput = h('div', sch.end.type === 'count' ? field('Number of visits', count) : field('Last date', until));
+      const endInput = h('div', sch.end.type === 'count' ? field('上门次数', count) : field('截止日期', until));
       endType.addEventListener('change', () => {
         sch.end = endType.value === 'count' ? { type: 'count', count: Number(count.value) || 12 } : { type: 'until', date: until.value || null };
         drawSchedule();
@@ -279,7 +279,7 @@ export function render(ctx) {
         sch.end = { type: 'until', date: until.value };
         updatePreview();
       });
-      nodes.push(h('div.form-grid', field('Ends', endType), endInput));
+      nodes.push(h('div.form-grid', field('结束条件', endType), endInput));
     }
     nodes.push(h('div.notice', icon('calendar-days'), preview));
     scheduleBody.replaceChildren(...nodes);
@@ -287,23 +287,23 @@ export function render(ctx) {
   }
   drawSchedule();
 
-  const scheduleCard = h('section.card', h('div.card-head', h('h2.grow', 'Schedule')), h('div.card-body', scheduleBody));
+  const scheduleCard = h('section.card', h('div.card-head', h('h2.grow', '排班日程')), h('div.card-body', scheduleBody));
 
   // ---- Items ---------------------------------------------------------------
   const totals = totalsBlock(draft, { editable: true });
   const items = lineItemsEditor(draft, { onChange: () => totals.refresh() });
   const itemsCard = h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Products and services'), h('span.subtle', { style: { fontSize: '13px' } }, draft.billing === 'per_visit' ? 'Billed per visit' : 'Billed once for the job')),
+    h('div.card-head', h('h2.grow', '产品与服务'), h('span.subtle', { style: { fontSize: '13px' } }, draft.billing === 'per_visit' ? '按次计费' : '按整个工单计费')),
     h('div.card-body.flush', items, h('hr.divider'), totals),
   );
-  billing.addEventListener('change', () => (itemsCard.querySelector('.card-head .subtle').textContent = draft.billing === 'per_visit' ? 'Billed per visit' : 'Billed once for the job'));
+  billing.addEventListener('change', () => (itemsCard.querySelector('.card-head .subtle').textContent = draft.billing === 'per_visit' ? '按次计费' : '按整个工单计费'));
 
-  const notes = textarea({ value: draft.notes || '', rows: 3, placeholder: 'Only visible to your team' });
+  const notes = textarea({ value: draft.notes || '', rows: 3, placeholder: '仅团队内部可见' });
   notes.addEventListener('input', () => (draft.notes = notes.value));
-  const notesCard = h('section.card', h('div.card-head', h('h2.grow', 'Internal notes')), h('div.card-body', field('Notes', notes)));
+  const notesCard = h('section.card', h('div.card-head', h('h2.grow', '内部备注')), h('div.card-body', field('备注', notes)));
 
-  const saveBtn = h('button.btn.primary', { type: 'submit' }, existing ? 'Save changes' : 'Save job');
+  const saveBtn = h('button.btn.primary', { type: 'submit' }, existing ? '保存更改' : '保存工单');
   const form = h(
     'form.doc-form',
     { novalidate: true },
@@ -311,7 +311,7 @@ export function render(ctx) {
     scheduleCard,
     itemsCard,
     notesCard,
-    h('div.form-actions', h('div.spacer'), h('a.btn', { href: existing ? `#/jobs/${existing.id}` : '#/jobs' }, 'Cancel'), saveBtn),
+    h('div.form-actions', h('div.spacer'), h('a.btn', { href: existing ? `#/jobs/${existing.id}` : '#/jobs' }, '取消'), saveBtn),
   );
 
   form.addEventListener('submit', async (e) => {
@@ -322,15 +322,15 @@ export function render(ctx) {
       return;
     }
     if (!unscheduled && !sch.start) {
-      toast('Pick a date, or tick "Schedule later".', { type: 'error' });
+      toast('请选择日期，或勾选“稍后排班”。', { type: 'error' });
       return;
     }
     if (!unscheduled && !sch.anytime && sch.startTime && sch.endTime && sch.endTime <= sch.startTime) {
-      toast('The end time must be after the start time.', { type: 'error' });
+      toast('结束时间必须晚于开始时间。', { type: 'error' });
       return;
     }
     if (sch.repeat !== 'none' && sch.end.type === 'until' && (!sch.end.date || sch.end.date < sch.start)) {
-      toast('The end date must be after the first visit.', { type: 'error' });
+      toast('截止日期必须晚于首次上门日期。', { type: 'error' });
       return;
     }
     if (unscheduled) sch.start = null;
@@ -347,10 +347,10 @@ export function render(ctx) {
         else if (JSON.stringify(draft.assignees) !== initialAssignees) draft.visits = visits.map((v) => (v.completedAt || v.invoiceId ? v : { ...v, assignees: [...draft.assignees] }));
         else draft.visits = visits;
         rec = store.put('jobs', applyEdits(store.get('jobs', existing.id) || existing, JSON.parse(initial), draft));
-        toast('Job updated');
+        toast('工单已更新');
       } else {
         rec = await createJob(store, draft);
-        toast(`Job #${rec.number} created`);
+        toast(`已创建工单 #${rec.number}`);
       }
       saved = true;
       navigate(`/jobs/${rec.id}`);
@@ -360,12 +360,12 @@ export function render(ctx) {
   });
 
   const header = pageHeader({
-    title: existing ? `Edit job #${existing.number}` : 'New job',
-    crumbs: [{ label: 'Jobs', href: '#/jobs' }, ...(existing ? [{ label: `#${existing.number}`, href: `#/jobs/${existing.id}` }] : [])],
+    title: existing ? `编辑工单 #${existing.number}` : '新建工单',
+    crumbs: [{ label: '工单', href: '#/jobs' }, ...(existing ? [{ label: `#${existing.number}`, href: `#/jobs/${existing.id}` }] : [])],
   });
   // Snapshot after the form is built: building it may normalize the draft.
   const initial = JSON.stringify(draft);
   const initialSchedule = JSON.stringify(sch);
   const initialAssignees = JSON.stringify(draft.assignees);
-  return { node: h('div.page', header, form), title: existing ? `Edit job #${existing.number}` : 'New job', dirty: () => !saved && JSON.stringify(draft) !== initial };
+  return { node: h('div.page', header, form), title: existing ? `编辑工单 #${existing.number}` : '新建工单', dirty: () => !saved && JSON.stringify(draft) !== initial };
 }

@@ -10,8 +10,8 @@ export function render(ctx) {
   return renderDocForm(ctx, {
     coll: 'quotes',
     noun: 'quote',
-    titleLabel: 'Quote title',
-    titlePlaceholder: 'e.g. Backyard landscaping',
+    titleLabel: '报价单标题',
+    titlePlaceholder: '例如：后院园林绿化',
     showDeposit: true,
     allowOptional: true,
     blank: (query) => {
@@ -37,7 +37,7 @@ export function render(ctx) {
       const team = app.store.all('team').filter((m) => m.active !== false || m.id === draft.salespersonId);
       const sales = select({
         value: draft.salespersonId || '',
-        options: [{ value: '', label: 'None' }, ...team.map((m) => ({ value: m.id, label: m.active === false ? `${m.name} (inactive)` : m.name }))],
+        options: [{ value: '', label: '无' }, ...team.map((m) => ({ value: m.id, label: m.active === false ? `${m.name}（已停用）` : m.name }))],
       });
       sales.addEventListener('change', () => (draft.salespersonId = sales.value || null));
       const validDays = app.settings().quotes.validDays || 30;
@@ -45,9 +45,9 @@ export function render(ctx) {
       draft.validUntil ??= valid.value;
       valid.addEventListener('input', () => (draft.validUntil = valid.value));
       return [
-        h('dl.kv', h('dt', 'Quote number'), h('dd', draft.number ? `#${draft.number}` : 'Assigned when saved'), draft.createdAt ? [h('dt', 'Created'), h('dd', formatDate(draft.createdAt))] : null),
-        field('Salesperson', sales),
-        field('Valid until', valid),
+        h('dl.kv', h('dt', '报价单编号'), h('dd', draft.number ? `#${draft.number}` : '保存后自动生成'), draft.createdAt ? [h('dt', '创建日期'), h('dd', formatDate(draft.createdAt))] : null),
+        field('销售负责人', sales),
+        field('有效期至', valid),
       ];
     },
     create: (store, draft) => createQuote(store, { ...draft, extra: { salespersonId: draft.salespersonId, validUntil: draft.validUntil } }),

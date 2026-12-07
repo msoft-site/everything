@@ -205,7 +205,7 @@ export async function enableTeam({ store, onProgress = () => {} }) {
       lastErr = err;
     }
   }
-  if (!dep) throw new Error(`无法在您的 本地账户中创建团队服务器。${lastErr?.message || ''}`.trim());
+  if (!dep) throw new Error(`无法在您的本地账户中创建团队服务器。${lastErr?.message || ''}`.trim());
   const url = normalizeWorkerUrl(dep.url || `https://${name}.puter.work`);
   // A setup that fails from here on removes the half-made server, so a
   // retry does not leave another one behind in the owner's account.

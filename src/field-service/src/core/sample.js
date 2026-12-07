@@ -16,16 +16,16 @@ function rng(seed) {
   };
 }
 
-const FIRST = ['Maya', 'Daniel', 'Priya', 'Owen', 'Sofia', 'Marcus', 'Elena', 'Jamal', 'Hannah', 'Lucas', 'Grace', 'Theo', 'Amara', 'Noah', 'Ines', 'Caleb', 'Rosa', 'Felix', 'Leila', 'Victor', 'Nora', 'Samuel', 'Aiko', 'Diego'];
-const LAST = ['Bennett', 'Okafor', 'Sharma', 'Fitzgerald', 'Moreno', 'Hughes', 'Novak', 'Reyes', 'Lindqvist', 'Park', 'Adeyemi', 'Costa', 'Walsh', 'Nakamura', 'Duarte', 'Kowalski', 'Haddad', 'Brennan', 'Silva', 'Chen'];
-const STREETS = ['Maple Ave', 'Cedar Ln', 'Riverside Dr', 'Oak St', 'Willow Way', 'Hillcrest Rd', 'Juniper Ct', 'Lakeview Blvd', 'Birch St', 'Sunset Ave', 'Elm Pl', 'Harbor Rd'];
+const FIRST = ['明轩', '梓涵', '宇辰', '诗琪', '浩然', '雨桐', '子墨', '思远', '欣怡', '俊杰', '嘉宁', '致远', '若曦', '逸飞', '可馨', '文博', '语嫣', '泽宇', '晨曦', '景行', '安琪', '瑞霖', '清婉', '天佑'];
+const LAST = ['陈', '林', '张', '李', '王', '刘', '杨', '黄', '赵', '周', '吴', '徐', '孙', '马', '朱', '胡', '郭', '何', '高', '罗'];
+const STREETS = ['枫林大道', '雪松路', '滨江东路', '橡树街', '柳荫路', '山景路', '翠柏巷', '湖滨大道', '白桦街', '夕阳大道', '榆林路', '海港路'];
 const CITIES = [
-  ['Springfield', 'OR', '97477'],
-  ['Eugene', 'OR', '97401'],
-  ['Salem', 'OR', '97301'],
-  ['Corvallis', 'OR', '97330'],
+  ['杭州市', '浙江省', '310000'],
+  ['苏州市', '江苏省', '215000'],
+  ['南京市', '江苏省', '210000'],
+  ['宁波市', '浙江省', '315000'],
 ];
-const COMPANIES = ['Northwind Property Group', 'Brightside Dental', 'Harbor View HOA', 'Copperleaf Cafe', 'Summit Fitness'];
+const COMPANIES = ['北风物业集团', '明朗口腔诊所', '海景湾业主委员会', '铜叶咖啡馆', '峰顶健身中心'];
 
 export function buildSampleData(today) {
   const rand = rng(20261012);
@@ -37,10 +37,10 @@ export function buildSampleData(today) {
   };
 
   const team = [
-    { id: newId(), name: 'Alex Morgan', email: 'alex@example.com', phone: '(541) 555-0100', role: 'owner', color: TEAM_COLORS[0], laborRate: 4500, active: true },
-    { id: newId(), name: 'Jordan Lee', email: 'jordan@example.com', phone: '(541) 555-0101', role: 'worker', color: TEAM_COLORS[1], laborRate: 3200, active: true },
-    { id: newId(), name: 'Sam Rivera', email: 'sam@example.com', phone: '(541) 555-0102', role: 'worker', color: TEAM_COLORS[2], laborRate: 3000, active: true },
-    { id: newId(), name: 'Taylor Brooks', email: 'taylor@example.com', phone: '(541) 555-0103', role: 'admin', color: TEAM_COLORS[3], laborRate: 2800, active: true },
+    { id: newId(), name: '林伟', email: 'lin.wei@example.com', phone: '138-0571-0100', role: 'owner', color: TEAM_COLORS[0], laborRate: 4500, active: true },
+    { id: newId(), name: '周明', email: 'zhou.ming@example.com', phone: '138-0571-0101', role: 'worker', color: TEAM_COLORS[1], laborRate: 3200, active: true },
+    { id: newId(), name: '陈磊', email: 'chen.lei@example.com', phone: '138-0571-0102', role: 'worker', color: TEAM_COLORS[2], laborRate: 3000, active: true },
+    { id: newId(), name: '苏晴', email: 'su.qing@example.com', phone: '138-0571-0103', role: 'admin', color: TEAM_COLORS[3], laborRate: 2800, active: true },
   ];
   const crew = team.slice(1, 3);
 
@@ -77,21 +77,21 @@ export function buildSampleData(today) {
       lastName: last,
       company: isCompany ? COMPANIES[(i / 6) | 0] : '',
       useCompanyName: isCompany,
-      phones: [{ label: '手机', number: `(541) 555-${String(1200 + i * 37).slice(-4)}` }],
-      emails: [{ label: '主要', address: `${first}.${last}@example.com`.toLowerCase() }],
+      phones: [{ label: '手机', number: `139-0571-${String(1200 + i * 37).slice(-4)}` }],
+      emails: [{ label: '主要', address: `client${i + 1}@example.com` }],
       properties: [
         {
           id: newId(),
-          street1: `${100 + Math.floor(rand() * 8800)} ${pick(STREETS)}`,
+          street1: `${pick(STREETS)} ${100 + Math.floor(rand() * 880)} 号`,
           street2: '',
           city,
           region,
           postal,
-          country: 'United States',
+          country: '中国',
         },
       ],
       billingSame: true,
-      leadSource: pick(['转介绍', 'Google', '网站', '老客户', '传单']),
+      leadSource: pick(['转介绍', '搜索引擎', '网站', '老客户', '传单']),
       tags: i % 4 === 0 ? ['定期客户'] : i % 5 === 0 ? ['商业客户'] : [],
       notes: i === 0 ? '大门密码 4412。后院有狗，很温顺。' : '',
       createdAt: ts(created),
@@ -380,11 +380,11 @@ export function buildSampleData(today) {
 
   const settings = {
     company: {
-      name: 'Greenline 户外服务',
-      phone: '(541) 555-0199',
+      name: '绿线户外服务',
+      phone: '0571-8855-0199',
       email: 'hello@greenline.example',
       website: 'greenline.example',
-      address: '410 Mill St, Springfield, OR 97477',
+      address: '浙江省杭州市滨江东路 410 号',
       taxId: '',
     },
     taxes: [{ id: 'tax-state', name: '销售税', rate: 0 }],

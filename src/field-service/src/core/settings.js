@@ -27,7 +27,7 @@ export function defaultSettings() {
       disclaimer: '',
     },
     jobs: { defaultBilling: 'on_completion' },
-    leadSources: ['转介绍', 'Google', '网站', '社交媒体', '传单', '老客户', '其他'],
+    leadSources: ['转介绍', '搜索引擎', '网站', '社交媒体', '传单', '老客户', '其他'],
     expenseCategories: ['材料', '燃油', '设备', '分包商', '办公', '车辆', '其他'],
     onboarded: false,
   };
@@ -46,11 +46,11 @@ export function mergeSettings(base, changes) {
 
 export const PAYMENT_TERMS = [
   { id: 'receipt', label: '收到即付', days: 0 },
-  { id: 'net7', label: '7 天账期 (Net 7)', days: 7 },
-  { id: 'net15', label: '15 天账期 (Net 15)', days: 15 },
-  { id: 'net30', label: '30 天账期 (Net 30)', days: 30 },
-  { id: 'net45', label: '45 天账期 (Net 45)', days: 45 },
-  { id: 'net60', label: '60 天账期 (Net 60)', days: 60 },
+  { id: 'net7', label: '7 天账期', days: 7 },
+  { id: 'net15', label: '15 天账期', days: 15 },
+  { id: 'net30', label: '30 天账期', days: 30 },
+  { id: 'net45', label: '45 天账期', days: 45 },
+  { id: 'net60', label: '60 天账期', days: 60 },
   { id: 'custom', label: '自定义日期', days: null },
 ];
 

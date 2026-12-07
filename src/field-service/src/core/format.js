@@ -69,7 +69,7 @@ export function docLabel(coll, rec) {
   return rec.number ? `${DOC_PREFIX[coll]} #${rec.number}` : DOC_PREFIX[coll];
 }
 
-export function pluralize(n, one, many = `${one}s`) {
+export function pluralize(n, one, many = one) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
@@ -77,8 +77,8 @@ export function formatHours(minutes) {
   const m = Math.max(0, Math.round(minutes || 0));
   const hrs = Math.floor(m / 60);
   const mins = m % 60;
-  if (!hrs) return `${mins}m`;
-  return mins ? `${hrs}h ${mins}m` : `${hrs}h`;
+  if (!hrs) return `${mins}分钟`;
+  return mins ? `${hrs}小时 ${mins}分钟` : `${hrs}小时`;
 }
 
 export function formatDecimalHours(minutes) {

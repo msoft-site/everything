@@ -27,34 +27,42 @@ export function maybeOnboard() {
   if (!check()) unsub = store.subscribe(() => check());
 }
 
-const INDUSTRIES = ['Lawn care and landscaping', 'Cleaning', 'HVAC', 'Plumbing', 'Electrical', 'Handyman', 'Painting', 'Pest control', 'Pool and spa', 'Window cleaning', 'Snow removal', 'Other'];
+const INDUSTRIES = ['园林绿化与草坪养护', '保洁服务', '暖通空调', '管道维修', '电工服务', '综合维修', '油漆涂装', '害虫防治', '泳池与水疗养护', '玻璃清洁', '除雪服务', '其他'];
 
 export function openOnboarding() {
   const store = app.store;
-  const name = textInput({ name: 'name', placeholder: 'e.g. Riverside Home Services', autocomplete: 'organization' });
+  const name = textInput({ name: 'name', placeholder: '例如：绿线户外服务', autocomplete: 'organization' });
   const owner = textInput({ name: 'owner', value: app.user?.username || '', autocomplete: 'name' });
   const industry = select({ name: 'industry', value: INDUSTRIES[0], options: INDUSTRIES });
   const currency = select({
     name: 'currency',
-    value: 'USD',
-    options: ['USD', 'CAD', 'EUR', 'GBP', 'AUD', 'NZD'].map((c) => ({ value: c, label: c })),
+    value: 'CNY',
+    options: [
+      { value: 'CNY', label: '人民币 (CNY)' },
+      { value: 'USD', label: '美元 (USD)' },
+      { value: 'CAD', label: '加元 (CAD)' },
+      { value: 'EUR', label: '欧元 (EUR)' },
+      { value: 'GBP', label: '英镑 (GBP)' },
+      { value: 'AUD', label: '澳元 (AUD)' },
+      { value: 'NZD', label: '新西兰元 (NZD)' },
+    ],
   });
   openDialog({
-    title: 'Set up your business',
+    title: '设置您的企业',
     body: h(
       'div.stack',
-      h('p.muted', 'A few details so quotes and invoices look right. You can change all of this later in Settings.'),
+      h('p.muted', '填写几项基本信息，使报价单与发票格式准确无误。您随时可以在“设置”中修改这些信息。'),
       h(
         'div.form-grid',
-        field('Business name', name, { span2: true }),
-        field('Your name', owner),
-        field('Industry', industry),
-        field('Currency', currency),
+        field('企业名称', name, { span2: true }),
+        field('您的姓名', owner),
+        field('所属行业', industry),
+        field('默认货币', currency),
       ),
       h(
         'div.notice.accent',
         icon('sparkles'),
-        h('span', 'Want to look around first? Load sample data to see a busy week, then clear it from Settings when you are ready.'),
+        h('span', '想先体验一下？您可以加载示例数据来预览完整的一周业务排班，准备好后再随时在“设置”中清除。'),
       ),
     ),
     footer: ({ close }) => [
@@ -72,17 +80,17 @@ export function openOnboarding() {
               ({ buildSampleData } = await import('../core/sample.js'));
             } catch {
               btn.disabled = false;
-              toast('Sample data could not be loaded. Check your connection and try again.', { type: 'error' });
+              toast('示例数据加载失败，请检查网络连接后重试。', { type: 'error' });
               return;
             }
             const data = buildSampleData(app.today());
             for (const [coll, recs] of Object.entries(data.collections)) store.bulkPut(coll, recs.map((r) => ({ ...r, sample: true })));
             store.saveSettings({ ...data.settings, sampleData: true, onboarded: true });
             close();
-            toast('Sample data loaded. Clear it any time in Settings.');
+            toast('示例数据已加载，您随时可在“设置”中清除。');
           },
         },
-        'Load sample data',
+        '加载示例数据',
       ),
       h('div.spacer'),
       h(
@@ -100,10 +108,10 @@ export function openOnboarding() {
               store.put('team', { name: owner.value.trim(), email: '', role: 'owner', color: TEAM_COLORS[0], laborRate: 0, active: true });
             }
             close();
-            toast('You are all set. Add your first client to get started.');
+            toast('设置完成！添加您的第一位客户开始使用吧。');
           },
         },
-        'Get started',
+        '开始使用',
       ),
     ],
   });

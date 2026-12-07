@@ -10,33 +10,33 @@ import { computeTotals, amountPaid } from './totals.js';
 
 export const STATUS_META = {
   // Requests
-  new: { label: 'New', tone: 'info' },
-  assessment_scheduled: { label: 'Assessment scheduled', tone: 'accent' },
-  assessment_overdue: { label: 'Overdue', tone: 'danger' },
-  assessment_complete: { label: 'Assessment complete', tone: 'success' },
-  converted: { label: 'Converted', tone: 'neutral' },
-  archived: { label: 'Archived', tone: 'neutral' },
+  new: { label: '新请求', tone: 'info' },
+  assessment_scheduled: { label: '已安排勘查', tone: 'accent' },
+  assessment_overdue: { label: '勘查逾期', tone: 'danger' },
+  assessment_complete: { label: '勘查已完成', tone: 'success' },
+  converted: { label: '已转化', tone: 'neutral' },
+  archived: { label: '已归档', tone: 'neutral' },
   // Quotes
-  draft: { label: 'Draft', tone: 'neutral' },
-  awaiting_response: { label: 'Awaiting response', tone: 'warning' },
-  changes_requested: { label: 'Changes requested', tone: 'danger' },
-  approved: { label: 'Approved', tone: 'success' },
+  draft: { label: '草稿', tone: 'neutral' },
+  awaiting_response: { label: '待回复', tone: 'warning' },
+  changes_requested: { label: '需修改', tone: 'danger' },
+  approved: { label: '已批准', tone: 'success' },
   // Jobs
-  unscheduled: { label: 'Unscheduled', tone: 'warning' },
-  late: { label: 'Late', tone: 'danger' },
-  today: { label: 'Today', tone: 'accent' },
-  upcoming: { label: 'Upcoming', tone: 'info' },
-  active: { label: 'Active', tone: 'success' },
-  requires_invoicing: { label: 'Requires invoicing', tone: 'warning' },
-  completed: { label: 'Completed', tone: 'neutral' },
+  unscheduled: { label: '待排班', tone: 'warning' },
+  late: { label: '已逾期', tone: 'danger' },
+  today: { label: '今日上门', tone: 'accent' },
+  upcoming: { label: '即将上门', tone: 'info' },
+  active: { label: '进行中', tone: 'success' },
+  requires_invoicing: { label: '待开票', tone: 'warning' },
+  completed: { label: '已完成', tone: 'neutral' },
   // Invoices
-  awaiting_payment: { label: 'Awaiting payment', tone: 'info' },
-  past_due: { label: 'Past due', tone: 'danger' },
-  paid: { label: 'Paid', tone: 'success' },
-  bad_debt: { label: 'Bad debt', tone: 'neutral' },
+  awaiting_payment: { label: '待收款', tone: 'info' },
+  past_due: { label: '已逾期', tone: 'danger' },
+  paid: { label: '已收款', tone: 'success' },
+  bad_debt: { label: '坏账', tone: 'neutral' },
   // Clients
-  lead: { label: 'Lead', tone: 'info' },
-  client_active: { label: 'Active', tone: 'success' },
+  lead: { label: '潜在客户', tone: 'info' },
+  client_active: { label: '活跃客户', tone: 'success' },
 };
 
 export function statusLabel(status) {

@@ -21,13 +21,15 @@ import { toast } from '../ui/toast.js';
 import { clientPicker, propertySelect, lineItemsEditor, totalsBlock } from './common.js';
 import { applyEdits } from '../core/workflow.js';
 
+const DOC_LABELS = { quotes: '报价单', invoices: '发票' };
+
 export function renderDocForm(ctx, config) {
   const store = app.store;
-  const { coll, noun } = config;
-  const Noun = noun[0].toUpperCase() + noun.slice(1);
+  const { coll } = config;
+  const Noun = DOC_LABELS[coll] || config.noun;
   const existing = ctx.params.id ? store.get(coll, ctx.params.id) : null;
   if (ctx.params.id && !existing) {
-    return h('div.page', emptyState({ icon: 'file', title: `${Noun} not found`, headingLevel: 1, actions: [h('a.btn.primary', { href: `#/${coll}` }, `Back to ${coll}`)] }));
+    return h('div.page', emptyState({ icon: 'file', title: `未找到该${Noun}`, headingLevel: 1, actions: [h('a.btn.primary', { href: `#/${coll}` }, `返回${Noun}列表`)] }));
   }
   const draft = existing ? structuredClone(existing) : config.blank(ctx.query);
   draft.items ??= [];
@@ -39,9 +41,9 @@ export function renderDocForm(ctx, config) {
   const drawProperty = () => {
     const client = lookup.client(draft.clientId);
     const sel = propertySelect(client, draft.propertyId, (v) => (draft.propertyId = v));
-    propWrap.replaceChildren(...(sel ? [field('Property', sel)] : []));
+    propWrap.replaceChildren(...(sel ? [field('服务地点', sel)] : []));
   };
-  const clientError = h('span.error-text', { role: 'alert', hidden: true }, `Choose who this ${noun} is for.`);
+  const clientError = h('span.error-text', { role: 'alert', hidden: true }, `请选择此${Noun}对应的客户。`);
   const picker = clientPicker({
     value: draft.clientId,
     autofocus: !existing && !draft.clientId,
@@ -54,16 +56,16 @@ export function renderDocForm(ctx, config) {
   });
   drawProperty();
 
-  const titleInput = textInput({ value: draft[titleKey] || '', placeholder: config.titlePlaceholder || 'e.g. Spring cleanup', autofocus: (existing || draft.clientId) ? true : null });
+  const titleInput = textInput({ value: draft[titleKey] || '', placeholder: config.titlePlaceholder || '例如：春季大扫除', autofocus: (existing || draft.clientId) ? true : null });
   titleInput.addEventListener('input', () => (draft[titleKey] = titleInput.value));
 
   const clientCard = h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Client')),
-    h('div.card-body.stack', h('div.field', h('span.field-label#client-label', 'Client'), picker, clientError), propWrap, field(config.titleLabel || 'Title', titleInput)),
+    h('div.card-head', h('h2.grow', '客户')),
+    h('div.card-body.stack', h('div.field', h('span.field-label#client-label', '客户'), picker, clientError), propWrap, field(config.titleLabel || '标题', titleInput)),
   );
 
-  const detailsCard = h('section.card', h('div.card-head', h('h2.grow', `${Noun} details`)), h('div.card-body.stack', config.detailsFields(draft)));
+  const detailsCard = h('section.card', h('div.card-head', h('h2.grow', `${Noun}详情`)), h('div.card-body.stack', config.detailsFields(draft)));
 
   // ---- Items and totals ---------------------------------------------------
   const totals = totalsBlock(draft, { editable: true, showDeposit: !!config.showDeposit, onChange: () => {} });
@@ -71,25 +73,25 @@ export function renderDocForm(ctx, config) {
     allowOptional: !!config.allowOptional,
     onChange: () => totals.refresh(),
   });
-  const itemsCard = h('section.card', h('div.card-head', h('h2.grow', 'Products and services')), h('div.card-body.flush', items, h('hr.divider'), totals));
+  const itemsCard = h('section.card', h('div.card-head', h('h2.grow', '产品与服务')), h('div.card-body.flush', items, h('hr.divider'), totals));
 
   // ---- Messages -------------------------------------------------------------
-  const msg = textarea({ value: draft.message || '', rows: 3, placeholder: `A short note shown on the ${noun}` });
+  const msg = textarea({ value: draft.message || '', rows: 3, placeholder: `显示在${Noun}上的简短附言` });
   msg.addEventListener('input', () => (draft.message = msg.value));
-  const disc = textarea({ value: draft.disclaimer || '', rows: 3, placeholder: 'Terms, warranty, or other fine print' });
+  const disc = textarea({ value: draft.disclaimer || '', rows: 3, placeholder: '服务条款、保修说明或其他补充细则' });
   disc.addEventListener('input', () => (draft.disclaimer = disc.value));
-  const notes = textarea({ value: draft.notes || '', rows: 3, placeholder: 'Only visible to your team' });
+  const notes = textarea({ value: draft.notes || '', rows: 3, placeholder: '仅团队内部可见' });
   notes.addEventListener('input', () => (draft.notes = notes.value));
 
   const messagesCard = h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Message and terms')),
-    h('div.card-body.form-grid', field('Client message', msg), field(config.disclaimerLabel || 'Contract or disclaimer', disc)),
+    h('div.card-head', h('h2.grow', '附言与条款')),
+    h('div.card-body.form-grid', field('给客户的附言', msg), field(config.disclaimerLabel || '合同或免责条款', disc)),
   );
-  const notesCard = h('section.card', h('div.card-head', h('h2.grow', 'Internal notes')), h('div.card-body', field('Notes', notes, { hint: 'Never shown to the client' })));
+  const notesCard = h('section.card', h('div.card-head', h('h2.grow', '内部备注')), h('div.card-body', field('备注', notes, { hint: '不会展示给客户' })));
 
   // ---- Save -----------------------------------------------------------------
-  const saveBtn = h('button.btn.primary', { type: 'submit' }, existing ? 'Save changes' : `Save ${noun}`);
+  const saveBtn = h('button.btn.primary', { type: 'submit' }, existing ? '保存更改' : `保存${Noun}`);
   const form = h(
     'form.doc-form',
     { novalidate: true },
@@ -100,7 +102,7 @@ export function renderDocForm(ctx, config) {
     h(
       'div.form-actions',
       h('div.spacer'),
-      h('a.btn', { href: existing ? `#/${coll}/${existing.id}` : `#/${coll}` }, 'Cancel'),
+      h('a.btn', { href: existing ? `#/${coll}/${existing.id}` : `#/${coll}` }, '取消'),
       saveBtn,
     ),
   );
@@ -123,10 +125,10 @@ export function renderDocForm(ctx, config) {
       let rec;
       if (existing) {
         rec = store.put(coll, applyEdits(store.get(coll, existing.id) || existing, JSON.parse(initial), draft));
-        toast(`${Noun} updated`);
+        toast(`${Noun}已更新`);
       } else {
         rec = await config.create(store, draft);
-        toast(`${Noun} #${rec.number} created`);
+        toast(`已创建${Noun} #${rec.number}`);
       }
       saved = true;
       navigate(`/${coll}/${rec.id}`);
@@ -136,15 +138,15 @@ export function renderDocForm(ctx, config) {
   });
 
   const header = pageHeader({
-    title: existing ? `Edit ${noun} #${existing.number}` : `New ${noun}`,
-    crumbs: [{ label: Noun + 's', href: `#/${coll}` }, ...(existing ? [{ label: `#${existing.number}`, href: `#/${coll}/${existing.id}` }] : [])],
+    title: existing ? `编辑${Noun} #${existing.number}` : `新建${Noun}`,
+    crumbs: [{ label: Noun, href: `#/${coll}` }, ...(existing ? [{ label: `#${existing.number}`, href: `#/${coll}/${existing.id}` }] : [])],
   });
 
   // Snapshot after the form is built: building it may normalize the draft.
   const initial = JSON.stringify(draft);
   return {
     node: h('div.page', header, form),
-    title: existing ? `Edit ${noun} #${existing.number}` : `New ${noun}`,
+    title: existing ? `编辑${Noun} #${existing.number}` : `新建${Noun}`,
     dirty: () => !saved && JSON.stringify(draft) !== initial,
   };
 }

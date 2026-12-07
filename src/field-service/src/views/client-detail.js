@@ -29,19 +29,19 @@ export function render(ctx) {
   const draw = () => {
     const client = store.get('clients', id);
     if (!client) {
-      return emptyState({ icon: 'users', title: 'Client not found', headingLevel: 1, text: 'This client may have been deleted.', actions: [h('a.btn.primary', { href: '#/clients' }, 'Back to clients')] });
+      return emptyState({ icon: 'users', title: '未找到该客户', headingLevel: 1, text: '该客户可能已被删除。', actions: [h('a.btn.primary', { href: '#/clients' }, '返回客户列表')] });
     }
     const jobs = store.all('jobs');
     const invoices = store.all('invoices');
     const status = clientStatus(client, { jobs, invoices });
     const header = pageHeader({
       title: h('span.row', { style: { gap: '12px', flexWrap: 'wrap' } }, clientName(client), statusPill(status)),
-      crumbs: [{ label: 'Clients', href: '#/clients' }],
+      crumbs: [{ label: '客户', href: '#/clients' }],
       subtitle: clientSecondary(client) || null,
       actions: [
         moreButton((btn) => moreMenu(btn, client)),
-        h('a.btn', { href: `#/clients/${client.id}/edit` }, icon('pencil', 16), 'Edit'),
-        h('button.btn.primary', { type: 'button', onClick: (e) => createMenu(e.currentTarget, client) }, icon('plus', 16), 'Create', icon('chevron-down', 14)),
+        h('a.btn', { href: `#/clients/${client.id}/edit` }, icon('pencil', 16), '编辑'),
+        h('button.btn.primary', { type: 'button', onClick: (e) => createMenu(e.currentTarget, client) }, icon('plus', 16), '新建', icon('chevron-down', 14)),
       ],
     });
     return [header, h('div.detail', h('div.detail-main', propertiesCard(client), workCard(client), scheduleCard(client), billingCard(client), attachmentsCard('clients', client)), h('div.detail-aside', contactCard(client), valueCard(client), tagsCard(client), notesCard('clients', client)))];
@@ -56,22 +56,23 @@ export function render(ctx) {
     const invoices = store.all('invoices');
     const payments = store.all('payments');
     const rows = {
-      requests: rec.requests.map((r) => ({ href: `#/requests/${r.id}`, title: `Request #${r.number || ''}`, sub: r.title, date: localDate(r.createdAt), status: requestStatus(r, today), amount: null })),
-      quotes: rec.quotes.map((q) => ({ href: `#/quotes/${q.id}`, title: `Quote #${q.number}`, sub: q.title, date: localDate(q.createdAt), status: quoteStatus(q), amount: computeTotals(q).total })),
-      jobs: rec.jobs.map((j) => ({ href: `#/jobs/${j.id}`, title: `Job #${j.number}`, sub: j.title, date: j.schedule?.start || localDate(j.createdAt), status: jobStatus(j, today, invoices), amount: computeTotals(j).total })),
-      invoices: rec.invoices.map((i) => ({ href: `#/invoices/${i.id}`, title: `Invoice #${i.number}`, sub: i.subject, date: i.issueDate, status: invoiceStatus(i, today, payments), amount: computeTotals(i).total })),
+      requests: rec.requests.map((r) => ({ href: `#/requests/${r.id}`, title: `服务请求 #${r.number || ''}`, sub: r.title, date: localDate(r.createdAt), status: requestStatus(r, today), amount: null })),
+      quotes: rec.quotes.map((q) => ({ href: `#/quotes/${q.id}`, title: `报价单 #${q.number}`, sub: q.title, date: localDate(q.createdAt), status: quoteStatus(q), amount: computeTotals(q).total })),
+      jobs: rec.jobs.map((j) => ({ href: `#/jobs/${j.id}`, title: `工单 #${j.number}`, sub: j.title, date: j.schedule?.start || localDate(j.createdAt), status: jobStatus(j, today, invoices), amount: computeTotals(j).total })),
+      invoices: rec.invoices.map((i) => ({ href: `#/invoices/${i.id}`, title: `发票 #${i.number}`, sub: i.subject, date: i.issueDate, status: invoiceStatus(i, today, payments), amount: computeTotals(i).total })),
     };
     const closed = new Set(['archived', 'converted', 'completed', 'paid', 'bad_debt']);
     rows.active = [...rows.requests, ...rows.quotes, ...rows.jobs, ...rows.invoices].filter((r) => !closed.has(r.status));
     for (const k of Object.keys(rows)) rows[k].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
     const items = [
-      { id: 'active', label: 'Active work', count: rows.active.length },
-      { id: 'requests', label: 'Requests', count: rows.requests.length },
-      { id: 'quotes', label: 'Quotes', count: rows.quotes.length },
-      { id: 'jobs', label: 'Jobs', count: rows.jobs.length },
-      { id: 'invoices', label: 'Invoices', count: rows.invoices.length },
+      { id: 'active', label: '进行中业务', count: rows.active.length },
+      { id: 'requests', label: '服务请求', count: rows.requests.length },
+      { id: 'quotes', label: '报价单', count: rows.quotes.length },
+      { id: 'jobs', label: '工单', count: rows.jobs.length },
+      { id: 'invoices', label: '发票', count: rows.invoices.length },
     ];
+    const tabLabels = { requests: '服务请求', quotes: '报价单', jobs: '工单', invoices: '发票' };
     const list = rows[tab] || rows.active;
     const content = list.length
       ? h(
@@ -91,18 +92,18 @@ export function render(ctx) {
       : emptyState({
           compact: true,
           icon: 'clipboard',
-          title: tab === 'active' ? 'No active work' : `No ${tab} yet`,
-          text: 'Use Create to add a request, quote, job, or invoice for this client.',
+          title: tab === 'active' ? '暂无进行中业务' : `暂无${tabLabels[tab] || ''}`,
+          text: '点击右上角“新建”可为此客户添加服务请求、报价单、工单或发票。',
           headingLevel: 3,
         });
     return h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Work overview')),
+      h('div.card-head', h('h2.grow', '业务概览')),
       h(
         'div',
         { style: { padding: '0 10px' } },
         tabs({
-          label: 'Work type',
+          label: '业务类型',
           items,
           selected: tab,
           onSelect: (t) => {
@@ -117,14 +118,14 @@ export function render(ctx) {
   }
 
   const found = store.get('clients', id);
-  return { node: page, title: found ? clientName(found) : 'Client not found' };
+  return { node: page, title: found ? clientName(found) : '未找到客户' };
 }
 
 function propertiesCard(client) {
   const props = client.properties || [];
   return h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Properties', h('span.count', ` ${props.length}`)), h('a.btn.sm', { href: `#/clients/${client.id}/edit` }, icon('plus', 14), 'Add property')),
+    h('div.card-head', h('h2.grow', '服务地点', h('span.count', ` ${props.length}`)), h('a.btn.sm', { href: `#/clients/${client.id}/edit` }, icon('plus', 14), '添加地点')),
     h(
       'div.card-body.flush',
       props.length
@@ -134,10 +135,10 @@ function propertiesCard(client) {
               'div.property-item',
               icon('pin', 18),
               h('div.grow', { style: { whiteSpace: 'pre-line' } }, formatAddress(p, { multiline: true })),
-              dir ? h('a.btn.sm', { href: dir, target: '_blank', rel: 'noopener noreferrer' }, icon('navigation', 14), 'Directions') : null,
+              dir ? h('a.btn.sm', { href: dir, target: '_blank', rel: 'noopener noreferrer' }, icon('navigation', 14), '导航') : null,
             );
           })
-        : h('div.section-empty', h('span', 'No property address yet.'), h('a.btn.sm', { href: `#/clients/${client.id}/edit` }, 'Add address')),
+        : h('div.section-empty', h('span', '暂无服务地点。'), h('a.btn.sm', { href: `#/clients/${client.id}/edit` }, '添加地址')),
     ),
   );
 }
@@ -147,7 +148,7 @@ function scheduleCard(client) {
   const items = agendaItems(app.store, { from: today }).filter((i) => i.clientId === client.id && !i.completed).slice(0, 6);
   return h(
     'section.card',
-    h('div.card-head', h('h2.grow', 'Upcoming visits')),
+    h('div.card-head', h('h2.grow', '即将上门')),
     h(
       'div.card-body.flush',
       items.length
@@ -166,7 +167,7 @@ function scheduleCard(client) {
               ),
             ),
           )
-        : h('div.section-empty', h('span', 'Nothing scheduled for this client.')),
+        : h('div.section-empty', h('span', '该客户暂无已排班日程。')),
     ),
   );
 }
@@ -176,12 +177,12 @@ function billingCard(client) {
   const payments = store.all('payments');
   const invoices = store.all('invoices').filter((i) => i.clientId === client.id && i.sentAt);
   const rows = [
-    ...invoices.map((i) => ({ date: i.issueDate, kind: 'invoice', label: `Invoice #${i.number}`, href: `#/invoices/${i.id}`, amount: computeTotals(i).total })),
-    ...payments.filter((p) => p.clientId === client.id && !p.voided).map((p) => ({ date: p.date, kind: 'payment', label: `Payment, ${PAYMENT_METHODS.find((m) => m.id === p.method)?.label || 'Other'}`, href: p.invoiceId ? `#/invoices/${p.invoiceId}` : '#/payments', amount: -p.amount })),
+    ...invoices.map((i) => ({ date: i.issueDate, kind: 'invoice', label: `发票 #${i.number}`, href: `#/invoices/${i.id}`, amount: computeTotals(i).total })),
+    ...payments.filter((p) => p.clientId === client.id && !p.voided).map((p) => ({ date: p.date, kind: 'payment', label: `收款，${PAYMENT_METHODS.find((m) => m.id === p.method)?.label || '其他'}`, href: p.invoiceId ? `#/invoices/${p.invoiceId}` : '#/payments', amount: -p.amount })),
     // A written-off balance is no longer owed, as in the current balance.
     ...invoices
       .filter((i) => i.badDebt && invoiceBalance(i, payments) > 0)
-      .map((i) => ({ date: localDate(i.badDebtAt) || i.dueDate || i.issueDate, kind: 'writeoff', label: `Written off, invoice #${i.number}`, href: `#/invoices/${i.id}`, amount: -invoiceBalance(i, payments) })),
+      .map((i) => ({ date: localDate(i.badDebtAt) || i.dueDate || i.issueDate, kind: 'writeoff', label: `已核销坏账，发票 #${i.number}`, href: `#/invoices/${i.id}`, amount: -invoiceBalance(i, payments) })),
   ].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   let running = 0;
   for (const r of rows) {
@@ -193,7 +194,7 @@ function billingCard(client) {
     'section.card',
     h(
       'div.card-head',
-      h('h2.grow', 'Billing history'),
+      h('h2.grow', '账单与收款记录'),
       h(
         'button.btn.sm',
         {
@@ -201,7 +202,7 @@ function billingCard(client) {
           onClick: () => import('./payments.js').then((m) => m.recordPaymentDialog({ clientId: client.id })),
         },
         icon('wallet', 14),
-        'Record payment',
+        '记录收款',
       ),
     ),
     h(
@@ -209,10 +210,10 @@ function billingCard(client) {
       rows.length
         ? h(
             'div.table-wrap',
-            { tabindex: '0', role: 'region', 'aria-label': 'Billing history' },
+            { tabindex: '0', role: 'region', 'aria-label': '账单与收款记录' },
             h(
               'table.table',
-              h('thead', h('tr', h('th', { scope: 'col' }, 'Date'), h('th', { scope: 'col' }, 'Item'), h('th.r', { scope: 'col' }, 'Amount'), h('th.r', { scope: 'col' }, 'Balance'))),
+              h('thead', h('tr', h('th', { scope: 'col' }, '日期'), h('th', { scope: 'col' }, '项目'), h('th.r', { scope: 'col' }, '金额'), h('th.r', { scope: 'col' }, '余额'))),
               h(
                 'tbody',
                 rows.slice(0, 20).map((r) =>
@@ -227,7 +228,7 @@ function billingCard(client) {
               ),
             ),
           )
-        : h('div.section-empty', h('span', 'No invoices or payments yet.')),
+        : h('div.section-empty', h('span', '暂无发票或收款记录。')),
     ),
   );
 }
@@ -243,15 +244,15 @@ function contactCard(client) {
       { style: { borderTop: '1px solid var(--border)' } },
       p.map((x) => h('div.row', icon('phone', 16), h('a', { href: telHref(x.number) }, x.number), h('span.subtle', { style: { fontSize: '12px' } }, x.label))),
       e.map((x) => h('div.row', icon('mail', 16), h('a.truncate', { href: `mailto:${x.address}` }, x.address), h('span.subtle', { style: { fontSize: '12px' } }, x.label))),
-      !p.length && !e.length ? h('span.subtle', 'No phone or email yet.') : null,
+      !p.length && !e.length ? h('span.subtle', '暂无电话或邮箱。') : null,
       h(
         'dl.kv',
         { style: { marginTop: '6px' } },
-        h('dt', 'Lead source'),
-        h('dd', client.leadSource || 'Not specified'),
-        h('dt', 'Client since'),
+        h('dt', '客户来源'),
+        h('dd', client.leadSource || '未指定'),
+        h('dt', '建档日期'),
         h('dd', formatDate(client.createdAt)),
-        client.billingSame === false && client.billing?.street1 ? [h('dt', 'Billing address'), h('dd', { style: { whiteSpace: 'pre-line' } }, formatAddress(client.billing, { multiline: true }))] : null,
+        client.billingSame === false && client.billing?.street1 ? [h('dt', '账单地址'), h('dd', { style: { whiteSpace: 'pre-line' } }, formatAddress(client.billing, { multiline: true }))] : null,
       ),
     ),
   );
@@ -267,8 +268,8 @@ function valueCard(client) {
       h(
         'div.stats',
         { style: { gridTemplateColumns: '1fr 1fr' } },
-        h('div', h('div.subtle', { style: { fontSize: '13px' } }, 'Lifetime value'), h('div.big-number', { style: { fontSize: '22px' } }, money(clientLifetimeValue(store, client.id)))),
-        h('div', h('div.subtle', { style: { fontSize: '13px' } }, 'Current balance'), h('div.big-number', { style: { fontSize: '22px', color: balance > 0 ? 'var(--warning)' : null } }, money(balance))),
+        h('div', h('div.subtle', { style: { fontSize: '13px' } }, '累计贡献'), h('div.big-number', { style: { fontSize: '22px' } }, money(clientLifetimeValue(store, client.id)))),
+        h('div', h('div.subtle', { style: { fontSize: '13px' } }, '当前余额'), h('div.big-number', { style: { fontSize: '22px', color: balance > 0 ? 'var(--warning)' : null } }, money(balance))),
       ),
     ),
   );
@@ -284,19 +285,19 @@ function tagsCard(client) {
   // Save each tag as it is added or removed, so a redraw cannot drop it.
   editor.addEventListener('keydown', (e) => ['Enter', ',', 'Backspace'].includes(e.key) && setTimeout(save, 0));
   editor.addEventListener('click', (e) => e.target.closest('button') && setTimeout(save, 0));
-  return h('section.card', h('div.card-head', h('h2.grow', 'Tags')), h('div.card-body', editor));
+  return h('section.card', h('div.card-head', h('h2.grow', '标签')), h('div.card-body', editor));
 }
 
 function createMenu(anchor, client) {
   openMenu(anchor, [
-    { label: 'Request', icon: 'inbox', run: () => navigate(`/requests/new?client=${client.id}`) },
-    { label: 'Quote', icon: 'file-pen', run: () => navigate(`/quotes/new?client=${client.id}`) },
-    { label: 'Job', icon: 'hammer', run: () => navigate(`/jobs/new?client=${client.id}`) },
-    { label: 'Invoice', icon: 'receipt-text', run: () => navigate(`/invoices/new?client=${client.id}`) },
+    { label: '服务请求', icon: 'inbox', run: () => navigate(`/requests/new?client=${client.id}`) },
+    { label: '报价单', icon: 'file-pen', run: () => navigate(`/quotes/new?client=${client.id}`) },
+    { label: '工单', icon: 'hammer', run: () => navigate(`/jobs/new?client=${client.id}`) },
+    { label: '发票', icon: 'receipt-text', run: () => navigate(`/invoices/new?client=${client.id}`) },
     { separator: true },
-    { label: 'Record payment', icon: 'wallet', run: () => import('./payments.js').then((m) => m.recordPaymentDialog({ clientId: client.id })) },
-    { label: 'Task or event', icon: 'calendar-plus', run: () => import('./schedule.js').then((m) => m.eventDialog({ clientId: client.id })) },
-  ], { align: 'end', label: 'Create for this client' });
+    { label: '记录收款', icon: 'wallet', run: () => import('./payments.js').then((m) => m.recordPaymentDialog({ clientId: client.id })) },
+    { label: '任务或日程', icon: 'calendar-plus', run: () => import('./schedule.js').then((m) => m.eventDialog({ clientId: client.id })) },
+  ], { align: 'end', label: '为此客户新建' });
 }
 
 function moreMenu(anchor, client) {
@@ -305,37 +306,37 @@ function moreMenu(anchor, client) {
     anchor,
     [
       client.archived
-        ? { label: 'Unarchive client', icon: 'unarchive', run: () => (store.patch('clients', client.id, { archived: false }), toast('Client restored')) }
+        ? { label: '取消归档', icon: 'unarchive', run: () => (store.patch('clients', client.id, { archived: false }), toast('客户已恢复')) }
         : {
-            label: 'Archive client',
+            label: '归档客户',
             icon: 'archive',
-            description: 'Hide from lists, keep all history',
+            description: '从列表中隐藏，保留所有历史记录',
             run: () => {
               store.patch('clients', client.id, { archived: true });
-              toast('Client archived', { action: { label: 'Undo', run: () => store.patch('clients', client.id, { archived: false }) } });
+              toast('客户已归档', { action: { label: '撤销', run: () => store.patch('clients', client.id, { archived: false }) } });
             },
           },
       { separator: true },
       {
-        label: 'Delete client',
+        label: '删除客户',
         icon: 'trash',
         danger: true,
         run: async () => {
           const rec = clientRecords(store, client.id);
           const n = Object.values(rec).reduce((s, l) => s + l.length, 0);
           const ok = await confirmDialog({
-            title: `Delete ${clientName(client)}?`,
+            title: `删除 ${clientName(client)}？`,
             message: n
-              ? `This also permanently deletes ${pluralize(n, 'linked record')} (requests, quotes, jobs, invoices and payments). Archiving keeps the history instead.`
-              : 'This permanently deletes the client.',
-            confirmLabel: 'Delete client',
+              ? `此操作将同时永久删除 ${pluralize(n, '条关联记录')}（服务请求、报价单、工单、发票及收款）。若想保留历史记录，请选择归档。`
+              : '此操作将永久删除该客户。',
+            confirmLabel: '删除客户',
             danger: true,
           });
           if (!ok) return;
           deleteClientCascade(store, client.id);
           deleteAttachments([client, ...Object.values(rec).flat()]);
           navigate('/clients');
-          toast('Client deleted');
+          toast('客户已删除');
         },
       },
     ],

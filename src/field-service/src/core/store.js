@@ -186,7 +186,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
     let t;
     return Promise.race([
       promise,
-      new Promise((_, reject) => (t = setTimeout(() => reject(Object.assign(new Error('The request timed out'), { code: 'timeout' })), timeoutMs))),
+      new Promise((_, reject) => (t = setTimeout(() => reject(Object.assign(new Error('请求超时'), { code: 'timeout' })), timeoutMs))),
     ]).finally(() => clearTimeout(t));
   }
 
@@ -300,13 +300,13 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
         setOnline(true);
         if (rejected) {
           console.error('[field-service] changes rejected by the server', rejected);
-          state.error = 'Some changes were rejected by the server and could not be saved.';
+          state.error = '部分更改被服务器拒绝，未能保存。';
         }
       } catch (err) {
         if (isPermanent(err)) {
           // Retrying would fail the same way and block every later change.
           console.error('[field-service] changes rejected by the server', err);
-          state.error = 'Some changes were rejected by the server and could not be saved.';
+          state.error = '部分更改被服务器拒绝，未能保存。';
           notify(['sync']);
           // Writes that did land still have to reach other devices.
           if (touched.size) backend.bumpVersions([...touched]).catch(() => {});

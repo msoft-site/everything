@@ -244,7 +244,7 @@ function readRequest(body) {
 
   const number = line(d.number, 60);
   const subject = line(src.subject, MAX_SUBJECT_CHARS)
-    || line(`${d.kind === 'quote' ? 'Quote' : 'Invoice'} ${number}`, MAX_SUBJECT_CHARS);
+    || line(`${d.kind === 'quote' ? '报价单' : '发票'} #${number}`, MAX_SUBJECT_CHARS);
   const message = text(src.body, MAX_BODY_CHARS).trim();
   if (!message) return { error: 'body_required' };
 

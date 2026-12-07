@@ -40,7 +40,7 @@ export function render(ctx) {
     refocus = null;
     if (keep) queueMicrotask(() => document.querySelector(`[data-focus="${keep}"]`)?.focus());
     const job = store.get('jobs', id);
-    if (!job) return emptyState({ icon: 'hammer', title: 'Job not found', headingLevel: 1, text: 'It may have been deleted.', actions: [h('a.btn.primary', { href: '#/jobs' }, 'Back to jobs')] });
+    if (!job) return emptyState({ icon: 'hammer', title: '未找到该工单', headingLevel: 1, text: '该工单可能已被删除。', actions: [h('a.btn.primary', { href: '#/jobs' }, '返回工单列表')] });
     const today = app.today();
     const invoices = store.all('invoices');
     const status = jobStatus(job, today, invoices);
@@ -54,18 +54,18 @@ export function render(ctx) {
     const createInvoice = async (visitIds = null) => {
       if (!visitIds && linkedInvoices.length) {
         const ok = await confirmDialog({
-          title: 'Invoice this job again?',
-          message: `This job already has ${linkedInvoices.length === 1 ? `invoice #${linkedInvoices[0].number}` : `${linkedInvoices.length} invoices`}. A new invoice bills the whole job again.`,
-          confirmLabel: 'Create another invoice',
+          title: '再次为此工单开票？',
+          message: `该工单已有 ${linkedInvoices.length === 1 ? `发票 #${linkedInvoices[0].number}` : `${linkedInvoices.length} 张发票`}。新建发票将再次对整个工单计费。`,
+          confirmLabel: '继续创建发票',
         });
         if (!ok) return;
       }
       const inv = await jobToInvoice(store, job.id, { visitIds, today });
       if (!inv) {
-        toast('Those visits are already invoiced.', { type: 'info' });
+        toast('这些上门记录均已开具发票。', { type: 'info' });
         return;
       }
-      toast(`Invoice #${inv.number} drafted`);
+      toast(`已草拟发票 #${inv.number}`);
       navigate(`/invoices/${inv.id}/edit`);
     };
     // Per-visit jobs bill the completed visits not billed yet.
@@ -73,59 +73,59 @@ export function render(ctx) {
 
     let primary = null;
     if (job.billing === 'per_visit' && uninvoicedDone.length) {
-      primary = h('button.btn.primary', { type: 'button', onClick: () => createInvoice(uninvoicedDone.map((v) => v.id)) }, icon('receipt-text', 16), `Invoice ${uninvoicedDone.length} visit${uninvoicedDone.length === 1 ? '' : 's'}`);
+      primary = h('button.btn.primary', { type: 'button', onClick: () => createInvoice(uninvoicedDone.map((v) => v.id)) }, icon('receipt-text', 16), `为 ${uninvoicedDone.length} 次上门开票`);
     } else if (status === 'requires_invoicing') {
-      primary = h('button.btn.primary', { type: 'button', onClick: () => createInvoice() }, icon('receipt-text', 16), 'Create invoice');
+      primary = h('button.btn.primary', { type: 'button', onClick: () => createInvoice() }, icon('receipt-text', 16), '创建发票');
     } else if (status === 'completed' && linkedInvoices.length) {
-      primary = h('a.btn.primary', { href: `#/invoices/${linkedInvoices[0].id}` }, icon('receipt-text', 16), `View invoice #${linkedInvoices[0].number}`);
+      primary = h('a.btn.primary', { href: `#/invoices/${linkedInvoices[0].id}` }, icon('receipt-text', 16), `查看发票 #${linkedInvoices[0].number}`);
     } else if (status === 'unscheduled') {
-      primary = h('a.btn.primary', { href: `#/jobs/${job.id}/edit?schedule=1` }, icon('calendar-plus', 16), 'Schedule job');
+      primary = h('a.btn.primary', { href: `#/jobs/${job.id}/edit?schedule=1` }, icon('calendar-plus', 16), '安排排班');
     } else if (status !== 'archived') {
-      primary = h('button.btn.primary', { type: 'button', onClick: () => visitDialog(job.id) }, icon('calendar-plus', 16), 'Add visit');
+      primary = h('button.btn.primary', { type: 'button', onClick: () => visitDialog(job.id) }, icon('calendar-plus', 16), '添加上门');
     }
 
     const more = moreButton((btn) =>
       openMenu(
         btn,
         [
-          { label: 'Add visit', icon: 'calendar-plus', run: () => visitDialog(job.id) },
-          { label: 'Create invoice', icon: 'receipt-text', run: invoiceJob },
+          { label: '添加上门', icon: 'calendar-plus', run: () => visitDialog(job.id) },
+          { label: '创建发票', icon: 'receipt-text', run: invoiceJob },
           { separator: true },
           job.closedAt
-            ? { label: 'Reopen job', icon: 'undo', run: () => (reopenJob(store, job.id), toast('Job reopened')) }
+            ? { label: '重新打开工单', icon: 'undo', run: () => (reopenJob(store, job.id), toast('工单已重新打开')) }
             : {
-                label: 'Close job',
+                label: '关闭工单',
                 icon: 'circle-check',
-                description: 'Remove remaining visits and mark complete',
+                description: '移除剩余未完成上门并标记为完成',
                 run: async () => {
                   const open = visits.filter((v) => !v.completedAt && !v.invoiceId).length;
-                  if (open && !(await confirmDialog({ title: 'Close this job?', message: `${open} unfinished visit${open === 1 ? ' is' : 's are'} removed from the schedule.`, confirmLabel: 'Close job' }))) return;
+                  if (open && !(await confirmDialog({ title: '关闭此工单？', message: `将从日程中移除 ${open} 次未完成的上门安排。`, confirmLabel: '关闭工单' }))) return;
                   closeJob(store, job.id);
-                  toast('Job closed');
+                  toast('工单已关闭');
                 },
               },
           {
-            label: 'Duplicate',
+            label: '复制一份',
             icon: 'copy',
             run: async () => {
               const c = await duplicateDoc(store, 'jobs', job.id, app.today());
-              toast(`Job #${c.number} created`);
+              toast(`已创建工单 #${c.number}`);
               navigate(`/jobs/${c.id}/edit`);
             },
           },
           job.archived
-            ? { label: 'Unarchive', icon: 'unarchive', run: () => store.patch('jobs', job.id, { archived: false }) }
-            : { label: 'Archive', icon: 'archive', run: () => (store.patch('jobs', job.id, { archived: true }), toast('Job archived', { action: { label: 'Undo', run: () => store.patch('jobs', job.id, { archived: false }) } })) },
+            ? { label: '取消归档', icon: 'unarchive', run: () => store.patch('jobs', job.id, { archived: false }) }
+            : { label: '归档', icon: 'archive', run: () => (store.patch('jobs', job.id, { archived: true }), toast('工单已归档', { action: { label: '撤销', run: () => store.patch('jobs', job.id, { archived: false }) } })) },
           {
-            label: 'Delete',
+            label: '删除',
             icon: 'trash',
             danger: true,
             run: async () => {
-              if (!(await confirmDialog({ title: `Delete job #${job.number}?`, message: 'This permanently deletes the job and all of its visits. Invoices already created stay.', confirmLabel: 'Delete job', danger: true }))) return;
+              if (!(await confirmDialog({ title: `删除工单 #${job.number}？`, message: '此操作将永久删除该工单及其所有上门记录，已创建的发票将保留。', confirmLabel: '删除工单', danger: true }))) return;
               const undo = removeDoc(store, 'jobs', job.id);
               navigate('/jobs');
               // Its files go once Undo is no longer on offer.
-              toast('Job deleted', { action: { label: 'Undo', run: undo }, onDismiss: () => !store.get('jobs', job.id) && deleteAttachments([job]) });
+              toast('工单已删除', { action: { label: '撤销', run: undo }, onDismiss: () => !store.get('jobs', job.id) && deleteAttachments([job]) });
             },
           },
         ],
@@ -134,10 +134,10 @@ export function render(ctx) {
     );
 
     const header = pageHeader({
-      title: h('span.row', { style: { gap: '12px', flexWrap: 'wrap' } }, `Job #${job.number}`, statusPill(status)),
-      crumbs: [{ label: 'Jobs', href: '#/jobs' }],
-      subtitle: [job.title || 'Untitled job', ' for ', h('a', { href: `#/clients/${job.clientId}` }, clientName(client))],
-      actions: [more, h('a.btn', { href: `#/jobs/${job.id}/edit` }, icon('pencil', 16), 'Edit'), primary],
+      title: h('span.row', { style: { gap: '12px', flexWrap: 'wrap' } }, `工单 #${job.number}`, statusPill(status)),
+      crumbs: [{ label: '工单', href: '#/jobs' }],
+      subtitle: [job.title || '未命名工单', ' · 客户：', h('a', { href: `#/clients/${job.clientId}` }, clientName(client))],
+      actions: [more, h('a.btn', { href: `#/jobs/${job.id}/edit` }, icon('pencil', 16), '编辑'), primary],
     });
 
     // ---- Visits --------------------------------------------------------------
@@ -151,41 +151,41 @@ export function render(ctx) {
         `div.visit-row${v.completedAt ? '.done' : ''}`,
         h(
           'label.agenda-check-wrap',
-          { title: v.completedAt ? 'Mark not done' : 'Mark done' },
+          { title: v.completedAt ? '标记为未完成' : '标记为已完成' },
           h('input.agenda-check', {
             type: 'checkbox',
             checked: !!v.completedAt,
             disabled: !v.date || null,
             dataset: { focus: `check-${v.id}` },
-            'aria-label': `${v.date ? formatDate(v.date) : 'Unscheduled visit'}: mark ${v.completedAt ? 'not done' : 'done'}`,
+            'aria-label': `${v.date ? formatDate(v.date) : '未排班上门'}：标记为${v.completedAt ? '未完成' : '已完成'}`,
             onChange: (e) => setVisitComplete(store, job.id, v.id, e.target.checked),
           }),
         ),
         h(
           'button.link-btn.grow',
           { type: 'button', style: { textAlign: 'left', color: 'inherit', fontWeight: '400', minWidth: '0' }, dataset: { focus: `visit-${v.id}` }, onClick: () => visitDialog(job.id, v.id) },
-          h('div.visit-date', v.date ? visitLabel(v.date, today) : 'Not scheduled yet'),
-          h('div.subtle', { style: { fontSize: '13px' } }, v.date ? formatTimeRange(v.start, v.end) : 'Pick a date to schedule', late ? h('span.late', ' · Late') : null, v.notes ? ` · ${v.notes}` : ''),
+          h('div.visit-date', v.date ? visitLabel(v.date, today) : '尚未排班'),
+          h('div.subtle', { style: { fontSize: '13px' } }, v.date ? formatTimeRange(v.start, v.end) : '选择日期以安排上门', late ? h('span.late', ' · 已逾期') : null, v.notes ? ` · ${v.notes}` : ''),
         ),
-        inv ? h('a.pill.success.plain', { href: `#/invoices/${inv.id}` }, `Invoice #${inv.number}`) : null,
+        inv ? h('a.pill.success.plain', { href: `#/invoices/${inv.id}` }, `发票 #${inv.number}`) : null,
         teamAvatars(v.assignees || []),
       );
     };
     const visibleDone = showAllDone ? completed : completed.slice(0, 3);
     const visitsCard = h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Visits', h('span.count', ` ${done.length} of ${visits.filter((v) => v.date || v.completedAt).length} done`)), h('button.btn.sm', { type: 'button', onClick: () => visitDialog(job.id) }, icon('plus', 14), 'Add visit')),
+      h('div.card-head', h('h2.grow', '上门记录', h('span.count', ` 已完成 ${done.length} / ${visits.filter((v) => v.date || v.completedAt).length}`)), h('button.btn.sm', { type: 'button', onClick: () => visitDialog(job.id) }, icon('plus', 14), '添加上门')),
       h(
         'div.card-body.flush',
-        open.length ? [h('div.menu-label', { style: { padding: '12px 18px 2px' } }, 'Open'), ...(showAllOpen ? open : open.slice(0, 5)).map(visitRow)] : null,
+        open.length ? [h('div.menu-label', { style: { padding: '12px 18px 2px' } }, '待执行'), ...(showAllOpen ? open : open.slice(0, 5)).map(visitRow)] : null,
         open.length > 5 && !showAllOpen
-          ? h('div.show-more', h('button.btn.sm.ghost', { type: 'button', onClick: () => ((showAllOpen = true), (refocus = `visit-${open[5].id}`), body.redraw()) }, `Show all ${open.length} open visits`))
+          ? h('div.show-more', h('button.btn.sm.ghost', { type: 'button', onClick: () => ((showAllOpen = true), (refocus = `visit-${open[5].id}`), body.redraw()) }, `展开全部 ${open.length} 条待执行记录`))
           : null,
-        completed.length ? [h('div.menu-label', { style: { padding: '12px 18px 2px' } }, 'Completed'), ...visibleDone.map(visitRow)] : null,
+        completed.length ? [h('div.menu-label', { style: { padding: '12px 18px 2px' } }, '已完成'), ...visibleDone.map(visitRow)] : null,
         completed.length > 3 && !showAllDone
-          ? h('div.show-more', h('button.btn.sm.ghost', { type: 'button', onClick: () => ((showAllDone = true), (refocus = `visit-${completed[3].id}`), body.redraw()) }, `Show all ${completed.length} completed`))
+          ? h('div.show-more', h('button.btn.sm.ghost', { type: 'button', onClick: () => ((showAllDone = true), (refocus = `visit-${completed[3].id}`), body.redraw()) }, `展开全部 ${completed.length} 条已完成记录`))
           : null,
-        !visits.length ? h('div.section-empty', h('span', 'No visits yet.'), h('button.btn.sm', { type: 'button', onClick: () => visitDialog(job.id) }, 'Schedule a visit')) : null,
+        !visits.length ? h('div.section-empty', h('span', '暂无上门记录。'), h('button.btn.sm', { type: 'button', onClick: () => visitDialog(job.id) }, '安排上门')) : null,
       ),
     );
 
@@ -209,25 +209,25 @@ export function render(ctx) {
 
     const costingCard = h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Profitability')),
+      h('div.card-head', h('h2.grow', '盈亏分析')),
       h(
         'div.card-body.stack',
-        h('div.doc-meta', h('div', h('div.meta-label', perVisit ? 'Expected revenue' : 'Job value'), h('div.meta-value', money(revenue))), h('div', h('div.meta-label', 'Profit'), h('div.meta-value', { style: { color: profit >= 0 ? 'var(--success)' : 'var(--danger)' } }, money(profit))), h('div', h('div.meta-label', 'Margin'), h('div.meta-value', `${margin}%`))),
+        h('div.doc-meta', h('div', h('div.meta-label', perVisit ? '预期营收' : '工单金额'), h('div.meta-value', money(revenue))), h('div', h('div.meta-label', '利润'), h('div.meta-value', { style: { color: profit >= 0 ? 'var(--success)' : 'var(--danger)' } }, money(profit))), h('div', h('div.meta-label', '利润率'), h('div.meta-value', `${margin}%`))),
         h(
           'dl.kv',
-          h('dt', 'Line item cost'),
+          h('dt', '明细项成本'),
           h('dd.money', money(lineCost)),
-          h('dt', 'Labour'),
-          h('dd', h('span.money', money(labourCost)), h('span.subtle', ` · ${formatHours(labourMin)} logged`)),
-          h('dt', 'Expenses'),
-          h('dd', h('span.money', money(expenseCost)), h('span.subtle', ` · ${expenses.length} item${expenses.length === 1 ? '' : 's'}`)),
+          h('dt', '人工成本'),
+          h('dd', h('span.money', money(labourCost)), h('span.subtle', ` · 已记录 ${formatHours(labourMin)}`)),
+          h('dt', '关联费用'),
+          h('dd', h('span.money', money(expenseCost)), h('span.subtle', ` · ${expenses.length} 笔`)),
         ),
       ),
     );
 
     const invoicesCard = h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Invoices', h('span.count', ` ${linkedInvoices.length}`))),
+      h('div.card-head', h('h2.grow', '发票', h('span.count', ` ${linkedInvoices.length}`))),
       h(
         'div.card-body.flush',
         linkedInvoices.length
@@ -239,13 +239,13 @@ export function render(ctx) {
                   h(
                     'a.list-item',
                     { href: `#/invoices/${inv.id}` },
-                    h('div.grow', h('div.title', `Invoice #${inv.number}`), h('div.meta', formatDate(inv.issueDate))),
+                    h('div.grow', h('div.title', `发票 #${inv.number}`), h('div.meta', formatDate(inv.issueDate))),
                     h('div', { style: { textAlign: 'right' } }, statusPill(invoiceStatus(inv, today, store.all('payments'))), h('div.meta.money', { style: { marginTop: '4px' } }, money(computeTotals(inv).total))),
                   ),
                 ),
               ),
             )
-          : h('div.section-empty', h('span', 'Not invoiced yet.'), h('button.btn.sm', { type: 'button', onClick: invoiceJob }, 'Create invoice')),
+          : h('div.section-empty', h('span', '尚未开票。'), h('button.btn.sm', { type: 'button', onClick: invoiceJob }, '创建发票')),
       ),
     );
 
@@ -255,37 +255,37 @@ export function render(ctx) {
         'div.card-body',
         h(
           'div.doc-meta',
-          h('div', h('div.meta-label', 'Job type'), h('div.meta-value', job.schedule?.repeat && job.schedule.repeat !== 'none' ? 'Recurring' : 'One-off'), h('div.subtle', { style: { fontSize: '12px' } }, job.schedule?.start ? describeSchedule(job.schedule) : 'Not scheduled')),
-          h('div', h('div.meta-label', 'Team'), h('div.meta-value.row', { style: { gap: '6px' } }, teamAvatars(job.assignees || []), h('span.truncate', teamNames(job.assignees || [])))),
-          h('div', h('div.meta-label', 'Invoicing'), h('div.meta-value', { on_completion: 'When complete', per_visit: 'After each visit', none: 'No reminder' }[job.billing] || 'When complete')),
-          h('div', h('div.meta-label', perVisit ? 'Per visit' : 'Total'), h('div.meta-value', money(t.total))),
+          h('div', h('div.meta-label', '工单类型'), h('div.meta-value', job.schedule?.repeat && job.schedule.repeat !== 'none' ? '定期工单' : '单次工单'), h('div.subtle', { style: { fontSize: '12px' } }, job.schedule?.start ? describeSchedule(job.schedule) : '待排班')),
+          h('div', h('div.meta-label', '服务团队'), h('div.meta-value.row', { style: { gap: '6px' } }, teamAvatars(job.assignees || []), h('span.truncate', teamNames(job.assignees || [])))),
+          h('div', h('div.meta-label', '开票方式'), h('div.meta-value', { on_completion: '完工后开票', per_visit: '每次上门后开票', none: '不提醒' }[job.billing] || '完工后开票')),
+          h('div', h('div.meta-label', perVisit ? '单次金额' : '合计'), h('div.meta-value', money(t.total))),
         ),
         job.instructions ? h('div.notice', { style: { marginTop: '14px' } }, icon('clipboard'), h('span', { style: { whiteSpace: 'pre-line' } }, job.instructions)) : null,
       ),
     );
 
-    const itemsCard = h('section.card', h('div.card-head', h('h2.grow', 'Products and services')), h('div.card-body.flush', lineItemsTable(job.items, { showCost: true }), h('hr.divider'), totalsBlock(job)));
+    const itemsCard = h('section.card', h('div.card-head', h('h2.grow', '产品与服务')), h('div.card-body.flush', lineItemsTable(job.items, { showCost: true }), h('hr.divider'), totalsBlock(job)));
 
     return [
       header,
-      status === 'late' ? h('div.notice.danger', { style: { marginBottom: '16px' } }, icon('alert'), h('span', 'A visit on this job is past its date and not marked complete.')) : null,
-      status === 'requires_invoicing' ? h('div.notice.warning', { style: { marginBottom: '16px' } }, icon('receipt-text'), h('span', job.billing === 'per_visit' ? `${uninvoicedDone.length === 1 ? 'A completed visit is' : `${uninvoicedDone.length} completed visits are`} not invoiced yet.` : 'All visits are complete. Create an invoice to get paid.')) : null,
+      status === 'late' ? h('div.notice.danger', { style: { marginBottom: '16px' } }, icon('alert'), h('span', '该工单有上门安排已过预定日期且尚未标记完成。')) : null,
+      status === 'requires_invoicing' ? h('div.notice.warning', { style: { marginBottom: '16px' } }, icon('receipt-text'), h('span', job.billing === 'per_visit' ? `有 ${uninvoicedDone.length} 次已完成的上门尚未开具发票。` : '所有上门均已完成，请创建发票以向客户收款。')) : null,
       h(
         'div.detail',
-        h('div.detail-main', summary, visitsCard, checklistCard('jobs', job), itemsCard, invoicesCard, attachmentsCard('jobs', job, { title: 'Photos and files' })),
+        h('div.detail-main', summary, visitsCard, checklistCard('jobs', job), itemsCard, invoicesCard, attachmentsCard('jobs', job, { title: '照片与文件' })),
         h(
           'div.detail-aside',
           clientCard(client, job.propertyId),
           costingCard,
           h(
             'section.card',
-            h('div.card-head', h('h2.grow', 'Activity')),
+            h('div.card-head', h('h2.grow', '动态记录')),
             timeline([
-              quote ? { at: quote.createdAt, label: `Quote #${quote.number} created`, icon: 'file-pen' } : null,
-              quote?.approvedAt ? { at: quote.approvedAt, label: 'Quote approved', icon: 'check', tone: 'success' } : null,
-              { at: job.createdAt, label: 'Job created', icon: 'hammer', tone: 'accent' },
-              ...linkedInvoices.map((i) => ({ at: i.createdAt, label: `Invoice #${i.number} created`, icon: 'receipt-text' })),
-              job.closedAt ? { at: job.closedAt, label: 'Job closed', icon: 'circle-check', tone: 'success' } : null,
+              quote ? { at: quote.createdAt, label: `创建报价单 #${quote.number}`, icon: 'file-pen' } : null,
+              quote?.approvedAt ? { at: quote.approvedAt, label: '报价单已批准', icon: 'check', tone: 'success' } : null,
+              { at: job.createdAt, label: '创建工单', icon: 'hammer', tone: 'accent' },
+              ...linkedInvoices.map((i) => ({ at: i.createdAt, label: `创建发票 #${i.number}`, icon: 'receipt-text' })),
+              job.closedAt ? { at: job.closedAt, label: '关闭工单', icon: 'circle-check', tone: 'success' } : null,
             ]),
           ),
           notesCard('jobs', job),
@@ -295,5 +295,5 @@ export function render(ctx) {
   }, ['jobs', 'clients', 'invoices', 'payments', 'quotes', 'team', 'timeEntries', 'expenses']);
 
   const j = store.get('jobs', id);
-  return { node: h('div.page', body), title: j ? `Job #${j.number}` : 'Job' };
+  return { node: h('div.page', body), title: j ? `工单 #${j.number}` : '工单' };
 }

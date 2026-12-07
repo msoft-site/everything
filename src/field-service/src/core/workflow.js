@@ -153,7 +153,7 @@ export async function createInvoice(store, data = {}) {
     propertyId: data.propertyId || null,
     jobIds: data.jobIds || [],
     visitIds: data.visitIds || [],
-    subject: data.subject || 'For services rendered',
+    subject: data.subject || '已完成服务',
     items: data.items?.length ? data.items : [blankItem()],
     taxRate: data.taxRate ?? defaultTaxRate(settings),
     discount: data.discount || null,
@@ -179,7 +179,7 @@ async function requestToQuoteNow(store, requestId) {
     clientId: req.clientId,
     propertyId: req.propertyId,
     title: req.title,
-    notes: req.details ? `From request: ${req.details}` : '',
+    notes: req.details ? `来自服务请求：${req.details}` : '',
     requestId: req.id,
   });
   store.patch('requests', req.id, { convertedTo: { type: 'quote', id: quote.id } });
@@ -252,15 +252,15 @@ async function jobToInvoiceNow(store, jobId, { visitIds = null, today } = {}) {
     if (!visitIds.length) return null;
   }
   let items = cloneItems(job.items);
-  let subject = job.title ? `For services rendered: ${job.title}` : 'For services rendered';
+  let subject = job.title ? `已完成服务：${job.title}` : '已完成服务';
   let discount = job.discount || null;
   if (visitIds?.length) {
     // Each visit bills the job's line items once, with the job's discount
     // applying to each visit (the per-visit price the job shows).
     const visits = (job.visits || []).filter((v) => visitIds.includes(v.id));
     if (discount?.type === 'amt') discount = { ...discount, value: (Number(discount.value) || 0) * visits.length };
-    items = visits.flatMap((v) => cloneItems(job.items).map((it) => ({ ...it, description: [it.description, v.date ? `Visit on ${v.date}` : ''].filter(Boolean).join('\n') })));
-    subject = `${job.title || 'Services'}, ${visits.length} visit${visits.length === 1 ? '' : 's'}`;
+    items = visits.flatMap((v) => cloneItems(job.items).map((it) => ({ ...it, description: [it.description, v.date ? `上门日期：${v.date}` : ''].filter(Boolean).join('\n') })));
+    subject = `${job.title || '服务项目'}，共 ${visits.length} 次上门`;
   }
   const invoice = await createInvoice(store, {
     clientId: job.clientId,
@@ -407,7 +407,7 @@ export async function duplicateDoc(store, coll, id, today = localToday()) {
     copy.dueDate = addDays(today, termDays(copy.terms) ?? 30);
   }
   if (coll === 'quotes') delete copy.validUntil;
-  copy.title = copy.title ? `${copy.title} (copy)` : copy.title;
+  copy.title = copy.title ? `${copy.title}（副本）` : copy.title;
   return store.put(coll, copy);
 }
 

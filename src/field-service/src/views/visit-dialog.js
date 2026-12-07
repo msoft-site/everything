@@ -38,19 +38,19 @@ export function visitDialog(jobId, visitId = null, defaults = {}) {
     if (len > 0 && start.value) end.value = v.end = minutesToTime(timeToMinutes(start.value) + len);
   });
   end.addEventListener('input', () => (v.end = end.value));
-  const notes = textarea({ value: v.notes || '', rows: 3, placeholder: 'Anything specific to this visit' });
+  const notes = textarea({ value: v.notes || '', rows: 3, placeholder: '本次上门的特别注意事项' });
   const done = h('input', { type: 'checkbox', checked: !!v.completedAt });
   const team = assigneePicker(v.assignees, () => {});
 
   openDialog({
-    title: existing ? `Visit for job #${job.number}` : `Add a visit to job #${job.number}`,
+    title: existing ? `工单 #${job.number} 的上门安排` : `为工单 #${job.number} 添加上门安排`,
     body: h(
       'div.stack',
       h('p.muted', job.title || ''),
-      h('div.form-grid.three', field('Date', date), field('Start', start), field('End', end)),
-      h('div.field', h('span.field-label', 'Team'), team),
-      field('Visit notes', notes),
-      h('label.check', done, 'Completed'),
+      h('div.form-grid.three', field('日期', date), field('开始时间', start), field('结束时间', end)),
+      h('div.field', h('span.field-label', '团队成员'), team),
+      field('上门备注', notes),
+      h('label.check', done, '已完成'),
     ),
     footer: ({ close }) => [
       existing
@@ -60,17 +60,17 @@ export function visitDialog(jobId, visitId = null, defaults = {}) {
               type: 'button',
               onClick: async () => {
                 close();
-                if (!(await confirmDialog({ title: 'Delete this visit?', message: 'The visit is removed from the job and the schedule.', confirmLabel: 'Delete visit', danger: true }))) return;
+                if (!(await confirmDialog({ title: '删除此次上门安排？', message: '该上门安排将从工单和日程中移除。', confirmLabel: '删除上门安排', danger: true }))) return;
                 const before = structuredClone(store.get('jobs', jobId));
                 store.patch('jobs', jobId, (j) => ((j.visits = j.visits.filter((x) => x.id !== v.id)), j));
-                toast('Visit deleted', { action: { label: 'Undo', run: () => store.put('jobs', before) } });
+                toast('已删除上门安排', { action: { label: '撤销', run: () => store.put('jobs', before) } });
               },
             },
-            'Delete',
+            '删除',
           )
         : null,
       h('div.spacer'),
-      h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
+      h('button.btn', { type: 'button', onClick: () => close() }, '取消'),
       h(
         'button.btn.primary',
         {
@@ -84,7 +84,7 @@ export function visitDialog(jobId, visitId = null, defaults = {}) {
             if (start.value && end.value && end.value <= start.value) {
               end.setAttribute('aria-invalid', 'true');
               end.focus();
-              toast('The end time must be after the start time.', { type: 'error' });
+              toast('结束时间必须晚于开始时间。', { type: 'error' });
               return;
             }
             store.patch('jobs', jobId, (j) => {
@@ -105,11 +105,11 @@ export function visitDialog(jobId, visitId = null, defaults = {}) {
               j.visits = [...others, next].sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
               return j;
             });
-            toast(existing ? 'Visit updated' : 'Visit added');
+            toast(existing ? '上门安排已更新' : '已添加上门安排');
             close();
           },
         },
-        existing ? 'Save visit' : 'Add visit',
+        existing ? '保存更改' : '添加上门',
       ),
     ],
   });

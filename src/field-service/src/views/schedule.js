@@ -59,7 +59,7 @@ export function render(ctx) {
 
   const toolbar = h('div.sched-toolbar');
   const board = h('div.sched-board');
-  const side = h('aside.sched-side', { hidden: true, 'aria-label': 'Unscheduled jobs' });
+  const side = h('aside.sched-side', { hidden: true, 'aria-label': '待排班工单' });
   const live = h('div.sr-only', { role: 'status', 'aria-live': 'polite' });
   let focusAfterDraw = null;
 
@@ -99,9 +99,9 @@ export function render(ctx) {
     if (state.view === 'month') return formatDate(state.date, { month: 'long', year: 'numeric' });
     const sameMonth = s.slice(0, 7) === e.slice(0, 7);
     const sameYear = s.slice(0, 4) === e.slice(0, 4);
-    if (sameMonth) return `${formatDate(s, { month: 'long', day: 'numeric' })} to ${parseISODate(e).getDate()}, ${e.slice(0, 4)}`;
-    if (sameYear) return `${formatDate(s, { month: 'short', day: 'numeric' })} to ${formatDate(e, { month: 'short', day: 'numeric' })}, ${e.slice(0, 4)}`;
-    return `${formatDate(s)} to ${formatDate(e)}`;
+    if (sameMonth) return `${e.slice(0, 4)}年 ${formatDate(s, { month: 'long', day: 'numeric' })} 至 ${parseISODate(e).getDate()}日`;
+    if (sameYear) return `${e.slice(0, 4)}年 ${formatDate(s, { month: 'short', day: 'numeric' })} 至 ${formatDate(e, { month: 'short', day: 'numeric' })}`;
+    return `${formatDate(s)} 至 ${formatDate(e)}`;
   }
 
   /** "Mon, Oct 12", "Oct 11 to 17", "Sep 27 to Oct 3", "Oct 2026": no year but the month's. */
@@ -110,7 +110,7 @@ export function render(ctx) {
     const md = { month: 'short', day: 'numeric' };
     if (state.view === 'day') return formatDate(state.date, { weekday: 'short', ...md });
     if (state.view === 'month') return formatDate(state.date, { month: 'short', year: 'numeric' });
-    return `${formatDate(s, md)} to ${s.slice(0, 7) === e.slice(0, 7) ? parseISODate(e).getDate() : formatDate(e, md)}`;
+    return `${formatDate(s, md)} 至 ${s.slice(0, 7) === e.slice(0, 7) ? `${parseISODate(e).getDate()}日` : formatDate(e, md)}`;
   }
 
   // The toolbar is rebuilt on every change; put keyboard focus back on the
@@ -122,26 +122,27 @@ export function render(ctx) {
     if (had) [...toolbar.querySelectorAll('button, a, input, select')].find((el) => focusKey(el) === had)?.focus();
   }
 
+  const VIEW_NAME = { day: '天', week: '周', month: '月', list: '30 天' };
   function drawToolbarNow() {
     const unscheduled = unscheduledJobs().length;
     const team = store.all('team').filter((m) => m.active !== false);
-    const teamLabel = state.team.length ? `${state.team.length} selected` : 'Everyone';
+    const teamLabel = state.team.length ? `已选 ${state.team.length} 人` : '全部成员';
     toolbar.replaceChildren(
       h(
         'div.row.sched-nav',
-        h('button.btn.hide-mobile', { type: 'button', onClick: () => ((state.date = app.today()), draw()) }, 'Today'),
+        h('button.btn.hide-mobile', { type: 'button', onClick: () => ((state.date = app.today()), draw()) }, '今天'),
         h(
           'div.btn-group',
-          h('button.btn.icon-only', { type: 'button', 'aria-label': `Previous ${state.view === 'list' ? '30 days' : state.view}`, onClick: () => shift(-1) }, icon('chevron-left', 18)),
-          h('button.btn.icon-only', { type: 'button', 'aria-label': `Next ${state.view === 'list' ? '30 days' : state.view}`, onClick: () => shift(1) }, icon('chevron-right', 18)),
+          h('button.btn.icon-only', { type: 'button', 'aria-label': `上一${VIEW_NAME[state.view] || ''}`, onClick: () => shift(-1) }, icon('chevron-left', 18)),
+          h('button.btn.icon-only', { type: 'button', 'aria-label': `下一${VIEW_NAME[state.view] || ''}`, onClick: () => shift(1) }, icon('chevron-right', 18)),
         ),
         // Phones get a shorter title, so the date is not cut off.
         h('h1.sched-title', h('span.hide-mobile', title()), h('span.show-mobile', shortTitle())),
-        h('label.sr-only', { for: 'sched-date' }, 'Go to date'),
+        h('label.sr-only', { for: 'sched-date' }, '跳转到日期'),
         h('input.input.sm.sched-date#sched-date', {
           type: 'date',
           value: state.date,
-          title: 'Go to date',
+          title: '跳转到日期',
           onChange: (e) => {
             if (e.target.value) {
               state.date = e.target.value;
@@ -153,15 +154,15 @@ export function render(ctx) {
       h('div.spacer'),
       h(
         'div.row.sched-tools',
-        h('button.btn.show-mobile', { type: 'button', onClick: () => ((state.date = app.today()), draw()) }, 'Today'),
+        h('button.btn.show-mobile', { type: 'button', onClick: () => ((state.date = app.today()), draw()) }, '今天'),
         segmented({
-          label: 'Calendar view',
+          label: '日历视图',
           value: state.view,
           items: [
-            { value: 'day', label: 'Day' },
-            { value: 'week', label: 'Week' },
-            { value: 'month', label: 'Month' },
-            { value: 'list', label: 'List' },
+            { value: 'day', label: '日' },
+            { value: 'week', label: '周' },
+            { value: 'month', label: '月' },
+            { value: 'list', label: '列表' },
           ],
           onChange: (v) => {
             state.view = v;
@@ -174,7 +175,7 @@ export function render(ctx) {
               {
                 type: 'button',
                 'aria-haspopup': 'dialog',
-                'aria-label': `Team filter: ${teamLabel}`,
+                'aria-label': `团队筛选：${teamLabel}`,
                 onClick: (e) => teamFilterPopover(e.currentTarget),
               },
               icon('users', 16),
@@ -187,21 +188,21 @@ export function render(ctx) {
           {
             type: 'button',
             'aria-pressed': String(state.showUnscheduled),
-            'aria-label': `Unscheduled jobs${unscheduled ? `, ${unscheduled}` : ''}`,
+            'aria-label': `待排班工单${unscheduled ? `，共 ${unscheduled} 个` : ''}`,
             onClick: () => {
               state.showUnscheduled = !state.showUnscheduled;
               draw();
             },
           },
           icon('inbox', 16),
-          h('span.hide-mobile', 'Unscheduled'),
+          h('span.hide-mobile', '待排班'),
           unscheduled ? h('span.tab-count', String(unscheduled)) : null,
         ),
         h(
           'button.btn.primary',
-          { type: 'button', 'aria-label': 'New', onClick: (e) => newMenu(e.currentTarget, { date: state.date }) },
+          { type: 'button', 'aria-label': '新建', onClick: (e) => newMenu(e.currentTarget, { date: state.date }) },
           icon('plus', 16),
-          h('span.hide-mobile', 'New'),
+          h('span.hide-mobile', '新建'),
         ),
       ),
     );
@@ -214,9 +215,9 @@ export function render(ctx) {
       () =>
         h(
           'div',
-          { role: 'group', 'aria-label': 'Show work for' },
-          h('div.menu-label', 'Show work for'),
-          [...team, { id: 'unassigned', name: 'Unassigned', color: '#8a94a3' }].map((m) =>
+          { role: 'group', 'aria-label': '查看以下成员的排班' },
+          h('div.menu-label', '查看以下成员的排班'),
+          [...team, { id: 'unassigned', name: '未指派', color: '#8a94a3' }].map((m) =>
             h(
               'label.menu-item',
               h('input', {
@@ -249,10 +250,10 @@ export function render(ctx) {
               },
             },
             icon('users', 16),
-            'Show everyone',
+            '显示全部成员',
           ),
         ),
-      { label: 'Filter by team member' },
+      { label: '按团队成员筛选' },
     );
   }
 
@@ -295,7 +296,7 @@ export function render(ctx) {
 
   function listView() {
     const all = items();
-    if (!all.length) return h('section.card', emptyState({ icon: 'calendar-check', title: 'Nothing scheduled', text: 'No visits, assessments, tasks or events in the next 30 days.', headingLevel: 2 }));
+    if (!all.length) return h('section.card', emptyState({ icon: 'calendar-check', title: '暂无日程安排', text: '未来 30 天内没有上门服务、现场勘查、任务或日程。', headingLevel: 2 }));
     const byDate = new Map();
     for (const it of all) {
       if (!byDate.has(it.date)) byDate.set(it.date, []);
@@ -309,8 +310,8 @@ export function render(ctx) {
           { 'aria-label': formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' }) },
           h(
             'div.card-head',
-            h('h2.grow', formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' }), date === app.today() ? h('span.pill.accent.plain', { style: { marginLeft: '8px' } }, 'Today') : null),
-            h('span.subtle', `${list.filter((i) => i.completed).length} of ${list.length} done`),
+            h('h2.grow', formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' }), date === app.today() ? h('span.pill.accent.plain', { style: { marginLeft: '8px' } }, '今天') : null),
+            h('span.subtle', `已完成 ${list.filter((i) => i.completed).length} / ${list.length}`),
           ),
           h('div.card-body.flush', h('ul.list.agenda-list', list.map((it) => h('li', { dataset: { key: it.key } }, agendaRow(it))))),
         ),
@@ -348,7 +349,7 @@ export function render(ctx) {
             'button.month-day',
             {
               type: 'button',
-              'aria-label': `${formatDate(d, { weekday: 'long', month: 'long', day: 'numeric' })}, ${list.length} item${list.length === 1 ? '' : 's'}`,
+              'aria-label': `${formatDate(d, { weekday: 'long', month: 'long', day: 'numeric' })}，共 ${list.length} 项`,
               onClick: () => {
                 state.date = d;
                 state.view = 'day';
@@ -369,7 +370,7 @@ export function render(ctx) {
                     draw();
                   },
                 },
-                `${list.length - 3} more`,
+                `还有 ${list.length - 3} 项`,
               )
             : null,
         );
@@ -408,8 +409,8 @@ export function render(ctx) {
       // Work with nobody active on it (assignees removed or made inactive) has no column of its own.
       const activeIds = new Set(store.all('team').filter((m) => m.active !== false).map((m) => m.id));
       const unassigned = all.filter((it) => !it.assignees.some((a) => activeIds.has(a)));
-      if (!state.team.length || state.team.includes('unassigned')) columns.push({ key: 'unassigned', date: state.date, member: null, label: 'Unassigned', items: unassigned });
-      if (!columns.length) columns = [{ key: 'all', date: state.date, member: null, label: 'Everyone', items: all }];
+      if (!state.team.length || state.team.includes('unassigned')) columns.push({ key: 'unassigned', date: state.date, member: null, label: '未指派', items: unassigned });
+      if (!columns.length) columns = [{ key: 'all', date: state.date, member: null, label: '全部成员', items: all }];
     } else {
       columns = days.map((d) => ({ key: d, date: d, label: d, items: all.filter((it) => it.date === d) }));
     }
@@ -434,7 +435,7 @@ export function render(ctx) {
               `button.tg-colhead.day${c.date === today ? '.today' : ''}`,
               {
                 type: 'button',
-                'aria-label': `Open ${formatDate(c.date, { weekday: 'long', month: 'long', day: 'numeric' })} in day view`,
+                'aria-label': `在日视图中查看 ${formatDate(c.date, { weekday: 'long', month: 'long', day: 'numeric' })}`,
                 onClick: () => {
                   state.date = c.date;
                   state.view = 'day';
@@ -450,7 +451,7 @@ export function render(ctx) {
     // "Anytime" row for items with no time.
     const anyRow = h(
       'div.tg-anytime',
-      h('div.tg-gutter.tg-any-label', 'Anytime'),
+      h('div.tg-gutter.tg-any-label', '全天'),
       columns.map((c) => {
         const cell = h('div.tg-any-cell', { dataset: state.view === 'day' ? { member: c.member?.id || '' } : {} }, c.items.filter((it) => !it.start).map((it) => chip(it, { compact: true })));
         enableDrop(cell, { date: c.date, member: c.member, anytime: true });
@@ -530,7 +531,7 @@ export function render(ctx) {
       .map((it) => lookup.property(lookup.client(it.clientId), it.propertyId))
       .filter(Boolean);
     const url = routeUrl(props, app.settings().company.address || '');
-    return url ? h('a.icon-btn.sm', { href: url, target: '_blank', rel: 'noopener noreferrer', title: `Route for ${c.label}`, 'aria-label': `Driving route for ${c.label}, ${props.length} stops` }, icon('route', 15)) : null;
+    return url ? h('a.icon-btn.sm', { href: url, target: '_blank', rel: 'noopener noreferrer', title: `${c.label} 的导航路线`, 'aria-label': `${c.label} 的驾车路线，共 ${props.length} 站` }, icon('route', 15)) : null;
   }
 
   // ---- Chips (calendar items) ----------------------------------------------
@@ -540,8 +541,8 @@ export function render(ctx) {
     const color = member?.color || '#7b8594';
     const client = lookup.client(it.clientId);
     // The week's day headings sit apart from the items, so say the day.
-    const day = state.view === 'week' ? `${formatDate(it.date, { weekday: 'long', month: 'long', day: 'numeric' })}, ` : '';
-    const label = `${it.title}${client ? `, ${clientName(client)}` : ''}, ${day}${it.start ? formatTimeRange(it.start, it.end) : 'anytime'}${it.completed ? ', completed' : ''}`;
+    const day = state.view === 'week' ? `${formatDate(it.date, { weekday: 'long', month: 'long', day: 'numeric' })}，` : '';
+    const label = `${it.title}${client ? `，${clientName(client)}` : ''}，${day}${it.start ? formatTimeRange(it.start, it.end) : '全天随时'}${it.completed ? '，已完成' : ''}`;
     const node = h(
       `button.chip-item${block ? '.block' : ''}${compact ? '.compact' : ''}${it.completed ? '.done' : ''}`,
       {
@@ -753,7 +754,7 @@ export function render(ctx) {
         }
         focusAfterDraw = it.key;
         moveAgendaItem(store, it, changes);
-        live.textContent = `Moved to ${formatDate(changes.date)} ${changes.start ? formatTime(changes.start) : ''}`;
+        live.textContent = `已移动至 ${formatDate(changes.date)} ${changes.start ? formatTime(changes.start) : ''}`;
       }
     });
   }
@@ -778,12 +779,12 @@ export function render(ctx) {
       const ids = it.assignees.filter((a) => a !== swap.from);
       if (swap.to && !ids.includes(swap.to)) ids.push(swap.to);
       reassign(it, ids);
-      toName = swap.to ? lookup.member(swap.to)?.name || '' : 'unassigned';
+      toName = swap.to ? lookup.member(swap.to)?.name || '' : '未指派';
     }
-    const when = `${formatDate(changes.date, { weekday: 'short', month: 'short', day: 'numeric' })}${changes.start ? ' at ' + formatTime(changes.start) : ''}`;
-    toast(`Moved to ${when}${toName ? `, ${toName}` : ''}`, {
+    const when = `${formatDate(changes.date, { weekday: 'short', month: 'short', day: 'numeric' })}${changes.start ? ' ' + formatTime(changes.start) : ''}`;
+    toast(`已移动至 ${when}${toName ? `，${toName}` : ''}`, {
       action: {
-        label: 'Undo',
+        label: '撤销',
         run: () => {
           const moved = findItem(it.key);
           if (moved) {
@@ -806,19 +807,19 @@ export function render(ctx) {
     const property = client ? lookup.property(client, it.propertyId) : null;
     const href = agendaHref(it);
     const dir = directionsUrl(property);
-    const kindLabel = { visit: 'Visit', assessment: 'Assessment', task: 'Task', event: 'Event' }[it.kind];
+    const kindLabel = { visit: '上门服务', assessment: '现场勘查', task: '任务', event: '日程' }[it.kind];
     openPopover(
       anchor,
       ({ close }) =>
         h(
           'div.item-pop',
-          h('div.item-pop-kind', kindLabel, it.number ? ` · Job #${it.number}` : ''),
+          h('div.item-pop-kind', kindLabel, it.number ? ` · 工单 #${it.number}` : ''),
           h('div.item-pop-title', it.title),
           h(
             'div.item-pop-meta',
-            h('div.row', icon('clock', 15), `${formatDate(it.date, { weekday: 'short', month: 'short', day: 'numeric' })}, ${formatTimeRange(it.start, it.end)}`),
+            h('div.row', icon('clock', 15), `${formatDate(it.date, { weekday: 'short', month: 'short', day: 'numeric' })}，${formatTimeRange(it.start, it.end)}`),
             client ? h('div.row', icon('user', 15), h('a', { href: `#/clients/${client.id}`, onClick: () => close() }, clientName(client))) : null,
-            property ? h('div.row', icon('pin', 15), h('span.truncate', shortAddress(property)), dir ? h('a', { href: dir, target: '_blank', rel: 'noopener noreferrer' }, 'Directions') : null) : null,
+            property ? h('div.row', icon('pin', 15), h('span.truncate', shortAddress(property)), dir ? h('a', { href: dir, target: '_blank', rel: 'noopener noreferrer' }, '导航') : null) : null,
             h('div.row', icon('users', 15), teamNames(it.assignees)),
           ),
           h(
@@ -832,16 +833,16 @@ export function render(ctx) {
                   focusAfterDraw = it.key;
                   setAgendaComplete(store, it, !it.completed);
                   close();
-                  toast(it.completed ? 'Marked not done' : 'Marked complete');
+                  toast(it.completed ? '已标记为未完成' : '已标记为完成');
                 },
               },
               icon(it.completed ? 'undo' : 'check', 14),
-              it.completed ? 'Not done' : 'Complete',
+              it.completed ? '未完成' : '完成',
             ),
             // Focus the item first: the dialog hands focus back to it when it closes.
-            it.kind === 'visit' ? h('button.btn.sm', { type: 'button', onClick: () => (close(), anchor.focus(), visitDialog(it.jobId, it.visitId)) }, icon('pencil', 14), 'Edit') : null,
-            it.kind === 'task' || it.kind === 'event' ? h('button.btn.sm', { type: 'button', onClick: () => (close(), anchor.focus(), eventDialog({ eventId: it.eventId })) }, icon('pencil', 14), 'Edit') : null,
-            href ? h('a.btn.sm', { href, onClick: () => close() }, it.kind === 'visit' ? 'Open job' : 'Open request') : null,
+            it.kind === 'visit' ? h('button.btn.sm', { type: 'button', onClick: () => (close(), anchor.focus(), visitDialog(it.jobId, it.visitId)) }, icon('pencil', 14), '编辑') : null,
+            it.kind === 'task' || it.kind === 'event' ? h('button.btn.sm', { type: 'button', onClick: () => (close(), anchor.focus(), eventDialog({ eventId: it.eventId })) }, icon('pencil', 14), '编辑') : null,
+            href ? h('a.btn.sm', { href, onClick: () => close() }, it.kind === 'visit' ? '打开工单' : '打开请求') : null,
           ),
         ),
       { label: it.title, width: 320 },
@@ -856,7 +857,7 @@ export function render(ctx) {
     side.replaceChildren(
       h(
         'section.card',
-        h('div.card-head', h('h2.grow', 'Unscheduled', h('span.count', ` ${jobs.length}`)), h('button.icon-btn.sm', { type: 'button', 'aria-label': 'Close unscheduled list', onClick: () => ((state.showUnscheduled = false), draw()) }, icon('x', 16))),
+        h('div.card-head', h('h2.grow', '待排班', h('span.count', ` ${jobs.length}`)), h('button.icon-btn.sm', { type: 'button', 'aria-label': '关闭待排班列表', onClick: () => ((state.showUnscheduled = false), draw()) }, icon('x', 16))),
         h(
           'div.card-body.flush',
           jobs.length
@@ -868,10 +869,10 @@ export function render(ctx) {
                     'li',
                     h(
                       'div.list-item.unsched-item',
-                      { draggable: 'true', title: 'Drag onto the calendar to schedule' },
+                      { draggable: 'true', title: '拖拽至日历即可排班' },
                       icon('grip', 16, 'subtle'),
-                      h('div.grow', { style: { minWidth: '0' } }, h('a.title.truncate', { href: `#/jobs/${j.id}`, style: { display: 'block', color: 'var(--text)' } }, `#${j.number} ${j.title || 'Untitled'}`), h('div.meta.truncate', clientName(lookup.client(j.clientId)))),
-                      h('button.btn.sm', { type: 'button', onClick: () => visitDialog(j.id, v.id, { date: state.date }) }, 'Schedule'),
+                      h('div.grow', { style: { minWidth: '0' } }, h('a.title.truncate', { href: `#/jobs/${j.id}`, style: { display: 'block', color: 'var(--text)' } }, `#${j.number} ${j.title || '未命名'}`), h('div.meta.truncate', clientName(lookup.client(j.clientId)))),
+                      h('button.btn.sm', { type: 'button', onClick: () => visitDialog(j.id, v.id, { date: state.date }) }, '排班'),
                     ),
                   );
                   li.firstChild.addEventListener('dragstart', (e) => {
@@ -881,7 +882,7 @@ export function render(ctx) {
                   return li;
                 }),
               )
-            : h('div.section-empty', 'Every job has a date.'),
+            : h('div.section-empty', '所有工单均已排班。'),
         ),
       ),
     );
@@ -891,7 +892,8 @@ export function render(ctx) {
     persist();
     drawToolbar();
     drawBoard();
-    live.textContent = `Showing ${state.view} view, ${title()}`;
+    const viewLabels = { day: '日', week: '周', month: '月', list: '列表' };
+    live.textContent = `当前显示${viewLabels[state.view] || ''}视图，${title()}`;
   }
 
   // Drop targets for unscheduled jobs in time grids: drop onto a column.
@@ -966,7 +968,7 @@ export function render(ctx) {
   ctx.onDispose(() => clearInterval(clock));
 
   draw();
-  return { node: h('div.page.full.schedule-page', toolbar, h('div.sched-layout', board, side), live), title: 'Schedule' };
+  return { node: h('div.page.full.schedule-page', toolbar, h('div.sched-layout', board, side), live), title: '日程排班' };
 }
 
 function loadTeamFilter() {
@@ -984,13 +986,13 @@ function newMenu(anchor, { date, time, member } = {}) {
   if (date) q.set('date', date);
   if (time) q.set('time', time);
   if (member && member !== 'unassigned') q.set('member', member);
-  const label = date ? `${formatDate(date, { weekday: 'short', month: 'short', day: 'numeric' })}${time ? ' at ' + formatTime(time) : ''}` : '';
+  const label = date ? `${formatDate(date, { weekday: 'short', month: 'short', day: 'numeric' })}${time ? ' ' + formatTime(time) : ''}` : '';
   openMenu(anchor, [
     label ? { heading: label } : null,
-    { label: 'Job', icon: 'hammer', run: () => navigate(`/jobs/new?${q}`) },
-    { label: 'Task', icon: 'square-check', run: () => eventDialog({ kind: 'task', date, time, member }) },
-    { label: 'Calendar event', icon: 'calendar-plus', run: () => eventDialog({ kind: 'event', date, time, member }) },
-    { label: 'Request with assessment', icon: 'inbox', run: () => navigate('/requests/new') },
+    { label: '工单', icon: 'hammer', run: () => navigate(`/jobs/new?${q}`) },
+    { label: '任务', icon: 'square-check', run: () => eventDialog({ kind: 'task', date, time, member }) },
+    { label: '日历日程', icon: 'calendar-plus', run: () => eventDialog({ kind: 'event', date, time, member }) },
+    { label: '含勘查的服务请求', icon: 'inbox', run: () => navigate('/requests/new') },
   ]);
 }
 
@@ -1011,8 +1013,8 @@ export function eventDialog({ eventId = null, kind = 'task', date, time, member,
         notes: '',
         completedAt: null,
       };
-  const titleInput = textInput({ value: ev.title, placeholder: ev.kind === 'task' ? 'e.g. Order materials' : 'e.g. Team meeting', required: true });
-  const kindSel = select({ value: ev.kind, options: [{ value: 'task', label: 'Task' }, { value: 'event', label: 'Calendar event' }] });
+  const titleInput = textInput({ value: ev.title, placeholder: ev.kind === 'task' ? '例如：采购耗材' : '例如：团队例会', required: true });
+  const kindSel = select({ value: ev.kind, options: [{ value: 'task', label: '任务' }, { value: 'event', label: '日历日程' }] });
   const dateIn = textInput({ type: 'date', value: ev.date || '' });
   const anytime = h('input', { type: 'checkbox', checked: !ev.start });
   const start = textInput({ type: 'time', value: ev.start || '09:00', step: 900, disabled: !ev.start || null });
@@ -1025,16 +1027,16 @@ export function eventDialog({ eventId = null, kind = 'task', date, time, member,
   const done = h('input', { type: 'checkbox', checked: !!ev.completedAt });
 
   openDialog({
-    title: existing ? `Edit ${ev.kind === 'task' ? 'task' : 'event'}` : ev.kind === 'task' ? 'New task' : 'New calendar event',
+    title: existing ? `编辑${ev.kind === 'task' ? '任务' : '日程'}` : ev.kind === 'task' ? '新建任务' : '新建日历日程',
     body: h(
       'div.stack',
-      h('div.form-grid', field('Title', titleInput, { span2: true }), field('Type', kindSel), field('Date', dateIn)),
-      h('label.check', anytime, 'Anytime (no set time)'),
-      h('div.form-grid', field('Start', start), field('End', end)),
-      h('div.field', h('span.field-label', 'Assigned to'), team),
-      h('div.field', h('span.field-label', 'Client (optional)'), picker),
-      field('Notes', notes),
-      existing ? h('label.check', done, 'Completed') : null,
+      h('div.form-grid', field('标题', titleInput, { span2: true }), field('类型', kindSel), field('日期', dateIn)),
+      h('label.check', anytime, '全天随时（不限定时间）'),
+      h('div.form-grid', field('开始时间', start), field('结束时间', end)),
+      h('div.field', h('span.field-label', '指派给'), team),
+      h('div.field', h('span.field-label', '关联客户（可选）'), picker),
+      field('备注', notes),
+      existing ? h('label.check', done, '已完成') : null,
     ),
     footer: ({ close }) => [
       existing
@@ -1044,16 +1046,16 @@ export function eventDialog({ eventId = null, kind = 'task', date, time, member,
               type: 'button',
               onClick: async () => {
                 close();
-                if (!(await confirmDialog({ title: 'Delete this item?', message: `"${existing.title}" will be removed from the schedule.`, confirmLabel: 'Delete', danger: true }))) return;
+                if (!(await confirmDialog({ title: '删除此事项？', message: `“${existing.title}”将从日程中移除。`, confirmLabel: '删除', danger: true }))) return;
                 const removed = store.remove('events', existing.id);
-                toast('Deleted', { action: { label: 'Undo', run: () => store.restore('events', removed) } });
+                toast('已删除', { action: { label: '撤销', run: () => store.restore('events', removed) } });
               },
             },
-            'Delete',
+            '删除',
           )
         : null,
       h('div.spacer'),
-      h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
+      h('button.btn', { type: 'button', onClick: () => close() }, '取消'),
       h(
         'button.btn.primary',
         {
@@ -1067,13 +1069,13 @@ export function eventDialog({ eventId = null, kind = 'task', date, time, member,
             if (!dateIn.value) {
               dateIn.setAttribute('aria-invalid', 'true');
               dateIn.focus();
-              toast('Pick a date.', { type: 'error' });
+              toast('请选择日期。', { type: 'error' });
               return;
             }
             if (!anytime.checked && start.value && end.value && end.value <= start.value) {
               end.setAttribute('aria-invalid', 'true');
               end.focus();
-              toast('The end time must be after the start time.', { type: 'error' });
+              toast('结束时间必须晚于开始时间。', { type: 'error' });
               return;
             }
             store.put('events', {
@@ -1087,11 +1089,11 @@ export function eventDialog({ eventId = null, kind = 'task', date, time, member,
               clientId: cid,
               completedAt: existing ? (done.checked ? ev.completedAt || new Date().toISOString() : null) : null,
             });
-            toast(existing ? 'Saved' : `${kindSel.value === 'task' ? 'Task' : 'Event'} added to the schedule`);
+            toast(existing ? '已保存' : `已将${kindSel.value === 'task' ? '任务' : '日程'}添加到排班表`);
             close();
           },
         },
-        existing ? 'Save' : 'Add to schedule',
+        existing ? '保存' : '添加到日程',
       ),
     ],
   });

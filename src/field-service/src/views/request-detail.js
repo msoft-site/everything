@@ -16,58 +16,59 @@ import { timeline } from './docview.js';
 import { attachmentsCard } from './attachments.js';
 import { deleteAttachments } from '../files.js';
 
-const TIME_LABEL = { any: 'Any time', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' };
+const TIME_LABEL = { any: '任意时间', morning: '上午', afternoon: '下午', evening: '晚上' };
 
 export function render(ctx) {
   const store = app.store;
   const id = ctx.params.id;
   const body = ctx.live(() => {
     const r = store.get('requests', id);
-    if (!r) return emptyState({ icon: 'inbox', title: 'Request not found', headingLevel: 1, text: 'It may have been deleted.', actions: [h('a.btn.primary', { href: '#/requests' }, 'Back to requests')] });
+    if (!r) return emptyState({ icon: 'inbox', title: '未找到该服务请求', headingLevel: 1, text: '该服务请求可能已被删除。', actions: [h('a.btn.primary', { href: '#/requests' }, '返回服务请求列表')] });
     const today = app.today();
     const status = requestStatus(r, today);
     const client = lookup.client(r.clientId);
     const target = r.convertedTo ? store.get(r.convertedTo.type === 'quote' ? 'quotes' : 'jobs', r.convertedTo.id) : null;
+    const targetTypeLabel = r.convertedTo?.type === 'quote' ? '报价单' : '工单';
 
     const toQuote = async () => {
       const q = await requestToQuote(store, r.id);
       // Already being turned into a job by an earlier click: that one leads on.
       if (!q || !store.get('quotes', q.id)) return;
-      toast(`Quote #${q.number} started`);
+      toast(`已创建报价单 #${q.number}`);
       navigate(`/quotes/${q.id}/edit`);
     };
     const toJob = async () => {
       const j = await requestToJob(store, r.id);
       if (!j || !store.get('jobs', j.id)) return;
-      toast(`Job #${j.number} started`);
+      toast(`已创建工单 #${j.number}`);
       navigate(`/jobs/${j.id}/edit?schedule=1`);
     };
     const setAssessmentDone = (done) => store.patch('requests', r.id, (x) => ((x.assessment = { ...x.assessment, completedAt: done ? new Date().toISOString() : null }), x));
 
     const primary = target
-      ? h('a.btn.primary', { href: `#/${r.convertedTo.type === 'quote' ? 'quotes' : 'jobs'}/${target.id}` }, icon(r.convertedTo.type === 'quote' ? 'file-pen' : 'hammer', 16), `View ${r.convertedTo.type} #${target.number}`)
-      : h('button.btn.primary', { type: 'button', onClick: toQuote }, icon('file-pen', 16), 'Convert to quote');
+      ? h('a.btn.primary', { href: `#/${r.convertedTo.type === 'quote' ? 'quotes' : 'jobs'}/${target.id}` }, icon(r.convertedTo.type === 'quote' ? 'file-pen' : 'hammer', 16), `查看${targetTypeLabel} #${target.number}`)
+      : h('button.btn.primary', { type: 'button', onClick: toQuote }, icon('file-pen', 16), '转为报价单');
 
     const more = moreButton((btn) =>
       openMenu(
         btn,
         [
-          !target ? { label: 'Convert to job', icon: 'hammer', run: toJob } : null,
-          r.assessment && !r.assessment.completedAt ? { label: 'Mark assessment complete', icon: 'check', run: () => (setAssessmentDone(true), toast('Assessment complete')) } : null,
-          r.assessment?.completedAt ? { label: 'Mark assessment not complete', icon: 'undo', run: () => setAssessmentDone(false) } : null,
+          !target ? { label: '转为工单', icon: 'hammer', run: toJob } : null,
+          r.assessment && !r.assessment.completedAt ? { label: '标记勘查完成', icon: 'check', run: () => (setAssessmentDone(true), toast('现场勘查已完成')) } : null,
+          r.assessment?.completedAt ? { label: '标记勘查未完成', icon: 'undo', run: () => setAssessmentDone(false) } : null,
           { separator: true },
           r.archived
-            ? { label: 'Unarchive', icon: 'unarchive', run: () => store.patch('requests', r.id, { archived: false }) }
-            : { label: 'Archive', icon: 'archive', run: () => (store.patch('requests', r.id, { archived: true }), toast('Request archived', { action: { label: 'Undo', run: () => store.patch('requests', r.id, { archived: false }) } })) },
+            ? { label: '取消归档', icon: 'unarchive', run: () => store.patch('requests', r.id, { archived: false }) }
+            : { label: '归档', icon: 'archive', run: () => (store.patch('requests', r.id, { archived: true }), toast('服务请求已归档', { action: { label: '撤销', run: () => store.patch('requests', r.id, { archived: false }) } })) },
           {
-            label: 'Delete',
+            label: '删除',
             icon: 'trash',
             danger: true,
             run: async () => {
-              if (!(await confirmDialog({ title: `Delete request #${r.number}?`, message: 'This permanently deletes the request and its assessment.', confirmLabel: 'Delete request', danger: true }))) return;
+              if (!(await confirmDialog({ title: `删除服务请求 #${r.number}？`, message: '此操作将永久删除该服务请求及其勘查记录。', confirmLabel: '删除请求', danger: true }))) return;
               const removed = store.remove('requests', r.id);
               navigate('/requests');
-              toast('Request deleted', { action: { label: 'Undo', run: () => store.restore('requests', removed) }, onDismiss: () => !store.get('requests', r.id) && deleteAttachments([removed]) });
+              toast('服务请求已删除', { action: { label: '撤销', run: () => store.restore('requests', removed) }, onDismiss: () => !store.get('requests', r.id) && deleteAttachments([removed]) });
             },
           },
         ],
@@ -78,7 +79,7 @@ export function render(ctx) {
     const a = r.assessment;
     const assessmentCard = h(
       'section.card',
-      h('div.card-head', h('h2.grow', 'Assessment'), a?.completedAt || a?.date ? statusPill(a.completedAt ? 'assessment_complete' : a.date < today ? 'assessment_overdue' : 'assessment_scheduled') : null),
+      h('div.card-head', h('h2.grow', '现场勘查'), a?.completedAt || a?.date ? statusPill(a.completedAt ? 'assessment_complete' : a.date < today ? 'assessment_overdue' : 'assessment_scheduled') : null),
       h(
         'div.card-body',
         a
@@ -86,29 +87,29 @@ export function render(ctx) {
               'div.stack',
               h(
                 'div.doc-meta',
-                h('div', h('div.meta-label', 'Date'), h('div.meta-value', a.date ? formatDate(a.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : 'Not set')),
-                h('div', h('div.meta-label', 'Time'), h('div.meta-value', formatTimeRange(a.start, a.end))),
-                h('div', h('div.meta-label', 'Team'), h('div.meta-value.row', { style: { gap: '6px' } }, teamAvatars(a.assignees || []), h('span', teamNames(a.assignees || [])))),
+                h('div', h('div.meta-label', '日期'), h('div.meta-value', a.date ? formatDate(a.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '未设置')),
+                h('div', h('div.meta-label', '时间'), h('div.meta-value', formatTimeRange(a.start, a.end))),
+                h('div', h('div.meta-label', '团队'), h('div.meta-value.row', { style: { gap: '6px' } }, teamAvatars(a.assignees || []), h('span', teamNames(a.assignees || [])))),
               ),
               a.instructions ? h('p.message-block', a.instructions) : null,
               h(
                 'div.row',
                 a.completedAt
-                  ? h('span.subtle', `Completed ${formatDate(a.completedAt)}`)
-                  : h('button.btn', { type: 'button', onClick: () => (setAssessmentDone(true), toast('Assessment complete')) }, icon('check', 16), 'Mark complete'),
-                h('a.btn.ghost', { href: `#/requests/${r.id}/edit` }, 'Reschedule'),
+                  ? h('span.subtle', `完成于 ${formatDate(a.completedAt)}`)
+                  : h('button.btn', { type: 'button', onClick: () => (setAssessmentDone(true), toast('现场勘查已完成')) }, icon('check', 16), '标记完成'),
+                h('a.btn.ghost', { href: `#/requests/${r.id}/edit` }, '重新安排'),
               ),
             )
-          : h('div.section-empty', { style: { padding: '0' } }, h('span', 'No site visit planned.'), h('a.btn.sm', { href: `#/requests/${r.id}/edit` }, icon('calendar-plus', 14), 'Schedule assessment')),
+          : h('div.section-empty', { style: { padding: '0' } }, h('span', '尚未安排现场勘查。'), h('a.btn.sm', { href: `#/requests/${r.id}/edit` }, icon('calendar-plus', 14), '安排勘查')),
       ),
     );
 
     return [
       pageHeader({
-        title: h('span.row', { style: { gap: '12px', flexWrap: 'wrap' } }, `Request #${r.number || ''}`, statusPill(status)),
-        crumbs: [{ label: 'Requests', href: '#/requests' }],
-        subtitle: [r.title || 'Untitled request', ' from ', h('a', { href: `#/clients/${r.clientId}` }, clientName(client))],
-        actions: [more, h('a.btn', { href: `#/requests/${r.id}/edit` }, icon('pencil', 16), 'Edit'), primary],
+        title: h('span.row', { style: { gap: '12px', flexWrap: 'wrap' } }, `服务请求 #${r.number || ''}`, statusPill(status)),
+        crumbs: [{ label: '服务请求', href: '#/requests' }],
+        subtitle: [r.title || '未命名服务请求', ' · 来自 ', h('a', { href: `#/clients/${r.clientId}` }, clientName(client))],
+        actions: [more, h('a.btn', { href: `#/requests/${r.id}/edit` }, icon('pencil', 16), '编辑'), primary],
       }),
       h(
         'div.detail',
@@ -116,36 +117,36 @@ export function render(ctx) {
           'div.detail-main',
           h(
             'section.card',
-            h('div.card-head', h('h2.grow', 'Service details')),
+            h('div.card-head', h('h2.grow', '服务需求详情')),
             h(
               'div.card-body.stack',
-              h('p.message-block', { style: { color: 'var(--text)' } }, r.details || 'No details provided.'),
+              h('p.message-block', { style: { color: 'var(--text)' } }, r.details || '未填写详情。'),
               h(
                 'dl.kv',
-                h('dt', 'Received'),
+                h('dt', '接收日期'),
                 h('dd', formatDate(r.createdAt)),
-                h('dt', 'Source'),
-                h('dd', r.source || 'Not specified'),
-                h('dt', 'Preferred dates'),
-                h('dd', r.availability?.dates?.length ? r.availability.dates.map((d) => formatDate(d, { weekday: 'short', month: 'short', day: 'numeric' })).join(', ') : 'Flexible'),
-                h('dt', 'Preferred times'),
-                h('dd', r.availability?.times?.length ? r.availability.times.map((t) => TIME_LABEL[t] || t).join(', ') : 'Flexible'),
+                h('dt', '来源'),
+                h('dd', r.source || '未指定'),
+                h('dt', '期望日期'),
+                h('dd', r.availability?.dates?.length ? r.availability.dates.map((d) => formatDate(d, { weekday: 'short', month: 'short', day: 'numeric' })).join('、') : '时间灵活'),
+                h('dt', '期望时段'),
+                h('dd', r.availability?.times?.length ? r.availability.times.map((t) => TIME_LABEL[t] || t).join('、') : '时间灵活'),
               ),
             ),
           ),
           assessmentCard,
-          attachmentsCard('requests', r, { title: 'Photos from the client' }),
+          attachmentsCard('requests', r, { title: '客户提供的照片' }),
         ),
         h(
           'div.detail-aside',
           clientCard(client, r.propertyId),
           h(
             'section.card',
-            h('div.card-head', h('h2.grow', 'Activity')),
+            h('div.card-head', h('h2.grow', '动态记录')),
             timeline([
-              { at: r.createdAt, label: 'Request received', icon: 'inbox' },
-              a?.completedAt ? { at: a.completedAt, label: 'Assessment completed', icon: 'check', tone: 'success' } : null,
-              target ? { at: target.createdAt, label: `Converted to ${r.convertedTo.type} #${target.number}`, icon: r.convertedTo.type === 'quote' ? 'file-pen' : 'hammer', tone: 'accent' } : null,
+              { at: r.createdAt, label: '收到服务请求', icon: 'inbox' },
+              a?.completedAt ? { at: a.completedAt, label: '现场勘查已完成', icon: 'check', tone: 'success' } : null,
+              target ? { at: target.createdAt, label: `已转为${targetTypeLabel} #${target.number}`, icon: r.convertedTo.type === 'quote' ? 'file-pen' : 'hammer', tone: 'accent' } : null,
             ]),
           ),
           notesCard('requests', r),
@@ -154,5 +155,5 @@ export function render(ctx) {
     ];
   }, ['requests', 'clients', 'quotes', 'jobs', 'team']);
   const r = store.get('requests', id);
-  return { node: h('div.page', body), title: r ? `Request #${r.number}` : 'Request' };
+  return { node: h('div.page', body), title: r ? `服务请求 #${r.number}` : '服务请求' };
 }

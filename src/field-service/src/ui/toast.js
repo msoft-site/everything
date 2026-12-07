@@ -69,7 +69,7 @@ export function toast(message, { type = 'success', action = null, duration, onDi
         },
         action.label,
       ),
-    h('button.icon-btn.sm.toast-close', { type: 'button', 'aria-label': 'Dismiss', onClick: () => close() }, icon('x', 16)),
+    h('button.icon-btn.sm.toast-close', { type: 'button', 'aria-label': '关闭提示', onClick: () => close() }, icon('x', 16)),
   );
   node.closeToast = close;
   r.append(node);

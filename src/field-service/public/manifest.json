@@ -1,7 +1,7 @@
 {
-  "name": "Field Service",
-  "short_name": "Field Service",
-  "description": "Field service management: clients, quotes, jobs, scheduling, invoices, and payments.",
+  "name": "现场服务",
+  "short_name": "现场服务",
+  "description": "现场服务管理：客户、服务请求、报价单、工单、日程排班、账单与收款。",
   "id": "field-service",
   "start_url": "./",
   "scope": "./",
@@ -15,7 +15,7 @@
     { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Schedule", "url": "./#/schedule", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "New quote", "url": "./#/quotes/new", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "日程排班", "url": "./#/schedule", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "新建报价单", "url": "./#/quotes/new", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -20,21 +20,21 @@ const RAIL_KEY = 'fieldservice.rail';
 
 export const NAV = [
   [
-    { id: 'home', label: 'Home', icon: 'home', href: '#/', key: 'h' },
-    { id: 'schedule', label: 'Schedule', icon: 'calendar-days', href: '#/schedule', key: 's' },
+    { id: 'home', label: '首页', icon: 'home', href: '#/', key: 'h' },
+    { id: 'schedule', label: '日程排班', icon: 'calendar-days', href: '#/schedule', key: 's' },
   ],
   [
-    { id: 'clients', label: 'Clients', icon: 'users', href: '#/clients', key: 'c' },
-    { id: 'requests', label: 'Requests', icon: 'inbox', href: '#/requests', key: 'r', badge: 'requests' },
-    { id: 'quotes', label: 'Quotes', icon: 'file-pen', href: '#/quotes', key: 'q' },
-    { id: 'jobs', label: 'Jobs', icon: 'hammer', href: '#/jobs', key: 'j', badge: 'jobs' },
-    { id: 'invoices', label: 'Invoices', icon: 'receipt-text', href: '#/invoices', key: 'i', badge: 'invoices' },
-    { id: 'payments', label: 'Payments', icon: 'wallet', href: '#/payments', key: 'p' },
+    { id: 'clients', label: '客户', icon: 'users', href: '#/clients', key: 'c' },
+    { id: 'requests', label: '服务请求', icon: 'inbox', href: '#/requests', key: 'r', badge: 'requests' },
+    { id: 'quotes', label: '报价单', icon: 'file-pen', href: '#/quotes', key: 'q' },
+    { id: 'jobs', label: '工单', icon: 'hammer', href: '#/jobs', key: 'j', badge: 'jobs' },
+    { id: 'invoices', label: '发票', icon: 'receipt-text', href: '#/invoices', key: 'i', badge: 'invoices' },
+    { id: 'payments', label: '收款', icon: 'wallet', href: '#/payments', key: 'p' },
   ],
   [
-    { id: 'timesheets', label: 'Timesheets', icon: 'clock', href: '#/timesheets', key: 't' },
-    { id: 'expenses', label: 'Expenses', icon: 'receipt', href: '#/expenses', key: 'e' },
-    { id: 'reports', label: 'Reports', icon: 'chart', href: '#/reports', key: 'o' },
+    { id: 'timesheets', label: '工时表', icon: 'clock', href: '#/timesheets', key: 't' },
+    { id: 'expenses', label: '费用', icon: 'receipt', href: '#/expenses', key: 'e' },
+    { id: 'reports', label: '报表', icon: 'chart', href: '#/reports', key: 'o' },
   ],
 ];
 
@@ -61,7 +61,7 @@ export function buildShell({ onSignIn } = {}) {
 
   const nav = h(
     'nav.rail-nav',
-    { 'aria-label': 'Main' },
+    { 'aria-label': '主导航' },
     NAV.map((group) =>
       h(
         'div.nav-group',
@@ -86,9 +86,9 @@ export function buildShell({ onSignIn } = {}) {
 
   const createBtn = h(
     'button.btn.primary',
-    { type: 'button', title: 'Create (N)', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onClick: (e) => openCreateMenu(e.currentTarget) },
+    { type: 'button', title: '新建 (N)', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onClick: (e) => openCreateMenu(e.currentTarget) },
     icon('plus', 18),
-    h('span.label', 'Create'),
+    h('span.label', '新建'),
   );
 
   const railToggle = h('button.icon-btn.rail-toggle', {
@@ -112,10 +112,10 @@ export function buildShell({ onSignIn } = {}) {
       'div.rail-foot',
       h(
         'a.icon-btn',
-        { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Source code on GitHub (opens in a new tab)', title: 'Source code on GitHub' },
+        { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': '查看 GitHub 源码（新标签页打开）', title: 'GitHub 源码' },
         icon('github', 18),
       ),
-      h('span.powered.grow', 'Powered by ', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, 'Puter')),
+      h('span.powered.grow', '技术支持：', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, 'Puter')),
       railToggle,
     ),
   );
@@ -123,27 +123,27 @@ export function buildShell({ onSignIn } = {}) {
   // ---- Top bar ------------------------------------------------------------
 
   const syncEl = h('span.sync-status', { role: 'status', 'aria-live': 'polite' });
-  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': 'Account and appearance', title: 'Account', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
+  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': '账户与外观', title: '账户', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
 
   const topbar = h(
     'header.topbar',
-    h('a.mobile-brand', { href: '#/', 'aria-label': 'Home' }, h('img', { src: './icons/icon-192.png', alt: '' }), h('span.truncate.mobile-business')),
+    h('a.mobile-brand', { href: '#/', 'aria-label': '首页' }, h('img', { src: './icons/icon-192.png', alt: '' }), h('span.truncate.mobile-business')),
     h(
       'button.search-trigger',
-      { type: 'button', onClick: () => openSearch(), 'aria-label': 'Search', 'aria-keyshortcuts': '/' },
+      { type: 'button', onClick: () => openSearch(), 'aria-label': '搜索', 'aria-keyshortcuts': '/' },
       icon('search', 17),
-      h('span.label', 'Search clients, jobs, quotes...'),
+      h('span.label', '搜索客户、工单、报价单...'),
       h('span.kbd', '/'),
     ),
     h('div.spacer'),
     syncEl,
-    h('button.icon-btn.show-mobile', { type: 'button', 'aria-label': 'Create', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onClick: (e) => openCreateMenu(e.currentTarget) }, icon('plus', 20)),
+    h('button.icon-btn.show-mobile', { type: 'button', 'aria-label': '新建', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onClick: (e) => openCreateMenu(e.currentTarget) }, icon('plus', 20)),
     h(
       'button.icon-btn.desktop-only',
-      { type: 'button', 'aria-label': 'Keyboard shortcuts', title: 'Keyboard shortcuts (?)', onClick: () => showShortcuts() },
+      { type: 'button', 'aria-label': '快捷键', title: '快捷键 (?)', onClick: () => showShortcuts() },
       icon('keyboard'),
     ),
-    h('a.icon-btn.desktop-only', { href: '#/settings', 'aria-label': 'Settings', title: 'Settings' }, icon('settings')),
+    h('a.icon-btn.desktop-only', { href: '#/settings', 'aria-label': '设置', title: '设置' }, icon('settings')),
     accountBtn,
   );
 
@@ -154,10 +154,10 @@ export function buildShell({ onSignIn } = {}) {
   const banner = app.demo
     ? h(
         'section.demo-banner',
-        { 'aria-label': 'Demo mode' },
+        { 'aria-label': '演示模式' },
         icon('info', 16),
-        h('span.grow', h('span.long', 'You are exploring a demo business. Changes stay in this tab and disappear when you leave.'), h('span.short', 'Demo business. Changes are not saved.')),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', 'Sign in to start your own'), h('span.short', 'Sign in')),
+        h('span.grow', h('span.long', '您正在浏览演示企业。更改仅保留在当前标签页，离开后将不会保存。'), h('span.short', '演示企业，更改不会被保存。')),
+        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', '登录以开始使用'), h('span.short', '登录')),
       )
     : null;
 
@@ -165,20 +165,20 @@ export function buildShell({ onSignIn } = {}) {
 
   const tabbar = h(
     'nav.tabbar',
-    { 'aria-label': 'Main' },
+    { 'aria-label': '主导航' },
     TABBAR.map((id) => {
       const item = ALL_NAV.find((n) => n.id === id);
       const a = h('a', { href: item.href }, icon(item.icon, 22), h('span', item.label));
       tabLinks.set(id, a);
       return a;
     }),
-    h('button', { type: 'button', onClick: () => openMoreSheet(), 'aria-haspopup': 'dialog' }, icon('menu', 22), h('span', 'More')),
+    h('button', { type: 'button', onClick: () => openMoreSheet(), 'aria-haspopup': 'dialog' }, icon('menu', 22), h('span', '更多')),
   );
 
   const root = h(
     'div.app',
     { dataset: { rail: railMode } },
-    h('a.skip-link', { href: '#main', onClick: (e) => (e.preventDefault(), main.focus()) }, 'Skip to content'),
+    h('a.skip-link', { href: '#main', onClick: (e) => (e.preventDefault(), main.focus()) }, '跳至正文'),
     rail,
     h('div.main-col', topbar, banner, main),
     tabbar,
@@ -188,8 +188,8 @@ export function buildShell({ onSignIn } = {}) {
     railMode = mode;
     root.dataset.rail = mode;
     railToggle.replaceChildren(icon(mode === 'expanded' ? 'panel-close' : 'panel-open', 18));
-    railToggle.setAttribute('aria-label', mode === 'expanded' ? 'Collapse navigation' : 'Expand navigation');
-    railToggle.title = `${mode === 'expanded' ? 'Collapse' : 'Expand'} navigation ([)`;
+    railToggle.setAttribute('aria-label', mode === 'expanded' ? '收起导航栏' : '展开导航栏');
+    railToggle.title = `${mode === 'expanded' ? '收起' : '展开'}导航栏 ([)`;
     try {
       localStorage.setItem(RAIL_KEY, mode);
     } catch {}
@@ -208,10 +208,10 @@ export function buildShell({ onSignIn } = {}) {
 
   function updateBrand() {
     const s = store.state.settings;
-    businessName.textContent = s.company.name || 'Field Service';
-    businessSub.textContent = app.demo ? 'Demo business' : app.team && app.team.role !== 'owner' ? `Team member${app.user ? ' · ' + app.user.username : ''}` : app.user?.username || '';
+    businessName.textContent = s.company.name || '现场服务';
+    businessSub.textContent = app.demo ? '演示企业' : app.team && app.team.role !== 'owner' ? `团队成员${app.user ? ' · ' + app.user.username : ''}` : app.user?.username || '';
     const mb = topbar.querySelector('.mobile-business');
-    if (mb) mb.textContent = s.company.name || 'Field Service';
+    if (mb) mb.textContent = s.company.name || '现场服务';
   }
 
   function updateBadges() {
@@ -221,9 +221,9 @@ export function buildShell({ onSignIn } = {}) {
     const payments = store.all('payments');
     const pastDue = invoices.filter((i) => invoiceStatus(i, today, payments) === 'past_due').length;
     const toInvoice = store.all('jobs').filter((j) => jobStatus(j, today, invoices) === 'requires_invoicing').length;
-    setBadge('requests', reqs, `${reqs} new`);
-    setBadge('jobs', toInvoice, `${toInvoice} to invoice`);
-    setBadge('invoices', pastDue, `${pastDue} past due`, true);
+    setBadge('requests', reqs, `${reqs} 条新请求`);
+    setBadge('jobs', toInvoice, `${toInvoice} 个待开票`);
+    setBadge('invoices', pastDue, `${pastDue} 张已逾期`, true);
   }
 
   function setBadge(key, n, label, alert = false) {
@@ -236,7 +236,7 @@ export function buildShell({ onSignIn } = {}) {
     b.badge.classList.toggle('alert', alert);
     const link = b.badge.closest('a');
     const base = link.querySelector('.label').textContent;
-    link.setAttribute('aria-label', n ? `${base}, ${label}` : base);
+    link.setAttribute('aria-label', n ? `${base}，${label}` : base);
   }
 
   let lastSync = '';
@@ -245,25 +245,25 @@ export function buildShell({ onSignIn } = {}) {
     const pending = store.pendingCount();
     let cls = '';
     let ic = 'cloud-check';
-    let text = 'Saved';
+    let text = '已保存';
     if (app.demo) {
       cls = 'demo';
       ic = 'eye';
-      text = 'Demo';
+      text = '演示版';
     } else if (!st.online) {
       cls = 'offline';
       ic = 'cloud-off';
-      text = pending ? `Offline, ${pending} unsaved` : 'Offline';
+      text = pending ? `离线，${pending} 项未保存` : '离线';
     } else if (pending || st.syncing) {
       ic = 'refresh';
-      text = pending ? 'Saving' : 'Syncing';
+      text = pending ? '保存中' : '同步中';
     } else if (st.error) {
       // Online with an error: the server refused a change for good.
       cls = 'error';
       ic = 'alert';
-      text = 'Some changes not saved';
+      text = '部分更改未保存';
     }
-    const title = st.error ? (st.online ? st.error : `Changes are kept on this device and will sync when the connection returns. (${st.error})`) : text;
+    const title = st.error ? (st.online ? st.error : `更改已暂存至本机，网络恢复后将自动同步。（${st.error}）`) : text;
     // Only touch the DOM when something changed, so it is not re-announced.
     const key = `${cls}|${ic}|${text}|${title}`;
     if (key === lastSync) return;
@@ -274,7 +274,7 @@ export function buildShell({ onSignIn } = {}) {
   }
 
   function updateAccount() {
-    const name = app.user?.username || 'Guest';
+    const name = app.user?.username || '访客';
     accountBtn.replaceChildren(avatar(name, { color: '#55606e', img: app.avatarUrl }));
   }
 
@@ -306,7 +306,7 @@ export function buildShell({ onSignIn } = {}) {
 
 export function openCreateMenu(anchor) {
   const items = createActions().map((a) => ({ label: a.label, icon: a.icon, run: a.run, hint: a.hint }));
-  openMenu(anchor, [{ heading: 'Create new' }, ...items], { label: 'Create new' });
+  openMenu(anchor, [{ heading: '新建项目' }, ...items], { label: '新建项目' });
 }
 
 function openAccountMenu(anchor, onSignIn) {
@@ -317,22 +317,22 @@ function openAccountMenu(anchor, onSignIn) {
     ({ close }) => {
       const link = (label, ic, attrs) => h(attrs.href ? 'a.menu-item' : 'button.menu-item', { type: attrs.href ? null : 'button', ...attrs }, icon(ic, 16), h('span.grow', label));
       const items = [
-        link('Settings', 'settings', { href: '#/settings', onClick: () => close() }),
-        link('Keyboard shortcuts', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
-        link('Source code on GitHub', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
+        link('设置', 'settings', { href: '#/settings', onClick: () => close() }),
+        link('快捷键', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
+        link('GitHub 源码', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
       ];
       let footer = null;
-      if (app.demo) footer = link('Sign in', 'log-in', { onClick: () => (close(), onSignIn?.()) });
+      if (app.demo) footer = link('登录', 'log-in', { onClick: () => (close(), onSignIn?.()) });
       else if (canSignOut())
-        footer = link('Sign out', 'log-out', {
+        footer = link('退出登录', 'log-out', {
           onClick: async () => {
             close();
             if (app.store.pendingCount()) {
               const { confirmDialog } = await import('./dialog.js');
               const ok = await confirmDialog({
-                title: 'Sign out with unsaved changes?',
-                message: 'Some changes have not reached the cloud yet. Signing out now discards them.',
-                confirmLabel: 'Sign out anyway',
+                title: '存在未保存的更改，确定退出登录？',
+                message: '部分更改尚未同步至云端，立即退出登录将丢弃这些更改。',
+                confirmLabel: '仍然退出',
                 danger: true,
               });
               if (!ok) return;
@@ -355,36 +355,36 @@ function openAccountMenu(anchor, onSignIn) {
         h(
           'div.row',
           { style: { padding: '10px 10px 12px' } },
-          avatar(app.user?.username || 'Guest', { color: '#55606e', img: app.avatarUrl, size: 'lg' }),
+          avatar(app.user?.username || '访客', { color: '#55606e', img: app.avatarUrl, size: 'lg' }),
           h(
             'div.grow',
-            h('div', { style: { fontWeight: '700' } }, app.demo ? 'Demo mode' : app.user?.username || ''),
-            h('div.subtle', { style: { fontSize: '12px' } }, app.demo ? 'Nothing is saved' : 'Signed in'),
+            h('div', { style: { fontWeight: '700' } }, app.demo ? '演示模式' : app.user?.username || ''),
+            h('div.subtle', { style: { fontSize: '12px' } }, app.demo ? '更改不会被保存' : '已登录'),
           ),
         ),
         h('div.menu-sep'),
         h(
           'div',
           { style: { padding: '6px 10px 10px' } },
-          h('div.menu-label#theme-label', { style: { padding: '0 0 8px' } }, 'Appearance'),
+          h('div.menu-label#theme-label', { style: { padding: '0 0 8px' } }, '外观'),
           segmented({
-            label: 'Theme',
+            label: '主题',
             value: getThemeMode(),
             items: [
-              { value: 'system', label: 'System', icon: 'monitor' },
-              { value: 'light', label: 'Light', icon: 'sun' },
-              { value: 'dark', label: 'Dark', icon: 'moon' },
+              { value: 'system', label: '跟随系统', icon: 'monitor' },
+              { value: 'light', label: '浅色', icon: 'sun' },
+              { value: 'dark', label: '深色', icon: 'moon' },
             ],
             onChange: (v) => setThemeMode(v),
           }),
         ),
         businessSwitcher(close),
         h('div.menu-sep'),
-        h('nav', { 'aria-label': 'Account' }, items),
+        h('nav', { 'aria-label': '账户' }, items),
         footer ? [h('div.menu-sep'), footer] : null,
       );
     },
-    { align: 'end', label: 'Account and appearance', role: 'dialog' },
+    { align: 'end', label: '账户与外观', role: 'dialog' },
   );
 }
 
@@ -393,13 +393,13 @@ function businessSwitcher(close) {
   const ws = app.workspaces;
   if (app.demo || !ws || !ws.joined?.length) return null;
   const current = app.team && app.team.role !== 'owner' ? app.team.url : 'own';
-  const options = [{ id: 'own', label: 'My business', sub: app.team?.role === 'owner' || current === 'own' ? app.store.state.settings.company.name || '' : '' }, ...ws.joined.map((j) => ({ id: j.url, label: j.business || 'Team business', sub: j.role === 'admin' ? 'Admin' : 'Team member' }))];
+  const options = [{ id: 'own', label: '我的企业', sub: app.team?.role === 'owner' || current === 'own' ? app.store.state.settings.company.name || '' : '' }, ...ws.joined.map((j) => ({ id: j.url, label: j.business || '团队企业', sub: j.role === 'admin' ? '管理员' : '团队成员' }))];
   return [
     h('div.menu-sep'),
-    h('div.menu-label', 'Business'),
+    h('div.menu-label', '企业'),
     h(
       'div',
-      { role: 'group', 'aria-label': 'Switch business' },
+      { role: 'group', 'aria-label': '切换企业' },
       options.map((o) =>
         h(
           'button.menu-item',
@@ -423,14 +423,14 @@ function businessSwitcher(close) {
 function openMoreSheet() {
   const more = ALL_NAV.filter((n) => !TABBAR.includes(n.id));
   openDialog({
-    title: 'More',
+    title: '更多',
     body: ({ close }) =>
       h(
         'nav',
-        { 'aria-label': 'More sections' },
+        { 'aria-label': '更多功能' },
         h(
           'ul.list',
-          [...more, { id: 'settings', label: 'Settings', icon: 'settings', href: '#/settings' }].map((n) =>
+          [...more, { id: 'settings', label: '设置', icon: 'settings', href: '#/settings' }].map((n) =>
             h('li', h('a.list-item', { href: n.href, onClick: () => close() }, icon(n.icon, 20), h('span.title', n.label))),
           ),
           h(
@@ -439,7 +439,7 @@ function openMoreSheet() {
               'a.list-item',
               { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' },
               icon('github', 20),
-              h('span.title.grow', 'Source code on GitHub'),
+              h('span.title.grow', 'GitHub 源码'),
               icon('external', 16),
             ),
           ),
@@ -451,18 +451,18 @@ function openMoreSheet() {
 // ---- Keyboard shortcuts ---------------------------------------------------
 
 export const SHORTCUTS = [
-  { keys: ['/'], label: 'Search' },
-  { keys: ['N'], label: 'Create new' },
-  { keys: ['?'], label: 'Show keyboard shortcuts' },
-  { keys: ['['], label: 'Collapse or expand navigation' },
-  ...ALL_NAV.map((n) => ({ keys: ['G', n.key.toUpperCase()], label: `Go to ${n.label}` })),
-  { keys: ['G', ','], label: 'Go to Settings' },
-  { keys: ['Esc'], label: 'Close dialog or menu' },
+  { keys: ['/'], label: '搜索' },
+  { keys: ['N'], label: '新建项目' },
+  { keys: ['?'], label: '显示快捷键' },
+  { keys: ['['], label: '收起或展开导航栏' },
+  ...ALL_NAV.map((n) => ({ keys: ['G', n.key.toUpperCase()], label: `前往${n.label}` })),
+  { keys: ['G', ','], label: '前往设置' },
+  { keys: ['Esc'], label: '关闭弹窗或菜单' },
 ];
 
 export function showShortcuts() {
   openDialog({
-    title: 'Keyboard shortcuts',
+    title: '快捷键',
     body: h(
       'dl.kv',
       { style: { gridTemplateColumns: 'max-content 1fr', alignItems: 'center' } },
@@ -472,7 +472,7 @@ export function showShortcuts() {
           h(
             'span.row',
             { style: { gap: '4px' } },
-            s.keys.map((k, i) => [i ? h('span.subtle', 'then') : null, h('kbd', k)]),
+            s.keys.map((k, i) => [i ? h('span.subtle', '然后') : null, h('kbd', k)]),
           ),
         ),
         h('dd', s.label),
