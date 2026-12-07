@@ -175,11 +175,14 @@ jobs:
           TAG_NAME: ${{ needs.resolve-version.outputs.tag }}
           VERSION: ${{ needs.resolve-version.outputs.version }}
         run: |
+          cat << EOF > /tmp/release-notes.md
+          ### 🎉 Everything 全开源软件中文版 $TAG_NAME 发布！
+
+          - **macOS (Apple Silicon arm64)**: \`Everything-${VERSION}-macOS-arm64.dmg\` / \`.zip\`（包含 \`Everything.app\` 与全部 51 款独立原生 \`.app\` 应用及文件类型关联）
+          - **Windows (x64)**: \`Everything-${VERSION}-Windows-x64-Setup.exe\` / \`.zip\`（安装后提供全部 51 款独立应用入口与文件类型关联）
+          - **Docker / NAS**: \`everything-suite-${VERSION}-docker-nas.tar.gz\`
+          EOF
           gh release delete "$TAG_NAME" -y 2>/dev/null || true
           gh release create "$TAG_NAME" ./release-dist/* \
             --title "Everything 全套开源软件中文版 $TAG_NAME" \
-            --notes "### 🎉 Everything 全开源软件中文版 $TAG_NAME 发布！
-
-- **macOS (Apple Silicon arm64)**: \`Everything-${VERSION}-macOS-arm64.dmg\` / \`.zip\`（包含 \`Everything.app\` 与全部 51 款独立原生 \`.app\` 应用及文件类型关联）
-- **Windows (x64)**: \`Everything-${VERSION}-Windows-x64-Setup.exe\` / \`.zip\`（安装后提供全部 51 款独立应用入口与文件类型关联）
-- **Docker / NAS**: \`everything-suite-${VERSION}-docker-nas.tar.gz\`"
+            --notes-file /tmp/release-notes.md
