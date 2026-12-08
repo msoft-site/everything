@@ -22,5 +22,15 @@ contextBridge.exposeInMainWorld('everythingDesktop', {
   statHostFile: (token) => ipcRenderer.invoke('desktop:stat-host-file', token),
   showOpenDialog: (options) => ipcRenderer.invoke('desktop:show-open-dialog', options),
   showSaveDialog: (options) => ipcRenderer.invoke('desktop:show-save-dialog', options),
-  openAppWindow: (appId, fileTokens) => ipcRenderer.invoke('desktop:open-app-window', appId, fileTokens)
+  openAppWindow: (appId, fileTokens) => ipcRenderer.invoke('desktop:open-app-window', appId, fileTokens),
+  getAISettings: () => ipcRenderer.invoke('desktop:get-ai-settings'),
+  saveAISettings: (settings) => ipcRenderer.invoke('desktop:save-ai-settings', settings),
+  aiChatStart: (payload) => ipcRenderer.invoke('desktop:ai-chat-start', payload),
+  aiChatAbort: (requestId) => ipcRenderer.send('desktop:ai-chat-abort', requestId),
+  onAIChatEvent: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on('desktop:ai-chat-event', listener);
+    return () => ipcRenderer.removeListener('desktop:ai-chat-event', listener);
+  }
 });

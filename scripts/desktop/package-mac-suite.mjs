@@ -101,6 +101,7 @@ const LAUNCHER_OBJC = `
   NSWorkspaceOpenConfiguration *config = [NSWorkspaceOpenConfiguration configuration];
   [config setArguments:args];
   [config setActivates:YES];
+  [config setCreatesNewApplicationInstance:YES];
 
   [[NSWorkspace sharedWorkspace] openApplicationAtURL:coreURL configuration:config completionHandler:^(NSRunningApplication *app, NSError *error) {
     dispatch_async(dispatch_get_main_queue(), ^{

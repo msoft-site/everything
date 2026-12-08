@@ -6,7 +6,9 @@
     "productName": "Everything",
     "description": "Everything 软件中心 - 全开源中文软件全家桶",
     "icon": "assets/icons/icon-512.png",
-    "protocols": ["everything"]
+    "protocols": [
+      "everything"
+    ]
   },
   "extensionRouting": {
     "xlsx": "spreadsheet",
@@ -95,214 +97,430 @@
       "id": "spreadsheet",
       "name": "Spreadsheet",
       "zhName": "电子表格",
-      "productName": "Everything 电子表格",
+      "productName": "电子表格 - e",
       "appId": "com.everything.spreadsheet",
       "category": "public.app-category.productivity",
       "icon": "src/spreadsheet/public/icons/icon-512.png",
       "fileAssociations": [
-        { "ext": ["xlsx", "xls", "ods"], "name": "Spreadsheet Workbook", "description": "电子表格工作簿", "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "role": "Editor" },
-        { "ext": ["csv", "tsv"], "name": "Delimited Table", "description": "CSV/TSV 数据表", "mimeType": "text/csv", "role": "Editor" }
+        {
+          "ext": [
+            "xlsx",
+            "xls",
+            "ods"
+          ],
+          "name": "Spreadsheet Workbook",
+          "description": "电子表格工作簿",
+          "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "role": "Editor"
+        },
+        {
+          "ext": [
+            "csv",
+            "tsv"
+          ],
+          "name": "Delimited Table",
+          "description": "CSV/TSV 数据表",
+          "mimeType": "text/csv",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "documents",
       "name": "Documents",
       "zhName": "文档编辑",
-      "productName": "Everything 文档编辑",
+      "productName": "文档编辑 - e",
       "appId": "com.everything.documents",
       "category": "public.app-category.productivity",
       "icon": "src/documents/public/icons/icon-512.png",
       "fileAssociations": [
-        { "ext": ["docx", "doc", "odt", "rtf"], "name": "Rich Text Document", "description": "文本文档", "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "role": "Editor" },
-        { "ext": ["txt", "md", "markdown"], "name": "Plain Text / Markdown", "description": "纯文本与 Markdown 文档", "mimeType": "text/plain", "role": "Editor" }
+        {
+          "ext": [
+            "docx",
+            "doc",
+            "odt",
+            "rtf"
+          ],
+          "name": "Rich Text Document",
+          "description": "文本文档",
+          "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "role": "Editor"
+        },
+        {
+          "ext": [
+            "txt",
+            "md",
+            "markdown"
+          ],
+          "name": "Plain Text / Markdown",
+          "description": "纯文本与 Markdown 文档",
+          "mimeType": "text/plain",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "presentation",
       "name": "Presentation",
       "zhName": "演示文稿",
-      "productName": "Everything 演示文稿",
+      "productName": "演示文稿 - e",
       "appId": "com.everything.presentation",
       "category": "public.app-category.productivity",
       "icon": "src/presentation/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["pptx", "ppt", "odp"], "name": "Presentation Deck", "description": "演示文稿幻灯片", "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation", "role": "Editor" }
+        {
+          "ext": [
+            "pptx",
+            "ppt",
+            "odp"
+          ],
+          "name": "Presentation Deck",
+          "description": "演示文稿幻灯片",
+          "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "whiteboard",
       "name": "Whiteboard",
       "zhName": "白板",
-      "productName": "Everything 白板",
+      "productName": "白板 - e",
       "appId": "com.everything.whiteboard",
       "category": "public.app-category.productivity",
       "icon": "src/whiteboard/public/icons/icon-512.png",
       "fileAssociations": [
-        { "ext": ["wb", "whiteboard", "excalidraw"], "name": "Whiteboard Canvas", "description": "无限画板文件", "mimeType": "application/json", "role": "Editor" }
+        {
+          "ext": [
+            "wb",
+            "whiteboard",
+            "excalidraw"
+          ],
+          "name": "Whiteboard Canvas",
+          "description": "无限画板文件",
+          "mimeType": "application/json",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "pdf",
       "name": "PDF",
       "zhName": "PDF 编辑器",
-      "productName": "Everything PDF 编辑器",
+      "productName": "PDF 编辑器 - e",
       "appId": "com.everything.pdf",
       "category": "public.app-category.productivity",
       "icon": "src/pdf/public/icons/icon-512.png",
       "fileAssociations": [
-        { "ext": ["pdf"], "name": "PDF Document", "description": "PDF 文档", "mimeType": "application/pdf", "role": "Editor" }
+        {
+          "ext": [
+            "pdf"
+          ],
+          "name": "PDF Document",
+          "description": "PDF 文档",
+          "mimeType": "application/pdf",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "notes",
       "name": "Notes",
       "zhName": "笔记",
-      "productName": "Everything 笔记",
+      "productName": "笔记 - e",
       "appId": "com.everything.notes",
       "category": "public.app-category.productivity",
       "icon": "src/notes/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["note", "notes", "md", "txt"], "name": "Note Document", "description": "笔记文档", "mimeType": "application/json", "role": "Editor" }
+        {
+          "ext": [
+            "note",
+            "notes",
+            "md",
+            "txt"
+          ],
+          "name": "Note Document",
+          "description": "笔记文档",
+          "mimeType": "application/json",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "records",
       "name": "Records",
       "zhName": "多维表格",
-      "productName": "Everything 多维表格",
+      "productName": "多维表格 - e",
       "appId": "com.everything.records",
       "category": "public.app-category.productivity",
       "icon": "src/records/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["csv", "json"], "name": "Records Table", "description": "多维表格数据", "mimeType": "text/csv", "role": "Editor" }
+        {
+          "ext": [
+            "csv",
+            "json"
+          ],
+          "name": "Records Table",
+          "description": "多维表格数据",
+          "mimeType": "text/csv",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "photo-studio",
       "name": "Photo Studio",
       "zhName": "图像工作室",
-      "productName": "Everything 图像工作室",
+      "productName": "图像工作室 - e",
       "appId": "com.everything.photo-studio",
       "category": "public.app-category.graphics-design",
       "icon": "src/photo-studio/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["photo", "psd", "psb"], "name": "Photo Studio Project", "description": "图像工程文件", "mimeType": "application/octet-stream", "role": "Editor" },
-        { "ext": ["png", "jpg", "jpeg", "webp", "avif", "gif", "bmp", "tif", "tiff", "ico", "tga"], "name": "Raster Image", "description": "位图图像文件", "mimeType": "image/*", "role": "Editor" }
+        {
+          "ext": [
+            "photo",
+            "psd",
+            "psb"
+          ],
+          "name": "Photo Studio Project",
+          "description": "图像工程文件",
+          "mimeType": "application/octet-stream",
+          "role": "Editor"
+        },
+        {
+          "ext": [
+            "png",
+            "jpg",
+            "jpeg",
+            "webp",
+            "avif",
+            "gif",
+            "bmp",
+            "tif",
+            "tiff",
+            "ico",
+            "tga"
+          ],
+          "name": "Raster Image",
+          "description": "位图图像文件",
+          "mimeType": "image/*",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "vector-studio",
       "name": "Vector Studio",
       "zhName": "矢量设计",
-      "productName": "Everything 矢量设计",
+      "productName": "矢量设计 - e",
       "appId": "com.everything.vector-studio",
       "category": "public.app-category.graphics-design",
       "icon": "src/vector-studio/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["ai", "vstudio", "svg", "eps"], "name": "Vector Artwork", "description": "矢量图形文件", "mimeType": "image/svg+xml", "role": "Editor" }
+        {
+          "ext": [
+            "ai",
+            "vstudio",
+            "svg",
+            "eps"
+          ],
+          "name": "Vector Artwork",
+          "description": "矢量图形文件",
+          "mimeType": "image/svg+xml",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "audio-studio",
       "name": "Audio Studio",
       "zhName": "音频工作室",
-      "productName": "Everything 音频工作室",
+      "productName": "音频工作室 - e",
       "appId": "com.everything.audio-studio",
       "category": "public.app-category.music",
       "icon": "src/audio-studio/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["wav", "mp3", "flac", "ogg", "aac", "m4a"], "name": "Audio File", "description": "音频文件", "mimeType": "audio/*", "role": "Editor" }
+        {
+          "ext": [
+            "wav",
+            "mp3",
+            "flac",
+            "ogg",
+            "aac",
+            "m4a"
+          ],
+          "name": "Audio File",
+          "description": "音频文件",
+          "mimeType": "audio/*",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "music-studio",
       "name": "Music Studio",
       "zhName": "音乐工作室",
-      "productName": "Everything 音乐工作室",
+      "productName": "音乐工作室 - e",
       "appId": "com.everything.music-studio",
       "category": "public.app-category.music",
       "icon": "src/music-studio/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["msproj", "mid", "midi"], "name": "Music Studio Project", "description": "音乐工程与 MIDI 文件", "mimeType": "audio/midi", "role": "Editor" }
+        {
+          "ext": [
+            "msproj",
+            "mid",
+            "midi"
+          ],
+          "name": "Music Studio Project",
+          "description": "音乐工程与 MIDI 文件",
+          "mimeType": "audio/midi",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "video-studio",
       "name": "Video Studio",
       "zhName": "视频剪辑",
-      "productName": "Everything 视频剪辑",
+      "productName": "视频剪辑 - e",
       "appId": "com.everything.video-studio",
       "category": "public.app-category.video",
       "icon": "src/video-studio/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["mp4", "mov", "webm", "mkv"], "name": "Video File", "description": "视频媒体文件", "mimeType": "video/*", "role": "Editor" }
+        {
+          "ext": [
+            "mp4",
+            "mov",
+            "webm",
+            "mkv"
+          ],
+          "name": "Video File",
+          "description": "视频媒体文件",
+          "mimeType": "video/*",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "3d",
       "name": "3D Studio",
       "zhName": "三维建模",
-      "productName": "Everything 三维建模",
+      "productName": "三维建模 - e",
       "appId": "com.everything.3d",
       "category": "public.app-category.graphics-design",
       "icon": "src/3d/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["p3d", "blend", "obj", "stl", "gltf", "glb", "fbx"], "name": "3D Scene / Model", "description": "三维场景与模型文件", "mimeType": "model/gltf-binary", "role": "Editor" }
+        {
+          "ext": [
+            "p3d",
+            "blend",
+            "obj",
+            "stl",
+            "gltf",
+            "glb",
+            "fbx"
+          ],
+          "name": "3D Scene / Model",
+          "description": "三维场景与模型文件",
+          "mimeType": "model/gltf-binary",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "cad",
       "name": "CAD",
       "zhName": "计算机设计",
-      "productName": "Everything CAD",
+      "productName": "CAD - e",
       "appId": "com.everything.cad",
       "category": "public.app-category.graphics-design",
       "icon": "src/cad/public/icons/icon-512.png",
       "fileAssociations": [
-        { "ext": ["cad", "dxf", "dwg"], "name": "CAD Drawing", "description": "CAD 工程图纸", "mimeType": "application/dxf", "role": "Editor" }
+        {
+          "ext": [
+            "cad",
+            "dxf",
+            "dwg"
+          ],
+          "name": "CAD Drawing",
+          "description": "CAD 工程图纸",
+          "mimeType": "application/dxf",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "parametric",
       "name": "Parametric",
       "zhName": "参数化建模",
-      "productName": "Everything 参数化建模",
+      "productName": "参数化建模 - e",
       "appId": "com.everything.parametric",
       "category": "public.app-category.graphics-design",
       "icon": "src/parametric/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["step", "stp", "iges", "igs"], "name": "Parametric CAD Model", "description": "参数化三维模型", "mimeType": "application/step", "role": "Editor" }
+        {
+          "ext": [
+            "step",
+            "stp",
+            "iges",
+            "igs"
+          ],
+          "name": "Parametric CAD Model",
+          "description": "参数化三维模型",
+          "mimeType": "application/step",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "circuits",
       "name": "Circuits",
       "zhName": "电路设计",
-      "productName": "Everything 电路设计",
+      "productName": "电路设计 - e",
       "appId": "com.everything.circuits",
       "category": "public.app-category.developer-tools",
       "icon": "src/circuits/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["sch", "pcb", "kicad_pcb", "kicad_sch"], "name": "Circuit / PCB Design", "description": "原理图与 PCB 文件", "mimeType": "application/octet-stream", "role": "Editor" }
+        {
+          "ext": [
+            "sch",
+            "pcb",
+            "kicad_pcb",
+            "kicad_sch"
+          ],
+          "name": "Circuit / PCB Design",
+          "description": "原理图与 PCB 文件",
+          "mimeType": "application/octet-stream",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "building-design",
       "name": "Building Design",
       "zhName": "建筑设计",
-      "productName": "Everything 建筑设计",
+      "productName": "建筑设计 - e",
       "appId": "com.everything.building-design",
       "category": "public.app-category.graphics-design",
       "icon": "src/building-design/public/icons/icon-512.png",
       "fileAssociations": [
-        { "ext": ["bdp", "ifc"], "name": "BIM Building Project", "description": "BIM 建筑工程文件", "mimeType": "application/octet-stream", "role": "Editor" }
+        {
+          "ext": [
+            "bdp",
+            "ifc"
+          ],
+          "name": "BIM Building Project",
+          "description": "BIM 建筑工程文件",
+          "mimeType": "application/octet-stream",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "meetings",
       "name": "Meetings",
       "zhName": "音视频会议",
-      "productName": "Everything 音视频会议",
+      "productName": "音视频会议 - e",
       "appId": "com.everything.meetings",
       "category": "public.app-category.social-networking",
       "icon": "src/meetings/public/icons/icon-512.png",
@@ -312,7 +530,7 @@
       "id": "teamchat",
       "name": "Teamchat",
       "zhName": "团队聊天",
-      "productName": "Everything 团队聊天",
+      "productName": "团队聊天 - e",
       "appId": "com.everything.teamchat",
       "category": "public.app-category.social-networking",
       "icon": "src/teamchat/public/icons/icon-512.png",
@@ -322,55 +540,90 @@
       "id": "email",
       "name": "Email",
       "zhName": "电子邮件",
-      "productName": "Everything 电子邮件",
+      "productName": "电子邮件 - e",
       "appId": "com.everything.email",
       "category": "public.app-category.productivity",
       "icon": "src/email/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["eml", "mbox"], "name": "Email Message", "description": "电子邮件文件", "mimeType": "message/rfc822", "role": "Editor" }
+        {
+          "ext": [
+            "eml",
+            "mbox"
+          ],
+          "name": "Email Message",
+          "description": "电子邮件文件",
+          "mimeType": "message/rfc822",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "contacts",
       "name": "Contacts",
       "zhName": "通讯录",
-      "productName": "Everything 通讯录",
+      "productName": "通讯录 - e",
       "appId": "com.everything.contacts",
       "category": "public.app-category.productivity",
       "icon": "src/contacts/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["vcf", "vcard"], "name": "vCard Contact", "description": "联系人名片文件", "mimeType": "text/vcard", "role": "Editor" }
+        {
+          "ext": [
+            "vcf",
+            "vcard"
+          ],
+          "name": "vCard Contact",
+          "description": "联系人名片文件",
+          "mimeType": "text/vcard",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "calendar",
       "name": "Calendar",
       "zhName": "日历日程",
-      "productName": "Everything 日历日程",
+      "productName": "日历日程 - e",
       "appId": "com.everything.calendar",
       "category": "public.app-category.productivity",
       "icon": "src/calendar/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["ics", "ical"], "name": "iCalendar Event", "description": "日程事件文件", "mimeType": "text/calendar", "role": "Editor" }
+        {
+          "ext": [
+            "ics",
+            "ical"
+          ],
+          "name": "iCalendar Event",
+          "description": "日程事件文件",
+          "mimeType": "text/calendar",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "signatures",
       "name": "Signatures",
       "zhName": "电子签名",
-      "productName": "Everything 电子签名",
+      "productName": "电子签名 - e",
       "appId": "com.everything.signatures",
       "category": "public.app-category.business",
       "icon": "src/signatures/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["pdf"], "name": "Signable PDF", "description": "待签署 PDF 文档", "mimeType": "application/pdf", "role": "Editor" }
+        {
+          "ext": [
+            "pdf"
+          ],
+          "name": "Signable PDF",
+          "description": "待签署 PDF 文档",
+          "mimeType": "application/pdf",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "tasks",
       "name": "Tasks",
       "zhName": "待办事项",
-      "productName": "Everything 待办事项",
+      "productName": "待办事项 - e",
       "appId": "com.everything.tasks",
       "category": "public.app-category.productivity",
       "icon": "src/tasks/public/icons/icon-512.png",
@@ -380,7 +633,7 @@
       "id": "projects",
       "name": "Projects",
       "zhName": "项目管理",
-      "productName": "Everything 项目管理",
+      "productName": "项目管理 - e",
       "appId": "com.everything.projects",
       "category": "public.app-category.productivity",
       "icon": "src/projects/public/icon-512.png",
@@ -390,19 +643,28 @@
       "id": "wiki",
       "name": "Wiki",
       "zhName": "知识库",
-      "productName": "Everything 知识库",
+      "productName": "知识库 - e",
       "appId": "com.everything.wiki",
       "category": "public.app-category.productivity",
       "icon": "src/wiki/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["md", "markdown"], "name": "Markdown Page", "description": "知识库 Markdown 文档", "mimeType": "text/markdown", "role": "Editor" }
+        {
+          "ext": [
+            "md",
+            "markdown"
+          ],
+          "name": "Markdown Page",
+          "description": "知识库 Markdown 文档",
+          "mimeType": "text/markdown",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "crm",
       "name": "CRM",
       "zhName": "客户关系",
-      "productName": "Everything 客户关系",
+      "productName": "客户关系 - e",
       "appId": "com.everything.crm",
       "category": "public.app-category.business",
       "icon": "src/crm/public/icon-512.png",
@@ -412,7 +674,7 @@
       "id": "accounting",
       "name": "Accounting",
       "zhName": "财务记账",
-      "productName": "Everything 财务记账",
+      "productName": "财务记账 - e",
       "appId": "com.everything.accounting",
       "category": "public.app-category.finance",
       "icon": "src/accounting/public/icon-512.png",
@@ -422,7 +684,7 @@
       "id": "invoicing",
       "name": "Invoicing",
       "zhName": "发票管理",
-      "productName": "Everything 发票管理",
+      "productName": "发票管理 - e",
       "appId": "com.everything.invoicing",
       "category": "public.app-category.finance",
       "icon": "src/invoicing/public/icon-512.png",
@@ -432,7 +694,7 @@
       "id": "expense",
       "name": "Expense",
       "zhName": "费用报销",
-      "productName": "Everything 费用报销",
+      "productName": "费用报销 - e",
       "appId": "com.everything.expense",
       "category": "public.app-category.finance",
       "icon": "src/expense/public/icons/icon-512.png",
@@ -442,7 +704,7 @@
       "id": "pos",
       "name": "POS",
       "zhName": "收银系统",
-      "productName": "Everything 收银系统",
+      "productName": "收银系统 - e",
       "appId": "com.everything.pos",
       "category": "public.app-category.business",
       "icon": "src/pos/public/icons/icon-512.png",
@@ -452,7 +714,7 @@
       "id": "inventory",
       "name": "Inventory",
       "zhName": "库存管理",
-      "productName": "Everything 库存管理",
+      "productName": "库存管理 - e",
       "appId": "com.everything.inventory",
       "category": "public.app-category.business",
       "icon": "src/inventory/public/icon-512.png",
@@ -462,7 +724,7 @@
       "id": "help-desk",
       "name": "Help Desk",
       "zhName": "服务工单",
-      "productName": "Everything 服务工单",
+      "productName": "服务工单 - e",
       "appId": "com.everything.help-desk",
       "category": "public.app-category.business",
       "icon": "src/help-desk/public/icon-512.png",
@@ -472,7 +734,7 @@
       "id": "contracts",
       "name": "Contracts",
       "zhName": "合同管理",
-      "productName": "Everything 合同管理",
+      "productName": "合同管理 - e",
       "appId": "com.everything.contracts",
       "category": "public.app-category.business",
       "icon": "src/contracts/public/icon-512.png",
@@ -482,7 +744,7 @@
       "id": "hiring",
       "name": "Hiring",
       "zhName": "招聘管理",
-      "productName": "Everything 招聘管理",
+      "productName": "招聘管理 - e",
       "appId": "com.everything.hiring",
       "category": "public.app-category.business",
       "icon": "src/hiring/public/icons/icon-512.png",
@@ -492,7 +754,7 @@
       "id": "shifts",
       "name": "Shifts",
       "zhName": "排班管理",
-      "productName": "Everything 排班管理",
+      "productName": "排班管理 - e",
       "appId": "com.everything.shifts",
       "category": "public.app-category.business",
       "icon": "src/shifts/public/icons/icon-512.png",
@@ -502,7 +764,7 @@
       "id": "fleet",
       "name": "Fleet",
       "zhName": "车队管理",
-      "productName": "Everything 车队管理",
+      "productName": "车队管理 - e",
       "appId": "com.everything.fleet",
       "category": "public.app-category.business",
       "icon": "src/fleet/public/icons/icon-512.png",
@@ -512,7 +774,7 @@
       "id": "property-management",
       "name": "Property Management",
       "zhName": "房产物业",
-      "productName": "Everything 房产物业",
+      "productName": "房产物业 - e",
       "appId": "com.everything.property-management",
       "category": "public.app-category.business",
       "icon": "src/property-management/public/icons/icon-512.png",
@@ -522,7 +784,7 @@
       "id": "legal",
       "name": "Legal",
       "zhName": "法律事务",
-      "productName": "Everything 法律事务",
+      "productName": "法律事务 - e",
       "appId": "com.everything.legal",
       "category": "public.app-category.business",
       "icon": "src/legal/public/icons/icon-512.png",
@@ -532,7 +794,7 @@
       "id": "childcare",
       "name": "Childcare",
       "zhName": "幼托早教",
-      "productName": "Everything 幼托早教",
+      "productName": "幼托早教 - e",
       "appId": "com.everything.childcare",
       "category": "public.app-category.education",
       "icon": "src/childcare/public/icons/icon-512.png",
@@ -542,7 +804,7 @@
       "id": "field-service",
       "name": "Field Service",
       "zhName": "外勤服务",
-      "productName": "Everything 外勤服务",
+      "productName": "外勤服务 - e",
       "appId": "com.everything.field-service",
       "category": "public.app-category.business",
       "icon": "src/field-service/public/icons/icon-512.png",
@@ -552,7 +814,7 @@
       "id": "time-tracking",
       "name": "Time Tracking",
       "zhName": "工时统计",
-      "productName": "Everything 工时统计",
+      "productName": "工时统计 - e",
       "appId": "com.everything.time-tracking",
       "category": "public.app-category.productivity",
       "icon": "src/time-tracking/public/icons/icon-512.png",
@@ -562,7 +824,7 @@
       "id": "cap-table",
       "name": "Cap Table",
       "zhName": "股权架构",
-      "productName": "Everything 股权架构",
+      "productName": "股权架构 - e",
       "appId": "com.everything.cap-table",
       "category": "public.app-category.finance",
       "icon": "src/cap-table/public/icon-512.png",
@@ -572,7 +834,7 @@
       "id": "assets",
       "name": "Assets",
       "zhName": "资产管理",
-      "productName": "Everything 资产管理",
+      "productName": "资产管理 - e",
       "appId": "com.everything.assets",
       "category": "public.app-category.business",
       "icon": "src/assets/icon.png",
@@ -582,7 +844,7 @@
       "id": "survey",
       "name": "Survey",
       "zhName": "问卷调研",
-      "productName": "Everything 问卷调研",
+      "productName": "问卷调研 - e",
       "appId": "com.everything.survey",
       "category": "public.app-category.productivity",
       "icon": "src/survey/public/icons/icon-512.png",
@@ -592,31 +854,47 @@
       "id": "api-client",
       "name": "API Client",
       "zhName": "API 调试",
-      "productName": "Everything API 调试",
+      "productName": "API 调试 - e",
       "appId": "com.everything.api-client",
       "category": "public.app-category.developer-tools",
       "icon": "src/api-client/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["har"], "name": "HTTP Archive", "description": "HAR 接口抓包文件", "mimeType": "application/json", "role": "Editor" }
+        {
+          "ext": [
+            "har"
+          ],
+          "name": "HTTP Archive",
+          "description": "HAR 接口抓包文件",
+          "mimeType": "application/json",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "chess",
       "name": "Chess",
       "zhName": "国际象棋",
-      "productName": "Everything 国际象棋",
+      "productName": "国际象棋 - e",
       "appId": "com.everything.chess",
       "category": "public.app-category.board-games",
       "icon": "src/chess/public/icon-512.png",
       "fileAssociations": [
-        { "ext": ["pgn"], "name": "Chess PGN Game", "description": "国际象棋棋谱文件", "mimeType": "application/vnd.chess-pgn", "role": "Editor" }
+        {
+          "ext": [
+            "pgn"
+          ],
+          "name": "Chess PGN Game",
+          "description": "国际象棋棋谱文件",
+          "mimeType": "application/vnd.chess-pgn",
+          "role": "Editor"
+        }
       ]
     },
     {
       "id": "checkers",
       "name": "Checkers",
       "zhName": "西洋跳棋",
-      "productName": "Everything 西洋跳棋",
+      "productName": "西洋跳棋 - e",
       "appId": "com.everything.checkers",
       "category": "public.app-category.board-games",
       "icon": "src/checkers/public/icon-512.png",
@@ -626,7 +904,7 @@
       "id": "backgammon",
       "name": "Backgammon",
       "zhName": "双陆棋",
-      "productName": "Everything 双陆棋",
+      "productName": "双陆棋 - e",
       "appId": "com.everything.backgammon",
       "category": "public.app-category.board-games",
       "icon": "src/backgammon/public/icon-512.png",
@@ -636,7 +914,7 @@
       "id": "solitaire",
       "name": "Solitaire",
       "zhName": "纸牌接龙",
-      "productName": "Everything 纸牌接龙",
+      "productName": "纸牌接龙 - e",
       "appId": "com.everything.solitaire",
       "category": "public.app-category.card-games",
       "icon": "src/solitaire/public/icon-512.png",
@@ -646,7 +924,7 @@
       "id": "sudoku",
       "name": "Sudoku",
       "zhName": "数独",
-      "productName": "Everything 数独",
+      "productName": "数独 - e",
       "appId": "com.everything.sudoku",
       "category": "public.app-category.puzzle-games",
       "icon": "src/sudoku/public/icon-512.png",

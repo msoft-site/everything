@@ -1121,15 +1121,475 @@
   }
 
   // =========================================================================
-  // 6. 内置本地 AI 智能响应
+  // 6. 统一 AI 大模型配置与真实对话引擎
   // =========================================================================
-  const internalAI = {
-    async chat(prompt) {
-      return {
-        message: {
-          content: `【本地助手】已为您处理分析：“${typeof prompt === 'string' ? prompt.slice(0, 30) : '请求'}”。本地运行模式下数据安全隔离。`
+  const AI_SETTINGS_KEY = 'everything:ai:settings';
+  const AI_PROVIDER_PRESETS = {
+    openai: { label: 'OpenAI', format: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', needsKey: true },
+    deepseek: { label: 'DeepSeek', format: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', needsKey: true },
+    qwen: { label: '通义千问 (Qwen)', format: 'openai', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', needsKey: true },
+    zhipu: { label: '智谱 GLM', format: 'openai', baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash', needsKey: true },
+    moonshot: { label: 'Moonshot (Kimi)', format: 'openai', baseUrl: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k', needsKey: true },
+    anthropic: { label: 'Anthropic (Claude)', format: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-3-5-sonnet-latest', needsKey: true },
+    ollama: { label: 'Ollama (本地大模型)', format: 'openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b', needsKey: false },
+    custom: { label: '自定义 OpenAI 兼容接口', format: 'openai', baseUrl: '', model: '', needsKey: false }
+  };
+
+  let cachedAISettings = null;
+  async function loadAISettings() {
+    if (typeof window !== 'undefined' && window.everythingDesktop?.getAISettings) {
+      try {
+        const disk = await window.everythingDesktop.getAISettings();
+        if (disk && typeof disk === 'object') {
+          cachedAISettings = disk;
+          try { localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(disk)); } catch {}
+          return disk;
         }
+      } catch {}
+    }
+    if (cachedAISettings) return cachedAISettings;
+    try {
+      const raw = localStorage.getItem(AI_SETTINGS_KEY);
+      if (raw) {
+        cachedAISettings = JSON.parse(raw);
+        return cachedAISettings;
+      }
+    } catch {}
+    return {
+      provider: 'deepseek',
+      format: 'openai',
+      baseUrl: AI_PROVIDER_PRESETS.deepseek.baseUrl,
+      apiKey: '',
+      model: AI_PROVIDER_PRESETS.deepseek.model
+    };
+  }
+
+  async function saveAISettings(settings) {
+    cachedAISettings = settings;
+    try { localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(settings)); } catch {}
+    if (typeof window !== 'undefined' && window.everythingDesktop?.saveAISettings) {
+      try { await window.everythingDesktop.saveAISettings(settings); } catch {}
+    }
+  }
+
+  function isAISettingsReady(cfg) {
+    if (!cfg || !cfg.baseUrl || !cfg.model) return false;
+    const preset = AI_PROVIDER_PRESETS[cfg.provider] || AI_PROVIDER_PRESETS.custom;
+    if (preset.needsKey && !String(cfg.apiKey || '').trim()) return false;
+    return true;
+  }
+
+  function normalizeMessagesForOpenAI(input) {
+    const arr = Array.isArray(input) ? input : [{ role: 'user', content: String(input ?? '') }];
+    const out = [];
+    for (const msg of arr) {
+      if (!msg) continue;
+      const role = msg.role || 'user';
+      if (Array.isArray(msg.content)) {
+        const textParts = [];
+        const toolCalls = [];
+        const toolResults = [];
+        for (const block of msg.content) {
+          if (!block) continue;
+          if (typeof block === 'string') {
+            textParts.push({ type: 'text', text: block });
+          } else if (block.type === 'text') {
+            textParts.push({ type: 'text', text: block.text || '' });
+          } else if (block.type === 'image_url') {
+            textParts.push({ type: 'image_url', image_url: block.image_url });
+          } else if (block.type === 'tool_use') {
+            toolCalls.push({
+              id: block.id || `call_${Math.random().toString(36).slice(2, 10)}`,
+              type: 'function',
+              function: { name: block.name, arguments: JSON.stringify(block.input || {}) }
+            });
+          } else if (block.type === 'tool_result') {
+            const c = typeof block.content === 'string' ? block.content : JSON.stringify(block.content ?? '');
+            toolResults.push({ role: 'tool', tool_call_id: block.tool_use_id, content: c });
+          }
+        }
+        if (toolResults.length > 0) {
+          for (const tr of toolResults) out.push(tr);
+        } else {
+          const hasImage = textParts.some((p) => p.type === 'image_url');
+          const content = hasImage ? textParts : textParts.map((p) => p.text).join('');
+          const item = { role, content };
+          if (toolCalls.length > 0) item.tool_calls = toolCalls;
+          out.push(item);
+        }
+      } else {
+        out.push({
+          role,
+          content: msg.content ?? '',
+          ...(msg.tool_calls ? { tool_calls: msg.tool_calls } : {}),
+          ...(msg.tool_call_id ? { tool_call_id: msg.tool_call_id } : {})
+        });
+      }
+    }
+    return out;
+  }
+
+  function normalizeMessagesForAnthropic(input) {
+    const arr = Array.isArray(input) ? input : [{ role: 'user', content: String(input ?? '') }];
+    const systemParts = [];
+    const messages = [];
+    for (const msg of arr) {
+      if (!msg) continue;
+      if (msg.role === 'system') {
+        const txt = typeof msg.content === 'string' ? msg.content : JSON.stringify(msg.content || '');
+        if (txt) systemParts.push(txt);
+        continue;
+      }
+      if (msg.role === 'tool') {
+        messages.push({
+          role: 'user',
+          content: [{ type: 'tool_result', tool_use_id: msg.tool_call_id, content: String(msg.content ?? '') }]
+        });
+        continue;
+      }
+      if (Array.isArray(msg.content)) {
+        const cleaned = msg.content.map((b) => {
+          if (!b || typeof b !== 'object') return b;
+          const copy = { ...b };
+          delete copy.cache_control;
+          return copy;
+        });
+        messages.push({ role: msg.role === 'assistant' ? 'assistant' : 'user', content: cleaned });
+      } else {
+        messages.push({ role: msg.role === 'assistant' ? 'assistant' : 'user', content: String(msg.content ?? '') });
+      }
+    }
+    return { system: systemParts.join('\n\n'), messages };
+  }
+
+  function buildAIRequest(cfg, promptOrMessages, options = {}) {
+    const format = cfg.format || (cfg.provider === 'anthropic' ? 'anthropic' : 'openai');
+    const base = String(cfg.baseUrl || '').replace(/\/+$/, '');
+    const stream = Boolean(options.stream);
+    const model = cfg.model;
+
+    if (format === 'anthropic') {
+      const { system, messages } = normalizeMessagesForAnthropic(promptOrMessages);
+      const body = {
+        model,
+        max_tokens: options.max_tokens || 4096,
+        stream,
+        messages,
+        ...(system ? { system } : {})
       };
+      if (Array.isArray(options.tools) && options.tools.length > 0) {
+        body.tools = options.tools.map((t) => {
+          const fn = t.function || t;
+          return {
+            name: fn.name,
+            description: fn.description || '',
+            input_schema: fn.parameters || fn.input_schema || { type: 'object', properties: {} }
+          };
+        });
+      }
+      return {
+        format: 'anthropic',
+        url: `${base}/messages`,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': cfg.apiKey || '',
+          'anthropic-version': '2023-06-01'
+        },
+        body
+      };
+    }
+
+    const messages = normalizeMessagesForOpenAI(promptOrMessages);
+    const body = {
+      model,
+      messages,
+      stream,
+      ...(options.max_tokens ? { max_tokens: options.max_tokens } : {}),
+      ...(typeof options.temperature === 'number' ? { temperature: options.temperature } : {})
+    };
+    if (Array.isArray(options.tools) && options.tools.length > 0) {
+      body.tools = options.tools.map((t) => (t.type === 'function' ? t : { type: 'function', function: t }));
+    }
+    const headers = { 'Content-Type': 'application/json' };
+    if (cfg.apiKey) headers['Authorization'] = `Bearer ${cfg.apiKey}`;
+    return {
+      format: 'openai',
+      url: `${base}/chat/completions`,
+      headers,
+      body
+    };
+  }
+
+  async function* streamAIResponse(req, signal) {
+    const isDesktop = typeof window !== 'undefined' && Boolean(window.everythingDesktop?.aiChatStart);
+    const queue = [];
+    let notify = null;
+    let ended = false;
+    let streamError = null;
+    const pushItem = (item) => {
+      queue.push(item);
+      if (notify) { const r = notify; notify = null; r(); }
+    };
+
+    const requestId = `ai_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    let unlisten = null;
+    const onAbort = () => {
+      if (isDesktop) {
+        try { window.everythingDesktop.aiChatAbort(requestId); } catch {}
+      }
+      ended = true;
+      pushItem(null);
+    };
+    if (signal) {
+      if (signal.aborted) throw new Error('已取消请求');
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+
+    if (isDesktop) {
+      unlisten = window.everythingDesktop.onAIChatEvent((ev) => {
+        if (!ev || ev.requestId !== requestId) return;
+        if (ev.type === 'chunk') pushItem(ev.chunk);
+        else if (ev.type === 'done') { ended = true; pushItem(null); }
+        else if (ev.type === 'error') {
+          streamError = ev.error === 'ABORTED' ? new Error('已取消请求') : new Error(ev.error || 'AI 请求失败');
+          ended = true;
+          pushItem(null);
+        }
+      });
+      const startRes = await window.everythingDesktop.aiChatStart({
+        requestId,
+        url: req.url,
+        headers: req.headers,
+        body: req.body,
+        stream: true
+      });
+      if (!startRes?.ok) {
+        if (unlisten) unlisten();
+        if (signal) signal.removeEventListener('abort', onAbort);
+        throw new Error(startRes?.error || `AI 请求失败 (${startRes?.status || 'network'})`);
+      }
+    } else {
+      const resp = await fetch(req.url, {
+        method: 'POST',
+        headers: req.headers,
+        body: JSON.stringify(req.body),
+        signal
+      });
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => '');
+        throw new Error(errText || `HTTP ${resp.status}`);
+      }
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      (async () => {
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            pushItem(decoder.decode(value, { stream: true }));
+          }
+        } catch (err) {
+          streamError = err;
+        } finally {
+          ended = true;
+          pushItem(null);
+        }
+      })();
+    }
+
+    let buffer = '';
+    const openAITools = new Map();
+    const anthropicTools = new Map();
+    try {
+      while (true) {
+        while (queue.length === 0 && !ended) {
+          await new Promise((resolve) => { notify = resolve; });
+        }
+        if (queue.length === 0 && ended) break;
+        const rawChunk = queue.shift();
+        if (rawChunk === null) {
+          if (queue.length === 0) break;
+          continue;
+        }
+        buffer += rawChunk;
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || !trimmed.startsWith('data:')) continue;
+          const payload = trimmed.slice(5).trim();
+          if (payload === '[DONE]') continue;
+          let evt;
+          try { evt = JSON.parse(payload); } catch { continue; }
+
+          if (req.format === 'anthropic') {
+            if (evt.type === 'content_block_start' && evt.content_block?.type === 'tool_use') {
+              anthropicTools.set(evt.index, {
+                id: evt.content_block.id,
+                name: evt.content_block.name,
+                args: ''
+              });
+            } else if (evt.type === 'content_block_delta') {
+              if (evt.delta?.type === 'text_delta' && evt.delta.text) {
+                yield { text: evt.delta.text };
+              } else if (evt.delta?.type === 'input_json_delta' && evt.delta.partial_json) {
+                const t = anthropicTools.get(evt.index);
+                if (t) t.args += evt.delta.partial_json;
+              }
+            } else if (evt.type === 'content_block_stop' && anthropicTools.has(evt.index)) {
+              const t = anthropicTools.get(evt.index);
+              anthropicTools.delete(evt.index);
+              let input = {};
+              try { input = t.args ? JSON.parse(t.args) : {}; } catch {}
+              yield { type: 'tool_use', id: t.id, name: t.name, input };
+            } else if (evt.type === 'message_delta' && evt.usage) {
+              yield { type: 'usage', usage: evt.usage };
+            } else if (evt.type === 'error') {
+              throw new Error(evt.error?.message || JSON.stringify(evt.error));
+            }
+          } else {
+            const choice = evt.choices?.[0];
+            const delta = choice?.delta;
+            if (delta?.content) {
+              yield { text: delta.content };
+            }
+            if (Array.isArray(delta?.tool_calls)) {
+              for (const tc of delta.tool_calls) {
+                const idx = tc.index ?? 0;
+                if (!openAITools.has(idx)) {
+                  openAITools.set(idx, { id: tc.id || `call_${idx}`, name: tc.function?.name || '', args: '' });
+                }
+                const entry = openAITools.get(idx);
+                if (tc.id) entry.id = tc.id;
+                if (tc.function?.name) entry.name = tc.function.name;
+                if (tc.function?.arguments) entry.args += tc.function.arguments;
+              }
+            }
+            if (choice?.finish_reason === 'tool_calls' || choice?.finish_reason === 'stop') {
+              for (const entry of openAITools.values()) {
+                let input = {};
+                try { input = entry.args ? JSON.parse(entry.args) : {}; } catch {}
+                yield { type: 'tool_use', id: entry.id, name: entry.name, input };
+              }
+              openAITools.clear();
+            }
+            if (evt.usage) {
+              yield { type: 'usage', usage: { output_tokens: evt.usage.completion_tokens ?? evt.usage.output_tokens ?? 0 } };
+            }
+          }
+        }
+      }
+      for (const entry of openAITools.values()) {
+        let input = {};
+        try { input = entry.args ? JSON.parse(entry.args) : {}; } catch {}
+        yield { type: 'tool_use', id: entry.id, name: entry.name, input };
+      }
+      if (streamError) throw streamError;
+    } finally {
+      if (unlisten) unlisten();
+      if (signal) signal.removeEventListener('abort', onAbort);
+    }
+  }
+
+  async function invokeNonStreamAI(req, signal) {
+    const isDesktop = typeof window !== 'undefined' && Boolean(window.everythingDesktop?.aiChatStart);
+    let data;
+    if (isDesktop) {
+      const requestId = `ai_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const onAbort = () => { try { window.everythingDesktop.aiChatAbort(requestId); } catch {} };
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+      try {
+        const res = await window.everythingDesktop.aiChatStart({
+          requestId,
+          url: req.url,
+          headers: req.headers,
+          body: req.body,
+          stream: false
+        });
+        if (!res?.ok) throw new Error(res?.error || `AI 请求失败 (${res?.status || 'network'})`);
+        data = res.data;
+      } finally {
+        if (signal) signal.removeEventListener('abort', onAbort);
+      }
+    } else {
+      const resp = await fetch(req.url, {
+        method: 'POST',
+        headers: req.headers,
+        body: JSON.stringify(req.body),
+        signal
+      });
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => '');
+        throw new Error(errText || `HTTP ${resp.status}`);
+      }
+      data = await resp.json();
+    }
+
+    if (req.format === 'anthropic') {
+      const blocks = Array.isArray(data?.content) ? data.content : [];
+      const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('');
+      const toolCalls = blocks.filter((b) => b.type === 'tool_use').map((b) => ({
+        id: b.id,
+        type: 'function',
+        function: { name: b.name, arguments: JSON.stringify(b.input || {}) }
+      }));
+      return {
+        message: { role: 'assistant', content: text, ...(toolCalls.length ? { tool_calls: toolCalls } : {}) },
+        stop_reason: data?.stop_reason,
+        usage: data?.usage
+      };
+    }
+
+    const choice = data?.choices?.[0];
+    const msg = choice?.message || {};
+    return {
+      message: {
+        role: 'assistant',
+        content: msg.content ?? '',
+        ...(msg.tool_calls ? { tool_calls: msg.tool_calls } : {})
+      },
+      finish_reason: choice?.finish_reason,
+      usage: data?.usage
+    };
+  }
+
+  const internalAI = {
+    async chat(promptOrMessages, imageOrOptions, maybeOptions) {
+      let options = {};
+      let payload = promptOrMessages;
+      if (typeof imageOrOptions === 'string') {
+        options = maybeOptions && typeof maybeOptions === 'object' ? maybeOptions : {};
+        payload = [{
+          role: 'user',
+          content: [
+            { type: 'text', text: String(promptOrMessages || '') },
+            { type: 'image_url', image_url: { url: imageOrOptions } }
+          ]
+        }];
+      } else if (imageOrOptions && typeof imageOrOptions === 'object') {
+        options = imageOrOptions;
+      }
+
+      const cfg = await loadAISettings();
+      if (!isAISettingsReady(cfg)) {
+        openAISettingsModal('请先配置大模型服务商、API Key 与模型名称后再使用 AI 对话功能。');
+        throw new Error('尚未配置 AI 大模型服务商与密钥，请在弹出的 AI 设置面板中完成配置。');
+      }
+
+      const req = buildAIRequest(cfg, payload, options);
+      if (options.stream) {
+        return streamAIResponse(req, options.signal);
+      }
+      return invokeNonStreamAI(req, options.signal);
+    },
+    async img2txt(image) {
+      const cfg = await loadAISettings();
+      if (!isAISettingsReady(cfg)) {
+        openAISettingsModal('请先配置支持视觉识别的大模型服务商。');
+        throw new Error('尚未配置 AI 大模型服务商。');
+      }
+      const res = await internalAI.chat('请识别并提取图片中的全部文字与关键信息。', typeof image === 'string' ? image : '', {});
+      return res?.message?.content || '';
     },
     async txt2img() {
       return 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="%231e293b"/><text x="50%" y="50%" fill="%2338bdf8" font-size="18" text-anchor="middle" dominant-baseline="middle">本地生成图像预览</text></svg>';
@@ -2357,6 +2817,130 @@
     }
   }
 
+  async function openAISettingsModal(notice = '') {
+    let modal = document.getElementById('everything-ai-settings-modal');
+    if (modal) modal.remove();
+
+    const cfg = await loadAISettings();
+    modal = document.createElement('div');
+    modal.id = 'everything-ai-settings-modal';
+    modal.style.cssText = `
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 1000001;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    `;
+
+    const presetOptions = Object.entries(AI_PROVIDER_PRESETS)
+      .map(([k, v]) => `<option value="${k}" ${cfg.provider === k ? 'selected' : ''}>${v.label}</option>`)
+      .join('');
+
+    modal.innerHTML = `
+      <div style="background:#1e293b;border:1px solid #334155;border-radius:16px;width:92%;max-width:480px;padding:24px;color:#f8fafc;box-shadow:0 25px 50px -12px rgba(0,0,0,0.55);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:17px;display:flex;align-items:center;gap:8px;">
+            <span style="display:inline-flex;width:24px;height:24px;border-radius:6px;background:rgba(56,189,248,0.16);color:#38bdf8;align-items:center;justify-content:center;font-weight:700;">AI</span>
+            统一大模型服务配置
+          </h3>
+          <button id="ai-modal-close" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:20px;line-height:1;">&times;</button>
+        </div>
+        ${notice ? `<div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#fcd34d;font-size:12px;padding:8px 10px;border-radius:8px;margin-bottom:12px;">${notice}</div>` : ''}
+        <p style="font-size:12px;color:#94a3b8;margin:0 0 14px;line-height:1.5;">
+          配置一次即可在全部 51 款独立应用与软件中心内生效（支持 OpenAI、DeepSeek、通义千问、智谱、Moonshot、Claude 及本地 Ollama）。快捷键 <kbd style="background:#0f172a;padding:1px 5px;border-radius:4px;border:1px solid #334155;">⌘/Ctrl + ,</kbd> 可随时打开。
+        </p>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:4px;">服务商 (Provider)</label>
+            <select id="ai-cfg-provider" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:13px;">
+              ${presetOptions}
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:4px;">API Base URL</label>
+            <input id="ai-cfg-baseurl" type="text" value="${String(cfg.baseUrl || '').replace(/"/g, '&quot;')}" placeholder="https://api.deepseek.com/v1" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:13px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:4px;">API Key（Ollama 本地可留空）</label>
+            <input id="ai-cfg-apikey" type="password" value="${String(cfg.apiKey || '').replace(/"/g, '&quot;')}" placeholder="sk-..." style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:13px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:4px;">模型名称 (Model)</label>
+            <input id="ai-cfg-model" type="text" value="${String(cfg.model || '').replace(/"/g, '&quot;')}" placeholder="deepseek-chat / gpt-4o-mini / qwen2.5:7b" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:13px;" />
+          </div>
+        </div>
+        <div id="ai-cfg-status" style="margin-top:12px;font-size:12px;min-height:18px;color:#94a3b8;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+          <button id="ai-cfg-test" style="padding:8px 14px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;cursor:pointer;font-size:13px;">测试连接</button>
+          <button id="ai-cfg-save" style="padding:8px 16px;border-radius:8px;border:none;background:#0284c7;color:#fff;cursor:pointer;font-size:13px;font-weight:600;">保存配置</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const providerEl = modal.querySelector('#ai-cfg-provider');
+    const baseUrlEl = modal.querySelector('#ai-cfg-baseurl');
+    const apiKeyEl = modal.querySelector('#ai-cfg-apikey');
+    const modelEl = modal.querySelector('#ai-cfg-model');
+    const statusEl = modal.querySelector('#ai-cfg-status');
+
+    providerEl.addEventListener('change', () => {
+      const p = AI_PROVIDER_PRESETS[providerEl.value];
+      if (p) {
+        if (p.baseUrl) baseUrlEl.value = p.baseUrl;
+        if (p.model) modelEl.value = p.model;
+      }
+    });
+
+    const readForm = () => {
+      const pKey = providerEl.value;
+      const preset = AI_PROVIDER_PRESETS[pKey] || AI_PROVIDER_PRESETS.custom;
+      return {
+        provider: pKey,
+        format: preset.format || 'openai',
+        baseUrl: baseUrlEl.value.trim(),
+        apiKey: apiKeyEl.value.trim(),
+        model: modelEl.value.trim()
+      };
+    };
+
+    modal.querySelector('#ai-modal-close').addEventListener('click', () => modal.remove());
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+
+    modal.querySelector('#ai-cfg-test').addEventListener('click', async () => {
+      const next = readForm();
+      if (!isAISettingsReady(next)) {
+        statusEl.style.color = '#f87171';
+        statusEl.textContent = '请填写完整的 API Base URL、模型名称以及 API Key。';
+        return;
+      }
+      statusEl.style.color = '#38bdf8';
+      statusEl.textContent = '正在测试连接...';
+      try {
+        const req = buildAIRequest(next, '请仅回复 OK', { stream: false, max_tokens: 16 });
+        const res = await invokeNonStreamAI(req);
+        statusEl.style.color = '#34d399';
+        statusEl.textContent = `连接成功！模型响应: ${String(res?.message?.content || 'OK').slice(0, 40)}`;
+      } catch (err) {
+        statusEl.style.color = '#f87171';
+        statusEl.textContent = `连接失败: ${err?.message || err}`;
+      }
+    });
+
+    modal.querySelector('#ai-cfg-save').addEventListener('click', async () => {
+      const next = readForm();
+      await saveAISettings(next);
+      statusEl.style.color = '#34d399';
+      statusEl.textContent = '配置已保存并同步到全部本地应用。';
+      setTimeout(() => modal.remove(), 500);
+    });
+  }
+
   function openAccountModal() {
     let modal = document.getElementById('everything-account-modal');
     if (modal) modal.remove();
@@ -2420,12 +3004,15 @@
           </button>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #334155;padding-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #334155;padding-top:14px;gap:8px;">
           <span style="font-size:12px;color:#10b981;display:flex;align-items:center;gap:4px;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             离线独立存储模式
           </span>
-          <button id="modal-done-btn" style="padding:6px 18px;border-radius:8px;background:#0284c7;color:#fff;border:none;font-weight:600;font-size:13px;cursor:pointer;">完成</button>
+          <div style="display:flex;gap:8px;">
+            <button id="modal-ai-cfg-btn" style="padding:6px 12px;border-radius:8px;background:#0f172a;color:#38bdf8;border:1px solid #334155;font-weight:600;font-size:13px;cursor:pointer;">AI 大模型配置</button>
+            <button id="modal-done-btn" style="padding:6px 18px;border-radius:8px;background:#0284c7;color:#fff;border:none;font-weight:600;font-size:13px;cursor:pointer;">完成</button>
+          </div>
         </div>
       </div>
     `;
@@ -2434,6 +3021,7 @@
 
     modal.querySelector('#modal-close-btn').onclick = () => modal.remove();
     modal.querySelector('#modal-done-btn').onclick = () => modal.remove();
+    modal.querySelector('#modal-ai-cfg-btn').onclick = () => { modal.remove(); openAISettingsModal(); };
     modal.onclick = (e) => {
       if (e.target === modal) modal.remove();
     };
@@ -10820,6 +11408,10 @@
           deliverDesktopFiles(descriptors);
         });
         window.everythingDesktop.onMenuAction((action) => {
+          if (action === 'open-ai-settings') {
+            openAISettingsModal();
+            return;
+          }
           if (action === 'save' || action === 'save-as') {
             const ev = new KeyboardEvent('keydown', {
               key: 's',
@@ -10842,6 +11434,7 @@
 
   if (typeof window !== 'undefined') {
     window.__everythingDeliverDesktopFiles = deliverDesktopFiles;
+    window.__everythingOpenAISettings = openAISettingsModal;
   }
 
   if (document.readyState === 'loading') {

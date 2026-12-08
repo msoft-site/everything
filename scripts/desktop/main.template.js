@@ -27,6 +27,33 @@ function loadDesktopConfig() {
 
 const DESKTOP_CONFIG = loadDesktopConfig();
 
+function parseLaunchAppId(argv) {
+  if (!Array.isArray(argv)) return null;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (!arg || typeof arg !== 'string') continue;
+    if (arg.startsWith('--app=')) {
+      return arg.slice('--app='.length).trim() || null;
+    }
+    if (arg === '--app' && i + 1 < argv.length) {
+      return String(argv[++i] || '').trim() || null;
+    }
+  }
+  return null;
+}
+
+const LAUNCH_APP_ID = DESKTOP_CONFIG.mode === 'all-in-one' ? parseLaunchAppId(process.argv.slice(1)) : null;
+const ACTIVE_APP_META = (LAUNCH_APP_ID && DESKTOP_CONFIG.apps && DESKTOP_CONFIG.apps[LAUNCH_APP_ID]) || null;
+const SUITE_BASE_DATA_DIR = path.join(app.getPath('appData'), 'everything-suite');
+
+if (ACTIVE_APP_META) {
+  app.setName(ACTIVE_APP_META.productName);
+  app.setPath('userData', path.join(SUITE_BASE_DATA_DIR, 'apps', LAUNCH_APP_ID));
+  try {
+    process.title = ACTIVE_APP_META.productName;
+  } catch {}
+}
+
 // ============================================================================
 // 2. 单实例锁与全局状态
 // ============================================================================
@@ -339,7 +366,7 @@ function startLocalServer(callback) {
 // ============================================================================
 function setupMenu() {
   const isMac = process.platform === 'darwin';
-  const displayName = DESKTOP_CONFIG.productName || app.name || 'Everything';
+  const displayName = (ACTIVE_APP_META && ACTIVE_APP_META.productName) || DESKTOP_CONFIG.productName || app.name || 'Everything';
 
   const sendMenuAction = (action) => {
     const focused = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
@@ -353,6 +380,12 @@ function setupMenu() {
       label: displayName,
       submenu: [
         { role: 'about', label: `关于 ${displayName}` },
+        { type: 'separator' },
+        {
+          label: 'AI 大模型设置...',
+          accelerator: 'CmdOrCtrl+,',
+          click: () => sendMenuAction('open-ai-settings')
+        },
         { type: 'separator' },
         { role: 'hide', label: `隐藏 ${displayName}` },
         { role: 'hideOthers', label: '隐藏其他' },
@@ -400,7 +433,16 @@ function setupMenu() {
           accelerator: 'CmdOrCtrl+Shift+S',
           click: () => sendMenuAction('save-as')
         },
-        ...(isMac ? [] : [{ type: 'separator' }, { role: 'quit', label: '退出' }])
+        ...(isMac ? [] : [
+          { type: 'separator' },
+          {
+            label: 'AI 大模型设置...',
+            accelerator: 'CmdOrCtrl+,',
+            click: () => sendMenuAction('open-ai-settings')
+          },
+          { type: 'separator' },
+          { role: 'quit', label: '退出' }
+        ])
       ]
     },
     {
@@ -479,7 +521,7 @@ function createWindow({ appId = null, initialTokens = [] } = {}) {
     show: false,
     title: windowTitle,
     ...(iconPath ? { icon: iconPath } : {}),
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    titleBarStyle: 'default',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -539,14 +581,100 @@ function createWindow({ appId = null, initialTokens = [] } = {}) {
 // 6. IPC 处理器 (受控本地文件读写与多窗口唤醒)
 // ============================================================================
 function setupIpc() {
+  const aiSettingsPath = path.join(SUITE_BASE_DATA_DIR, 'ai-settings.json');
+  const activeAiRequests = new Map();
+
   ipcMain.handle('desktop:get-app-info', (event) => {
     const meta = windowRegistry.get(event.sender.id);
+    const appMeta = (meta?.appId && DESKTOP_CONFIG.apps?.[meta.appId]) || ACTIVE_APP_META;
     return {
       mode: DESKTOP_CONFIG.mode,
       appName: meta?.appId || DESKTOP_CONFIG.appName,
-      productName: DESKTOP_CONFIG.productName,
+      productName: appMeta?.productName || DESKTOP_CONFIG.productName,
       platform: process.platform
     };
+  });
+
+  ipcMain.handle('desktop:get-ai-settings', async () => {
+    try {
+      if (fs.existsSync(aiSettingsPath)) {
+        return JSON.parse(await fs.promises.readFile(aiSettingsPath, 'utf8'));
+      }
+    } catch (e) {
+      console.error('Failed to read ai-settings.json:', e.message);
+    }
+    return null;
+  });
+
+  ipcMain.handle('desktop:save-ai-settings', async (_event, settings) => {
+    await fs.promises.mkdir(SUITE_BASE_DATA_DIR, { recursive: true });
+    await fs.promises.writeFile(aiSettingsPath, JSON.stringify(settings || {}, null, 2), 'utf8');
+    return true;
+  });
+
+  ipcMain.on('desktop:ai-chat-abort', (_event, requestId) => {
+    const ctrl = activeAiRequests.get(requestId);
+    if (ctrl) {
+      try { ctrl.abort(); } catch {}
+      activeAiRequests.delete(requestId);
+    }
+  });
+
+  ipcMain.handle('desktop:ai-chat-start', async (event, payload = {}) => {
+    const { requestId, url, headers = {}, body = '', stream = false } = payload;
+    const controller = new AbortController();
+    if (requestId) activeAiRequests.set(requestId, controller);
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: typeof body === 'string' ? body : JSON.stringify(body),
+        signal: controller.signal
+      });
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => '');
+        return { ok: false, status: resp.status, error: errText || `HTTP ${resp.status}` };
+      }
+      if (!stream) {
+        const data = await resp.json();
+        return { ok: true, status: resp.status, data };
+      }
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      (async () => {
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const chunk = decoder.decode(value, { stream: true });
+            if (chunk && !event.sender.isDestroyed()) {
+              event.sender.send('desktop:ai-chat-event', { requestId, type: 'chunk', chunk });
+            }
+          }
+          if (!event.sender.isDestroyed()) {
+            event.sender.send('desktop:ai-chat-event', { requestId, type: 'done' });
+          }
+        } catch (err) {
+          if (!event.sender.isDestroyed()) {
+            event.sender.send('desktop:ai-chat-event', {
+              requestId,
+              type: 'error',
+              error: err?.name === 'AbortError' ? 'ABORTED' : (err?.message || String(err))
+            });
+          }
+        } finally {
+          if (requestId) activeAiRequests.delete(requestId);
+        }
+      })();
+      return { ok: true, status: resp.status, streaming: true };
+    } catch (err) {
+      if (requestId) activeAiRequests.delete(requestId);
+      return {
+        ok: false,
+        status: 0,
+        error: err?.name === 'AbortError' ? 'ABORTED' : (err?.message || String(err))
+      };
+    }
   });
 
   ipcMain.on('desktop:renderer-ready', (event) => {
@@ -684,7 +812,13 @@ app.on('second-instance', (_event, commandLine) => {
 
 app.whenReady().then(() => {
   isAppReady = true;
-  if (DESKTOP_CONFIG.mode === 'all-in-one') {
+  if (process.platform === 'darwin' && app.dock && LAUNCH_APP_ID) {
+    const dockIcon = resolveWindowIcon(LAUNCH_APP_ID);
+    if (dockIcon) {
+      try { app.dock.setIcon(dockIcon); } catch (e) { console.error('dock.setIcon error:', e.message); }
+    }
+  }
+  if (DESKTOP_CONFIG.mode === 'all-in-one' && !LAUNCH_APP_ID) {
     app.setAsDefaultProtocolClient('everything');
   }
   setupIpc();
