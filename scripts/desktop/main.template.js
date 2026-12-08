@@ -386,6 +386,10 @@ function setupMenu() {
           accelerator: 'CmdOrCtrl+,',
           click: () => sendMenuAction('open-ai-settings')
         },
+        {
+          label: '数据存储目录设置...',
+          click: () => sendMenuAction('open-storage-settings')
+        },
         { type: 'separator' },
         { role: 'hide', label: `隐藏 ${displayName}` },
         { role: 'hideOthers', label: '隐藏其他' },
@@ -439,6 +443,10 @@ function setupMenu() {
             label: 'AI 大模型设置...',
             accelerator: 'CmdOrCtrl+,',
             click: () => sendMenuAction('open-ai-settings')
+          },
+          {
+            label: '数据存储目录设置...',
+            click: () => sendMenuAction('open-storage-settings')
           },
           { type: 'separator' },
           { role: 'quit', label: '退出' }
@@ -582,7 +590,253 @@ function createWindow({ appId = null, initialTokens = [] } = {}) {
 // ============================================================================
 function setupIpc() {
   const aiSettingsPath = path.join(SUITE_BASE_DATA_DIR, 'ai-settings.json');
+  const storageConfigPath = path.join(SUITE_BASE_DATA_DIR, 'storage-config.json');
   const activeAiRequests = new Map();
+
+  function getDefaultDataDir() {
+    try {
+      return path.join(app.getPath('documents'), 'EverythingData');
+    } catch {
+      return path.join(SUITE_BASE_DATA_DIR, 'data');
+    }
+  }
+
+  function getDataDir() {
+    let dir = getDefaultDataDir();
+    try {
+      if (fs.existsSync(storageConfigPath)) {
+        const cfg = JSON.parse(fs.readFileSync(storageConfigPath, 'utf8'));
+        if (cfg && typeof cfg.dataDir === 'string' && cfg.dataDir.trim()) {
+          dir = path.resolve(cfg.dataDir.trim());
+        }
+      }
+    } catch (e) {
+      console.error('Failed to read storage-config.json:', e.message);
+    }
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+    } catch (e) {
+      console.error('Failed to ensure dataDir:', dir, e.message);
+    }
+    return dir;
+  }
+
+  function getLocalStorageFilePath() {
+    return path.join(getDataDir(), 'localstorage.json');
+  }
+
+  function readLocalStorageDisk() {
+    const filePath = getLocalStorageFilePath();
+    try {
+      if (fs.existsSync(filePath)) {
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.error('Failed to read localstorage.json:', e.message);
+    }
+    return {};
+  }
+
+  function writeLocalStorageDisk(mapObj) {
+    const filePath = getLocalStorageFilePath();
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const tmpPath = `${filePath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(mapObj, null, 2), 'utf8');
+    fs.renameSync(tmpPath, filePath);
+  }
+
+  function sanitizeAccountId(accountId) {
+    const clean = String(accountId || 'default').replace(/[^a-zA-Z0-9._-]/g, '_');
+    return clean || 'default';
+  }
+
+  function getAccountFsRoot(accountId) {
+    const root = path.resolve(path.join(getDataDir(), 'accounts', sanitizeAccountId(accountId), 'fs'));
+    fs.mkdirSync(root, { recursive: true });
+    return root;
+  }
+
+  function resolveAccountFsPath(accountId, relPath) {
+    const root = getAccountFsRoot(accountId);
+    const cleaned = String(relPath || '').replace(/^\/+/, '');
+    const target = path.resolve(root, cleaned);
+    if (target !== root && !target.startsWith(root + path.sep)) {
+      throw new Error('Invalid path outside storage root');
+    }
+    return { root, target, cleaned };
+  }
+
+  ipcMain.handle('desktop:get-storage-settings', async () => ({
+    dataDir: getDataDir(),
+    defaultDataDir: getDefaultDataDir()
+  }));
+
+  ipcMain.handle('desktop:open-data-dir', async () => {
+    const dir = getDataDir();
+    await shell.openPath(dir);
+    return dir;
+  });
+
+  ipcMain.handle('desktop:select-data-dir', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const oldDir = getDataDir();
+    const result = await dialog.showOpenDialog(win || undefined, {
+      title: '选择本地数据存储目录',
+      defaultPath: oldDir,
+      properties: ['openDirectory', 'createDirectory']
+    });
+    if (result.canceled || !result.filePaths || result.filePaths.length === 0) {
+      return { canceled: true, dataDir: oldDir };
+    }
+    const newDir = path.resolve(result.filePaths[0]);
+    if (newDir !== oldDir) {
+      try {
+        const oldLs = path.join(oldDir, 'localstorage.json');
+        const newLs = path.join(newDir, 'localstorage.json');
+        if (fs.existsSync(oldLs) && !fs.existsSync(newLs)) {
+          fs.copyFileSync(oldLs, newLs);
+        }
+        const oldAcc = path.join(oldDir, 'accounts');
+        const newAcc = path.join(newDir, 'accounts');
+        if (fs.existsSync(oldAcc)) {
+          fs.cpSync(oldAcc, newAcc, { recursive: true, force: false });
+        }
+      } catch (e) {
+        console.error('Data migration warning:', e.message);
+      }
+      fs.mkdirSync(SUITE_BASE_DATA_DIR, { recursive: true });
+      fs.writeFileSync(storageConfigPath, JSON.stringify({ dataDir: newDir }, null, 2), 'utf8');
+    }
+    return { canceled: false, dataDir: newDir, changed: newDir !== oldDir };
+  });
+
+  ipcMain.on('desktop:ls-load-sync', (event) => {
+    event.returnValue = {
+      dataDir: getDataDir(),
+      entries: readLocalStorageDisk()
+    };
+  });
+
+  ipcMain.on('desktop:ls-set-sync', (event, key, value) => {
+    try {
+      const data = readLocalStorageDisk();
+      data[String(key)] = String(value);
+      writeLocalStorageDisk(data);
+      event.returnValue = true;
+    } catch (e) {
+      console.error('ls-set-sync error:', e.message);
+      event.returnValue = false;
+    }
+  });
+
+  ipcMain.on('desktop:ls-remove-sync', (event, key) => {
+    try {
+      const data = readLocalStorageDisk();
+      delete data[String(key)];
+      writeLocalStorageDisk(data);
+      event.returnValue = true;
+    } catch (e) {
+      console.error('ls-remove-sync error:', e.message);
+      event.returnValue = false;
+    }
+  });
+
+  ipcMain.on('desktop:ls-clear-sync', (event) => {
+    try {
+      writeLocalStorageDisk({});
+      event.returnValue = true;
+    } catch (e) {
+      console.error('ls-clear-sync error:', e.message);
+      event.returnValue = false;
+    }
+  });
+
+  ipcMain.handle('desktop:fs-write', async (_event, accountId, relPath, data) => {
+    const { target, cleaned } = resolveAccountFsPath(accountId, relPath);
+    await fs.promises.mkdir(path.dirname(target), { recursive: true });
+    const buf = Buffer.from(data instanceof ArrayBuffer ? new Uint8Array(data) : data);
+    await fs.promises.writeFile(target, buf);
+    const st = await fs.promises.stat(target);
+    return {
+      name: path.basename(target),
+      path: cleaned,
+      size: st.size,
+      mtime: st.mtimeMs
+    };
+  });
+
+  ipcMain.handle('desktop:fs-read', async (_event, accountId, relPath) => {
+    const { target } = resolveAccountFsPath(accountId, relPath);
+    const buf = await fs.promises.readFile(target);
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+  });
+
+  ipcMain.handle('desktop:fs-stat', async (_event, accountId, relPath) => {
+    const { target } = resolveAccountFsPath(accountId, relPath);
+    const st = await fs.promises.stat(target);
+    return {
+      isFile: st.isFile(),
+      isDirectory: st.isDirectory(),
+      size: st.size,
+      mtime: st.mtimeMs
+    };
+  });
+
+  ipcMain.handle('desktop:fs-readdir', async (_event, accountId, relDir) => {
+    const { root, target } = resolveAccountFsPath(accountId, relDir);
+    if (!fs.existsSync(target)) return [];
+    const results = [];
+    async function walk(dir) {
+      const entries = await fs.promises.readdir(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const full = path.join(dir, entry.name);
+        const rel = path.relative(root, full).split(path.sep).join('/');
+        if (entry.isDirectory()) {
+          await walk(full);
+        } else if (entry.isFile()) {
+          const st = await fs.promises.stat(full);
+          results.push({
+            name: entry.name,
+            path: rel,
+            is_dir: false,
+            isDir: false,
+            size: st.size,
+            modified: st.mtimeMs,
+            mtime: st.mtimeMs
+          });
+        }
+      }
+    }
+    const st = await fs.promises.stat(target);
+    if (st.isDirectory()) {
+      await walk(target);
+    }
+    return results;
+  });
+
+  ipcMain.handle('desktop:fs-delete', async (_event, accountId, relPath) => {
+    const { target } = resolveAccountFsPath(accountId, relPath);
+    if (!fs.existsSync(target)) return false;
+    await fs.promises.rm(target, { recursive: true, force: true });
+    return true;
+  });
+
+  ipcMain.handle('desktop:fs-mkdir', async (_event, accountId, relPath) => {
+    const { target } = resolveAccountFsPath(accountId, relPath);
+    await fs.promises.mkdir(target, { recursive: true });
+    return true;
+  });
+
+  ipcMain.handle('desktop:fs-rename', async (_event, accountId, oldRelPath, newRelPath) => {
+    const { target: oldTarget } = resolveAccountFsPath(accountId, oldRelPath);
+    const { target: newTarget } = resolveAccountFsPath(accountId, newRelPath);
+    await fs.promises.mkdir(path.dirname(newTarget), { recursive: true });
+    await fs.promises.rename(oldTarget, newTarget);
+    return true;
+  });
 
   ipcMain.handle('desktop:get-app-info', (event) => {
     const meta = windowRegistry.get(event.sender.id);

@@ -9,6 +9,96 @@
   'use strict';
 
   // =========================================================================
+  // 0. 桌面端统一本地磁盘存储适配层 (接管 localStorage -> 指定本地目录)
+  // =========================================================================
+  let desktopStorageMap = null;
+  if (typeof window !== 'undefined' && window.everythingDesktop?.lsLoadSync) {
+    try {
+      const initPayload = window.everythingDesktop.lsLoadSync();
+      const entries = (initPayload && initPayload.entries && typeof initPayload.entries === 'object')
+        ? initPayload.entries
+        : {};
+      desktopStorageMap = new Map(Object.entries(entries));
+
+      const storageMethods = {
+        getItem(key) {
+          const k = String(key);
+          return desktopStorageMap.has(k) ? desktopStorageMap.get(k) : null;
+        },
+        setItem(key, value) {
+          const k = String(key);
+          const v = String(value);
+          desktopStorageMap.set(k, v);
+          try { window.everythingDesktop.lsSetSync(k, v); } catch {}
+        },
+        removeItem(key) {
+          const k = String(key);
+          desktopStorageMap.delete(k);
+          try { window.everythingDesktop.lsRemoveSync(k); } catch {}
+        },
+        clear() {
+          desktopStorageMap.clear();
+          try { window.everythingDesktop.lsClearSync(); } catch {}
+        },
+        key(index) {
+          const keys = Array.from(desktopStorageMap.keys());
+          return (index >= 0 && index < keys.length) ? keys[index] : null;
+        }
+      };
+
+      const desktopStorageProxy = new Proxy(storageMethods, {
+        get(target, prop) {
+          if (prop === 'length') return desktopStorageMap.size;
+          if (prop in target) return target[prop];
+          if (typeof prop === 'string') {
+            return desktopStorageMap.has(prop) ? desktopStorageMap.get(prop) : undefined;
+          }
+          return undefined;
+        },
+        set(_target, prop, value) {
+          if (typeof prop === 'string') {
+            storageMethods.setItem(prop, value);
+            return true;
+          }
+          return false;
+        },
+        deleteProperty(_target, prop) {
+          if (typeof prop === 'string') {
+            storageMethods.removeItem(prop);
+            return true;
+          }
+          return false;
+        },
+        has(_target, prop) {
+          return typeof prop === 'string' && (prop in storageMethods || prop === 'length' || desktopStorageMap.has(prop));
+        },
+        ownKeys() {
+          return Array.from(desktopStorageMap.keys());
+        },
+        getOwnPropertyDescriptor(_target, prop) {
+          if (typeof prop === 'string' && desktopStorageMap.has(prop)) {
+            return {
+              enumerable: true,
+              configurable: true,
+              writable: true,
+              value: desktopStorageMap.get(prop)
+            };
+          }
+          return undefined;
+        }
+      });
+
+      Object.defineProperty(window, 'localStorage', {
+        get: () => desktopStorageProxy,
+        configurable: true,
+        enumerable: true
+      });
+    } catch (e) {
+      console.warn('[runtime] Desktop localStorage adapter init failed:', e);
+    }
+  }
+
+  // =========================================================================
   // 1. 全局语言强制与系统属性锁定
   // =========================================================================
   try {
@@ -470,6 +560,11 @@
           mtime: updated?.mtime ?? Date.now()
         };
       }
+      if (typeof window !== 'undefined' && window.everythingDesktop?.fsWrite) {
+        const cleanPath = String(filePath || '').replace(/^\/+/, '');
+        const bytes = await toUint8Array(content);
+        return await window.everythingDesktop.fsWrite(currentAccount.id, cleanPath, bytes);
+      }
       try {
         const db = await openVFS();
         const cleanPath = String(filePath || '').replace(/^\/+/, '');
@@ -505,6 +600,18 @@
         const bytes = await window.everythingDesktop.readHostFile(hostInfo.token);
         const desc = hostFileRegistry.get(hostInfo.token);
         return new Blob([bytes], { type: desc?.mimeType || 'application/octet-stream' });
+      }
+      if (typeof window !== 'undefined' && window.everythingDesktop?.fsRead) {
+        const cleanPath = String(filePath || '').replace(/^\/+/, '');
+        try {
+          const bytes = await window.everythingDesktop.fsRead(currentAccount.id, cleanPath);
+          return new Blob([bytes]);
+        } catch {
+          const err = new Error('File not found: ' + filePath);
+          err.code = 'not_found';
+          err.status = 404;
+          throw err;
+        }
       }
       try {
         const db = await openVFS();
@@ -559,6 +666,24 @@
           mtime: Date.now()
         };
       }
+      if (typeof window !== 'undefined' && window.everythingDesktop?.fsStat) {
+        try {
+          const st = await window.everythingDesktop.fsStat(currentAccount.id, cleanPath);
+          return {
+            isFile: () => Boolean(st.isFile),
+            isDirectory: () => Boolean(st.isDirectory),
+            is_dir: Boolean(st.isDirectory),
+            isDir: Boolean(st.isDirectory),
+            size: st.size || 0,
+            mtime: st.mtime || Date.now()
+          };
+        } catch {
+          const err = new Error('File not found: ' + filePath);
+          err.code = 'not_found';
+          err.status = 404;
+          throw err;
+        }
+      }
       try {
         const db = await openVFS();
         const fullPath = `${currentAccount.id}:${cleanPath}`;
@@ -592,6 +717,9 @@
     async readdir(dirPath = '') {
       try {
         const cleanDir = String(dirPath || '').replace(/^\/+/, '').replace(/\/+$/, '');
+        if (typeof window !== 'undefined' && window.everythingDesktop?.fsReaddir) {
+          return await window.everythingDesktop.fsReaddir(currentAccount.id, cleanDir);
+        }
         const db = await openVFS();
         return new Promise((resolve) => {
           const tx = db.transaction(STORE_NAME, 'readonly');
@@ -624,8 +752,11 @@
     },
     async delete(filePath) {
       try {
-        const db = await openVFS();
         const cleanPath = String(filePath || '').replace(/^\/+/, '');
+        if (typeof window !== 'undefined' && window.everythingDesktop?.fsDelete) {
+          return await window.everythingDesktop.fsDelete(currentAccount.id, cleanPath);
+        }
+        const db = await openVFS();
         const fullPath = `${currentAccount.id}:${cleanPath}`;
         return new Promise((resolve) => {
           const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -638,8 +769,23 @@
         return false;
       }
     },
-    async mkdir() { return true; },
+    async mkdir(dirPath) {
+      if (typeof window !== 'undefined' && window.everythingDesktop?.fsMkdir) {
+        const cleanPath = String(dirPath || '').replace(/^\/+/, '');
+        return await window.everythingDesktop.fsMkdir(currentAccount.id, cleanPath);
+      }
+      return true;
+    },
     async rename(oldPath, newPath) {
+      if (typeof window !== 'undefined' && window.everythingDesktop?.fsRename) {
+        try {
+          const oldClean = String(oldPath || '').replace(/^\/+/, '');
+          const newClean = String(newPath || '').replace(/^\/+/, '');
+          return await window.everythingDesktop.fsRename(currentAccount.id, oldClean, newClean);
+        } catch {
+          return false;
+        }
+      }
       try {
         const blob = await this.read(oldPath);
         await this.write(newPath, blob);
@@ -2941,6 +3087,87 @@
     });
   }
 
+  async function openStorageSettingsModal() {
+    let modal = document.getElementById('everything-storage-settings-modal');
+    if (modal) modal.remove();
+
+    const isDesktop = typeof window !== 'undefined' && Boolean(window.everythingDesktop?.getStorageSettings);
+    const info = isDesktop
+      ? await window.everythingDesktop.getStorageSettings()
+      : { dataDir: '浏览器本地存储 (Web / Docker 模式)', defaultDataDir: '' };
+
+    modal = document.createElement('div');
+    modal.id = 'everything-storage-settings-modal';
+    modal.style.cssText = `
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 1000001;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    `;
+
+    modal.innerHTML = `
+      <div style="background:#1e293b;border:1px solid #334155;border-radius:16px;width:92%;max-width:500px;padding:24px;color:#f8fafc;box-shadow:0 25px 50px -12px rgba(0,0,0,0.55);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:17px;display:flex;align-items:center;gap:8px;">
+            <span style="display:inline-flex;width:24px;height:24px;border-radius:6px;background:rgba(16,185,129,0.16);color:#34d399;align-items:center;justify-content:center;font-weight:700;">FS</span>
+            本地数据存储目录设置
+          </h3>
+          <button id="storage-modal-close" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:20px;line-height:1;">&times;</button>
+        </div>
+        <p style="font-size:12px;color:#94a3b8;margin:0 0 14px;line-height:1.5;">
+          桌面客户端下，全部 51 款应用的业务数据、文档文件与偏好配置均统一存储在此本地目录中（不依赖浏览器临时端口的 localStorage）。更改目录时会自动迁移已有数据。
+        </p>
+        <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;margin-bottom:14px;">
+          <div style="font-size:11px;color:#64748b;margin-bottom:4px;">当前存储目录</div>
+          <div id="storage-dir-text" style="font-size:13px;color:#e2e8f0;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">${String(info?.dataDir || '').replace(/</g, '&lt;')}</div>
+        </div>
+        <div id="storage-cfg-status" style="font-size:12px;min-height:18px;color:#94a3b8;margin-bottom:10px;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <button id="storage-open-btn" ${isDesktop ? '' : 'disabled'} style="padding:8px 14px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;cursor:pointer;font-size:13px;${isDesktop ? '' : 'opacity:0.5;cursor:not-allowed;'}">在访达中打开</button>
+          <div style="display:flex;gap:8px;">
+            <button id="storage-select-btn" ${isDesktop ? '' : 'disabled'} style="padding:8px 14px;border-radius:8px;border:none;background:#0284c7;color:#fff;cursor:pointer;font-size:13px;font-weight:600;${isDesktop ? '' : 'opacity:0.5;cursor:not-allowed;'}">更改存储目录...</button>
+            <button id="storage-done-btn" style="padding:8px 14px;border-radius:8px;border:1px solid #334155;background:#334155;color:#f8fafc;cursor:pointer;font-size:13px;">关闭</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const dirText = modal.querySelector('#storage-dir-text');
+    const statusEl = modal.querySelector('#storage-cfg-status');
+
+    modal.querySelector('#storage-modal-close').onclick = () => modal.remove();
+    modal.querySelector('#storage-done-btn').onclick = () => modal.remove();
+    modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+
+    if (isDesktop) {
+      modal.querySelector('#storage-open-btn').onclick = async () => {
+        try { await window.everythingDesktop.openDataDir(); } catch {}
+      };
+      modal.querySelector('#storage-select-btn').onclick = async () => {
+        try {
+          const res = await window.everythingDesktop.selectDataDir();
+          if (res && !res.canceled && res.dataDir) {
+            dirText.textContent = res.dataDir;
+            statusEl.style.color = '#34d399';
+            statusEl.textContent = res.changed
+              ? '存储目录已更新并完成已有数据迁移，建议重启应用以确保所有模块生效。'
+              : '目录未变化。';
+          }
+        } catch (err) {
+          statusEl.style.color = '#f87171';
+          statusEl.textContent = `更改失败: ${err?.message || err}`;
+        }
+      };
+    }
+  }
+
   function openAccountModal() {
     let modal = document.getElementById('everything-account-modal');
     if (modal) modal.remove();
@@ -3010,7 +3237,8 @@
             离线独立存储模式
           </span>
           <div style="display:flex;gap:8px;">
-            <button id="modal-ai-cfg-btn" style="padding:6px 12px;border-radius:8px;background:#0f172a;color:#38bdf8;border:1px solid #334155;font-weight:600;font-size:13px;cursor:pointer;">AI 大模型配置</button>
+            <button id="modal-storage-cfg-btn" style="padding:6px 12px;border-radius:8px;background:#0f172a;color:#34d399;border:1px solid #334155;font-weight:600;font-size:13px;cursor:pointer;">存储目录</button>
+            <button id="modal-ai-cfg-btn" style="padding:6px 12px;border-radius:8px;background:#0f172a;color:#38bdf8;border:1px solid #334155;font-weight:600;font-size:13px;cursor:pointer;">AI 配置</button>
             <button id="modal-done-btn" style="padding:6px 18px;border-radius:8px;background:#0284c7;color:#fff;border:none;font-weight:600;font-size:13px;cursor:pointer;">完成</button>
           </div>
         </div>
@@ -3021,6 +3249,7 @@
 
     modal.querySelector('#modal-close-btn').onclick = () => modal.remove();
     modal.querySelector('#modal-done-btn').onclick = () => modal.remove();
+    modal.querySelector('#modal-storage-cfg-btn').onclick = () => { modal.remove(); openStorageSettingsModal(); };
     modal.querySelector('#modal-ai-cfg-btn').onclick = () => { modal.remove(); openAISettingsModal(); };
     modal.onclick = (e) => {
       if (e.target === modal) modal.remove();
@@ -11412,6 +11641,10 @@
             openAISettingsModal();
             return;
           }
+          if (action === 'open-storage-settings') {
+            openStorageSettingsModal();
+            return;
+          }
           if (action === 'save' || action === 'save-as') {
             const ev = new KeyboardEvent('keydown', {
               key: 's',
@@ -11435,6 +11668,7 @@
   if (typeof window !== 'undefined') {
     window.__everythingDeliverDesktopFiles = deliverDesktopFiles;
     window.__everythingOpenAISettings = openAISettingsModal;
+    window.__everythingOpenStorageSettings = openStorageSettingsModal;
   }
 
   if (document.readyState === 'loading') {

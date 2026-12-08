@@ -32,5 +32,19 @@ contextBridge.exposeInMainWorld('everythingDesktop', {
     const listener = (_event, data) => callback(data);
     ipcRenderer.on('desktop:ai-chat-event', listener);
     return () => ipcRenderer.removeListener('desktop:ai-chat-event', listener);
-  }
+  },
+  getStorageSettings: () => ipcRenderer.invoke('desktop:get-storage-settings'),
+  selectDataDir: () => ipcRenderer.invoke('desktop:select-data-dir'),
+  openDataDir: () => ipcRenderer.invoke('desktop:open-data-dir'),
+  lsLoadSync: () => ipcRenderer.sendSync('desktop:ls-load-sync'),
+  lsSetSync: (key, value) => ipcRenderer.sendSync('desktop:ls-set-sync', key, value),
+  lsRemoveSync: (key) => ipcRenderer.sendSync('desktop:ls-remove-sync', key),
+  lsClearSync: () => ipcRenderer.sendSync('desktop:ls-clear-sync'),
+  fsWrite: (accountId, relPath, data) => ipcRenderer.invoke('desktop:fs-write', accountId, relPath, data),
+  fsRead: (accountId, relPath) => ipcRenderer.invoke('desktop:fs-read', accountId, relPath),
+  fsStat: (accountId, relPath) => ipcRenderer.invoke('desktop:fs-stat', accountId, relPath),
+  fsReaddir: (accountId, relDir) => ipcRenderer.invoke('desktop:fs-readdir', accountId, relDir),
+  fsDelete: (accountId, relPath) => ipcRenderer.invoke('desktop:fs-delete', accountId, relPath),
+  fsMkdir: (accountId, relPath) => ipcRenderer.invoke('desktop:fs-mkdir', accountId, relPath),
+  fsRename: (accountId, oldRelPath, newRelPath) => ipcRenderer.invoke('desktop:fs-rename', accountId, oldRelPath, newRelPath)
 });
